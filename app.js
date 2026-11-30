@@ -821,8 +821,15 @@ async function toggleReminders() {
     toast("This browser can't show reminders. On iPhone, add the app to your Home Screen first.");
     return;
   }
-  const perm = await Notification.requestPermission();
-  if (perm !== "granted") { toast("Reminders are blocked. You can allow them in your phone's settings."); return; }
+  const embedded = window.self !== window.top;
+  let perm = "denied";
+  try { perm = await Notification.requestPermission(); } catch (e) { /* blocked in some frames */ }
+  if (perm !== "granted") {
+    toast(embedded
+      ? "Reminders can't work inside this page. Open the game in its own tab or install it to turn them on."
+      : "Reminders are blocked. You can allow them in your phone's settings.");
+    return;
+  }
   st.remindOn = true;
   st.remindTime = $("remind-time").value || "19:00";
   save();
@@ -884,9 +891,17 @@ async function sharePet() {
     ctx.fillText(`${STAGES[stageNow()].name} · Day ${daysBetween(pet.born, dayKey()) + 1} · 🔥 ${streak()} day streak · Habit Pet`, W / 2, H + 108);
     const blob = await new Promise(res => canvas.toBlob(res, "image/png"));
     const file = new File([blob], `${pet.name}.png`, { type: "image/png" });
+    let shared = false;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: `Meet ${pet.name}!`, text: `Meet ${pet.name}, my Habit Pet! 🐾` });
-    } else {
+      try {
+        await navigator.share({ files: [file], title: `Meet ${pet.name}!`, text: `Meet ${pet.name}, my Habit Pet! 🐾` });
+        shared = true;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+        // Sharing is often blocked inside embedded pages (like itch.io), so save the file instead.
+      }
+    }
+    if (!shared) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${pet.name}.png`;

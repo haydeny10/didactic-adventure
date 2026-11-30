@@ -53,6 +53,16 @@ Then open http://localhost:8000.
 
 Your pet and habits are saved on your device, and the app works offline.
 
+## Put it on itch.io
+
+1. Build the upload file: `./scripts/build-itch.sh` (creates `dist/habit-pet-itch.zip`).
+2. On itch.io, go to **Dashboard → Create new project**.
+3. Set **Kind of project** to **HTML**, upload the zip, and tick **This file will be played in the browser**.
+4. Under **Embed options**, pick **Click to launch in fullscreen** or a portrait size such as 420 × 760, and turn on **Mobile friendly**.
+5. Save, then view the page to try it.
+
+Inside itch.io's page, saving progress works, but reminders don't, and sharing a picture saves it as a download instead.
+
 ## Files
 
 - `index.html`: the screens
@@ -60,3 +70,4 @@ Your pet and habits are saved on your device, and the app works offline.
 - `pet.js`: draws the pets, outfits and room
 - `app.js`: the game rules, shop, badges, stats and reminders
 - `sw.js` + `manifest.json`: let it install like an app and work offline
+- `scripts/build-itch.sh`: makes the zip for itch.io
