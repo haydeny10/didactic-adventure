@@ -1186,6 +1186,77 @@ $("#voice-every").addEventListener("click", e => {
   settings.every = b.dataset.v; saveSettings();
   $$("#voice-every button").forEach(x => x.classList.toggle("on", x === b));
 });
+/* ---------------- Backup ---------------- */
+
+function renderBackupInfo() {
+  const n = load("history", []).length, last = load("lastBackup", null);
+  $("#backup-info").textContent = `${n} ${n === 1 ? "run" : "runs"} saved on this phone. ` + (last
+    ? `Last backup: ${new Date(last).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}.`
+    : "No backup yet. Save one now and then, so a new phone or cleared browser doesn't wipe your runs.");
+}
+
+async function saveBackup() {
+  const data = {
+    app: "pace-pocket", version: 1, savedAt: Date.now(),
+    history: load("history", []), workouts, plan, settings,
+  };
+  const name = `pace-pocket-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([JSON.stringify(data)], name, { type: "application/json" });
+  const done = how => { save("lastBackup", Date.now()); renderBackupInfo(); $("#backup-msg").textContent = how; };
+  try {
+    // Phones: open the share sheet so you can save it to Files / Drive / iCloud or email it to yourself.
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Pace Pocket backup" });
+      return done("✅ Backup shared. Keep it somewhere safe, like Files, Google Drive, iCloud or an email to yourself.");
+    }
+  } catch (e) {
+    if (e && e.name === "AbortError") { $("#backup-msg").textContent = "Backup cancelled."; return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  done(`✅ Saved ${name} to your downloads.`);
+}
+
+async function restoreBackup(file) {
+  const msg = $("#backup-msg");
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { msg.textContent = "❌ That file isn't a Pace Pocket backup."; return; }
+  if (!data || data.app !== "pace-pocket" || !Array.isArray(data.history)) { msg.textContent = "❌ That file isn't a Pace Pocket backup."; return; }
+
+  const hist = load("history", []);
+  const have = new Set(hist.map(r => r.id));
+  const newRuns = data.history.filter(r => r && r.id && typeof r.ms === "number" && typeof r.m === "number" && !have.has(r.id));
+  const haveW = new Set(workouts.map(w => w.id));
+  const newW = (Array.isArray(data.workouts) ? data.workouts : []).filter(w => w && w.id && Array.isArray(w.main) && !haveW.has(w.id));
+  const takePlan = !plan && data.plan && PLANS.some(p => p.id === data.plan.id);
+
+  if (!newRuns.length && !newW.length && !takePlan) { msg.textContent = "Nothing new in that backup. Everything in it is already here."; return; }
+  const parts = [];
+  if (newRuns.length) parts.push(`${newRuns.length} ${newRuns.length === 1 ? "run" : "runs"}`);
+  if (newW.length) parts.push(`${newW.length} ${newW.length === 1 ? "workout" : "workouts"}`);
+  if (takePlan) parts.push("your training plan");
+  if (!confirm(`Add ${parts.join(", ")} from this backup? Nothing already on this phone will be removed.`)) return;
+
+  save("history", [...hist, ...newRuns].sort((a, b) => b.date - a.date));
+  if (newW.length) { workouts = [...workouts, ...newW]; save("workouts", workouts); }
+  if (takePlan) { plan = { id: data.plan.id, next: Math.max(0, data.plan.next | 0) }; savePlan(); }
+  msg.textContent = `✅ Added ${parts.join(", ")}.`;
+  renderBackupInfo();
+}
+
+$("#backup-save").addEventListener("click", saveBackup);
+$("#backup-load").addEventListener("click", () => $("#backup-file").click());
+$("#backup-file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) restoreBackup(f);
+});
+$('#tabs [data-tab="settings"]').addEventListener("click", () => { $("#backup-msg").textContent = ""; renderBackupInfo(); });
+renderBackupInfo();
+
 $("#test-voice").addEventListener("click", () => {
   unlockAudio(); beep(880, 150, 2);
   const was = settings.voice; settings.voice = true;

@@ -18,6 +18,7 @@ A running timer for your phone, for people who don't wear a watch.
 - **Route map** after every GPS run (a street map when you're online, an outline when you're not).
 - **Training plans**: *Beginner 5K* (9 weeks), *Faster 5K* (6 weeks) and *10K in 8 weeks*. Today's session shows up on the Run screen and the plan moves on when you finish it.
 - **Button lock**: tap 🔒 Lock and Pause / Lap / Finish are covered so bumps can't press them, while your numbers stay on screen. Hold for a second to unlock. Can switch on automatically when a run starts (Settings).
+- **Backup**: Settings → *Save backup* makes a file to keep in Files, Google Drive or iCloud (or email to yourself). *Restore* adds the runs, workouts and plan from a backup without removing anything.
 - **Pocket mode**: a black, locked screen while GPS and the voice keep going. Hold the lock to get back.
 - **Keeps the screen on** while you run.
 - **Plays nicely with your music.** The app never stops music, podcasts or YouTube (with Premium) playing in other apps. Its beeps mix in on top, and the voice only dips your music for a moment. (On iPhone, beeps follow the silent switch.)
