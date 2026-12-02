@@ -170,7 +170,7 @@ function workoutSummary(w) {
 /* ---------------- Settings ---------------- */
 
 const settings = Object.assign(
-  { voice: true, beep: true, autolap: true, wake: true, every: "km", mode: "gps", workoutId: "free", freeTarget: null },
+  { voice: true, beep: true, autolap: true, wake: true, autolock: false, every: "km", mode: "gps", workoutId: "free", freeTarget: null },
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
@@ -347,6 +347,7 @@ function startRun() {
   keepAwake(true);
   beep(660, 200);
   if (run.steps.length) announceStep(); else speak("Go!");
+  setLock(!!settings.autolock);
   show("live");
   persist();
   render();
@@ -559,6 +560,7 @@ function checkTimeStep() {
 function finishRun() {
   if (!run) return;
   if (pocketOn) setPocket(false);
+  setLock(false);
   if (run.resumedAt) pauseResume();
   const total = elapsed();
   // Count the leftover bit as a final lap
@@ -653,20 +655,32 @@ function setPocket(on) {
   render();
 }
 
-let holdTimer = null, holdStart = 0;
-function holdTick() {
-  const f = Math.min(1, (Date.now() - holdStart) / 1200);
-  $("#p-fill").style.width = `${f * 100}%`;
-  if (f >= 1) { stopHold(); beep(880, 100); setPocket(false); }
-  else holdTimer = requestAnimationFrame(holdTick);
+// Press and hold `el` for about a second to run `done`. A quick tap does nothing.
+function makeHold(el, fill, done) {
+  let raf = null, start = 0;
+  const stop = () => { cancelAnimationFrame(raf); raf = null; fill.style.width = "0"; };
+  const tick = () => {
+    const f = Math.min(1, (Date.now() - start) / 1000);
+    fill.style.width = `${f * 100}%`;
+    if (f >= 1) { stop(); beep(880, 100); done(); } else raf = requestAnimationFrame(tick);
+  };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); stop(); start = Date.now(); raf = requestAnimationFrame(tick); });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ev, stop);
+  el.addEventListener("contextmenu", e => e.preventDefault());
 }
-function stopHold() {
-  cancelAnimationFrame(holdTimer); holdTimer = null;
-  $("#p-fill").style.width = "0";
-}
-$("#p-hold").addEventListener("pointerdown", e => { e.preventDefault(); holdStart = Date.now(); stopHold(); holdTimer = requestAnimationFrame(holdTick); });
-for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("#p-hold").addEventListener(ev, stopHold);
+makeHold($("#p-hold"), $("#p-fill"), () => setPocket(false));
 $("#pocket").addEventListener("contextmenu", e => e.preventDefault());
+
+/* ---------------- Button lock ---------------- */
+
+// Covers Pause / Lap / Finish so bumps can't press them. The numbers stay on screen.
+let locked = false;
+function setLock(on) {
+  locked = on;
+  $("#lock-cover").classList.toggle("hidden", !on);
+}
+makeHold($("#lock-cover"), $("#lock-fill"), () => setLock(false));
+$("#lock-btn").addEventListener("click", () => { unlockAudio(); beep(660, 80); setLock(true); });
 $("#pocket-btn").addEventListener("click", () => { unlockAudio(); setPocket(true); });
 // Nudge the dim numbers around now and then so they don't sit on one spot of the screen.
 setInterval(() => { if (pocketOn) $(".p-info").style.transform = `translate(${Math.round(Math.random() * 40 - 20)}px, ${Math.round(Math.random() * 60)}px)`; }, 30000);
@@ -1109,9 +1123,9 @@ $("#weekly").addEventListener("click", e => {
   $$("#weekly .col").forEach(x => x.classList.toggle("sel", x === b));
   $("#week-cap").textContent = b.dataset.cap;
 });
-$("#pause-btn").addEventListener("click", pauseResume);
-$("#lap-btn").addEventListener("click", lapPressed);
-$("#finish-btn").addEventListener("click", finishRun);
+$("#pause-btn").addEventListener("click", () => { if (!locked) pauseResume(); });
+$("#lap-btn").addEventListener("click", () => { if (!locked) lapPressed(); });
+$("#finish-btn").addEventListener("click", () => { if (!locked) finishRun(); });
 $("#done-btn").addEventListener("click", () => { show("setup"); renderSetup(); });
 
 $("#workout-list").addEventListener("click", e => {
@@ -1161,7 +1175,7 @@ $("#details-delete").addEventListener("click", () => {
 });
 
 // Settings
-for (const k of ["voice", "beep", "autolap", "wake"]) {
+for (const k of ["voice", "beep", "autolap", "wake", "autolock"]) {
   const el = $("#set-" + k);
   el.checked = settings[k];
   el.addEventListener("change", () => { settings[k] = el.checked; saveSettings(); });
