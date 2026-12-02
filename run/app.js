@@ -106,7 +106,7 @@ function workoutSummary(w) {
 /* ---------------- Settings ---------------- */
 
 const settings = Object.assign(
-  { voice: true, beep: true, autolap: true, wake: true, duck: true, every: "km", mode: "gps", workoutId: "free" },
+  { voice: true, beep: true, autolap: true, wake: true, every: "km", mode: "gps", workoutId: "free" },
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
@@ -147,16 +147,12 @@ function beep(freq = 880, ms = 150, times = 1) {
     }
   } catch {}
 }
-let speakId = 0;
 function speak(text) {
   if (!settings.voice || !("speechSynthesis" in window)) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1.05;
-    const id = ++speakId;
-    duckVideo(true);
-    u.onend = u.onerror = () => { if (id === speakId) duckVideo(false); };
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -656,112 +652,6 @@ function renderHistory() {
 
 let viewing = null;
 
-/* ---------------- YouTube player ---------------- */
-
-// Plays YouTube inside the app, so it keeps going while you look at your run.
-let yt = null, ytApi = null, ytVol = null;
-
-function parseYouTube(link) {
-  let u;
-  try { u = new URL(link.trim().startsWith("http") ? link.trim() : "https://" + link.trim()); } catch { return null; }
-  if (!/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(u.hostname)) return null;
-  let id = u.searchParams.get("v");
-  if (u.hostname.endsWith("youtu.be")) id = u.pathname.slice(1).split("/")[0];
-  const m = u.pathname.match(/^\/(shorts|live|embed)\/([\w-]{6,})/);
-  if (m && m[2] !== "videoseries") id = m[2];
-  const list = u.searchParams.get("list");
-  if (id && !/^[\w-]{6,20}$/.test(id)) id = null;
-  if (!id && !list) return null;
-  return { id, list: list && /^[\w-]+$/.test(list) ? list : null };
-}
-
-function loadYouTubeApi() {
-  if (ytApi) return ytApi;
-  ytApi = new Promise((resolve, reject) => {
-    if (window.YT && window.YT.Player) return resolve();
-    window.onYouTubeIframeAPIReady = resolve;
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    s.onerror = () => { ytApi = null; reject(); };
-    document.head.append(s);
-  });
-  return ytApi;
-}
-
-function ytMessage(text) {
-  $("#yt-msg").textContent = text || "";
-  $("#yt-msg").classList.toggle("hidden", !text);
-}
-
-async function playYouTube(link) {
-  const v = parseYouTube(link);
-  if (!v) { ytMessage("That doesn't look like a YouTube link. Copy it from YouTube's Share button."); return; }
-  ytMessage("Loading…");
-  try { await loadYouTubeApi(); } catch { ytMessage("Couldn't reach YouTube. Check your internet connection."); return; }
-  ytMessage("");
-  if (yt) { try { yt.destroy(); } catch {} }
-  $("#yt-wrap").innerHTML = '<div id="yt-player"></div>';
-  $("#yt-wrap").classList.remove("hidden");
-  $("#media-size").classList.remove("hidden");
-  const vars = { playsinline: 1, rel: 0, modestbranding: 1 };
-  if (v.list) { vars.list = v.list; vars.listType = "playlist"; }
-  yt = new YT.Player("yt-player", {
-    host: "https://www.youtube-nocookie.com",
-    videoId: v.id || undefined,
-    playerVars: vars,
-    events: {
-      onReady: e => { try { e.target.playVideo(); } catch {} },
-      onError: e => ytMessage(e.data === 101 || e.data === 150
-        ? "The owner of this video doesn't allow it to play outside YouTube. Try another video or a playlist."
-        : "This video couldn't play. Try another link."),
-    },
-  });
-  // Remember it for next time
-  const recent = load("ytRecent", []).filter(r => r.link !== link.trim());
-  recent.unshift({ link: link.trim(), at: Date.now() });
-  save("ytRecent", recent.slice(0, 5));
-  renderRecent();
-}
-
-function renderRecent() {
-  const recent = load("ytRecent", []);
-  $("#yt-recent").innerHTML = recent.map((r, i) => {
-    const v = parseYouTube(r.link) || {};
-    const label = v.list && !v.id ? "Playlist" : "Video";
-    return `<button type="button" data-i="${i}">▶ ${label} ${i + 1} · ${new Date(r.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</button>`;
-  }).join("");
-}
-
-// Turn the video down while the voice is talking, then back up.
-function duckVideo(down) {
-  if (!yt || !settings.duck || typeof yt.getVolume !== "function") return;
-  try {
-    if (down) {
-      if (ytVol === null) ytVol = yt.getVolume();
-      yt.setVolume(Math.round(ytVol * 0.25));
-    } else if (ytVol !== null) {
-      yt.setVolume(ytVol);
-      ytVol = null;
-    }
-  } catch {}
-}
-
-$("#yt-form").addEventListener("submit", e => {
-  e.preventDefault();
-  const link = $("#yt-link").value;
-  if (link.trim()) { playYouTube(link); $("#yt-link").value = ""; }
-});
-$("#yt-recent").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  const r = load("ytRecent", [])[+b.dataset.i];
-  if (r) playYouTube(r.link);
-});
-$("#media-size").addEventListener("click", () => {
-  const small = $("#yt-wrap").classList.toggle("small");
-  $("#media-size").textContent = small ? "Bigger" : "Smaller";
-});
-renderRecent();
-
 /* ---------------- Events ---------------- */
 
 $("#tabs").addEventListener("click", e => {
@@ -832,7 +722,7 @@ $("#details-delete").addEventListener("click", () => {
 });
 
 // Settings
-for (const k of ["voice", "beep", "autolap", "wake", "duck"]) {
+for (const k of ["voice", "beep", "autolap", "wake"]) {
   const el = $("#set-" + k);
   el.checked = settings[k];
   el.addEventListener("change", () => { settings[k] = el.checked; saveSettings(); });

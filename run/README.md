@@ -12,8 +12,7 @@ A running timer for your phone, for people who don't wear a watch.
 - **Workout programs**: warm-up, a main set repeated as many times as you like, and a cool-down. Steps can be by time (min/sec) or distance (km/m). Comes with 6 ready-made workouts (km repeats, 400s, tempo, run/walk, pyramid, easy run), and you can make your own.
 - **Voice and beeps** so you don't have to look: it tells you each km (or every 500 m) with your time and pace, announces each workout step, and beeps 3-2-1 before a step ends.
 - **Keeps the screen on** while you run.
-- **Plays nicely with your music.** The app never stops music or podcasts playing in other apps. Its beeps mix in on top, and the voice only dips your music for a moment. (On iPhone, beeps follow the silent switch.)
-- **YouTube inside the app.** The free YouTube app stops when you switch away from it, so paste a YouTube link (video or playlist) into the *Music & video* box and it plays right under your timer. The video turns down while the voice is talking. A few videos aren't allowed to play outside YouTube; it tells you when that happens.
+- **Plays nicely with your music.** The app never stops music, podcasts or YouTube (with Premium) playing in other apps. Its beeps mix in on top, and the voice only dips your music for a moment. (On iPhone, beeps follow the silent switch.)
 - **History** of every run with laps, fastest km and weekly total.
 - If the page reloads mid-run, the run carries on where it was.
 

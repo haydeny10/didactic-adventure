@@ -1,5 +1,5 @@
 // Lets Pace Pocket open offline once it has been visited.
-const CACHE = "pacepocket-v2";
+const CACHE = "pacepocket-v3";
 const FILES = ["./", "index.html", "style.css", "app.js", "manifest.json", "icons/icon.svg", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
