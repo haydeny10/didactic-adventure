@@ -160,9 +160,10 @@ function speak(text) {
 /* ---------------- Screen wake lock ---------------- */
 
 let wakeLock = null;
+let pocketOn = false;
 async function keepAwake(on) {
   try {
-    if (on && settings.wake && "wakeLock" in navigator) {
+    if (on && (settings.wake || pocketOn) && "wakeLock" in navigator) {
       if (!wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => (wakeLock = null)); }
     } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch {}
@@ -379,6 +380,7 @@ function checkTimeStep() {
 
 function finishRun() {
   if (!run) return;
+  if (pocketOn) setPocket(false);
   if (run.resumedAt) pauseResume();
   const total = elapsed();
   // Count the leftover bit as a final lap
@@ -403,6 +405,35 @@ function finishRun() {
 }
 
 function persist() { if (run) save("active", run); }
+
+/* ---------------- Pocket mode ---------------- */
+
+// A black, locked screen: stops pocket taps, saves battery, and the run (GPS, voice) keeps going.
+function setPocket(on) {
+  pocketOn = on;
+  $("#pocket").classList.toggle("hidden", !on);
+  if (on) { keepAwake(true); speak("Pocket mode. Hold the bottom of the screen to unlock."); }
+  else if (!settings.wake) keepAwake(false);
+  render();
+}
+
+let holdTimer = null, holdStart = 0;
+function holdTick() {
+  const f = Math.min(1, (Date.now() - holdStart) / 1200);
+  $("#p-fill").style.width = `${f * 100}%`;
+  if (f >= 1) { stopHold(); beep(880, 100); setPocket(false); }
+  else holdTimer = requestAnimationFrame(holdTick);
+}
+function stopHold() {
+  cancelAnimationFrame(holdTimer); holdTimer = null;
+  $("#p-fill").style.width = "0";
+}
+$("#p-hold").addEventListener("pointerdown", e => { e.preventDefault(); holdStart = Date.now(); stopHold(); holdTimer = requestAnimationFrame(holdTick); });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("#p-hold").addEventListener(ev, stopHold);
+$("#pocket").addEventListener("contextmenu", e => e.preventDefault());
+$("#pocket-btn").addEventListener("click", () => { unlockAudio(); setPocket(true); });
+// Nudge the dim numbers around now and then so they don't sit on one spot of the screen.
+setInterval(() => { if (pocketOn) $(".p-info").style.transform = `translate(${Math.round(Math.random() * 40 - 20)}px, ${Math.round(Math.random() * 60)}px)`; }, 30000);
 
 /* ---------------- Rendering ---------------- */
 
@@ -435,6 +466,11 @@ function render() {
   const now = elapsed();
   document.body.classList.toggle("paused", !run.resumedAt);
   $("#clock").textContent = fmtTime(now);
+  if (pocketOn) {
+    $("#p-time").textContent = fmtTime(now);
+    const s0 = currentStep();
+    $("#p-sub").textContent = `${fmtKm(run.dist)} km · ${fmtPace(paceOf(now, run.dist))} /km${s0 ? " · " + KINDS[s0.kind] : ""}`;
+  }
   $("#s-dist").textContent = fmtKm(run.dist);
   $("#s-avg").textContent = fmtPace(paceOf(now, run.dist));
   $("#s-lap").textContent = fmtTime(now - run.lapStartMs);
