@@ -12,7 +12,8 @@ A running timer for your phone, for people who don't wear a watch.
 - **Workout programs**: warm-up, a main set repeated as many times as you like, and a cool-down. Steps can be by time (min/sec) or distance (km/m). Comes with 6 ready-made workouts (km repeats, 400s, tempo, run/walk, pyramid, easy run), and you can make your own.
 - **Voice and beeps** so you don't have to look: it tells you each km (or every 500 m) with your time and pace, announces each workout step, and beeps 3-2-1 before a step ends.
 - **10-second countdown** after you tap Start (with Start now / Cancel), so you can get set.
-- **Target pace**: set one for a free run, or for any workout step. A coloured bar shows *Speed up* / *Ease off* / *On target*, and the voice nudges you (spaced out so it doesn't nag).
+- **Goal pace** 🎯: set one with the 🎯 button on the Run screen or on any workout (▲/▼ arrows, no typing). It applies to the running parts of a workout, not warm-ups, rests or walks. A coloured bar shows *Speed up* / *Ease off* / *On target*.
+- **Off-pace alert**: a 🔔 bell, ⏰ alarm or beep goes off when you're more than 10 seconds per km off your goal (5, 10 or 15 s, your choice). Too slow = two high rings, too fast = one low ring. Repeats every 30 s, every minute or just once while you're off pace, and the voice can say "speed up" / "ease off" too.
 - **Personal bests**: fastest 1 km, 5 km and 10 km, and your longest run. The voice tells you the moment you beat one, and the summary shows what you broke.
 - **Km per week** chart for the last 8 weeks.
 - **Route map** after every GPS run (a street map when you're online, an outline when you're not).

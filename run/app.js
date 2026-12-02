@@ -170,7 +170,7 @@ function workoutSummary(w) {
 /* ---------------- Settings ---------------- */
 
 const settings = Object.assign(
-  { voice: true, beep: true, autolap: true, wake: true, autolock: false, every: "km", mode: "gps", workoutId: "free", freeTarget: null },
+  { voice: true, beep: true, autolap: true, wake: true, autolock: false, alertSound: "bell", paceTol: 10, alertRepeat: "30", alertVoice: true, every: "km", mode: "gps", workoutId: "free", freeTarget: null },
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
@@ -211,6 +211,60 @@ function beep(freq = 880, ms = 150, times = 1) {
     }
   } catch {}
 }
+// A bell: a few decaying sine partials, like a small hand bell.
+function bell(times = 1, base = 1046) {
+  if (navigator.vibrate) navigator.vibrate(times > 1 ? [300, 150, 300] : 300);
+  if (!audio) return;
+  try {
+    if (audio.state === "suspended") audio.resume();
+    idleAudioSoon();
+    for (let i = 0; i < times; i++) {
+      const t0 = audio.currentTime + 0.02 + i * 0.45;
+      for (const [ratio, vol, decay] of [[1, 0.35, 1.5], [2.76, 0.12, 0.9], [5.4, 0.06, 0.5], [8.93, 0.03, 0.3]]) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = base * ratio;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(vol, t0 + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+        o.connect(g).connect(audio.destination);
+        o.start(t0); o.stop(t0 + decay + 0.05);
+      }
+    }
+  } catch {}
+}
+// An alarm-clock style burst of quick beeps.
+function alarm(high = true) {
+  if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 100, 200, 100, 60, 100, 60, 100]);
+  if (!audio) return;
+  try {
+    if (audio.state === "suspended") audio.resume();
+    idleAudioSoon();
+    for (let i = 0; i < 8; i++) {
+      const t = audio.currentTime + 0.02 + i * 0.13 + (i >= 4 ? 0.25 : 0);
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = "square";
+      o.frequency.value = high ? 1250 : 800;
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.setValueAtTime(0.0001, t + 0.08);
+      o.connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + 0.09);
+    }
+  } catch {}
+}
+// Off-pace alert. Too slow: two rings / high alarm. Too fast: one low ring / low alarm.
+function playAlert(status) {
+  const slow = status === "slow";
+  switch (settings.alertSound) {
+    case "bell": bell(slow ? 2 : 1, slow ? 1046 : 784); break;
+    case "alarm": alarm(slow); break;
+    case "beep": {
+      const was = settings.beep; settings.beep = true;
+      beep(slow ? 990 : 440, 150, slow ? 3 : 2);
+      settings.beep = was; break;
+    }
+  }
+}
+
 function speak(text) {
   if (!settings.voice || !("speechSynthesis" in window)) return;
   try {
@@ -324,6 +378,7 @@ function startRun() {
     workoutName: wname,
     plan: planRef,
     target: w ? null : settings.freeTarget || null,
+    wPace: settings.workoutId === "plan" ? (plan && plan.pace) || null : (w && w.pace) || null,
     path: [],
     pbBefore: bestTimes(hist),
     longestBefore: Math.max(0, ...hist.map(r => r.m)),
@@ -429,7 +484,11 @@ function afterDistanceChange(fromTap = false) {
     if (t && km && whole % 1000 === 0) {
       const diff = Math.round(lastKm / 1000 - t);
       msg += Math.abs(diff) <= 5 ? " Right on target." : ` ${Math.abs(diff)} seconds ${diff > 0 ? "slower" : "faster"} than target.`;
-      if (run.mode === "manual") run.paceStatus = diff > 10 ? "slow" : diff < -10 ? "fast" : "ok";
+      if (run.mode === "manual") {
+        const tol = +settings.paceTol || 10;
+        run.paceStatus = diff > tol ? "slow" : diff < -tol ? "fast" : "ok";
+        if (run.paceStatus !== "ok") playAlert(run.paceStatus);
+      }
     }
     if (!currentStep() || currentStep().by !== "dist") { speak(msg + extra); extra = ""; }
   }
@@ -447,7 +506,11 @@ function currentStep() {
 
 function targetNow() {
   if (!run) return null;
-  if (run.steps.length) { const s = currentStep(); return (s && s.pace) || null; }
+  if (run.steps.length) {
+    const s = currentStep();
+    if (!s) return null;
+    return s.pace || (CALM.has(s.kind) ? null : run.wPace || null); // goal pace skips warm-ups, rests and walks
+  }
   return run.target || null;
 }
 
@@ -459,22 +522,26 @@ function checkPace() {
   if (now - (run.steps.length ? run.stepStartMs : 0) < 30000) { run.paceStatus = "settling"; return; }
   const p = currentPace();
   if (!isFinite(p)) { run.paceStatus = "settling"; return; }
-  const diff = p - t;
-  run.paceStatus = diff > 10 ? "slow" : diff < -10 ? "fast" : "ok";
+  const diff = p - t, tol = +settings.paceTol || 10;
+  const st = diff > tol ? "slow" : diff < -tol ? "fast" : "ok";
+  run.paceStatus = st;
   const talking = "speechSynthesis" in window && speechSynthesis.speaking;
-  // First nudge after 15 s off target, then wait longer each time (1, 2, then 3 minutes) so it doesn't nag.
-  if (run.paceStatus !== "ok") run.offSince = run.offSince ?? now; else run.offSince = null;
-  const gap = [0, 60000, 120000, 180000][Math.min(3, run.alerts || 0)];
-  if (run.paceStatus !== "ok" && !talking && now - run.offSince > 15000 && now - (run.lastPaceAlert ?? -1e9) > gap) {
+  // Off pace for 5 s in a row: alert. Then repeat (every 30 s / minute, or just once) until you're back on pace.
+  if (st === "ok") {
+    if (run.alertedStatus && settings.alertVoice && !talking) speak("Nice, on target.");
+    run.offSince = null; run.alertedStatus = null;
+    return;
+  }
+  if (run.offSinceStatus !== st) { run.offSince = now; run.offSinceStatus = st; }
+  if (now - run.offSince < 5000) return;
+  const gap = settings.alertRepeat === "once" ? Infinity : (+settings.alertRepeat || 30) * 1000;
+  if (run.alertedStatus !== st || now - run.lastPaceAlert >= gap) {
+    run.alertedStatus = st;
     run.lastPaceAlert = now;
-    run.alerts = (run.alerts || 0) + 1;
-    run.alerted = true;
-    beep(run.paceStatus === "slow" ? 990 : 440, 120, 2);
-    speak(`${run.paceStatus === "slow" ? "Speed up" : "Ease off"}. Pace ${sayPace(p)}. Target ${sayPace(t)}.`);
-  } else if (run.paceStatus === "ok" && run.alerted && !talking) {
-    run.alerted = false;
-    run.alerts = 0;
-    speak("Nice, on target.");
+    playAlert(st);
+    if (settings.alertVoice && !talking) {
+      setTimeout(() => speak(`${st === "slow" ? "Speed up" : "Ease off"}. Pace ${sayPace(p)}. Goal ${sayPace(t)}.`), 900);
+    }
   }
 }
 
@@ -734,7 +801,7 @@ function render() {
   if (tg) {
     const st = run.paceStatus;
     $("#target-line").className = "target-line " + (st || "");
-    $("#target-line").textContent = `🎯 Target ${fmtPace(tg)} /km · ` + ({
+    $("#target-line").textContent = `🎯 Goal ${fmtPace(tg)} /km · ` + ({
       slow: "⬆ Speed up", fast: "⬇ Ease off", ok: "✓ On target",
     }[st] || (run.mode === "gps" ? "Settling in…" : "Checked at each km"));
   }
@@ -877,6 +944,47 @@ function loadLeaflet() {
   return leaflet;
 }
 
+/* ---------------- Goal pace picker ---------------- */
+
+// The goal pace for whatever is picked on the Run screen.
+function goalNow() {
+  if (settings.workoutId === "plan") return (plan && plan.pace) || null;
+  const w = workouts.find(x => x.id === settings.workoutId);
+  return w ? w.pace || null : settings.freeTarget || null;
+}
+function setGoalNow(v) {
+  if (settings.workoutId === "plan") { if (plan) { plan.pace = v || undefined; savePlan(); } }
+  else {
+    const w = workouts.find(x => x.id === settings.workoutId);
+    if (w) { if (v) w.pace = v; else delete w.pace; save("workouts", workouts); }
+    else { settings.freeTarget = v; saveSettings(); }
+  }
+  renderSetup();
+}
+
+let ppVal = 360, ppDone = null;
+function renderPicker() {
+  $("#pp-min").textContent = Math.floor(ppVal / 60);
+  $("#pp-sec").textContent = String(ppVal % 60).padStart(2, "0");
+  const kmh = 3600 / ppVal;
+  $("#pp-hint").textContent = `${kmh.toFixed(1)} km/h · 5 km in ${fmtTime(ppVal * 5000)} · 10 km in ${fmtTime(ppVal * 10000)}`;
+}
+function openPacePicker(current, note, done) {
+  ppVal = current || 360;
+  ppDone = done;
+  $("#pp-for").textContent = note || "";
+  $("#pp-clear").classList.toggle("hidden", !current);
+  renderPicker();
+  $("#pace-dlg").showModal();
+}
+$("#pace-dlg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.d) { ppVal = Math.min(900, Math.max(150, ppVal + +b.dataset.d)); renderPicker(); return; }
+  if (b.id === "pp-ok") { $("#pace-dlg").close(); ppDone && ppDone(ppVal); }
+  if (b.id === "pp-clear") { $("#pace-dlg").close(); ppDone && ppDone(null); }
+  if (b.id === "pp-cancel") $("#pace-dlg").close();
+});
+
 /* ---------------- Setup screen ---------------- */
 
 function renderSetup() {
@@ -895,8 +1003,10 @@ function renderSetup() {
 
   const w = settings.workoutId === "plan" ? ps.w : workouts.find(x => x.id === settings.workoutId);
   $("#workout-preview").innerHTML = w ? flattenGrouped(w).map(t => `<li>${esc(t)}</li>`).join("") : "";
-  $("#free-target").classList.toggle("hidden", !!w);
-  if (document.activeElement !== $("#target-pace")) $("#target-pace").value = settings.freeTarget ? fmtPace(settings.freeTarget) : "";
+  const g = goalNow();
+  $("#goal-val").textContent = g ? `${fmtPace(g)} /km` : "none";
+  $("#goal-note").textContent = !g ? "Tap to set a pace and get an alert when you drift off it."
+    : w ? "For the running parts. Warm-ups, rests and walks are left out." : "";
 
   if (settings.mode === "gps") startGps(); else stopGps();
   renderGpsStatus();
@@ -949,10 +1059,13 @@ function renderPlans() {
 function renderWorkouts() {
   renderPlans();
   $("#workout-list").innerHTML = workouts.map(w => `
-    <button class="item" data-id="${w.id}">
-      <div class="main"><div class="title">${esc(w.name)}</div><div class="sub">${esc(workoutSummary(w))}</div></div>
-      <div class="side">✏️</div>
-    </button>`).join("") || `<p class="muted">No workouts yet.</p>`;
+    <div class="item" data-id="${w.id}">
+      <button type="button" class="edit">
+        <div class="main"><div class="title">${esc(w.name)}</div><div class="sub">${esc(workoutSummary(w))}</div></div>
+        <span class="side">✏️</span>
+      </button>
+      <button type="button" class="pace-chip${w.pace ? " set" : ""}" aria-label="Goal pace">🎯 ${w.pace ? fmtPace(w.pace) : "Pace"}</button>
+    </div>`).join("") || `<p class="muted">No workouts yet.</p>`;
 }
 
 let editing = null;
@@ -996,6 +1109,7 @@ function readEditor() {
     main: $$("#ed-main .step-row").map(readRow).filter(Boolean),
     reps: Math.max(1, Math.min(50, parseInt($("#ed-reps").value, 10) || 1)),
     cool: readRow($("#ed-cool .step-row")),
+    ...(editing && editing.pace ? { pace: editing.pace } : {}),
   };
 }
 
@@ -1094,10 +1208,10 @@ $("#workout-pick").addEventListener("change", e => { settings.workoutId = e.targ
 $("#start-btn").addEventListener("click", beginCountdown);
 $("#cd-skip").addEventListener("click", () => endCountdown(true));
 $("#cd-cancel").addEventListener("click", () => endCountdown(false));
-$("#target-pace").addEventListener("change", e => {
-  settings.freeTarget = parsePace(e.target.value);
-  e.target.value = settings.freeTarget ? fmtPace(settings.freeTarget) : "";
-  saveSettings();
+$("#goal-btn").addEventListener("click", () => {
+  const ps = settings.workoutId === "plan" && planSession();
+  const w = workouts.find(x => x.id === settings.workoutId);
+  openPacePicker(goalNow(), ps ? `For your ${ps.planName} plan runs.` : w ? `For "${w.name}".` : "For your free runs.", setGoalNow);
 });
 $("#plans").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
@@ -1129,7 +1243,15 @@ $("#finish-btn").addEventListener("click", () => { if (!locked) finishRun(); });
 $("#done-btn").addEventListener("click", () => { show("setup"); renderSetup(); });
 
 $("#workout-list").addEventListener("click", e => {
-  const b = e.target.closest(".item"); if (b) openEditor(workouts.find(w => w.id === b.dataset.id));
+  const item = e.target.closest(".item"); if (!item) return;
+  const w = workouts.find(x => x.id === item.dataset.id); if (!w) return;
+  if (e.target.closest(".pace-chip")) {
+    openPacePicker(w.pace, `For "${w.name}". Used for the running parts; warm-ups, rests and walks are left out.`, v => {
+      if (v) w.pace = v; else delete w.pace;
+      save("workouts", workouts);
+      renderWorkouts();
+    });
+  } else if (e.target.closest(".edit")) openEditor(w);
 });
 $("#new-workout-btn").addEventListener("click", () => openEditor(null));
 $("#ed-add").addEventListener("click", () => {
@@ -1175,7 +1297,29 @@ $("#details-delete").addEventListener("click", () => {
 });
 
 // Settings
-for (const k of ["voice", "beep", "autolap", "wake", "autolock"]) {
+$$(".seg[data-key]").forEach(seg => {
+  const k = seg.dataset.key;
+  const mark = () => {
+    seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === String(settings[k])));
+    $("#tol-lbl").textContent = settings.paceTol;
+  };
+  mark();
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    settings[k] = k === "paceTol" ? +b.dataset.v : b.dataset.v;
+    saveSettings(); mark();
+    if (k === "alertSound") { unlockAudio(); playAlert("slow"); }
+  });
+});
+$("#test-slow").addEventListener("click", () => {
+  unlockAudio(); playAlert("slow");
+  if (settings.alertVoice) setTimeout(() => speak("Speed up. Pace 5 minutes 20. Goal 5 minutes."), 900);
+});
+$("#test-fast").addEventListener("click", () => {
+  unlockAudio(); playAlert("fast");
+  if (settings.alertVoice) setTimeout(() => speak("Ease off. Pace 4 minutes 40. Goal 5 minutes."), 900);
+});
+for (const k of ["voice", "beep", "autolap", "wake", "autolock", "alertVoice"]) {
   const el = $("#set-" + k);
   el.checked = settings[k];
   el.addEventListener("change", () => { settings[k] = el.checked; saveSettings(); });
