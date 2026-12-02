@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pace Pocket</title>
+  <meta name="description" content="A running timer for your phone: time, distance, km laps, average pace and workout programs.">
+  <meta name="theme-color" content="#ff6a2b">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pace Pocket">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- ===== RUN TAB ===== -->
+    <section id="tab-run" class="tab">
+
+      <!-- Before the run -->
+      <div id="setup">
+        <h1>Pace Pocket</h1>
+
+        <div class="card">
+          <h3>How should I measure distance?</h3>
+          <div class="seg" id="mode-seg">
+            <button data-mode="gps" class="on">📍 GPS</button>
+            <button data-mode="manual">👆 I tap each km</button>
+          </div>
+          <p class="muted small" id="mode-help"></p>
+        </div>
+
+        <div class="card">
+          <h3>Workout</h3>
+          <select id="workout-pick"></select>
+          <ol class="step-preview" id="workout-preview"></ol>
+        </div>
+
+        <button id="start-btn" class="big-btn go">Start</button>
+        <p class="muted small center" id="gps-status"></p>
+      </div>
+
+      <!-- During the run -->
+      <div id="live" class="hidden">
+        <div id="step-banner" class="step-banner hidden">
+          <div class="step-top">
+            <span id="step-name">Run</span>
+            <span id="step-count" class="muted"></span>
+          </div>
+          <div id="step-left" class="step-left">0:00</div>
+          <div class="bar"><div id="step-bar"></div></div>
+          <div id="step-next" class="muted small"></div>
+        </div>
+
+        <div class="clock" id="clock">0:00</div>
+
+        <div class="stats">
+          <div class="stat"><div class="label">Distance</div><div class="val" id="s-dist">0.00</div><div class="unit">km</div></div>
+          <div class="stat"><div class="label">Avg pace</div><div class="val" id="s-avg">–:––</div><div class="unit">/km</div></div>
+          <div class="stat"><div class="label">This km</div><div class="val" id="s-lap">–:––</div><div class="unit" id="s-lap-unit">lap time</div></div>
+          <div class="stat"><div class="label" id="s-now-label">Pace now</div><div class="val" id="s-now">–:––</div><div class="unit">/km</div></div>
+        </div>
+
+        <div class="gps-line muted small" id="gps-line"></div>
+
+        <div class="controls">
+          <button id="pause-btn" class="ctl">Pause</button>
+          <button id="lap-btn" class="ctl lap">Lap</button>
+          <button id="finish-btn" class="ctl stop hidden">Finish</button>
+        </div>
+
+        <table class="laps" id="lap-table">
+          <thead><tr><th>#</th><th>Dist</th><th>Time</th><th>Pace</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- After the run -->
+      <div id="summary" class="hidden">
+        <h1>Nice run! 🎉</h1>
+        <div id="summary-body"></div>
+        <button id="done-btn" class="big-btn">Done</button>
+      </div>
+    </section>
+
+    <!-- ===== WORKOUTS TAB ===== -->
+    <section id="tab-workouts" class="tab hidden">
+      <h1>Workouts</h1>
+      <div id="workout-list"></div>
+      <button id="new-workout-btn" class="big-btn">+ New workout</button>
+    </section>
+
+    <!-- ===== HISTORY TAB ===== -->
+    <section id="tab-history" class="tab hidden">
+      <h1>History</h1>
+      <div id="totals" class="totals"></div>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- ===== SETTINGS TAB ===== -->
+    <section id="tab-settings" class="tab hidden">
+      <h1>Settings</h1>
+      <div class="card">
+        <label class="toggle"><input type="checkbox" id="set-voice"> <span>Speak updates out loud<br><small class="muted">Each km, each workout step, and a 3-2-1 countdown.</small></span></label>
+        <label class="toggle"><input type="checkbox" id="set-beep"> <span>Beeps and vibration</span></label>
+        <label class="toggle"><input type="checkbox" id="set-autolap"> <span>Auto-lap every km (GPS)</span></label>
+        <label class="toggle"><input type="checkbox" id="set-wake"> <span>Keep the screen on while running</span></label>
+      </div>
+      <div class="card">
+        <h3>Speak every</h3>
+        <div class="seg" id="voice-every">
+          <button data-v="km" class="on">Each km</button>
+          <button data-v="half">Each 500 m</button>
+        </div>
+      </div>
+      <button id="test-voice" class="big-btn ghost">🔊 Test the voice</button>
+      <p class="muted small center">Your runs and workouts are saved on this phone only.</p>
+    </section>
+
+  </main>
+
+  <!-- Workout editor -->
+  <dialog id="editor">
+    <form method="dialog" id="editor-form">
+      <h2 id="editor-title">New workout</h2>
+      <label class="field">Name <input id="ed-name" maxlength="30" required placeholder="e.g. Tuesday intervals"></label>
+
+      <h3>Warm-up</h3>
+      <div id="ed-warm"></div>
+
+      <h3>Main set</h3>
+      <div id="ed-main"></div>
+      <button type="button" id="ed-add" class="small-btn">+ Add step</button>
+      <label class="field inline">Repeat main set <input id="ed-reps" type="number" min="1" max="50" value="1"> times</label>
+
+      <h3>Cool-down</h3>
+      <div id="ed-cool"></div>
+
+      <p class="muted small" id="ed-total"></p>
+      <div class="row end">
+        <button type="button" id="ed-delete" class="small-btn danger">Delete</button>
+        <span class="grow"></span>
+        <button type="button" id="ed-cancel" class="small-btn">Cancel</button>
+        <button type="submit" class="small-btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Run details -->
+  <dialog id="details">
+    <div id="details-body"></div>
+    <div class="row end">
+      <button type="button" id="details-delete" class="small-btn danger">Delete run</button>
+      <span class="grow"></span>
+      <button type="button" id="details-close" class="small-btn primary">Close</button>
+    </div>
+  </dialog>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="run" class="on"><span>🏃</span>Run</button>
+    <button data-tab="workouts"><span>📋</span>Workouts</button>
+    <button data-tab="history"><span>📈</span>History</button>
+    <button data-tab="settings"><span>⚙️</span>Settings</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
