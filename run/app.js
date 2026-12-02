@@ -801,7 +801,7 @@ function render() {
   if (tg) {
     const st = run.paceStatus;
     $("#target-line").className = "target-line " + (st || "");
-    $("#target-line").textContent = `🎯 Goal ${fmtPace(tg)} /km · ` + ({
+    $("#target-line").textContent = `Goal ${fmtPace(tg)} /km  ·  ` + ({
       slow: "⬆ Speed up", fast: "⬇ Ease off", ok: "✓ On target",
     }[st] || (run.mode === "gps" ? "Settling in…" : "Checked at each km"));
   }
@@ -988,6 +988,12 @@ $("#pace-dlg").addEventListener("click", e => {
 /* ---------------- Setup screen ---------------- */
 
 function renderSetup() {
+  const h = new Date().getHours();
+  const part = h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "afternoon" : h < 21 ? "evening" : "night";
+  const ws = new Date(); ws.setHours(0, 0, 0, 0); ws.setDate(ws.getDate() - ((ws.getDay() + 6) % 7));
+  const weekKm = load("history", []).filter(r => r.date >= ws.getTime()).reduce((t, r) => t + r.m, 0) / 1000;
+  $("#greeting").textContent = `${new Date().toLocaleDateString(undefined, { weekday: "long" })} ${part}. ` +
+    (weekKm ? `${weekKm.toFixed(1)} km so far this week.` : "First run of the week.");
   $$("#mode-seg button").forEach(b => b.classList.toggle("on", b.dataset.mode === settings.mode));
   $("#mode-help").textContent = settings.mode === "gps"
     ? "Your phone's GPS measures the distance. It laps every km by itself, and you can tap Lap any time."
@@ -996,7 +1002,7 @@ function renderSetup() {
   const pick = $("#workout-pick");
   const ps = planSession();
   if (settings.workoutId === "plan" ? !ps : !workouts.some(w => w.id === settings.workoutId)) settings.workoutId = "free";
-  pick.innerHTML = (ps ? `<option value="plan">📅 ${esc(ps.planName)}: Week ${ps.week} · ${esc(ps.title)}</option>` : "") +
+  pick.innerHTML = (ps ? `<option value="plan">Plan: ${esc(ps.planName)}: Week ${ps.week} · ${esc(ps.title)}</option>` : "") +
     `<option value="free">Free run (just time me)</option>` +
     workouts.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
   pick.value = settings.workoutId;
@@ -1038,11 +1044,11 @@ function renderPlans() {
   if (active) {
     const pct = Math.round(plan.next / active.sessions.length * 100);
     html += `<div class="card plan-card">
-      <div class="plan-top"><b>📅 ${esc(active.name)}</b><span class="muted small">${plan.next} of ${active.sessions.length} runs</span></div>
+      <div class="plan-top"><b>${esc(active.name)}</b><span class="muted small">${plan.next} of ${active.sessions.length} runs</span></div>
       <div class="bar"><div style="width:${pct}%"></div></div>
       ${ps ? `<p class="plan-next">Week ${ps.week} of ${active.weeks} · ${esc(ps.title)} <span class="muted small">(run ${ps.n} of ${ps.perWeek} this week)</span></p>
         <ol class="step-preview">${flattenGrouped(ps.w).map(t => `<li>${esc(t)}</li>`).join("")}</ol>
-        <div class="row end"><button type="button" class="small-btn primary" id="plan-go">▶ Do it now</button>
+        <div class="row end"><button type="button" class="small-btn primary" id="plan-go">Do it now</button>
         <button type="button" class="small-btn" id="plan-skip">Skip</button><span class="grow"></span>
         <button type="button" class="small-btn danger" id="plan-stop">Stop plan</button></div>`
       : `<p>🎉 Plan finished. Well done!</p><div class="row end"><button type="button" class="small-btn" id="plan-stop">Close plan</button></div>`}
@@ -1062,9 +1068,9 @@ function renderWorkouts() {
     <div class="item" data-id="${w.id}">
       <button type="button" class="edit">
         <div class="main"><div class="title">${esc(w.name)}</div><div class="sub">${esc(workoutSummary(w))}</div></div>
-        <span class="side">✏️</span>
+        <span class="side small">Edit</span>
       </button>
-      <button type="button" class="pace-chip${w.pace ? " set" : ""}" aria-label="Goal pace">🎯 ${w.pace ? fmtPace(w.pace) : "Pace"}</button>
+      <button type="button" class="pace-chip${w.pace ? " set" : ""}" aria-label="Goal pace">${w.pace ? fmtPace(w.pace) + " /km" : "Set pace"}</button>
     </div>`).join("") || `<p class="muted">No workouts yet.</p>`;
 }
 
