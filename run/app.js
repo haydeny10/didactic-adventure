@@ -28,6 +28,13 @@ function fmtDist(m) {
   if (m >= 1000) return `${+(m / 1000).toFixed(2)} km`;
   return `${Math.round(m)} m`;
 }
+// "5:00", "5.30" or "5" -> seconds per km
+function parsePace(str) {
+  const m = String(str || "").trim().match(/^(\d{1,2})(?:[:.,](\d{1,2}))?$/);
+  if (!m) return null;
+  const sec = +m[1] * 60 + (m[2] ? +m[2].padEnd(2, "0") : 0);
+  return sec >= 120 && sec <= 1200 ? sec : null;
+}
 function sayPace(secPerKm) {
   if (!isFinite(secPerKm) || secPerKm <= 0) return "";
   const s = Math.round(secPerKm), m = Math.floor(s / 60), r = s % 60;
@@ -74,12 +81,69 @@ const PRESETS = [
     reps: 1, cool: step("cooldown", "time", min(10)) },
 ];
 
+/* ---------------- Training plans ---------------- */
+
+const T = (kind, sec) => step(kind, "time", sec);
+const D = (kind, m) => step(kind, "dist", m);
+const wk = (main, reps = 1, warm = T("warmup", min(5)), cool = T("cooldown", min(5))) => ({ warm, main, reps, cool });
+
+function makePlan(id, name, blurb, weeks) {
+  const sessions = [];
+  weeks.forEach((runs, i) => runs.forEach((r, n) => sessions.push({
+    week: i + 1, n: n + 1, perWeek: runs.length, title: r.title || `Run ${n + 1}`,
+    w: { id: "plan", name: `${name} · Week ${i + 1} · ${r.title || "Run " + (n + 1)}`, ...r.w },
+  })));
+  return { id, name, blurb, weeks: weeks.length, sessions };
+}
+
+const PLANS = [
+  makePlan("b5k", "Beginner 5K", "From walking to running 30 minutes non-stop. 9 weeks, 3 runs a week.", [
+    [[T("steady", 60), T("walk", 90)], 8], [[T("steady", 90), T("walk", 120)], 6],
+    [[T("steady", 90), T("walk", 90), T("steady", 180), T("walk", 180)], 2],
+    [[T("steady", 180), T("walk", 90), T("steady", 300), T("walk", 150)], 2],
+    [[T("steady", 300), T("walk", 180)], 3], [[T("steady", 480), T("walk", 180)], 2],
+    [[T("steady", min(25))], 1], [[T("steady", min(28))], 1], [[T("steady", min(30))], 1],
+  ].map(([main, reps]) => [1, 2, 3].map(() => ({ w: wk(main, reps) })))),
+
+  makePlan("f5k", "Faster 5K", "Already running 5 km? Get quicker with km repeats and tempo runs. 6 weeks, 3 runs a week.",
+    [0, 1, 2, 3, 4, 5].map(i => i < 5 ? [
+      { title: "Km repeats", w: wk([D("run", 1000), T("rest", 120)], [3, 4, 4, 5, 5][i], T("warmup", min(10)), T("cooldown", min(5))) },
+      { title: "Tempo", w: wk([T("steady", min(15 + 2 * i))], 1, T("warmup", min(10)), T("cooldown", min(5))) },
+      { title: "Easy run", w: wk([T("easy", min(30))], 1, null, null) },
+    ] : [
+      { title: "Km repeats", w: wk([D("run", 1000), T("rest", 120)], 3, T("warmup", min(10)), T("cooldown", min(5))) },
+      { title: "Easy run", w: wk([T("easy", min(20))], 1, null, null) },
+      { title: "5 km time trial", w: wk([D("run", 5000)], 1, T("warmup", min(10)), T("cooldown", min(5))) },
+    ])),
+
+  makePlan("10k", "10K in 8 weeks", "For when you can run 5 km. Builds up to 10 km with easy runs, intervals, tempo runs and a weekly long run.",
+    [0, 1, 2, 3, 4, 5, 6, 7].map(i => i < 7 ? [
+      { title: "Easy run", w: wk([T("easy", min(25 + 2 * i))], 1, null, null) },
+      i % 2 === 0
+        ? { title: "Intervals", w: wk([T("run", 180), T("easy", 120)], 4 + Math.floor(i / 2), T("warmup", min(10)), T("cooldown", min(5))) }
+        : { title: "Tempo", w: wk([T("steady", min(12 + 2 * i))], 1, T("warmup", min(10)), T("cooldown", min(5))) },
+      { title: "Long run", w: wk([D("steady", [5, 6, 6, 7, 8, 8, 9][i] * 1000)], 1, null, null) },
+    ] : [
+      { title: "Easy run", w: wk([T("easy", min(20))], 1, null, null) },
+      { title: "Intervals", w: wk([T("run", 180), T("easy", 120)], 4, T("warmup", min(10)), T("cooldown", min(5))) },
+      { title: "10 km race day!", w: wk([D("steady", 10000)], 1, T("warmup", min(5)), null) },
+    ])),
+];
+
+let plan = load("plan", null); // { id, next }
+const savePlan = () => save("plan", plan);
+function planSession() {
+  const p = plan && PLANS.find(x => x.id === plan.id);
+  const ses = p && p.sessions[plan.next];
+  return ses ? { ...ses, planId: p.id, planName: p.name, idx: plan.next, total: p.sessions.length } : null;
+}
+
 let workouts = load("workouts", null);
 if (!workouts) { workouts = PRESETS; save("workouts", workouts); }
 
 function describeStep(s) {
   const amt = s.by === "time" ? fmtTime(s.amount * 1000) : fmtDist(s.amount);
-  return `${KINDS[s.kind] || s.kind} · ${amt}`;
+  return `${KINDS[s.kind] || s.kind} · ${amt}${s.pace ? ` @ ${fmtPace(s.pace)}/km` : ""}`;
 }
 
 // Turn a workout into a flat list of steps with labels like "Rep 2 of 5".
@@ -100,13 +164,13 @@ function workoutSummary(w) {
   const bits = [];
   if (sec) bits.push(fmtTime(sec * 1000));
   if (m) bits.push(fmtDist(m));
-  return `${steps.length} steps · ${bits.join(" + ")}`;
+  return `${steps.length} ${steps.length === 1 ? "step" : "steps"} · ${bits.join(" + ")}`;
 }
 
 /* ---------------- Settings ---------------- */
 
 const settings = Object.assign(
-  { voice: true, beep: true, autolap: true, wake: true, every: "km", mode: "gps", workoutId: "free" },
+  { voice: true, beep: true, autolap: true, wake: true, every: "km", mode: "gps", workoutId: "free", freeTarget: null },
   load("settings", {})
 );
 const saveSettings = () => save("settings", settings);
@@ -208,7 +272,7 @@ function onPosition(p) {
 
   const pt = { lat: p.coords.latitude, lon: p.coords.longitude, t: p.timestamp };
   const last = run.last;
-  if (!last) { run.last = pt; return; }
+  if (!last) { run.last = pt; addPath(pt); return; }
   const d = haversine(last, pt);
   const dt = (pt.t - last.t) / 1000;
   if (dt > 0 && d / dt > 10) { run.last = pt; return; } // a GPS jump, not you (over 36 km/h)
@@ -216,6 +280,7 @@ function onPosition(p) {
 
   run.dist += d;
   run.last = pt;
+  addPath(pt);
   const now = elapsed();
   run.recent.push({ t: now, d: run.dist });
   while (run.recent.length > 2 && now - run.recent[0].t > 40000) run.recent.shift();
@@ -225,6 +290,14 @@ function onPosition(p) {
     while (run.dist - run.lapStartM >= 1000) addLap(true, 1000);
   }
   afterDistanceChange();
+}
+
+// Keep a light copy of the route for the map (a point every 10 m or so).
+function addPath(pt) {
+  const path = run.path || (run.path = []);
+  const prev = path[path.length - 1];
+  if (prev && haversine({ lat: prev[0], lon: prev[1] }, pt) < 10) return;
+  path.push([+pt.lat.toFixed(5), +pt.lon.toFixed(5)]);
 }
 
 /* ---------------- The run ---------------- */
@@ -238,12 +311,23 @@ function elapsed() {
 
 function startRun() {
   unlockAudio();
-  const w = workouts.find(x => x.id === settings.workoutId);
+  let w = workouts.find(x => x.id === settings.workoutId), planRef = null, wname = w ? w.name : "";
+  if (settings.workoutId === "plan") {
+    const ps = planSession();
+    if (ps) { w = ps.w; planRef = { id: ps.planId, idx: ps.idx }; wname = ps.w.name; }
+  }
+  const hist = load("history", []);
   run = {
     id: uid(),
     startedAt: Date.now(),
     mode: settings.mode,
-    workoutName: w ? w.name : "",
+    workoutName: wname,
+    plan: planRef,
+    target: w ? null : settings.freeTarget || null,
+    path: [],
+    pbBefore: bestTimes(hist),
+    longestBefore: Math.max(0, ...hist.map(r => r.m)),
+    pbSaid: {},
     accMs: 0,
     resumedAt: Date.now(),
     dist: 0,
@@ -275,6 +359,7 @@ function pauseResume() {
     run.accMs += Date.now() - run.resumedAt;
     run.resumedAt = null;
     run.last = null; // don't count distance moved while paused
+    if (run.path && run.path.length && run.path[run.path.length - 1]) run.path.push(null);
     speak("Paused");
     keepAwake(false);
   } else {
@@ -320,7 +405,15 @@ function addLap(auto, metres) {
 // Called whenever distance grows: km voice updates and distance-based workout steps.
 function afterDistanceChange(fromTap = false) {
   const now = elapsed();
-  while (run.dist >= (run.kmMarks.length + 1) * 1000) run.kmMarks.push(now);
+  let extra = "";
+  while (run.dist >= (run.kmMarks.length + 1) * 1000) {
+    run.kmMarks.push(now);
+    extra += pbCheck();
+  }
+  if (!run.pbSaid.longest && run.longestBefore >= 2000 && run.dist > run.longestBefore) {
+    run.pbSaid.longest = true;
+    extra += " You've just gone past your longest run ever!";
+  }
 
   if (run.dist >= run.nextVoiceM) {
     const step = settings.every === "half" ? 500 : 1000;
@@ -331,8 +424,15 @@ function afterDistanceChange(fromTap = false) {
     let msg = `${sayDist(whole)}. Time ${sayDuration(now / 1000)}.`;
     if (km && whole % 1000 === 0) msg += ` Last kilometre ${sayPace(lastKm / 1000)}.`;
     msg += ` Average pace ${sayPace(paceOf(now, run.dist))}.`;
-    if (!currentStep() || currentStep().by !== "dist") speak(msg);
+    const t = targetNow();
+    if (t && km && whole % 1000 === 0) {
+      const diff = Math.round(lastKm / 1000 - t);
+      msg += Math.abs(diff) <= 5 ? " Right on target." : ` ${Math.abs(diff)} seconds ${diff > 0 ? "slower" : "faster"} than target.`;
+      if (run.mode === "manual") run.paceStatus = diff > 10 ? "slow" : diff < -10 ? "fast" : "ok";
+    }
+    if (!currentStep() || currentStep().by !== "dist") { speak(msg + extra); extra = ""; }
   }
+  if (extra) speak(extra.trim());
 
   const s = currentStep();
   if (s && s.by === "dist" && (run.dist - run.stepStartM >= s.amount - 0.5 || (fromTap && run.mode === "manual"))) nextStep();
@@ -340,6 +440,84 @@ function afterDistanceChange(fromTap = false) {
 
 function currentStep() {
   return run && run.steps[run.stepIdx];
+}
+
+/* ---------------- Target pace ---------------- */
+
+function targetNow() {
+  if (!run) return null;
+  if (run.steps.length) { const s = currentStep(); return (s && s.pace) || null; }
+  return run.target || null;
+}
+
+// GPS mode: compare your pace now with the target, and nudge you (at most every 45 s).
+function checkPace() {
+  const t = targetNow();
+  if (!t || run.mode !== "gps" || !run.resumedAt) { if (run.mode === "gps") run.paceStatus = null; return; }
+  const now = elapsed();
+  if (now - (run.steps.length ? run.stepStartMs : 0) < 30000) { run.paceStatus = "settling"; return; }
+  const p = currentPace();
+  if (!isFinite(p)) { run.paceStatus = "settling"; return; }
+  const diff = p - t;
+  run.paceStatus = diff > 10 ? "slow" : diff < -10 ? "fast" : "ok";
+  const talking = "speechSynthesis" in window && speechSynthesis.speaking;
+  // First nudge after 15 s off target, then wait longer each time (1, 2, then 3 minutes) so it doesn't nag.
+  if (run.paceStatus !== "ok") run.offSince = run.offSince ?? now; else run.offSince = null;
+  const gap = [0, 60000, 120000, 180000][Math.min(3, run.alerts || 0)];
+  if (run.paceStatus !== "ok" && !talking && now - run.offSince > 15000 && now - (run.lastPaceAlert ?? -1e9) > gap) {
+    run.lastPaceAlert = now;
+    run.alerts = (run.alerts || 0) + 1;
+    run.alerted = true;
+    beep(run.paceStatus === "slow" ? 990 : 440, 120, 2);
+    speak(`${run.paceStatus === "slow" ? "Speed up" : "Ease off"}. Pace ${sayPace(p)}. Target ${sayPace(t)}.`);
+  } else if (run.paceStatus === "ok" && run.alerted && !talking) {
+    run.alerted = false;
+    run.alerts = 0;
+    speak("Nice, on target.");
+  }
+}
+
+/* ---------------- Personal bests ---------------- */
+
+const PB_KM = [1, 5, 10];
+// Fastest time over k whole kilometres in a row, from the time stamps at each km.
+function bestWindow(marks, k) {
+  let best = Infinity;
+  for (let i = k - 1; i < (marks || []).length; i++) best = Math.min(best, marks[i] - (i - k >= 0 ? marks[i - k] : 0));
+  return best;
+}
+function bestTimes(hist) {
+  const out = {};
+  for (const k of PB_KM) {
+    const t = Math.min(Infinity, ...hist.map(r => bestWindow(r.kmMarks, k)));
+    out[k] = isFinite(t) ? t : null;
+  }
+  return out;
+}
+function bestRecords(hist) {
+  const out = {};
+  for (const k of PB_KM) {
+    for (const r of hist) {
+      const t = bestWindow(r.kmMarks, k);
+      if (isFinite(t) && (!out[k] || t < out[k].ms)) out[k] = { ms: t, date: r.date };
+    }
+  }
+  for (const r of hist) if (!out.longest || r.m > out.longest.m) out.longest = { m: r.m, date: r.date };
+  return out;
+}
+// Called at each new km: did the last 1, 5 or 10 km beat your best?
+function pbCheck() {
+  let msg = "";
+  const marks = run.kmMarks, n = marks.length;
+  for (const k of PB_KM) {
+    if (n < k || run.pbSaid[k] || !run.pbBefore[k]) continue;
+    const t = marks[n - 1] - (n - 1 - k >= 0 ? marks[n - 1 - k] : 0);
+    if (t < run.pbBefore[k]) {
+      run.pbSaid[k] = true;
+      msg += ` New personal best for ${k === 1 ? "1 kilometre" : k + " kilometres"}! ${sayDuration(t / 1000)}.`;
+    }
+  }
+  return msg;
 }
 
 function announceStep() {
@@ -391,20 +569,78 @@ function finishRun() {
   const record = {
     id: run.id, date: run.startedAt, mode: run.mode, workout: run.workoutName,
     ms: total, m: Math.round(run.dist), laps: run.laps, kmMarks: run.kmMarks,
+    path: run.path && run.path.filter(Boolean).length > 1 ? run.path : undefined,
   };
   const hist = load("history", []);
-  if (total > 5000) { hist.unshift(record); save("history", hist); }
+  const before = bestRecords(hist);
+  const saved = total > 5000;
+  if (saved) { hist.unshift(record); save("history", hist); }
+
+  // New personal bests
+  const mine = bestRecords([record]);
+  const wins = [];
+  for (const k of PB_KM) {
+    if (mine[k] && (!before[k] || mine[k].ms < before[k].ms)) {
+      wins.push(`🏆 ${before[k] ? "New best" : "First"} ${k} km: <b>${fmtTime(mine[k].ms)}</b>${before[k] ? ` <span class="muted">(was ${fmtTime(before[k].ms)})</span>` : ""}`);
+    }
+  }
+  if (saved && hist.length > 1 && before.longest && record.m > before.longest.m) wins.push(`🏆 Longest run ever: <b>${fmtKm(record.m)} km</b>`);
+
+  // Training plan progress
+  let planMsg = "";
+  if (saved && run.plan && plan && plan.id === run.plan.id && plan.next === run.plan.idx) {
+    plan.next++;
+    savePlan();
+    const nxt = planSession();
+    const p = PLANS.find(x => x.id === plan.id);
+    planMsg = nxt
+      ? `📅 ${esc(p.name)}: done ${plan.next} of ${p.sessions.length}. Next up: <b>Week ${nxt.week} · ${esc(nxt.title)}</b>`
+      : `🎉 You finished the whole <b>${esc(p.name)}</b> plan. Amazing work!`;
+  }
   run = null;
   save("active", null);
   stopGps();
   keepAwake(false);
   speak(`Run saved. ${sayDist(record.m)} in ${sayDuration(record.ms / 1000)}.`);
-  $("#summary-body").innerHTML = runDetailsHtml(record);
+  $("#summary-body").innerHTML =
+    (wins.length || planMsg ? `<div class="card wins">${[...wins, planMsg].filter(Boolean).map(x => `<p>${x}</p>`).join("")}</div>` : "") +
+    runDetailsHtml(record);
+  mountMap($("#summary-body"), record);
   show("summary");
   render();
 }
 
 function persist() { if (run) save("active", run); }
+
+/* ---------------- 10-second countdown ---------------- */
+
+let cdTimer = null, cdEnd = 0, cdLast = null;
+function beginCountdown() {
+  unlockAudio();
+  if (settings.mode === "gps") startGps(); // warm up the GPS meanwhile
+  keepAwake(true);
+  cdEnd = Date.now() + 10000;
+  cdLast = null;
+  $("#countdown").classList.remove("hidden");
+  speak("Starting in 10 seconds.");
+  cdTick();
+  cdTimer = setInterval(cdTick, 100);
+}
+function cdTick() {
+  const n = Math.ceil((cdEnd - Date.now()) / 1000);
+  if (n <= 0) return endCountdown(true);
+  if (n !== cdLast) {
+    cdLast = n;
+    $("#cd-num").textContent = n;
+    if (n <= 3) beep(660, 150);
+  }
+}
+function endCountdown(go) {
+  clearInterval(cdTimer); cdTimer = null;
+  $("#countdown").classList.add("hidden");
+  if (go) startRun();
+  else { keepAwake(false); speak("Cancelled."); }
+}
 
 /* ---------------- Pocket mode ---------------- */
 
@@ -469,7 +705,8 @@ function render() {
   if (pocketOn) {
     $("#p-time").textContent = fmtTime(now);
     const s0 = currentStep();
-    $("#p-sub").textContent = `${fmtKm(run.dist)} km · ${fmtPace(paceOf(now, run.dist))} /km${s0 ? " · " + KINDS[s0.kind] : ""}`;
+    const ic = { slow: " · ⬆ speed up", fast: " · ⬇ ease off", ok: " · ✓ on target" }[run.paceStatus] || "";
+    $("#p-sub").textContent = `${fmtKm(run.dist)} km · ${fmtPace(paceOf(now, run.dist))} /km${s0 ? " · " + KINDS[s0.kind] : ""}${ic}`;
   }
   $("#s-dist").textContent = fmtKm(run.dist);
   $("#s-avg").textContent = fmtPace(paceOf(now, run.dist));
@@ -477,6 +714,16 @@ function render() {
   $("#s-lap-unit").textContent = run.mode === "gps" ? `${fmtDist(run.dist - run.lapStartM)} this lap` : "since last tap";
   $("#s-now-label").textContent = run.mode === "gps" ? "Pace now" : "Last km pace";
   $("#s-now").textContent = fmtPace(currentPace());
+
+  const tg = targetNow();
+  $("#target-line").classList.toggle("hidden", !tg);
+  if (tg) {
+    const st = run.paceStatus;
+    $("#target-line").className = "target-line " + (st || "");
+    $("#target-line").textContent = `🎯 Target ${fmtPace(tg)} /km · ` + ({
+      slow: "⬆ Speed up", fast: "⬇ Ease off", ok: "✓ On target",
+    }[st] || (run.mode === "gps" ? "Settling in…" : "Checked at each km"));
+  }
 
   $("#pause-btn").textContent = run.resumedAt ? "Pause" : "Resume";
   $("#pause-btn").classList.toggle("go", !run.resumedAt);
@@ -557,7 +804,63 @@ function runDetailsHtml(r) {
       <div><b>${fmtPace(paceOf(r.ms, r.m))}</b><span>avg pace /km</span></div>
       <div><b>${kms.length ? fmtPace(Math.min(...kms) / 1000) : "–:––"}</b><span>fastest km</span></div>
     </div>
+    ${r.path ? `<h3>Route</h3><div class="map"></div>` : ""}
     ${r.laps.length ? `<h3>Laps</h3><table class="laps"><thead><tr><th>#</th><th>Dist</th><th>Time</th><th>Pace</th></tr></thead><tbody>${lapRows(r.laps)}</tbody></table>` : ""}`;
+}
+
+/* ---------------- Route map ---------------- */
+
+// Draws the route as a simple line straight away (works offline),
+// then swaps in a real street map when the map library loads.
+function mountMap(root, r) {
+  const box = root.querySelector(".map");
+  if (!box || !r.path) return;
+  const pts = r.path.filter(Boolean);
+  const lat0 = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+  const kx = Math.cos(lat0 * Math.PI / 180);
+  const xs = pts.map(p => p[1] * kx), ys = pts.map(p => -p[0]);
+  const minX = Math.min(...xs), minY = Math.min(...ys);
+  const span = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY) || 1e-6;
+  const W = 300, H = 200, pad = 14, sc = Math.min((W - 2 * pad) / span, (H - 2 * pad) / span);
+  const ox = (W - (Math.max(...xs) - minX) * sc) / 2, oy = (H - (Math.max(...ys) - minY) * sc) / 2;
+  const P = p => [(p[1] * kx - minX) * sc + ox, (-p[0] - minY) * sc + oy].map(v => v.toFixed(1));
+  let d = "", pen = false;
+  for (const p of r.path) { if (!p) { pen = false; continue; } d += (pen ? "L" : "M") + P(p).join(","); pen = true; }
+  const [sx, sy] = P(pts[0]), [ex, ey] = P(pts[pts.length - 1]);
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Route of this run">
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="${sx}" cy="${sy}" r="6" fill="var(--go)" stroke="var(--card)" stroke-width="2"/>
+    <circle cx="${ex}" cy="${ey}" r="6" fill="var(--stop)" stroke="var(--card)" stroke-width="2"/></svg>`;
+
+  loadLeaflet().then(L => {
+    if (!box.isConnected) return;
+    box.innerHTML = "";
+    const map = L.map(box, { zoomControl: false, attributionControl: true });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+    const segs = [[]];
+    for (const p of r.path) p ? segs[segs.length - 1].push(p) : segs.push([]);
+    const line = L.polyline(segs.filter(x => x.length > 1), { color: "#ff6a2b", weight: 5 }).addTo(map);
+    L.circleMarker(pts[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#1fae5b", fillOpacity: 1 }).addTo(map);
+    L.circleMarker(pts[pts.length - 1], { radius: 7, color: "#fff", weight: 2, fillColor: "#e5484d", fillOpacity: 1 }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [20, 20] });
+  }).catch(() => {});
+}
+
+let leaflet = null;
+function loadLeaflet() {
+  if (leaflet) return leaflet;
+  leaflet = new Promise((resolve, reject) => {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+    document.head.append(css);
+    const js = document.createElement("script");
+    js.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";
+    js.onload = () => (window.L ? resolve(window.L) : reject());
+    js.onerror = () => { leaflet = null; reject(); };
+    document.head.append(js);
+  });
+  return leaflet;
 }
 
 /* ---------------- Setup screen ---------------- */
@@ -569,13 +872,17 @@ function renderSetup() {
     : "No GPS. Tap +1 km each time you pass a kilometre marker (great for a track or a marked path). Your pace comes from your taps.";
 
   const pick = $("#workout-pick");
-  if (!workouts.some(w => w.id === settings.workoutId)) settings.workoutId = "free";
-  pick.innerHTML = `<option value="free">Free run (just time me)</option>` +
+  const ps = planSession();
+  if (settings.workoutId === "plan" ? !ps : !workouts.some(w => w.id === settings.workoutId)) settings.workoutId = "free";
+  pick.innerHTML = (ps ? `<option value="plan">📅 ${esc(ps.planName)}: Week ${ps.week} · ${esc(ps.title)}</option>` : "") +
+    `<option value="free">Free run (just time me)</option>` +
     workouts.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
   pick.value = settings.workoutId;
 
-  const w = workouts.find(x => x.id === settings.workoutId);
+  const w = settings.workoutId === "plan" ? ps.w : workouts.find(x => x.id === settings.workoutId);
   $("#workout-preview").innerHTML = w ? flattenGrouped(w).map(t => `<li>${esc(t)}</li>`).join("") : "";
+  $("#free-target").classList.toggle("hidden", !!w);
+  if (document.activeElement !== $("#target-pace")) $("#target-pace").value = settings.freeTarget ? fmtPace(settings.freeTarget) : "";
 
   if (settings.mode === "gps") startGps(); else stopGps();
   renderGpsStatus();
@@ -600,7 +907,33 @@ function flattenGrouped(w) {
 
 /* ---------------- Workouts tab ---------------- */
 
+function renderPlans() {
+  const ps = planSession();
+  const active = plan && PLANS.find(x => x.id === plan.id);
+  let html = "";
+  if (active) {
+    const pct = Math.round(plan.next / active.sessions.length * 100);
+    html += `<div class="card plan-card">
+      <div class="plan-top"><b>📅 ${esc(active.name)}</b><span class="muted small">${plan.next} of ${active.sessions.length} runs</span></div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      ${ps ? `<p class="plan-next">Week ${ps.week} of ${active.weeks} · ${esc(ps.title)} <span class="muted small">(run ${ps.n} of ${ps.perWeek} this week)</span></p>
+        <ol class="step-preview">${flattenGrouped(ps.w).map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+        <div class="row end"><button type="button" class="small-btn primary" id="plan-go">▶ Do it now</button>
+        <button type="button" class="small-btn" id="plan-skip">Skip</button><span class="grow"></span>
+        <button type="button" class="small-btn danger" id="plan-stop">Stop plan</button></div>`
+      : `<p>🎉 Plan finished. Well done!</p><div class="row end"><button type="button" class="small-btn" id="plan-stop">Close plan</button></div>`}
+    </div>`;
+  }
+  html += `<h3>${active ? "Other plans" : "Training plans"}</h3>` + PLANS.filter(p => !active || p.id !== active.id).map(p => `
+    <div class="item plan-item">
+      <div class="main"><div class="title">${esc(p.name)}</div><div class="sub">${esc(p.blurb)}</div></div>
+      <button type="button" class="small-btn" data-plan="${p.id}">Start</button>
+    </div>`).join("");
+  $("#plans").innerHTML = html;
+}
+
 function renderWorkouts() {
+  renderPlans();
   $("#workout-list").innerHTML = workouts.map(w => `
     <button class="item" data-id="${w.id}">
       <div class="main"><div class="title">${esc(w.name)}</div><div class="sub">${esc(workoutSummary(w))}</div></div>
@@ -618,11 +951,13 @@ function stepRow(s, { fixedKind, allowOff } = {}) {
   const kindSel = fixedKind
     ? `<select disabled><option>${KINDS[fixedKind]}</option></select>`
     : `<select class="k">${Object.entries(KINDS).filter(([k]) => k !== "warmup" && k !== "cooldown").map(([k, v]) => `<option value="${k}" ${s && s.kind === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  const pace = fixedKind ? "" : `<input class="p" inputmode="decimal" placeholder="Target pace, e.g. 5:00 (optional)" value="${s && s.pace ? fmtPace(s.pace) : ""}">`;
   return `<div class="step-row" data-fixed="${fixedKind || ""}">
     ${kindSel}
     <input class="a" type="number" inputmode="decimal" min="0" step="any" value="${amt}" placeholder="0">
     <select class="u">${allowOff ? `<option value="off" ${unit === "off" ? "selected" : ""}>off</option>` : ""}${UNITS.map(u => `<option ${u[0] === unit ? "selected" : ""}>${u[0]}</option>`).join("")}</select>
     ${allowOff ? "<span></span>" : `<button type="button" class="x" aria-label="Remove step">×</button>`}
+    ${pace}
   </div>`;
 }
 
@@ -632,7 +967,11 @@ function readRow(row) {
   if (unit === "off" || !(amount > 0)) return null;
   const [, by, factor] = UNITS.find(u => u[0] === unit);
   const kind = row.dataset.fixed || row.querySelector(".k").value;
-  return { kind, by, amount: Math.round(amount * factor) };
+  const out = { kind, by, amount: Math.round(amount * factor) };
+  const pe = row.querySelector(".p");
+  const pace = pe && parsePace(pe.value);
+  if (pace) out.pace = pace;
+  return out;
 }
 
 function readEditor() {
@@ -676,6 +1015,17 @@ function renderHistory() {
     <div><b>${fmtKm(sum(week))}</b><span>km this week</span></div>
     <div><b>${hist.length}</b><span>runs</span></div>
     <div><b>${Math.round(sum(hist) / 1000)}</b><span>km total</span></div>`;
+  const pb = bestRecords(hist);
+  const tile = (label, val, date) => `<div><b>${val}</b><span>${label}</span>${date ? `<small>${new Date(date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</small>` : ""}</div>`;
+  $("#pbs").innerHTML = hist.length ? `<h3>Personal bests</h3><div class="pb-grid">
+    ${tile("Fastest 1 km", pb[1] ? fmtTime(pb[1].ms) : "–", pb[1] && pb[1].date)}
+    ${tile("Fastest 5 km", pb[5] ? fmtTime(pb[5].ms) : "–", pb[5] && pb[5].date)}
+    ${tile("Fastest 10 km", pb[10] ? fmtTime(pb[10].ms) : "–", pb[10] && pb[10].date)}
+    ${tile("Longest run", pb.longest ? fmtKm(pb.longest.m) + " km" : "–", pb.longest && pb.longest.date)}
+  </div>` : "";
+  $("#pbs").classList.toggle("hidden", !hist.length);
+  renderWeekly(hist, weekStart);
+
   $("#history-list").innerHTML = hist.map(r => {
     const d = new Date(r.date);
     return `<button class="item" data-id="${r.id}">
@@ -684,6 +1034,27 @@ function renderHistory() {
       <div class="side">${fmtPace(paceOf(r.ms, r.m))}<div class="sub">/km</div></div>
     </button>`;
   }).join("") || `<p class="muted">Your runs will show up here.</p>`;
+}
+
+// Bar chart of km per week, last 8 weeks. Tap a bar to see its number.
+function renderWeekly(hist, weekStart) {
+  const DAY = 86400000, weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const start = new Date(weekStart); start.setDate(start.getDate() - 7 * i);
+    const end = new Date(start); end.setDate(end.getDate() + 7);
+    weeks.push({ start, km: hist.filter(r => r.date >= start && r.date < end).reduce((t, r) => t + r.m, 0) / 1000 });
+  }
+  const max = Math.max(1, ...weeks.map(w => w.km));
+  const lbl = d => d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  $("#weekly").innerHTML = `<h3>Km per week</h3>
+    <p class="muted small" id="week-cap">This week: <b>${weeks[7].km.toFixed(1)} km</b></p>
+    <div class="chart" role="img" aria-label="Kilometres per week for the last 8 weeks">
+      ${weeks.map((w, i) => `<button type="button" class="col${i === 7 ? " now" : ""}" data-cap="Week of ${lbl(w.start)}: ${w.km.toFixed(1)} km" title="${lbl(w.start)}: ${w.km.toFixed(1)} km">
+        <span class="bar-v" style="height:${w.km ? Math.max(3, w.km / max * 100) : 0}%"></span></button>`).join("")}
+    </div>
+    <div class="chart-x"><span>${lbl(weeks[0].start)}</span><span>This week</span></div>
+    <table class="sr-only"><tr><th>Week of</th><th>km</th></tr>${weeks.map(w => `<tr><td>${lbl(w.start)}</td><td>${w.km.toFixed(1)}</td></tr>`).join("")}</table>`;
+  $("#weekly").classList.toggle("hidden", !hist.length);
 }
 
 let viewing = null;
@@ -706,7 +1077,38 @@ $("#mode-seg").addEventListener("click", e => {
 });
 $("#workout-pick").addEventListener("change", e => { settings.workoutId = e.target.value; saveSettings(); renderSetup(); });
 
-$("#start-btn").addEventListener("click", startRun);
+$("#start-btn").addEventListener("click", beginCountdown);
+$("#cd-skip").addEventListener("click", () => endCountdown(true));
+$("#cd-cancel").addEventListener("click", () => endCountdown(false));
+$("#target-pace").addEventListener("change", e => {
+  settings.freeTarget = parsePace(e.target.value);
+  e.target.value = settings.freeTarget ? fmtPace(settings.freeTarget) : "";
+  saveSettings();
+});
+$("#plans").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.plan) {
+    if (plan && planSession() && !confirm("Start this plan instead? Your progress on the current plan will be lost.")) return;
+    plan = { id: b.dataset.plan, next: 0 }; savePlan();
+    settings.workoutId = "plan"; saveSettings();
+  } else if (b.id === "plan-go") {
+    settings.workoutId = "plan"; saveSettings();
+    $('#tabs [data-tab="run"]').click();
+    return;
+  } else if (b.id === "plan-skip") {
+    plan.next++; savePlan();
+  } else if (b.id === "plan-stop") {
+    if (planSession() && !confirm("Stop this plan? Your progress will be lost.")) return;
+    plan = null; savePlan();
+    if (settings.workoutId === "plan") { settings.workoutId = "free"; saveSettings(); }
+  }
+  renderPlans();
+});
+$("#weekly").addEventListener("click", e => {
+  const b = e.target.closest(".col"); if (!b) return;
+  $$("#weekly .col").forEach(x => x.classList.toggle("sel", x === b));
+  $("#week-cap").textContent = b.dataset.cap;
+});
 $("#pause-btn").addEventListener("click", pauseResume);
 $("#lap-btn").addEventListener("click", lapPressed);
 $("#finish-btn").addEventListener("click", finishRun);
@@ -747,6 +1149,7 @@ $("#history-list").addEventListener("click", e => {
   viewing = load("history", []).find(r => r.id === b.dataset.id);
   if (!viewing) return;
   $("#details-body").innerHTML = runDetailsHtml(viewing);
+  mountMap($("#details-body"), viewing);
   $("#details").showModal();
 });
 $("#details-close").addEventListener("click", () => $("#details").close());
@@ -781,6 +1184,7 @@ $("#test-voice").addEventListener("click", () => {
 setInterval(() => {
   if (!run) return;
   checkTimeStep();
+  checkPace();
   render();
 }, 250);
 setInterval(persist, 3000);
@@ -790,6 +1194,10 @@ if (run) {
   // Came back to a run in progress (page reloaded or phone closed the tab)
   if (run.mode === "gps") startGps();
   run.last = null;
+  run.path = run.path || [];
+  run.pbSaid = run.pbSaid || {};
+  run.pbBefore = run.pbBefore || {};
+  run.longestBefore = run.longestBefore || 0;
   show("live");
   if (run.resumedAt) keepAwake(true);
   render();

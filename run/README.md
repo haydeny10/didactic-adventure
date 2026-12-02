@@ -11,6 +11,13 @@ A running timer for your phone, for people who don't wear a watch.
   - **"I tap each km" mode:** no GPS. Tap **+1 km** each time you pass a km marker (track, park run path, marked trail). Pace comes from your taps.
 - **Workout programs**: warm-up, a main set repeated as many times as you like, and a cool-down. Steps can be by time (min/sec) or distance (km/m). Comes with 6 ready-made workouts (km repeats, 400s, tempo, run/walk, pyramid, easy run), and you can make your own.
 - **Voice and beeps** so you don't have to look: it tells you each km (or every 500 m) with your time and pace, announces each workout step, and beeps 3-2-1 before a step ends.
+- **10-second countdown** after you tap Start (with Start now / Cancel), so you can get set.
+- **Target pace**: set one for a free run, or for any workout step. A coloured bar shows *Speed up* / *Ease off* / *On target*, and the voice nudges you (spaced out so it doesn't nag).
+- **Personal bests**: fastest 1 km, 5 km and 10 km, and your longest run. The voice tells you the moment you beat one, and the summary shows what you broke.
+- **Km per week** chart for the last 8 weeks.
+- **Route map** after every GPS run (a street map when you're online, an outline when you're not).
+- **Training plans**: *Beginner 5K* (9 weeks), *Faster 5K* (6 weeks) and *10K in 8 weeks*. Today's session shows up on the Run screen and the plan moves on when you finish it.
+- **Pocket mode**: a black, locked screen while GPS and the voice keep going. Hold the lock to get back.
 - **Keeps the screen on** while you run.
 - **Plays nicely with your music.** The app never stops music, podcasts or YouTube (with Premium) playing in other apps. Its beeps mix in on top, and the voice only dips your music for a moment. (On iPhone, beeps follow the silent switch.)
 - **History** of every run with laps, fastest km and weekly total.
