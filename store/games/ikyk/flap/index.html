@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>flap</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{
+    --deep:#12414f;
+    --ink:#0f3742;
+    --cream:#fff3dc;
+    --sand:#f3ddb4;
+    --coral:#ff7a59;
+    --kelp:#2e8b6a;
+    --sans:ui-rounded,"SF Pro Rounded","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:#0c2f3a;
+    color:var(--cream);
+    font-family:var(--sans);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px 14px;
+  }
+  .cab{width:100%;max-width:440px}
+
+  .bar{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:9px;
+  }
+  .bar h1{
+    margin:0;
+    font-size:14px;
+    font-weight:800;
+    letter-spacing:.34em;
+    text-transform:uppercase;
+  }
+  .best{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#8fc4cd}
+  .best b{color:var(--cream);font-variant-numeric:tabular-nums}
+
+  .screen{
+    position:relative;
+    border:3px solid #0a2732;
+    box-shadow:0 16px 40px rgba(0,0,0,.45);
+    overflow:hidden;
+  }
+  canvas{display:block;width:100%;height:auto;aspect-ratio:440/640;touch-action:manipulation;cursor:pointer}
+
+  .overlay{
+    position:absolute;
+    inset:0;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    background:rgba(10,40,50,.42);
+  }
+  .overlay.hidden{display:none}
+  .card{
+    background:var(--cream);
+    color:var(--ink);
+    padding:22px 26px 20px;
+    text-align:center;
+    box-shadow:8px 8px 0 rgba(10,39,50,.55);
+    min-width:224px;
+  }
+  .card h2{
+    margin:0 0 6px;
+    font-size:15px;
+    font-weight:800;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+  }
+  .card p{margin:0;font-size:11.5px;font-weight:600;letter-spacing:.06em;color:#4d7480;line-height:1.7}
+  .stat{display:flex;justify-content:space-between;gap:26px;margin-top:14px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#4d7480;font-weight:700}
+  .stat b{display:block;margin-top:2px;font-size:28px;letter-spacing:0;color:var(--ink);font-variant-numeric:tabular-nums}
+  .badge{
+    display:inline-block;
+    margin-top:12px;
+    background:var(--coral);
+    color:var(--cream);
+    font-size:9.5px;
+    font-weight:800;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    padding:4px 9px;
+  }
+  .go{margin-top:16px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+  .blink{animation:blink 1.15s steps(1,end) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .hidden{display:none}
+
+  .keys{margin-top:9px;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:#7fb6c0;text-align:center}
+  kbd{font:inherit;font-size:10px;color:var(--cream);border:1px solid #2c5f6c;padding:1px 5px}
+
+  @media (prefers-reduced-motion:reduce){ .blink{animation:none} }
+</style></head><body>
+<main class="cab">
+    <div class="bar">
+      <h1>Shallows</h1>
+      <div class="best">Best <b id="best">0</b></div>
+    </div>
+
+    <div class="screen">
+      <canvas id="game" width="440" height="640" aria-label="One-button swimming game"></canvas>
+
+      <div class="overlay" id="ovStart">
+        <div class="card">
+          <h2>Shallows</h2>
+          <p>Tap to swim up.<br>Gravity does the rest.</p>
+          <p class="go blink">Tap or press space</p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="ovEnd">
+        <div class="card">
+          <h2 id="endTitle">Beached</h2>
+          <div class="stat">
+            <span>Score<b id="endScore">0</b></span>
+            <span>Best<b id="endBest">0</b></span>
+          </div>
+          <div class="badge hidden" id="endBadge">New best</div>
+          <p class="go blink">Tap to swim again</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="keys">
+      <kbd>Space</kbd> or click / tap anywhere on the water &nbsp;·&nbsp; <kbd>P</kbd> pause
+    </p>
+  </main>
+<script>
+(function(){
+
+  'use strict';
+
+  /* ---------------- field ---------------- */
+  const W = 440, H = 640;
+  const FLOOR_H = 78;                 // sand band at the bottom
+  const SKY = H - FLOOR_H;            // swimmable height
+  const PHYS_DT = 1 / 120;
+
+  /* ---------------- physics ----------------
+     One flap sets a fixed upward velocity, so every tap is worth exactly the
+     same climb no matter what the fish was doing beforehand. */
+  const GRAV     = 1500;              // px/s^2
+  const FLAP     = -430;              // px/s, assigned (not added) on every tap
+  const MAX_FALL = 620;               // px/s terminal velocity
+  const FISH_R   = 13;                // collision radius
+  const FISH_X   = 132;               // the fish holds this column of the screen
+
+  /* ---------------- obstacles ---------------- */
+  const COL_W    = 62;
+  const SPACING  = 210;               // horizontal distance between columns
+  const GAP_0    = 168, GAP_MIN = 118, GAP_STEP = 1.6;   // gap shrinks per point
+  const SPD_0    = 132, SPD_MAX = 190, SPD_STEP = 0.9;   // and the water speeds up
+  const MARGIN_T = 46, MARGIN_B = 34; // keep a gap off the surface and the sand
+  const REACH    = 0.5;               // fraction of the best possible climb we allow
+  const MAX_BUBBLES = 90;
+
+  /* ---------------- storage (memory fallback if it is blocked) ---------------- */
+  const store = (function () {
+    const KEY = 'shallows.best';
+    try {
+      localStorage.setItem('__t', '1'); localStorage.removeItem('__t');
+      return { get: () => Number(localStorage.getItem(KEY)) || 0,
+               set: v => { try { localStorage.setItem(KEY, String(v)); } catch (e) {} } };
+    } catch (e) {
+      let mem = 0;
+      return { get: () => mem, set: v => { mem = v; } };
+    }
+  })();
+
+  /* ---------------- dom ---------------- */
+  const canvas = document.getElementById('game');
+  const ctx    = canvas.getContext('2d');
+  const elBest = document.getElementById('best');
+  const ovStart= document.getElementById('ovStart');
+  const ovEnd  = document.getElementById('ovEnd');
+
+  function fitBackingStore() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fitBackingStore();
+  window.addEventListener('resize', fitBackingStore);
+
+  const clamp = (v, lo, hi) => v < lo ? lo : (v > hi ? hi : v);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const FONT = getComputedStyle(document.body).fontFamily;
+
+  /* ---------------- state ---------------- */
+  let fish, cols, bubbles, reef, score, best, state, clock, speed, gap;
+  let shake, scorePop, deathT, lockT, paused, worldX, justBeat;
+
+  best = store.get();
+
+  function reset() {
+    fish = { y: SKY * 0.42, vy: 0, rot: 0, wag: 0 };
+    cols = [];
+    bubbles = [];
+    score = 0; clock = 0; shake = 0; scorePop = 0; deathT = 0; lockT = 0;
+    speed = SPD_0; gap = GAP_0; worldX = 0; justBeat = false;
+    if (!reef) {
+      reef = [];
+      for (let i = 0; i < 14; i++)
+        reef.push({ x: i * 70 + rnd(-14, 14), w: rnd(46, 96), h: rnd(26, 74) });
+    }
+    addColumn(W + 190, SKY * 0.5);      // first column is a long glide away
+    syncHud();
+  }
+
+  function syncHud() { elBest.textContent = best; }
+
+  function setState(s) {
+    state = s;
+    ovStart.classList.toggle('hidden', s !== 'ready');
+    ovEnd.classList.toggle('hidden', s !== 'over');
+  }
+
+  /* ---------------- obstacle generation ----------------
+     Two rules keep every gap passable:
+       1. the gap centre stays inside the screen margins, and
+       2. it never moves further from the previous centre than the fish can
+          actually climb in the time it takes to cross the spacing.        */
+  function reachableRise() {
+    // the honest window is from clearing one column to reaching the next, which is
+    // a column width shorter than the spacing
+    const travel = (SPACING - COL_W) / speed;
+    return (-FLAP) * 0.5 * travel * REACH;   // best sustained climb is half the flap speed
+  }
+
+  function nextGapY(prevY) {
+    const rise = reachableRise();
+    const lo = Math.max(MARGIN_T + gap / 2, prevY - rise);
+    const hi = Math.min(SKY - MARGIN_B - gap / 2, prevY + rise * 1.35);  // sinking is cheap
+    return hi <= lo ? clamp(prevY, MARGIN_T + gap / 2, SKY - MARGIN_B - gap / 2) : rnd(lo, hi);
+  }
+
+  function addColumn(x, y) {
+    cols.push({ x, y, gap, scored: false, hue: cols.length % 2 });
+  }
+
+  function maintainColumns() {
+    while (cols.length && cols[0].x + COL_W < -20) cols.shift();
+    const last = cols[cols.length - 1];
+    if (!last || last.x < W - SPACING + COL_W) {
+      const prevY = last ? last.y : SKY / 2;
+      addColumn((last ? last.x : W) + SPACING, nextGapY(prevY));
+    }
+  }
+
+  /* ---------------- input ---------------- */
+  function tap() {
+    if (paused) { paused = false; return; }
+    if (state === 'ready') { setState('play'); flap(); return; }
+    if (state === 'play') { flap(); return; }
+    if (state === 'over' && lockT <= 0) { reset(); setState('ready'); }
+  }
+  function flap() {
+    fish.vy = FLAP;
+    fish.wag = 1;
+    for (let i = 0; i < 5 && bubbles.length < MAX_BUBBLES; i++)
+      bubbles.push({ x: FISH_X - 12 + rnd(-4, 4), y: fish.y + rnd(-5, 5),
+                     r: rnd(1.6, 4), vx: rnd(-42, -14), vy: rnd(-26, 6),
+                     life: rnd(.5, 1.1), age: 0 });
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) tap();
+      return;
+    }
+    if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') paused = !paused; }
+  });
+  canvas.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+  ovStart.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+  ovEnd.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+  window.addEventListener('blur', () => { if (state === 'play') paused = true; });
+
+  /* ---------------- collision ---------------- */
+  function circleRect(cx, cy, r, rx, ry, rw, rh) {
+    const nx = clamp(cx, rx, rx + rw), ny = clamp(cy, ry, ry + rh);
+    const dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  function die() {
+    state = 'dying';
+    deathT = 0;
+    shake = 1;
+    justBeat = score > best;
+    if (justBeat) { best = score; store.set(best); syncHud(); }
+  }
+
+  function showEnd() {
+    document.getElementById('endScore').textContent = score;
+    document.getElementById('endBest').textContent = best;
+    document.getElementById('endBadge').classList.toggle('hidden', !justBeat);
+    document.getElementById('endTitle').textContent = score === 0 ? 'Splash' : 'Beached';
+    lockT = 0.35;                       // ignore the tap that was already in flight
+    setState('over');
+  }
+
+  /* ---------------- update ---------------- */
+  function update(dt) {
+    clock += dt;
+    if (shake > 0) shake = Math.max(0, shake - dt * 3);
+    if (scorePop > 0) scorePop = Math.max(0, scorePop - dt * 3.4);
+    if (lockT > 0) lockT -= dt;
+    if (fish.wag > 0) fish.wag = Math.max(0, fish.wag - dt * 2.6);
+
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      b.age += dt;
+      if (b.age >= b.life) { bubbles.splice(i, 1); continue; }
+      b.x += b.vx * dt; b.y += b.vy * dt - 22 * dt;
+      b.vx *= Math.exp(-1.6 * dt);
+    }
+
+    if (state === 'ready') {                       // idle bob before the first tap
+      fish.y = SKY * 0.42 + Math.sin(clock * 2.4) * 9;
+      fish.rot = Math.sin(clock * 2.4) * 0.12;
+      return;
+    }
+
+    if (state === 'dying') {
+      deathT += dt;
+      fish.vy = Math.min(fish.vy + GRAV * dt, MAX_FALL);
+      fish.y += fish.vy * dt;
+      fish.rot = Math.min(fish.rot + dt * 5.5, 1.5);
+      if (fish.y + FISH_R >= SKY) { fish.y = SKY - FISH_R; fish.vy = 0; }
+      if (deathT > 0.75) showEnd();
+      return;
+    }
+
+    if (state !== 'play') return;
+
+    // fish
+    fish.vy = Math.min(fish.vy + GRAV * dt, MAX_FALL);
+    fish.y += fish.vy * dt;
+    if (fish.y < FISH_R) { fish.y = FISH_R; fish.vy = 0; }        // the surface is a ceiling, not a death
+    fish.rot = clamp(fish.vy / 620, -0.5, 1.15) * (fish.vy < 0 ? 0.7 : 1);
+
+    // world
+    speed = Math.min(SPD_MAX, SPD_0 + score * SPD_STEP);
+    gap   = Math.max(GAP_MIN, GAP_0 - score * GAP_STEP);
+    worldX += speed * dt;
+    for (const c of cols) c.x -= speed * dt;
+    maintainColumns();
+
+    // scoring
+    for (const c of cols) {
+      if (!c.scored && c.x + COL_W < FISH_X - FISH_R) {
+        c.scored = true; score++; scorePop = 1;
+      }
+    }
+
+    // collision: the sand, then both halves of any nearby column
+    if (fish.y + FISH_R >= SKY) { fish.y = SKY - FISH_R; die(); return; }
+    for (const c of cols) {
+      if (c.x > FISH_X + FISH_R || c.x + COL_W < FISH_X - FISH_R) continue;
+      const topH = c.y - c.gap / 2;
+      if (circleRect(FISH_X, fish.y, FISH_R, c.x, 0, COL_W, topH) ||
+          circleRect(FISH_X, fish.y, FISH_R, c.x, c.y + c.gap / 2, COL_W, SKY - (c.y + c.gap / 2))) {
+        die(); return;
+      }
+    }
+  }
+
+  /* ---------------- render ---------------- */
+  function water() {
+    const gr = ctx.createLinearGradient(0, 0, 0, SKY);
+    gr.addColorStop(0, '#a6e7e0');
+    gr.addColorStop(.55, '#5cbcc4');
+    gr.addColorStop(1, '#2f8fa5');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, W, SKY);
+  }
+
+  function caustics() {
+    ctx.strokeStyle = 'rgba(255,255,255,.5)';
+    ctx.lineWidth = 3;
+    for (let k = 0; k < 2; k++) {
+      ctx.globalAlpha = k ? .35 : .6;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8) {
+        const y = 9 + k * 11 + Math.sin(x * 0.04 + clock * (1.1 + k * .4)) * (4 + k * 2);
+        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function reefBand() {
+    const off = (clock * 14) % 70;
+    ctx.fillStyle = 'rgba(20,92,110,.30)';
+    for (const r of reef) {
+      let x = r.x - off;
+      if (x < -120) x += 14 * 70;
+      ctx.beginPath();
+      ctx.moveTo(x, SKY);
+      ctx.lineTo(x + r.w * .3, SKY - r.h);
+      ctx.lineTo(x + r.w * .7, SKY - r.h * .78);
+      ctx.lineTo(x + r.w, SKY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function column(c) {
+    const body = c.hue ? '#2e8b6a' : '#35a07a';
+    const edge = c.hue ? '#1f6b50' : '#25795d';
+    const topH = c.y - c.gap / 2;
+    const botY = c.y + c.gap / 2;
+    const parts = [[c.x, 0, COL_W, topH], [c.x, botY, COL_W, SKY - botY]];
+    for (const p of parts) {
+      if (p[3] <= 0) continue;
+      ctx.fillStyle = body;
+      ctx.fillRect(p[0], p[1], p[2], p[3]);
+      ctx.fillStyle = 'rgba(255,255,255,.16)';
+      ctx.fillRect(p[0] + 8, p[1], 7, p[3]);
+      ctx.fillStyle = edge;
+      ctx.fillRect(p[0] + p[2] - 9, p[1], 9, p[3]);
+    }
+    // the node at each lip of the gap
+    ctx.fillStyle = body;
+    ctx.fillRect(c.x - 5, topH - 17, COL_W + 10, 17);
+    ctx.fillRect(c.x - 5, botY, COL_W + 10, 17);
+    ctx.fillStyle = edge;
+    ctx.fillRect(c.x - 5, topH - 5, COL_W + 10, 5);
+    ctx.fillRect(c.x - 5, botY + 12, COL_W + 10, 5);
+  }
+
+  function sand() {
+    ctx.fillStyle = '#e9cb9a';
+    ctx.fillRect(0, SKY, W, FLOOR_H);
+    ctx.fillStyle = '#f5e2bd';
+    const off = worldX % 34;
+    ctx.beginPath();
+    ctx.moveTo(0, SKY + 10);
+    for (let x = -34; x <= W + 34; x += 34) {
+      ctx.lineTo(x - off + 17, SKY + 2);
+      ctx.lineTo(x - off + 34, SKY + 10);
+    }
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(180,140,90,.35)';
+    for (let i = 0; i < 22; i++) {
+      const x = (i * 97 + 31) % W, y = SKY + 22 + ((i * 53) % (FLOOR_H - 30));
+      ctx.fillRect(x, y, 3, 2);
+    }
+  }
+
+  function drawFish() {
+    ctx.save();
+    ctx.translate(FISH_X, fish.y);
+    ctx.rotate(fish.rot);
+    const wag = Math.sin(clock * (14 + fish.wag * 22)) * (3 + fish.wag * 5);
+
+    // ---- clownfish: orange body, three white bands with black edging ----
+    // tail fin
+    ctx.fillStyle = '#f26722';
+    ctx.beginPath();
+    ctx.moveTo(-13, 0);
+    ctx.quadraticCurveTo(-22, -11 + wag, -27, -13 + wag);
+    ctx.quadraticCurveTo(-23, 0, -27, 13 + wag);
+    ctx.quadraticCurveTo(-22, 11 + wag, -13, 0);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1c1c22'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // pectoral fin (behind body)
+    ctx.fillStyle = '#e0561c';
+    ctx.beginPath();
+    ctx.ellipse(-1, 7, 7, 4.5, 0.5 + fish.wag * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // dorsal fin
+    ctx.fillStyle = '#f26722';
+    ctx.beginPath();
+    ctx.moveTo(-6, -10);
+    ctx.quadraticCurveTo(0, -19 - fish.wag * 3, 9, -8);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#1c1c22'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // body
+    const grad = ctx.createLinearGradient(0, -12, 0, 12);
+    grad.addColorStop(0, '#ff8a3d');
+    grad.addColorStop(0.55, '#f26722');
+    grad.addColorStop(1, '#d94f18');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // three signature white bands, clipped to the body
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 12.5, 0, 0, Math.PI * 2);
+    ctx.clip();
+    const bands = [[-9, 5.5], [2, 6.5], [12, 4.5]];
+    for (const [bx, bw] of bands) {
+      ctx.fillStyle = '#1c1c22';
+      ctx.fillRect(bx - bw / 2 - 1.6, -14, bw + 3.2, 28);
+      ctx.fillStyle = '#fdf7ef';
+      ctx.fillRect(bx - bw / 2, -14, bw, 28);
+    }
+    ctx.restore();
+
+    // body outline
+    ctx.strokeStyle = '#1c1c22'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 18, 12.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // eye
+    ctx.fillStyle = '#fdf7ef';
+    ctx.beginPath(); ctx.arc(11, -3.4, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#15151b';
+    ctx.beginPath(); ctx.arc(12.2, -3.4, 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(13.1, -4.5, 0.9, 0, Math.PI * 2); ctx.fill();
+
+    // little smile
+    ctx.strokeStyle = '#1c1c22'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(16, 1.5, 3, 0.2, 1.5); ctx.stroke();
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    if (shake > 0) ctx.translate(rnd(-1, 1) * 5 * shake, rnd(-1, 1) * 5 * shake);
+
+    water();
+    caustics();
+    reefBand();
+    for (const c of cols) column(c);
+    sand();
+
+    for (const b of bubbles) {
+      ctx.globalAlpha = (1 - b.age / b.life) * .7;
+      ctx.strokeStyle = '#eafcfa';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    drawFish();
+
+    // score, big and centred over the water
+    if (state === 'play' || state === 'dying') {
+      const s = 1 + scorePop * 0.28;
+      ctx.save();
+      ctx.translate(W / 2, 88);
+      ctx.scale(s, s);
+      ctx.font = '800 46px ' + FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = 'rgba(15,55,66,.55)';
+      ctx.strokeText(score, 0, 0);
+      ctx.fillStyle = '#fff3dc';
+      ctx.fillText(score, 0, 0);
+      ctx.restore();
+    }
+
+    if (paused) {
+      ctx.fillStyle = 'rgba(10,40,50,.55)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = '800 15px ' + FONT;
+      ctx.fillStyle = '#fff3dc';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAUSED', W / 2, H / 2);
+    }
+
+    ctx.restore();
+  }
+
+  /* ---------------- loop ---------------- */
+  let lastT = 0, acc = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!lastT) lastT = t;
+    let dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt > 0.25) dt = 0.25;
+    if (!paused) {
+      acc += dt;
+      let guard = 0;
+      while (acc >= PHYS_DT && guard++ < 8) { update(PHYS_DT); acc -= PHYS_DT; }
+    } else acc = 0;
+    render();
+  }
+
+  paused = false;
+  reset();
+  setState('ready');
+  requestAnimationFrame(frame);
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>drift</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:400px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+  h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+  .hud{display:flex;gap:12px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+  canvas{display:block;width:100%;border-radius:16px;background:#121024;border:1px solid var(--line);touch-action:none}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.4}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Drift Track</h1><div class="hud"><span>LAP <span id="lap">0</span></span><span id="time">0.0s</span><span style="opacity:.6">best <span id="best">—</span></span></div></header>
+  <canvas id="c" width="380" height="380"></canvas>
+  <p class="hint">← → to steer · ↑ to accelerate · ↓ to brake · stay on the track</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const cv=$('c'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const CX=W/2, CY=H/2;
+  const RO=Math.min(W,H)*0.42, RI=Math.min(W,H)*0.22;   // outer / inner track radius
+  const MID=(RO+RI)/2;
+  let car, keys, lap, lapStart, bestLap, state, raf, trail, checkpoint;
+  bestLap=store.get('drift.best')||null;
+  $('best').textContent = bestLap? bestLap.toFixed(1)+'s' : '—';
+
+  function reset(){
+    car={x:CX, y:CY-MID, a:0, v:0};       // start at the top, facing right
+    keys={}; lap=0; lapStart=0; trail=[]; checkpoint=false;
+    state='ready';
+    $('lap').textContent='0'; $('time').textContent='0.0s';
+    draw(); overlay('Drift Track','↑ to go · ← → to steer');
+  }
+  function start(){ if(state==='running')return; if(state==='over')reset(); state='running'; lapStart=performance.now(); last=performance.now(); raf=requestAnimationFrame(loop); }
+
+  let last=0;
+  function loop(now){
+    if(state!=='running')return;
+    const dt=Math.min(2.4,(now-last)/16.67); last=now;
+    update(dt); draw(); raf=requestAnimationFrame(loop);
+  }
+
+  function update(dt){
+    // driving
+    if(keys.up) car.v=Math.min(5.4, car.v+0.12*dt);
+    else if(keys.down) car.v=Math.max(0, car.v-0.2*dt);
+    else car.v=Math.max(0, car.v-0.035*dt);
+    const turn=0.055*Math.min(1,car.v/2.2);
+    if(keys.left) car.a-=turn*dt;
+    if(keys.right) car.a+=turn*dt;
+    car.x+=Math.cos(car.a)*car.v*dt;
+    car.y+=Math.sin(car.a)*car.v*dt;
+
+    // tyre trail
+    if(car.v>2.4 && (keys.left||keys.right)){
+      trail.push({x:car.x,y:car.y,life:40});
+    }
+    for(const t of trail) t.life-=dt;
+    trail=trail.filter(t=>t.life>0);
+
+    // off track? slow the car down hard (soft penalty, never a hard fail)
+    const d=Math.hypot(car.x-CX, car.y-CY);
+    if(d>RO-8 || d<RI+8){
+      car.v*=0.9;
+      // nudge back toward the racing line so you can recover
+      const ang=Math.atan2(car.y-CY, car.x-CX);
+      const target=Math.max(RI+10, Math.min(RO-10, d));
+      car.x=CX+Math.cos(ang)*target;
+      car.y=CY+Math.sin(ang)*target;
+    }
+
+    // lap timing: cross the top (start line) going clockwise
+    const ang=Math.atan2(car.y-CY, car.x-CX);
+    if(ang>0.2 && ang<Math.PI-0.2) checkpoint=true;      // reached the far side
+    if(checkpoint && ang<-1.3 && ang>-1.85){
+      checkpoint=false;
+      const t=(performance.now()-lapStart)/1000;
+      lap++; $('lap').textContent=lap;
+      if(bestLap===null||t<bestLap){ bestLap=t; store.set('drift.best',+t.toFixed(1)); $('best').textContent=t.toFixed(1)+'s'; }
+      lapStart=performance.now();
+    }
+    $('time').textContent=((performance.now()-lapStart)/1000).toFixed(1)+'s';
+  }
+
+  function draw(){
+    const c=ctx; c.clearRect(0,0,W,H);
+    c.fillStyle='#121024'; c.fillRect(0,0,W,H);
+    // grass
+    c.fillStyle='#16233a'; c.beginPath(); c.arc(CX,CY,RO+16,0,7); c.fill();
+    // asphalt ring
+    c.strokeStyle='#2a2244'; c.lineWidth=RO-RI; c.beginPath(); c.arc(CX,CY,MID,0,7); c.stroke();
+    // kerbs
+    for(const [r,seg] of [[RO-2,26],[RI+2,20]]){
+      for(let i=0;i<seg;i++){
+        c.strokeStyle = i%2? '#ff4d6d':'#f4f4f4';
+        c.lineWidth=5;
+        c.beginPath(); c.arc(CX,CY,r,(i/seg)*7,((i+1)/seg)*7); c.stroke();
+      }
+    }
+    // start line
+    c.strokeStyle='rgba(255,255,255,.85)'; c.lineWidth=4;
+    c.beginPath(); c.moveTo(CX,CY-RO+4); c.lineTo(CX,CY-RI-4); c.stroke();
+    // tyre marks
+    for(const t of trail){
+      c.fillStyle='rgba(20,14,34,'+(t.life/40*0.5)+')';
+      c.beginPath(); c.arc(t.x,t.y,3.4,0,7); c.fill();
+    }
+    // car
+    c.save(); c.translate(car.x,car.y); c.rotate(car.a);
+    const g=c.createLinearGradient(-11,-7,11,7);
+    g.addColorStop(0,'#31e1ff'); g.addColorStop(1,'#4d7bff');
+    c.fillStyle=g; rr(c,-11,-7,22,14,4); c.fill();
+    c.fillStyle='rgba(10,6,20,.75)'; rr(c,-3,-5,8,10,2); c.fill();
+    c.fillStyle='rgba(255,220,120,.95)'; c.fillRect(9,-6,3,4); c.fillRect(9,2,3,4);
+    c.restore();
+  }
+  function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  function overlay(a,b){
+    const c=ctx; c.fillStyle='rgba(10,6,20,.7)'; c.fillRect(0,0,W,H);
+    c.textAlign='center'; c.fillStyle='#fff'; c.font='800 22px Outfit,system-ui,sans-serif';
+    c.fillText(a,CX,CY-6);
+    c.fillStyle='rgba(255,255,255,.75)'; c.font='600 13px Outfit,system-ui,sans-serif';
+    c.fillText(b,CX,CY+18);
+  }
+
+  window.addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a'){e.preventDefault();keys.left=true;}
+    else if(k==='arrowright'||k==='d'){e.preventDefault();keys.right=true;}
+    else if(k==='arrowup'||k==='w'){e.preventDefault();keys.up=true;start();}
+    else if(k==='arrowdown'||k==='s'){e.preventDefault();keys.down=true;}
+    else if(e.key===' '){e.preventDefault();start();}
+  });
+  window.addEventListener('keyup',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a')keys.left=false;
+    else if(k==='arrowright'||k==='d')keys.right=false;
+    else if(k==='arrowup'||k==='w')keys.up=false;
+    else if(k==='arrowdown'||k==='s')keys.down=false;
+  });
+  cv.addEventListener('pointerdown',e=>{
+    e.preventDefault(); start();
+    const r=cv.getBoundingClientRect();
+    const fx=(e.clientX-r.left)/r.width;
+    keys.up=true;
+    if(fx<0.4)keys.left=true; else if(fx>0.6)keys.right=true;
+  });
+  window.addEventListener('pointerup',()=>{keys.left=keys.right=false;});
+  reset();
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>pool</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:420px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+  .hud{display:flex;gap:12px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+  canvas{display:block;width:100%;border-radius:16px;background:#0d3320;border:1px solid var(--line);cursor:crosshair;touch-action:none}
+  .msg{min-height:20px;font-size:13px;font-weight:750;margin-top:10px}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.45;padding:0 6px}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Pocket Pool</h1><div class="hud"><span>SHOTS <span id="shots">0</span></span><span>LEFT <span id="left">7</span></span><span style="opacity:.6">best <span id="best">—</span></span></div></header>
+  <canvas id="c" width="400" height="300"></canvas>
+  <div class="msg" id="msg"></div>
+  <p class="hint">Drag back from the white ball and release · sink all seven, don't pot the cue</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const cv=$('c'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const R=8, CUSH=14, POCKET=15;
+  const POCKETS=[[CUSH,CUSH],[W/2,CUSH-2],[W-CUSH,CUSH],[CUSH,H-CUSH],[W/2,H-CUSH+2],[W-CUSH,H-CUSH]];
+  const HUES=[350,32,58,140,196,265,310];
+  let balls, cue, shots, state, raf, aim, dragging, best, msg;
+  best=store.get('pool.best')||null;
+  $('best').textContent = best!==null? best : '—';
+
+  function reset(){
+    balls=[];
+    cue={x:W*0.24,y:H/2,vx:0,vy:0,r:R,cue:true,in:false};
+    balls.push(cue);
+    // rack in a triangle on the right
+    const bx=W*0.66, by=H/2;
+    let i=0;
+    for(let row=0;row<3;row++){
+      for(let k=0;k<=row;k++){
+        if(i>=7) break;
+        balls.push({x:bx+row*R*1.85, y:by+(k-row/2)*R*2.1, vx:0,vy:0,r:R,hue:HUES[i],num:i+1,in:false});
+        i++;
+      }
+    }
+    shots=0; aim=null; dragging=false; msg='';
+    state='aim'; sync(); draw();
+  }
+  function sync(){
+    $('shots').textContent=shots;
+    $('left').textContent=balls.filter(b=>!b.cue&&!b.in).length;
+    $('msg').textContent=msg;
+  }
+  const moving=()=>balls.some(b=>!b.in&&Math.hypot(b.vx,b.vy)>0.06);
+
+  function loop(){
+    if(state!=='roll')return;
+    step(); draw();
+    if(moving()) raf=requestAnimationFrame(loop);
+    else settle();
+  }
+  function settle(){
+    for(const b of balls){ b.vx=0; b.vy=0; }
+    if(cue.in){
+      cue.in=false; cue.x=W*0.24; cue.y=H/2; cue.vx=cue.vy=0;
+      msg='Scratch — cue ball replaced'; 
+    }
+    const left=balls.filter(b=>!b.cue&&!b.in).length;
+    if(left===0){
+      state='done';
+      msg='Cleared in '+shots+' shots!';
+      if(best===null||shots<best){ best=shots; store.set('pool.best',best); $('best').textContent=best; msg+=' New best!'; }
+      sync(); draw(); return;
+    }
+    state='aim'; sync(); draw();
+  }
+
+  function step(){
+    for(const b of balls){
+      if(b.in) continue;
+      b.x+=b.vx; b.y+=b.vy;
+      b.vx*=0.988; b.vy*=0.988;
+      if(Math.abs(b.vx)<0.05)b.vx=0;
+      if(Math.abs(b.vy)<0.05)b.vy=0;
+      // cushions
+      if(b.x<CUSH+b.r){b.x=CUSH+b.r;b.vx=Math.abs(b.vx)*0.9;}
+      if(b.x>W-CUSH-b.r){b.x=W-CUSH-b.r;b.vx=-Math.abs(b.vx)*0.9;}
+      if(b.y<CUSH+b.r){b.y=CUSH+b.r;b.vy=Math.abs(b.vy)*0.9;}
+      if(b.y>H-CUSH-b.r){b.y=H-CUSH-b.r;b.vy=-Math.abs(b.vy)*0.9;}
+      // pockets
+      for(const [px,py] of POCKETS){
+        if(Math.hypot(b.x-px,b.y-py)<POCKET*0.75){
+          b.in=true; b.vx=b.vy=0;
+          if(!b.cue) msg='Potted!';
+          break;
+        }
+      }
+    }
+    // ball-to-ball elastic collisions
+    for(let i=0;i<balls.length;i++){
+      const a=balls[i]; if(a.in) continue;
+      for(let j=i+1;j<balls.length;j++){
+        const b=balls[j]; if(b.in) continue;
+        let dx=b.x-a.x, dy=b.y-a.y;
+        let d=Math.hypot(dx,dy);
+        if(d===0){ dx=0.01; d=0.01; }
+        const min=a.r+b.r;
+        if(d<min){
+          const nx=dx/d, ny=dy/d;
+          const overlap=(min-d)/2;
+          a.x-=nx*overlap; a.y-=ny*overlap;
+          b.x+=nx*overlap; b.y+=ny*overlap;
+          // exchange the velocity component along the normal
+          const p = (a.vx*nx+a.vy*ny) - (b.vx*nx+b.vy*ny);
+          if(p>0){
+            a.vx-=p*nx; a.vy-=p*ny;
+            b.vx+=p*nx; b.vy+=p*ny;
+          }
+        }
+      }
+    }
+  }
+
+  function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height)}; }
+  cv.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(state==='done'){ reset(); return; }
+    if(state!=='aim') return;
+    const p=pos(e);
+    if(Math.hypot(p.x-cue.x,p.y-cue.y)<90){
+      dragging=true; aim=p;
+      try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+      draw();
+    }
+  });
+  cv.addEventListener('pointermove',e=>{ if(!dragging)return; aim=pos(e); draw(); });
+  function endDrag(){
+    if(!dragging) return; dragging=false;
+    if(!aim) return;
+    const dx=cue.x-aim.x, dy=cue.y-aim.y;
+    const power=Math.min(Math.hypot(dx,dy),120)/120;
+    if(power<0.05){ aim=null; draw(); return; }
+    const a=Math.atan2(dy,dx);
+    cue.vx=Math.cos(a)*power*13; cue.vy=Math.sin(a)*power*13;
+    shots++; msg=''; aim=null; sync();
+    state='roll'; cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+  }
+  cv.addEventListener('pointerup',endDrag);
+  cv.addEventListener('pointercancel',endDrag);
+  window.addEventListener('pointerup',endDrag);
+
+  function draw(){
+    const c=ctx; c.clearRect(0,0,W,H);
+    // rails
+    c.fillStyle='#5a3a1c'; c.fillRect(0,0,W,H);
+    // cloth
+    const g=c.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#14insert'.replace('insert','5a34')); g.addColorStop(1,'#0d3320');
+    c.fillStyle=g; c.fillRect(CUSH-4,CUSH-4,W-(CUSH-4)*2,H-(CUSH-4)*2);
+    // pockets
+    for(const [px,py] of POCKETS){
+      c.fillStyle='#08120c';
+      c.beginPath(); c.arc(px,py,POCKET,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,.6)'; c.lineWidth=2; c.stroke();
+    }
+    // aim guide
+    if(dragging&&aim && state==='aim'){
+      const dx=cue.x-aim.x, dy=cue.y-aim.y;
+      const power=Math.min(Math.hypot(dx,dy),120)/120;
+      const a=Math.atan2(dy,dx);
+      c.strokeStyle='rgba(255,255,255,.45)'; c.lineWidth=1.6; c.setLineDash([5,6]);
+      c.beginPath(); c.moveTo(cue.x,cue.y);
+      c.lineTo(cue.x+Math.cos(a)*190, cue.y+Math.sin(a)*190); c.stroke(); c.setLineDash([]);
+      // cue stick behind the ball
+      c.strokeStyle='#c89a5a'; c.lineWidth=5; c.lineCap='round';
+      c.beginPath();
+      c.moveTo(cue.x-Math.cos(a)*(16+power*40), cue.y-Math.sin(a)*(16+power*40));
+      c.lineTo(cue.x-Math.cos(a)*(96+power*40), cue.y-Math.sin(a)*(96+power*40));
+      c.stroke();
+      // power bar
+      c.fillStyle='rgba(0,0,0,.4)'; rr(c,CUSH,H-10,W-CUSH*2,6,3); c.fill();
+      const pg=c.createLinearGradient(CUSH,0,W-CUSH,0);
+      pg.addColorStop(0,'#8dff5a'); pg.addColorStop(1,'#ff4d6d');
+      c.fillStyle=pg; rr(c,CUSH,H-10,(W-CUSH*2)*power,6,3); c.fill();
+    }
+    // balls
+    for(const b of balls){
+      if(b.in) continue;
+      if(b.cue){
+        const bg=c.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,b.r);
+        bg.addColorStop(0,'#ffffff'); bg.addColorStop(1,'#d6d2e2');
+        c.fillStyle=bg;
+      } else {
+        const bg=c.createRadialGradient(b.x-3,b.y-3,1,b.x,b.y,b.r);
+        bg.addColorStop(0,'hsl('+b.hue+' 92% 68%)');
+        bg.addColorStop(1,'hsl('+b.hue+' 85% 40%)');
+        c.fillStyle=bg;
+      }
+      c.beginPath(); c.arc(b.x,b.y,b.r,0,7); c.fill();
+      c.strokeStyle='rgba(0,0,0,.35)'; c.lineWidth=1; c.stroke();
+      if(!b.cue){
+        c.fillStyle='rgba(255,255,255,.9)';
+        c.beginPath(); c.arc(b.x,b.y,b.r*0.46,0,7); c.fill();
+        c.fillStyle='#1a1a2a'; c.font='700 8px Outfit,system-ui,sans-serif'; c.textAlign='center';
+        c.fillText(b.num,b.x,b.y+3);
+      }
+    }
+  }
+  function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  reset();
+
+})();
+</script>
+</body></html>

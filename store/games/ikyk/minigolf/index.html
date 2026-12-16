@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>minigolf</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:400px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+  .hud{display:flex;gap:12px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+  canvas{display:block;width:100%;border-radius:16px;background:#0f2418;border:1px solid var(--line);cursor:crosshair;touch-action:none}
+  .msg{min-height:20px;font-size:13px;font-weight:750;margin-top:10px}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.45;padding:0 6px}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Mini Golf</h1><div class="hud"><span>HOLE <span id="hole">1</span>/9</span><span>PAR <span id="par">3</span></span><span>STROKES <span id="str">0</span></span></div></header>
+  <canvas id="c" width="380" height="420"></canvas>
+  <div class="msg" id="msg"></div>
+  <p class="hint">Drag back from the ball and release to putt — further back means harder</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const cv=$('c'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const R=8, HOLER=14;
+  // 9 holes: walls (rects), sand, start, cup, par
+  function holes(){ return [
+    {par:2,start:[190,370],cup:[190,70],walls:[],sand:[]},
+    {par:3,start:[70,370],cup:[310,80],walls:[[150,140,80,150]],sand:[]},
+    {par:3,start:[190,380],cup:[190,60],walls:[[60,220,110,26],[210,220,110,26]],sand:[[150,120,80,60]]},
+    {par:4,start:[60,370],cup:[320,70],walls:[[110,90,26,200],[240,150,26,220]],sand:[]},
+    {par:3,start:[190,375],cup:[60,80],walls:[[120,180,180,26]],sand:[[230,250,90,70]]},
+    {par:4,start:[60,60],cup:[320,370],walls:[[130,120,26,180],[230,150,26,180]],sand:[[160,320,80,50]]},
+    {par:3,start:[320,370],cup:[60,70],walls:[[100,150,200,26],[100,250,200,26]],sand:[]},
+    {par:4,start:[190,380],cup:[190,60],walls:[[80,140,90,26],[210,140,90,26],[80,260,90,26],[210,260,90,26]],sand:[[160,190,60,60]]},
+    {par:5,start:[60,380],cup:[320,60],walls:[[120,80,26,170],[210,200,26,180],[250,90,110,26]],sand:[[60,200,80,70]]}
+  ];}
+  let course, idx, ball, strokes, total, state, raf, aim, dragging, best, msgT;
+  best=store.get('golf.best')||null;
+
+  function loadHole(){
+    const h=course[idx];
+    ball={x:h.start[0],y:h.start[1],vx:0,vy:0,sunk:false};
+    strokes=0; aim=null; dragging=false;
+    $('hole').textContent=idx+1; $('par').textContent=h.par; $('str').textContent='0';
+    $('msg').textContent='';
+    draw();
+  }
+  function reset(){ course=holes(); idx=0; total=0; state='play'; loadHole(); }
+
+  function loop(){
+    if(state!=='play') return;
+    step(); draw();
+    if(moving()) raf=requestAnimationFrame(loop);
+  }
+  const moving=()=>Math.hypot(ball.vx,ball.vy)>0.08;
+
+  function step(){
+    const h=course[idx];
+    if(!moving()){ ball.vx=ball.vy=0; return; }
+    ball.x+=ball.vx; ball.y+=ball.vy;
+    // friction, higher in sand
+    let fr=0.982;
+    for(const s of h.sand){ if(ball.x>s[0]&&ball.x<s[0]+s[2]&&ball.y>s[1]&&ball.y<s[1]+s[3]) fr=0.90; }
+    ball.vx*=fr; ball.vy*=fr;
+    // outer walls
+    if(ball.x<R+6){ball.x=R+6;ball.vx*=-0.72;}
+    if(ball.x>W-R-6){ball.x=W-R-6;ball.vx*=-0.72;}
+    if(ball.y<R+6){ball.y=R+6;ball.vy*=-0.72;}
+    if(ball.y>H-R-6){ball.y=H-R-6;ball.vy*=-0.72;}
+    // obstacle walls (axis-aligned bounce)
+    for(const w of h.walls){
+      const [wx,wy,ww,wh]=w;
+      if(ball.x+R>wx && ball.x-R<wx+ww && ball.y+R>wy && ball.y-R<wy+wh){
+        const overL=(ball.x+R)-wx, overR=(wx+ww)-(ball.x-R);
+        const overT=(ball.y+R)-wy, overB=(wy+wh)-(ball.y-R);
+        const m=Math.min(overL,overR,overT,overB);
+        if(m===overL){ ball.x=wx-R; ball.vx=-Math.abs(ball.vx)*0.72; }
+        else if(m===overR){ ball.x=wx+ww+R; ball.vx=Math.abs(ball.vx)*0.72; }
+        else if(m===overT){ ball.y=wy-R; ball.vy=-Math.abs(ball.vy)*0.72; }
+        else { ball.y=wy+wh+R; ball.vy=Math.abs(ball.vy)*0.72; }
+      }
+    }
+    // cup: must be slow enough to drop
+    const d=Math.hypot(ball.x-h.cup[0], ball.y-h.cup[1]);
+    if(d<HOLER-2 && Math.hypot(ball.vx,ball.vy)<4.6) sink();
+  }
+
+  function sink(){
+    ball.sunk=true; ball.vx=ball.vy=0;
+    ball.x=course[idx].cup[0]; ball.y=course[idx].cup[1];
+    total+=strokes;
+    const par=course[idx].par, diff=strokes-par;
+    const name = strokes===1?'Hole in one!' : diff<=-2?'Eagle!' : diff===-1?'Birdie!' : diff===0?'Par' : diff===1?'Bogey' : 'Double bogey+';
+    $('msg').textContent=name+'  ·  '+strokes+' stroke'+(strokes===1?'':'s');
+    draw();
+    setTimeout(()=>{
+      idx++;
+      if(idx>=course.length) return finish();
+      loadHole();
+    },1200);
+  }
+  function finish(){
+    state='done';
+    const par=holes().reduce((a,h)=>a+h.par,0);
+    const rel=total-par;
+    let nb='';
+    if(best===null||total<best){ best=total; store.set('golf.best',best); nb=' · new best!'; }
+    $('msg').textContent='Round complete — '+total+' strokes ('+(rel>0?'+':'')+rel+' vs par)'+nb;
+    draw(); overlayFinal(total,rel);
+  }
+
+  function pos(e){ const r=cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height)}; }
+  cv.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(state==='done'){ reset(); return; }
+    if(moving()||ball.sunk) return;
+    const p=pos(e);
+    // generous grab radius, and capture the pointer so the drag keeps tracking
+    // even when it leaves the canvas (the ball sits near the bottom edge, so
+    // pulling back to aim always goes off-canvas)
+    if(Math.hypot(p.x-ball.x,p.y-ball.y)<80){
+      dragging=true; aim=p;
+      try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+      draw();
+    }
+  });
+  cv.addEventListener('pointermove',e=>{ if(!dragging)return; aim=pos(e); draw(); });
+  function endDrag(){
+    if(!dragging) return;
+    dragging=false;
+    if(!aim) return;
+    const dx=ball.x-aim.x, dy=ball.y-aim.y;
+    const power=Math.min(Math.hypot(dx,dy),110)/110;
+    if(power<0.06){ aim=null; draw(); return; }
+    const a=Math.atan2(dy,dx);
+    ball.vx=Math.cos(a)*power*15.5; ball.vy=Math.sin(a)*power*15.5;
+    strokes++; $('str').textContent=strokes;
+    aim=null;
+    cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+  }
+  cv.addEventListener('pointerup',endDrag);
+  cv.addEventListener('pointercancel',endDrag);
+  window.addEventListener('pointerup',endDrag);
+
+  function draw(){
+    const c=ctx, h=course[idx];
+    c.clearRect(0,0,W,H);
+    // green
+    c.fillStyle='#12301f'; c.fillRect(0,0,W,H);
+    c.fillStyle='#1a4429';
+    for(let y=0;y<H;y+=26) c.fillRect(0,y,W,13);
+    // border
+    c.strokeStyle='#7a5a34'; c.lineWidth=12; c.strokeRect(6,6,W-12,H-12);
+    // sand
+    for(const s of h.sand){
+      c.fillStyle='#e5d09a'; rr(c,s[0],s[1],s[2],s[3],14); c.fill();
+    }
+    // walls
+    for(const w of h.walls){
+      const g=c.createLinearGradient(w[0],w[1],w[0],w[1]+w[3]);
+      g.addColorStop(0,'#a0723f'); g.addColorStop(1,'#6f4b26');
+      c.fillStyle=g; rr(c,w[0],w[1],w[2],w[3],5); c.fill();
+      c.strokeStyle='rgba(0,0,0,.3)'; c.lineWidth=1.5; c.stroke();
+    }
+    // cup
+    c.fillStyle='#07150d';
+    c.beginPath(); c.arc(h.cup[0],h.cup[1],HOLER,0,7); c.fill();
+    c.strokeStyle='rgba(255,255,255,.3)'; c.lineWidth=2; c.stroke();
+    // flag
+    c.strokeStyle='#f6f3ff'; c.lineWidth=2.4;
+    c.beginPath(); c.moveTo(h.cup[0],h.cup[1]); c.lineTo(h.cup[0],h.cup[1]-40); c.stroke();
+    c.fillStyle='#ff4d6d';
+    c.beginPath(); c.moveTo(h.cup[0],h.cup[1]-40); c.lineTo(h.cup[0]+22,h.cup[1]-33); c.lineTo(h.cup[0],h.cup[1]-26); c.closePath(); c.fill();
+    // aim line
+    if(dragging&&aim){
+      const dx=ball.x-aim.x, dy=ball.y-aim.y;
+      const power=Math.min(Math.hypot(dx,dy),110)/110;
+      c.strokeStyle='rgba(255,255,255,.5)'; c.lineWidth=2; c.setLineDash([5,5]);
+      c.beginPath(); c.moveTo(ball.x,ball.y); c.lineTo(ball.x+dx*1.1,ball.y+dy*1.1); c.stroke(); c.setLineDash([]);
+      // power bar
+      c.fillStyle='rgba(0,0,0,.4)'; rr(c,12,H-26,W-24,10,5); c.fill();
+      const pg=c.createLinearGradient(12,0,W-12,0);
+      pg.addColorStop(0,'#8dff5a'); pg.addColorStop(0.6,'#ffc23d'); pg.addColorStop(1,'#ff4d6d');
+      c.fillStyle=pg; rr(c,12,H-26,(W-24)*power,10,5); c.fill();
+    }
+    // ball
+    if(!ball.sunk||true){
+      c.fillStyle='#ffffff'; c.shadowColor='rgba(0,0,0,.5)'; c.shadowBlur=8; c.shadowOffsetY=2;
+      c.beginPath(); c.arc(ball.x,ball.y,R,0,7); c.fill();
+      c.shadowBlur=0; c.shadowOffsetY=0;
+      c.fillStyle='rgba(0,0,0,.12)';
+      c.beginPath(); c.arc(ball.x+2,ball.y+2,R*0.6,0,7); c.fill();
+    }
+  }
+  function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  function overlayFinal(t,rel){
+    const c=ctx; c.fillStyle='rgba(6,18,11,.8)'; c.fillRect(0,0,W,H);
+    c.textAlign='center'; c.fillStyle='#fff'; c.font='800 26px Outfit,system-ui,sans-serif';
+    c.fillText(t+' strokes',W/2,H/2-10);
+    c.font='700 15px Outfit,system-ui,sans-serif'; c.fillStyle='rgba(255,255,255,.8)';
+    c.fillText((rel>0?'+':'')+rel+' vs par',W/2,H/2+16);
+    c.font='600 12.5px Outfit,system-ui,sans-serif';
+    c.fillText('tap to play again',W/2,H/2+40);
+  }
+
+  reset();
+
+})();
+</script>
+</body></html>

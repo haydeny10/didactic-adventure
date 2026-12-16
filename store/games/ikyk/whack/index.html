@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>whack</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f2f2f2;--muted:rgba(242,242,242,.5);--line:rgba(255,255,255,.16);--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:16px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:430px;text-align:center;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  h1{margin:0;font-size:18px;font-weight:750}
+  .hud{display:flex;gap:8px;margin-bottom:14px}
+  .s{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 6px}
+  .s .k{font-size:8.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .s .v{font-size:20px;font-weight:750;font-family:var(--mono);margin-top:2px}
+  /* the padding is deliberate: it pushes the grid's own box out past the outer
+     tiles so a press that lands just off a corner still belongs to that tile */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:9px;margin:0 -9px 6px;touch-action:manipulation}
+  .hole{position:relative;aspect-ratio:1;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:20px;overflow:hidden;cursor:pointer;display:grid;place-items:center;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .hole.up{background:rgba(255,255,255,.075)}
+  .hole:active{transform:scale(.97)}
+  .hole:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .critter{pointer-events:none;font-size:52px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));transform:translateY(120%);transition:transform .1s cubic-bezier(.3,1.4,.5,1);user-select:none}
+  .hole.up .critter{transform:translateY(0)}
+  .hole.bonk .critter{animation:bonk .25s ease}
+  @keyframes bonk{0%{transform:scale(1)}50%{transform:scale(1.35) rotate(-8deg)}100%{transform:translateY(120%)}}
+  .start button,.over button{font:inherit;font-size:14px;font-weight:700;color:#0a0a0a;background:#f2f2f2;border:none;border-radius:999px;padding:13px 26px;cursor:pointer;width:100%}
+  .over{margin-top:4px}
+  .hidden{display:none}
+  .lead{font-size:11.5px;color:var(--muted);font-weight:600;margin:0 0 12px}
+  @media (prefers-reduced-motion:reduce){.critter{transition:none}*{animation:none!important}}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Whack-a-Mole</h1><div style="font-family:var(--mono);font-weight:750;font-size:16px" id="timer">30</div></header>
+  <p class="lead" id="lead">Bonk the moles 🐹 · avoid the bombs 💣 · misses cost you</p>
+  <div class="hud">
+    <div class="s"><div class="k">Score</div><div class="v" id="score">0</div></div>
+    <div class="s"><div class="k">Combo</div><div class="v" id="combo">0</div></div>
+    <div class="s"><div class="k">Best</div><div class="v" id="best">0</div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="start" id="startBar"><button type="button" id="start">Start · 30 seconds</button></div>
+  <div class="over hidden" id="overBar"><button type="button" id="again">Play again</button></div>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const HOLES=9, DURATION=30;
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const $=id=>document.getElementById(id);
+  const grid=$('grid');
+  let holes=[], score,combo,best,running,endAt,spawnT,raf,active;
+  best=store.get('whack.best')||0; $('best').textContent=best;
+
+  for(let i=0;i<HOLES;i++){
+    const h=document.createElement('button');
+    h.className='hole'; h.type='button'; h.setAttribute('aria-label','hole '+(i+1));
+    h.innerHTML='<span class="critter"></span>';
+    h.dataset.i=String(i);
+    grid.appendChild(h);
+    holes.push({el:h,critter:h.querySelector('.critter'),state:'idle',kind:null,timer:null});
+  }
+
+  /* One handler on the grid, firing on pointerdown rather than click: a tap that
+     drifts a couple of pixels never produces a click, which is what made this feel
+     like you had to land exactly on the mole. Anything inside a tile counts, and a
+     press in the gutter between tiles is snapped to the tile it is closest to. */
+  function hitTest(e){
+    const el = e.target && e.target.closest ? e.target.closest('.hole') : null;
+    if (el) return Number(el.dataset.i);
+    let bestI=-1, bestD=Infinity;
+    for (let i=0;i<holes.length;i++){
+      const r=holes[i].el.getBoundingClientRect();
+      const dx=Math.max(r.left-e.clientX, 0, e.clientX-r.right);
+      const dy=Math.max(r.top-e.clientY, 0, e.clientY-r.bottom);
+      const d=Math.hypot(dx,dy);
+      if (d<bestD){ bestD=d; bestI=i; }
+    }
+    return bestD <= 26 ? bestI : -1;      // half a gutter, no further
+  }
+  grid.addEventListener('pointerdown',e=>{
+    if(e.button!==undefined && e.button!==0) return;
+    const i=hitTest(e);
+    if(i<0) return;
+    e.preventDefault();
+    bonk(i);
+  });
+  // a stray click that follows the pointerdown must not double-count
+  grid.addEventListener('click',e=>e.preventDefault());
+
+  function start(){
+    score=0; combo=0; running=true; active=0;
+    $('score').textContent='0'; $('combo').textContent='0';
+    $('startBar').style.display='none'; $('overBar').classList.add('hidden');
+    holes.forEach(hideHole);
+    endAt=performance.now()+DURATION*1000;
+    spawnT=0;
+    tick();
+  }
+
+  function elapsed(){ return DURATION*1000-(endAt-performance.now()); }
+  function spawnInterval(){
+    // fast from the outset and relentless by the end
+    const t=Math.min(1,elapsed()/(DURATION*1000));
+    return 520 - t*330;      // 520ms -> 190ms
+  }
+  function upTime(){
+    const t=Math.min(1,elapsed()/(DURATION*1000));
+    return 780 - t*470;      // 780ms -> 310ms: you must be quick
+  }
+  function maxActive(){
+    const t=Math.min(1,elapsed()/(DURATION*1000));
+    return 3 + Math.floor(t*3);   // up to 6 at once late on
+  }
+
+  let lastFrame=0;
+  function tick(now){
+    if(!running) return;
+    now = now||performance.now();
+    const left=Math.max(0,endAt-now);
+    $('timer').textContent=Math.ceil(left/1000);
+    if(left<=0){ end(); return; }
+    if(!lastFrame) lastFrame=now;
+    spawnT -= (now-lastFrame); lastFrame=now;
+    if(spawnT<=0 && active<maxActive()){ spawn(); spawnT=spawnInterval(); }
+    raf=requestAnimationFrame(tick);
+  }
+
+  function spawn(){
+    const idle=holes.map((h,i)=>h.state==='idle'?i:-1).filter(i=>i>=0);
+    if(!idle.length) return;
+    const i=idle[Math.random()*idle.length|0];
+    const h=holes[i];
+    const bomb=Math.random()<0.26;
+    h.kind=bomb?'bomb':'mole';
+    h.critter.textContent=bomb?'💣':'🐹';
+    h.el.classList.add('up'); h.state='up'; active++;
+    const life=upTime();
+    h.timer=setTimeout(()=>{ if(h.state==='up'){
+      if(h.kind==='mole'){ combo=0; $('combo').textContent='0';
+        score=Math.max(0,score-1); $('score').textContent=score; flashLead('Missed! −1'); }
+      hideHole(h); } }, life);
+  }
+
+  function hideHole(h){
+    h.el.classList.remove('up','bonk'); h.critter.textContent='';
+    if(h.state==='up') active=Math.max(0,active-1);
+    h.state='idle'; h.kind=null;
+    if(h.timer){ clearTimeout(h.timer); h.timer=null; }
+  }
+
+  function bonk(i){
+    if(!running) return;
+    const h=holes[i];
+    if(h.state!=='up') return;
+    clearTimeout(h.timer); h.timer=null;
+    if(h.kind==='bomb'){
+      score=Math.max(0,score-6); combo=0;
+      $('score').textContent=score; $('combo').textContent='0';
+      h.el.classList.remove('up'); h.critter.textContent=''; h.state='idle'; active=Math.max(0,active-1);
+      flashLead('−3 bomb!');
+    } else {
+      combo++;
+      const pts=1+Math.min(4,Math.floor(combo/3)); // combo bonus, capped
+      score+=pts;
+      $('score').textContent=score; $('combo').textContent=combo;
+      h.el.classList.add('bonk'); h.state='bonking'; active=Math.max(0,active-1);
+      setTimeout(()=>{ h.el.classList.remove('up','bonk'); h.critter.textContent=''; h.state='idle'; },240);
+      if(combo>1 && combo%3===0) flashLead('Combo x'+combo+'!  +'+pts);
+    }
+  }
+  let leadT=null;
+  function flashLead(t){ $('lead').textContent=t; clearTimeout(leadT); leadT=setTimeout(()=>{$('lead').textContent='Bonk the moles 🐹 · avoid the bombs 💣 · misses cost you';},900); }
+
+  function end(){
+    running=false; cancelAnimationFrame(raf); lastFrame=0;
+    holes.forEach(h=>{ if(h.timer)clearTimeout(h.timer); hideHole(h); });
+    let nb='';
+    if(score>best){ best=score; store.set('whack.best',best); $('best').textContent=best; nb=' · New best!'; }
+    $('lead').textContent='Time! Final score '+score+nb;
+    $('overBar').classList.remove('hidden');
+  }
+  $('start').addEventListener('click',start);
+  $('again').addEventListener('click',start);
+
+})();
+</script>
+</body></html>

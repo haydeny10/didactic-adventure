@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>airhockey</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:360px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+  h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+  .hud{display:flex;gap:14px;font-family:var(--mono);font-weight:800;font-size:15px;white-space:nowrap}
+  canvas{display:block;width:100%;border-radius:16px;background:#101a30;border:1px solid var(--line);cursor:none;touch-action:none}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.45;padding:0 6px}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Air Hockey</h1><div class="hud"><span style="color:#ff6b8a">CPU <span id="ai">0</span></span><span style="color:#31e1ff">YOU <span id="you">0</span></span></div></header>
+  <canvas id="c" width="330" height="460"></canvas>
+  <p class="hint">Move your mallet with the mouse or your finger · first to 7 wins</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const cv=$('c'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const MR=24, PR=13, GOALW=W*0.42, WIN=7;
+  let puck, you, ai, sYou, sAi, state, raf, msg, flash, stuckT, lastPos;
+
+  function reset(full){
+    if(full){ sYou=0; sAi=0; }
+    puck={x:W/2,y:H/2,vx:(Math.random()*2-1)*1.6,vy:2.2};
+    you={x:W/2,y:H-70};
+    ai={x:W/2,y:70};
+    flash=0; msg=''; stuckT=0; lastPos={x:puck.x,y:puck.y};
+    sync();
+    state='ready'; draw(); overlay('Air Hockey','move your mallet to serve');
+  }
+  function sync(){ $('you').textContent=sYou; $('ai').textContent=sAi; }
+  function start(){ if(state==='running')return; if(state==='over')reset(true); state='running'; last=performance.now(); raf=requestAnimationFrame(loop); }
+
+  let last=0;
+  function loop(now){
+    if(state!=='running')return;
+    const dt=Math.min(2.4,(now-last)/16.67); last=now;
+    update(dt); draw(); raf=requestAnimationFrame(loop);
+  }
+
+  function update(dt){
+    if(flash>0) flash-=dt;
+    puck.x+=puck.vx*dt; puck.y+=puck.vy*dt;
+    puck.vx*=Math.pow(0.995,dt); puck.vy*=Math.pow(0.995,dt);
+    const sp=Math.hypot(puck.vx,puck.vy);
+    if(sp>13){ puck.vx=puck.vx/sp*13; puck.vy=puck.vy/sp*13; }
+    // side walls
+    if(puck.x<PR+6){puck.x=PR+6;puck.vx=Math.abs(puck.vx)*0.94;}
+    if(puck.x>W-PR-6){puck.x=W-PR-6;puck.vx=-Math.abs(puck.vx)*0.94;}
+    // goals / end walls
+    const gl=(W-GOALW)/2, gr=(W+GOALW)/2;
+    if(puck.y<PR+6){
+      if(puck.x>gl&&puck.x<gr){ sYou++; sync(); return score('You score!'); }
+      puck.y=PR+6; puck.vy=Math.abs(puck.vy)*0.94;
+    }
+    if(puck.y>H-PR-6){
+      if(puck.x>gl&&puck.x<gr){ sAi++; sync(); return score('CPU scores'); }
+      puck.y=H-PR-6; puck.vy=-Math.abs(puck.vy)*0.94;
+    }
+    // AI mallet: track the puck when it's on its half, else drift home.
+    // It must never chase the puck right up to the top wall or into a corner —
+    // doing that traps the puck between mallet and wall and it jitters there.
+    const aiSpeed=3.5;
+    let tx=W/2, ty=70;
+    if(puck.y < H*0.56){
+      tx=puck.x;
+      ty=Math.min(H*0.4, Math.max(MR+26, puck.y-6));
+    }
+    ai.x += Math.max(-aiSpeed,Math.min(aiSpeed,(tx-ai.x)*0.12))*dt;
+    ai.y += Math.max(-aiSpeed,Math.min(aiSpeed,(ty-ai.y)*0.1))*dt;
+    // stay clear of the walls so there is always an escape route for the puck
+    ai.x=Math.max(MR+16,Math.min(W-MR-16,ai.x));
+    ai.y=Math.max(MR+22,Math.min(H/2-MR-4,ai.y));
+
+    collide(you,true); collide(ai,false);
+
+    // ---- anti-jam: if the puck has barely moved for a while, free it ----
+    stuckT+=dt;
+    if(stuckT>70){
+      const moved=Math.hypot(puck.x-lastPos.x, puck.y-lastPos.y);
+      if(moved<34){
+        // shove it back toward the middle of the table, away from whichever
+        // end it got wedged into
+        const dirY = puck.y < H/2 ? 1 : -1;
+        puck.vx=(W/2-puck.x)*0.05 + (Math.random()*2-1);
+        puck.vy=dirY*5.2;
+        puck.y += dirY*6;
+        flash=6;
+      }
+      stuckT=0; lastPos={x:puck.x,y:puck.y};
+    }
+  }
+  function collide(m,isYou){
+    const dx=puck.x-m.x, dy=puck.y-m.y;
+    const d=Math.hypot(dx,dy), min=MR+PR;
+    if(d<min && d>0){
+      const nx=dx/d, ny=dy/d;
+      puck.x=m.x+nx*min; puck.y=m.y+ny*min;
+      const speed=Math.max(6.5, Math.hypot(puck.vx,puck.vy)*1.06);
+      puck.vx=nx*speed; puck.vy=ny*speed;
+      // if that would bury the puck in an end wall, send it back down the table
+      if(puck.y<PR+26 && puck.vy<0) puck.vy=Math.abs(puck.vy);
+      if(puck.y>H-PR-26 && puck.vy>0) puck.vy=-Math.abs(puck.vy);
+      // add the mallet's own motion
+      if(isYou && m.px!==undefined){ puck.vx+=(m.x-m.px)*0.34; puck.vy+=(m.y-m.py)*0.34; }
+      flash=8;
+    }
+  }
+  function score(t){
+    msg=t;
+    if(sYou>=WIN||sAi>=WIN){
+      state='over'; cancelAnimationFrame(raf); draw();
+      overlay(sYou>=WIN?'You win! '+sYou+'–'+sAi:'CPU wins '+sAi+'–'+sYou,'tap to play again');
+      return;
+    }
+    puck={x:W/2,y:H/2,vx:0,vy:(sYou>sAi?-1:1)*2.4};
+    draw();
+  }
+
+  function draw(){
+    const c=ctx; c.clearRect(0,0,W,H);
+    c.fillStyle='#101a30'; c.fillRect(0,0,W,H);
+    // markings
+    c.strokeStyle='rgba(255,255,255,.16)'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(0,H/2); c.lineTo(W,H/2); c.stroke();
+    c.beginPath(); c.arc(W/2,H/2,52,0,7); c.stroke();
+    c.beginPath(); c.arc(W/2,H/2,6,0,7); c.stroke();
+    // goals
+    const gl=(W-GOALW)/2;
+    c.fillStyle='rgba(255,107,138,.28)'; c.fillRect(gl,0,GOALW,10);
+    c.fillStyle='rgba(49,225,255,.28)'; c.fillRect(gl,H-10,GOALW,10);
+    c.strokeStyle='rgba(255,255,255,.28)'; c.lineWidth=3;
+    c.beginPath(); c.moveTo(gl,6); c.lineTo(gl+GOALW,6); c.stroke();
+    c.beginPath(); c.moveTo(gl,H-6); c.lineTo(gl+GOALW,H-6); c.stroke();
+    // rails
+    c.strokeStyle='rgba(255,255,255,.2)'; c.lineWidth=6; c.strokeRect(3,3,W-6,H-6);
+    // mallets
+    mallet(c,ai.x,ai.y,'#ff6b8a');
+    mallet(c,you.x,you.y,'#31e1ff');
+    // puck
+    c.fillStyle= flash>0 ? '#ffffff' : '#f0e9ff';
+    c.shadowColor='rgba(255,255,255,.6)'; c.shadowBlur= flash>0?18:8;
+    c.beginPath(); c.arc(puck.x,puck.y,PR,0,7); c.fill(); c.shadowBlur=0;
+    c.fillStyle='rgba(0,0,0,.22)';
+    c.beginPath(); c.arc(puck.x,puck.y,PR*0.55,0,7); c.fill();
+  }
+  function mallet(c,x,y,col){
+    c.fillStyle=col; c.shadowColor=col; c.shadowBlur=14;
+    c.beginPath(); c.arc(x,y,MR,0,7); c.fill(); c.shadowBlur=0;
+    c.fillStyle='rgba(0,0,0,.28)';
+    c.beginPath(); c.arc(x,y,MR*0.6,0,7); c.fill();
+    c.fillStyle='rgba(255,255,255,.5)';
+    c.beginPath(); c.arc(x,y,MR*0.3,0,7); c.fill();
+  }
+  function overlay(a,b){
+    const c=ctx; c.fillStyle='rgba(8,12,26,.76)'; c.fillRect(0,0,W,H);
+    c.textAlign='center'; c.fillStyle='#fff'; c.font='800 21px Outfit,system-ui,sans-serif';
+    c.fillText(a,W/2,H/2-4);
+    c.fillStyle='rgba(255,255,255,.75)'; c.font='600 12.5px Outfit,system-ui,sans-serif';
+    c.fillText(b,W/2,H/2+20);
+  }
+
+  function move(e){
+    const r=cv.getBoundingClientRect();
+    const nx=(e.clientX-r.left)*(W/r.width), ny=(e.clientY-r.top)*(H/r.height);
+    you.px=you.x; you.py=you.y;
+    you.x=Math.max(MR,Math.min(W-MR,nx));
+    you.y=Math.max(H/2+MR+4,Math.min(H-MR,ny));   // your half only
+    start();
+  }
+  cv.addEventListener('pointermove',e=>{e.preventDefault();move(e);});
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='over')reset(true);move(e);});
+  reset(true);
+
+})();
+</script>
+</body></html>
