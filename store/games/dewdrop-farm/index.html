@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html id="season" class="magic">
+  <head>
+    <meta charset="utf-8"/>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+    <!-- Dewdrop Farm by Frank Mitchell, js13kGames 2020. Code: MIT licence, see LICENSE.txt. Game, text and most art: CC BY 4.0.
+         Crops, land, water, fertilizer, wildflower seeds and dead crops: edits of public-domain art by josehzz.
+         Bunny, cow, coins and sprinkler: edits of DragonDePlatino's DawnLike tileset (CC BY 4.0).
+         Hoe: inspired by Jerom's 32x32 Fantasy Tileset (CC BY-SA 3.0). Colours: AAP-64 palette by Adigun A. Polack.
+         Store copy: sources bundled into one page with the sprite sheet built in; web monetization removed;
+         the credit links are plain text so they don't open outside the store. -->
+    <title>Dewdrop Farm</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <style>
+/* RESET */
+* {
+  cursor: default;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  image-rendering: optimizeSpeed;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: optimize-contrast;
+  image-rendering: pixelated;
+}
+
+html {
+  font-weight: normal;
+  font-size: 10px;
+  font-family: Georgia, Times, "Times New Roman", serif;
+  background: rgb(20, 160, 46);
+  color: rgb(20, 16, 19);
+}
+
+@media screen and (min-width: 320px) {
+  html {
+    font-size: calc(10px + 9.2 * (100vw - 320px) / 680);
+  }
+}
+@media screen and (min-width: 1000px) {
+  html {
+    font-size: 19.2px;
+  }
+}
+a {
+  color: rgb(20, 52, 100);
+}
+
+a:visited {
+  color: rgb(115, 23, 45);
+}
+
+.magic {
+  transition: background 22.5s linear;
+}
+
+.spring {
+  background: rgb(146, 220, 186);
+}
+
+.summer {
+  background: rgb(156, 219, 67);
+}
+
+.fall {
+  background: rgb(233, 181, 163);
+}
+
+.winter {
+  background: rgb(185, 191, 251);
+}
+
+/* SCREEN */
+.world {
+  /* Usable area on an iPhone SE is 320x444 pixels */
+  width: 32rem;
+  min-height: 44.4rem;
+  /*
+  height: 44.4rem;
+  overflow: hidden;
+  border: 1px solid cyan;
+  */
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.buffer {
+  min-height: 28.8rem;
+  flex-grow: 1;
+  margin: 0 0.8rem;
+}
+
+/* FARM */
+.tile {
+  display: inline-flex;
+  width: 4.8rem;
+  height: 4.8rem;
+  background-size: 4.8rem 345.6rem;
+  background-image: url("data:image/png;base64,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");
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+
+.farm {
+  display: grid;
+  grid-template: repeat(6, 4.8rem)/repeat(6, 4.8rem);
+  width: fit-content;
+  align-self: center;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.plot {
+  display: grid;
+}
+
+.plot > .ground,
+.plot > .fertilizer,
+.plot > .crop,
+.plot > .animal,
+.plot > .water {
+  grid-area: 1/1/-1/-1;
+}
+
+.plot > .crop,
+.plot > .animal,
+.plot > .water {
+  z-index: 1;
+}
+
+.tile.ground {
+  background-position: 0 -81.6rem;
+}
+
+.till.stage0000 {
+  background-position: 0 -4.8rem;
+}
+
+.till.stage0001 {
+  background-position: 0 -19.2rem;
+}
+
+.till.stage0010 {
+  background-position: 0 -24rem;
+}
+
+.till.stage0011 {
+  background-position: 0 -52.8rem;
+}
+
+.till.stage0100 {
+  background-position: 0 -9.6rem;
+}
+
+.till.stage0101 {
+  background-position: 0 -14.4rem;
+}
+
+.till.stage0110 {
+  background-position: 0 -38.4rem;
+}
+
+.till.stage0111 {
+  background-position: 0 -67.2rem;
+}
+
+.till.stage1000 {
+  background-position: 0 -33.6rem;
+}
+
+.till.stage1001 {
+  background-position: 0 -62.4rem;
+}
+
+.till.stage1010 {
+  background-position: 0 -28.8rem;
+}
+
+.till.stage1011 {
+  background-position: 0 -57.6rem;
+}
+
+.till.stage1100 {
+  background-position: 0 -48rem;
+}
+
+.till.stage1101 {
+  background-position: 0 -76.8rem;
+}
+
+.till.stage1110 {
+  background-position: 0 -43.2rem;
+}
+
+.till.stage1111 {
+  background-position: 0 -72rem;
+}
+
+.tile.water {
+  background-position: 0 -86.4rem;
+}
+
+.rose.stage1,
+.tulip.stage1,
+.sunflower.stage1 {
+  background-position: 0 -264rem;
+}
+
+.rose.stage2,
+.tulip.stage2,
+.sunflower.stage2 {
+  background-position: 0 -268.8rem;
+}
+
+.rose.stage3,
+.tulip.stage3,
+.sunflower.stage3 {
+  background-position: 0 -273.6rem;
+}
+
+.rose.stage4,
+.tulip.stage4,
+.sunflower.stage4 {
+  background-position: 0 -278.4rem;
+}
+
+.sunflower.stage5,
+.sunflower.stage6 {
+  background-position: 0 -283.2rem;
+}
+
+.tulip.stage5,
+.tulip.stage6 {
+  background-position: 0 -288rem;
+}
+
+.rose.stage5,
+.rose.stage6 {
+  background-position: 0 -292.8rem;
+}
+
+.wildflower.stage6 {
+  background-position: 0 -297.6rem;
+}
+
+.tile.fertilizer {
+  background-position: 0 -302.4rem;
+}
+
+.tile.crop.stage-1 {
+  background-position: 0 -307.2rem;
+}
+
+.tile.coins {
+  transform: scale(0.75);
+  background-position: 0 -312rem;
+}
+
+.tile.hoe {
+  background-position: 0 -316.8rem;
+}
+
+.tile.can {
+  background-position: 0 -321.6rem;
+}
+
+.tile.sprinkler {
+  background-position: 0 -326.4rem;
+}
+
+.tile.seeds {
+  background-position: 0 -331.2rem;
+}
+
+.tile.bunny {
+  background-position: 0 -336rem;
+}
+
+.tile.cow {
+  background-position: 0 -340.8rem;
+}
+
+.turnip.stage1 {
+  background-position: 0 -91.2rem;
+}
+
+.turnip.stage2 {
+  background-position: 0 -120rem;
+}
+
+.turnip.stage3 {
+  background-position: 0 -148.8rem;
+}
+
+.turnip.stage4 {
+  background-position: 0 -177.6rem;
+}
+
+.turnip.stage5 {
+  background-position: 0 -206.4rem;
+}
+
+.turnip.stage6 {
+  background-position: 0 -235.2rem;
+}
+
+.tomato.stage1 {
+  background-position: 0 -96rem;
+}
+
+.tomato.stage2 {
+  background-position: 0 -124.8rem;
+}
+
+.tomato.stage3 {
+  background-position: 0 -153.6rem;
+}
+
+.tomato.stage4 {
+  background-position: 0 -182.4rem;
+}
+
+.tomato.stage5 {
+  background-position: 0 -211.2rem;
+}
+
+.tomato.stage6 {
+  background-position: 0 -240rem;
+}
+
+.eggplant.stage1 {
+  background-position: 0 -100.8rem;
+}
+
+.eggplant.stage2 {
+  background-position: 0 -129.6rem;
+}
+
+.eggplant.stage3 {
+  background-position: 0 -158.4rem;
+}
+
+.eggplant.stage4 {
+  background-position: 0 -187.2rem;
+}
+
+.eggplant.stage5 {
+  background-position: 0 -216rem;
+}
+
+.eggplant.stage6 {
+  background-position: 0 -244.8rem;
+}
+
+.strawberry.stage1 {
+  background-position: 0 -105.6rem;
+}
+
+.strawberry.stage2 {
+  background-position: 0 -134.4rem;
+}
+
+.strawberry.stage3 {
+  background-position: 0 -163.2rem;
+}
+
+.strawberry.stage4 {
+  background-position: 0 -192rem;
+}
+
+.strawberry.stage5 {
+  background-position: 0 -220.8rem;
+}
+
+.strawberry.stage6 {
+  background-position: 0 -249.6rem;
+}
+
+.potato.stage1 {
+  background-position: 0 -110.4rem;
+}
+
+.potato.stage2 {
+  background-position: 0 -139.2rem;
+}
+
+.potato.stage3 {
+  background-position: 0 -168rem;
+}
+
+.potato.stage4 {
+  background-position: 0 -196.8rem;
+}
+
+.potato.stage5 {
+  background-position: 0 -225.6rem;
+}
+
+.potato.stage6 {
+  background-position: 0 -254.4rem;
+}
+
+.avocado.stage1 {
+  background-position: 0 -115.2rem;
+}
+
+.avocado.stage2 {
+  background-position: 0 -144rem;
+}
+
+.avocado.stage3 {
+  background-position: 0 -172.8rem;
+}
+
+.avocado.stage4 {
+  background-position: 0 -201.6rem;
+}
+
+.avocado.stage5 {
+  background-position: 0 -230.4rem;
+}
+
+.avocado.stage6 {
+  background-position: 0 -259.2rem;
+}
+
+/* STATS */
+.stats {
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0.8rem;
+  font-size: 1.6rem;
+}
+
+/* STORE */
+.cash {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.time > sup {
+  font-size: 0.9888751545rem;
+}
+
+/* MARKET */
+.store,
+.market,
+.info {
+  background: rgb(228, 210, 170);
+  border: 0.1rem solid rgb(113, 65, 59);
+  font-size: 1.6rem;
+  touch-action: manipulation;
+}
+.store > .slot,
+.market > .slot,
+.info > .slot {
+  margin: 0.1rem;
+}
+.store > .item,
+.market > .item,
+.info > .item {
+  justify-content: space-between;
+}
+.store > .item > .crop,
+.market > .item > .crop,
+.info > .item > .crop {
+  align-items: center;
+  position: relative;
+  padding: 0.2rem 0 0.2rem 0.4rem;
+}
+.store > .item > .crop > .col,
+.market > .item > .crop > .col,
+.info > .item > .crop > .col {
+  margin-left: 0.4rem;
+}
+.store > .item > .crop .unlock,
+.market > .item > .crop .unlock,
+.info > .item > .crop .unlock {
+  font-size: 1.2rem;
+}
+.store .title,
+.market .title,
+.info .title {
+  font-size: 2.4rem;
+}
+.store .subtitle,
+.market .subtitle,
+.info .subtitle {
+  font-size: 1.2rem;
+}
+.store .subtitle > sup,
+.market .subtitle > sup,
+.info .subtitle > sup {
+  font-size: 0.7416563659rem;
+}
+.store .message,
+.market .message,
+.info .message {
+  font-size: 1.6rem;
+  padding: 0.8rem;
+}
+
+.slot {
+  background-color: rgb(244, 210, 156);
+  border: 0.1rem solid rgb(113, 65, 59);
+  position: relative;
+}
+.slot > *:first-child:before,
+.slot > *:first-child:after,
+.slot > *:last-child:before,
+.slot > *:last-child:after {
+  content: "";
+  display: inline-block;
+  position: absolute;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0.1rem;
+  background: rgb(219, 164, 99);
+  border: 0.1rem solid rgb(187, 117, 71);
+}
+.slot > *:first-child:before {
+  top: 0;
+  left: 0;
+  border-bottom-right-radius: 0.4rem;
+}
+.slot > *:first-child:after {
+  bottom: 0;
+  left: 0;
+  border-top-right-radius: 0.4rem;
+}
+.slot > *:last-child:before {
+  top: 0;
+  right: 0;
+  border-bottom-left-radius: 0.4rem;
+}
+.slot > *:last-child:after {
+  bottom: 0;
+  right: 0;
+  border-top-left-radius: 0.4rem;
+}
+
+/* CONTROLS */
+.sticker {
+  justify-content: center;
+  align-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: rgb(18, 32, 32);
+  border-radius: 50%;
+  font-size: 1.6rem;
+}
+.sticker > .inner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 2rem;
+  height: 2rem;
+  background: rgb(254, 243, 192);
+  border-radius: 50%;
+}
+
+.picture {
+  display: grid;
+  grid-template: 50% 50%/50% 50%;
+}
+.picture > .tool,
+.picture > .crop,
+.picture > .seeds {
+  grid-area: 1/1/-1/-1;
+}
+.picture > .sticker {
+  grid-area: 2/1/2/1;
+  z-index: 1;
+}
+.picture > .key {
+  grid-area: 1/2/1/2;
+  margin-left: 1.2rem;
+  margin-top: 0.1rem;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  font-family: "Lucida Grande", Lucida, Arial, sans-serif;
+  cursor: default;
+  /*
+  border-radius: .2rem;
+   background: rgb(255, 255, 255);
+   background: linear-gradient(0, rgb(218, 224, 234), rgb(255, 255, 255));
+   color: rgb(6, 6, 8);
+   text-shadow: 0 0 .2rem rgb(255, 255, 255);
+   box-shadow:
+   inset 0 0 .1rem rgb(255, 255, 255),
+   inset 0 0 .4rem rgb(218, 224, 234),
+   0 .1rem 0 rgb(139, 147, 175),
+   0 .11rem 0 rgba(6, 6, 8, .4),
+   0 .1rem .11rem rgba(6, 6, 8, .9);
+   */
+}
+
+.inventory {
+  background: rgb(228, 210, 170);
+  border: 0.1rem solid rgb(113, 65, 59);
+  padding: 0.1rem;
+  user-select: none;
+  width: fit-content;
+  align-self: center;
+  margin: 0 0.8rem;
+}
+.inventory > .row {
+  background-color: rgb(244, 210, 156);
+  border: 0.1rem solid rgb(113, 65, 59);
+}
+.inventory > .row .item {
+  margin: 0.1rem;
+  background: rgb(228, 210, 170);
+  border-top: 0.2rem solid rgb(160, 134, 98);
+  border-right: 0.2rem solid rgb(254, 243, 192);
+  border-bottom: 0.2rem solid rgb(254, 243, 192);
+  border-left: 0.2rem solid rgb(160, 134, 98);
+  border-radius: 0.4rem;
+}
+.inventory > .row .item.active {
+  border-top: 0.2rem solid rgb(180, 32, 42);
+  border-right: 0.2rem solid rgb(115, 23, 45);
+  border-bottom: 0.2rem solid rgb(115, 23, 45);
+  border-left: 0.2rem solid rgb(180, 32, 42);
+}
+
+.controls {
+  margin: 0.4rem 0;
+  justify-content: space-around;
+  align-items: center;
+}
+
+.button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-variant: small-caps;
+  font-size: 1.6rem;
+  min-width: 4.8rem;
+  height: 2.9666254635rem;
+  margin: 0.4rem 0.6rem 0.6rem 0.4rem;
+  padding: 0 0.8rem;
+  background: rgb(255, 213, 65);
+  border-radius: 0.4rem;
+  border-top: 0.1rem solid rgb(249, 163, 27);
+  border-right: 0.1rem solid rgb(250, 106, 10);
+  border-bottom: 0.1rem solid rgb(250, 106, 10);
+  border-left: 0.1rem solid rgb(249, 163, 27);
+  box-shadow: 0.2rem 0.2rem rgba(20, 16, 19, 0.5), 0.4rem 0.4rem rgba(74, 84, 98, 0.5);
+  transition: all 0.1s ease;
+  user-select: none;
+}
+.button:before {
+  content: "";
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  bottom: -0.15rem;
+  left: -0.15rem;
+  border: 0.1rem solid rgb(115, 23, 45);
+  border-radius: 0.4rem;
+}
+.button:active, .button.active {
+  transform: translate(0.1rem, 0.1rem);
+  box-shadow: 0 0 rgba(20, 16, 19, 0.5), 0 0 rgba(74, 84, 98, 0.5);
+}
+
+.register {
+  position: relative;
+  margin: 0 1rem 0.2rem 0;
+  min-width: 8.8rem;
+  background: rgb(32, 214, 199);
+  border-top: 0.1rem solid rgb(36, 159, 222);
+  border-right: 0.1rem solid rgb(40, 92, 196);
+  border-bottom: 0.1rem solid rgb(40, 92, 196);
+  border-left: 0.1rem solid rgb(36, 159, 222);
+  border-radius: 0.4rem;
+  box-shadow: 0.2rem 0.2rem rgba(20, 16, 19, 0.5), 0.4rem 0.4rem rgba(74, 84, 98, 0.5);
+  transition: all 0.1s ease;
+  user-select: none;
+}
+.register > .cash {
+  margin: -0.6rem;
+  margin-left: 0.6rem;
+}
+.register:before {
+  content: "";
+  position: absolute;
+  top: -0.15rem;
+  right: -0.15rem;
+  bottom: -0.15rem;
+  left: -0.15rem;
+  border: 0.1rem solid rgb(115, 23, 45);
+  border-radius: 0.4rem;
+}
+.register:active {
+  transform: translate(0.1rem, 0.1rem);
+  box-shadow: 0 0 rgba(20, 16, 19, 0.5), 0 0 rgba(74, 84, 98, 0.5);
+}
+
+.register.disabled {
+  background-color: rgb(179, 185, 209);
+}
+
+/* COLOPHON */
+.colophon {
+  font-size: 1rem;
+  text-align: right;
+}
+
+abbr[title=and] {
+  font-family: Baskerville, Constantia, Georgia, Times, "Times New Roman", serif;
+  font-style: italic;
+  text-decoration: none;
+  font-size: 110%;
+  cursor: help;
+  /* Prevent `abbr` affecting the `line-height` */
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+/* UTILS */
+.hidden {
+  display: none !important;
+}
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+.small {
+  transform: scale(0.75);
+}
+
+.rotate90 {
+  transform: rotate(90deg);
+}
+
+.rotate180 {
+  transform: rotate(180deg);
+}
+
+.rotate270 {
+  transform: rotate(270deg);
+}
+
+.rotateX {
+  transform: scaleX(-1);
+}
+
+/* store copy: size the game to fit the store's frame, by height as well as width */
+html{font-size:min(19.2px,calc(100vh / 47),calc(100vw / 33))!important}
+body{min-height:100vh;align-items:flex-start}
+
+</style>
+  </head>
+
+  <body class="center">
+    <div class="world col">
+      <div class="stats row">
+        <div id="cash"></div>
+        <div class="time" id="time"></div>
+      </div>
+      <div class="buffer col">
+         <div class="farm col" id="farm"></div>
+         <div class="store col" id="store"></div>
+         <div class="market col" id="market"></div>
+         <div class="info col" id="info">
+           <div class="slot">
+             <div class="center title">Dewdrop Farm</div>
+             <div class="message" id="information"></div>
+             <div class="controls row">
+               <div class="button" id="reset" data-crop="reset">New Game</div>
+               <div class="col colophon">
+                 <div>Design <abbr title="and">&amp;</abbr> dev by Frank Mitchell</div>
+                 <div>for js13kGames 2020</div>
+                 <div>CC BY 4.0</div>
+               </div>
+              </div>
+           </div>
+         </div>
+      </div>
+      <div class="inventory">
+        <div class="row">
+          <div class="center item tile" id="hoe">
+            <span class="picture">
+              <span class="tile hoe tool"></span>
+              <kbd class="key">1</kbd>
+            </span>
+          </div>
+          <div class="center item tile" id="water">
+            <span class="picture">
+              <span class="tile can tool"></span>
+              <kbd class="key">2</kbd>
+            </span>
+          </div>
+          <div class="center item tile" id="slot0"></div>
+          <div class="center item tile" id="slot1"></div>
+          <div class="center item tile" id="slot2"></div>
+          <div class="center item tile" id="slot3"></div>
+        </div>
+      </div>
+      <div class="controls row">
+        <div class="button" id="tend">Farm</div>
+        <div class="button" id="buy">Buy</div>
+        <div class="button" id="sell">Sell</div>
+        <div class="button" id="geek">Info</div>
+      </div>
+    </div>
+  <script>
+(() => {
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+
+  // src/jquery.js
+  var require_jquery = __commonJS({
+    "src/jquery.js"(exports, module) {
+      function Fn(selector) {
+        if (selector instanceof Fn) {
+          return selector;
+        }
+        this.element = selector;
+        if (typeof selector === "string") {
+          if (selector.indexOf("#") === 0) {
+            this.element = document.getElementById(selector.slice(1));
+          }
+        }
+        return this;
+      }
+      Fn.prototype.addClass = function addClass(value) {
+        if (this.element && this.element.classList && value) {
+          this.element.classList.add(value);
+        }
+        return this;
+      };
+      Fn.prototype.removeClass = function removeClass(value) {
+        if (this.element && this.element.classList) {
+          this.element.classList.remove(value);
+        }
+        return this;
+      };
+      Fn.prototype.html = function html(value) {
+        if (this.element) {
+          if (value === void 0) {
+            return this.element.innerHTML;
+          }
+          this.element.innerHTML = value;
+        }
+        return this;
+      };
+      Fn.prototype.click = function click(start, move, end) {
+        const that = this;
+        if (this.element) {
+          const hasMouse = "ontouchstart" in document.documentElement === false;
+          const startEventName = hasMouse ? "mousedown" : "touchstart";
+          const moveEventName = hasMouse ? "mousemove" : "touchmove";
+          const endEventName = hasMouse ? "mouseup" : "touchend";
+          const contextEventName = "contextmenu";
+          const onMove = (moveEvent) => {
+            if (that.active) {
+              moveEvent.preventDefault();
+              if (move) {
+                move(that, moveEvent);
+              }
+            }
+          };
+          const onContext = (contextEvent) => {
+            if (that.active) {
+              if (end) {
+                end(that, contextEvent);
+              }
+              delete that.active;
+            }
+          };
+          const onEnd = (endEvent) => {
+            if (that.active) {
+              endEvent.preventDefault();
+              if (end) {
+                end(that, endEvent);
+              }
+              delete that.active;
+            }
+          };
+          const onStart = (startEvent) => {
+            that.active = true;
+            startEvent.preventDefault();
+            if (start) {
+              start(that, startEvent);
+            }
+          };
+          this.element.addEventListener(startEventName, onStart);
+          this.element.addEventListener(moveEventName, onMove);
+          document.addEventListener(endEventName, onEnd);
+          document.addEventListener(contextEventName, onContext);
+        }
+        return this;
+      };
+      function root(selector) {
+        return new Fn(selector);
+      }
+      module.exports = root;
+    }
+  });
+
+  // src/utils.js
+  var require_utils = __commonJS({
+    "src/utils.js"(exports, module) {
+      var Utils = {};
+      Utils.clone = (value) => value !== void 0 ? JSON.parse(JSON.stringify(value)) : void 0;
+      Utils.timestamp = () => window.performance && window.performance.now ? window.performance.now() : (/* @__PURE__ */ new Date()).getTime();
+      module.exports = Utils;
+    }
+  });
+
+  // src/crops.js
+  var require_crops = __commonJS({
+    "src/crops.js"(exports, module) {
+      var Utils = require_utils();
+      var Crops = {};
+      var dictionary = {
+        turnip: {
+          seed: "bulb",
+          seasons: ["spring", "fall"],
+          prices: {
+            crop: 35,
+            seed: 20
+          },
+          stages: [0, 1, 1, 1, 0, 1],
+          regrow: 0,
+          xp: 8,
+          level: 0
+        },
+        tomato: {
+          seed: "seed",
+          seasons: ["summer"],
+          prices: {
+            crop: 70,
+            seed: 50
+          },
+          stages: [0, 2, 2, 2, 2, 3],
+          regrow: 4,
+          xp: 12,
+          level: 0
+        },
+        eggplant: {
+          seed: "seed",
+          seasons: ["fall"],
+          prices: {
+            crop: 90,
+            seed: 20
+          },
+          stages: [0, 1, 1, 1, 1, 1],
+          regrow: 5,
+          xp: 12,
+          level: 0
+        },
+        strawberry: {
+          seed: "seed",
+          seasons: ["spring"],
+          prices: {
+            crop: 120,
+            seed: 100
+          },
+          stages: [0, 1, 1, 2, 2, 2],
+          regrow: 4,
+          xp: 18,
+          level: 0
+        },
+        potato: {
+          seed: "",
+          seasons: ["summer", "fall"],
+          prices: {
+            crop: 60,
+            seed: 50
+          },
+          stages: [0, 1, 1, 1, 2, 1],
+          regrow: 0,
+          xp: 14,
+          level: 0
+        },
+        avocado: {
+          seed: "pit",
+          seasons: ["spring", "summer"],
+          prices: {
+            crop: 75,
+            seed: 40
+          },
+          stages: [0, 2, 2, 3, 2, 1],
+          regrow: 0,
+          xp: 15,
+          level: 0
+        },
+        wildflower: {
+          seed: "seed",
+          seasons: ["spring", "summer", "fall"],
+          prices: {
+            crop: 1,
+            seed: 0
+          },
+          stages: [],
+          regrow: 0,
+          xp: 0,
+          level: 99
+        },
+        rose: {
+          seed: "seed",
+          seasons: ["spring", "summer", "fall"],
+          prices: {
+            crop: 90,
+            seed: 50
+          },
+          stages: [0, 1, 1, 4, 4, 3],
+          regrow: 0,
+          xp: 10,
+          level: 99
+        },
+        tulip: {
+          seed: "bulb",
+          seasons: ["spring", "summer", "fall"],
+          prices: {
+            crop: 35,
+            seed: 10
+          },
+          stages: [0, 1, 1, 1, 2, 2],
+          regrow: 0,
+          xp: 13,
+          level: 99
+        },
+        sunflower: {
+          seed: "seed",
+          seasons: ["spring", "summer", "fall"],
+          prices: {
+            crop: 65,
+            seed: 30
+          },
+          stages: [0, 1, 1, 2, 3, 2],
+          regrow: 0,
+          xp: 11,
+          level: 99
+        },
+        sprinkler: {
+          seed: "",
+          seasons: ["summer"],
+          prices: {
+            crop: 450,
+            seed: 1350
+          },
+          stages: [],
+          regrow: 0,
+          xp: 0,
+          level: 4
+        },
+        fertilizer: {
+          seed: "",
+          seasons: ["spring"],
+          prices: {
+            crop: 20,
+            seed: 50
+          },
+          stages: [],
+          regrow: 0,
+          xp: 0,
+          level: 2
+        },
+        cow: {
+          seed: "",
+          seasons: ["fall"],
+          prices: {
+            crop: 1500,
+            seed: 15e4
+          },
+          stages: [],
+          regrow: 0,
+          xp: 0,
+          level: 6
+        }
+      };
+      Crops.seasonal = (season) => Object.keys(dictionary).filter((type) => (dictionary[type].seasons || []).includes(season));
+      Crops.info = (type) => {
+        const crop = Utils.clone(dictionary[type]);
+        if (crop) {
+          crop.type = type;
+        }
+        return crop;
+      };
+      Crops.days = ({ crop, stage, regrow }, adjust = (value) => value) => {
+        const info = Crops.info(crop);
+        if (regrow) {
+          info.stages = [regrow];
+        }
+        let result = 0;
+        if (info) {
+          let i = stage % info.stages.length;
+          while (i >= 0) {
+            const original = info.stages[i];
+            const adjusted = Math.ceil(adjust(original));
+            if (adjusted > 0) {
+              result += adjusted;
+            } else {
+              result += original;
+            }
+            i -= 1;
+          }
+        }
+        return result;
+      };
+      module.exports = Crops;
+    }
+  });
+
+  // src/prng.js
+  var require_prng = __commonJS({
+    "src/prng.js"(exports, module) {
+      var PRNG = {};
+      PRNG.random = Math.random;
+      PRNG.shuffle = (array) => {
+        const result = array.slice();
+        let m = result.length;
+        let t;
+        let i;
+        while (m > 0) {
+          i = Math.floor(PRNG.random() * m);
+          m -= 1;
+          t = result[m];
+          result[m] = result[i];
+          result[i] = t;
+        }
+        return result;
+      };
+      PRNG.between = (min, max) => PRNG.random() * (max - min) + min;
+      PRNG.pick = (list) => list ? list[Math.floor(PRNG.random() * list.length)] : void 0;
+      module.exports = PRNG;
+    }
+  });
+
+  // src/farm.js
+  var require_farm = __commonJS({
+    "src/farm.js"(exports, module) {
+      var Utils = require_utils();
+      var Crops = require_crops();
+      var PRNG = require_prng();
+      var STARTING_CASH = 500;
+      var MIN_CROP_STAGE = 1;
+      var MAX_CROP_STAGE = 5;
+      var DEAD_CROP_STAGE = -1;
+      var MAX_INVENTORY_SIZE = 4;
+      var MAX_STACK_SIZE = 16;
+      var LEVELS = [100, 380, 770, 1300, 2150, 3300, 4800, 6900, 1e4, 15e3];
+      var SEASONS = ["spring", "summer", "fall", "winter"];
+      var DAYS_PER_SEASON = 28;
+      var DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length;
+      var SECONDS_PER_DAY = 22.5;
+      var MAX_XP = LEVELS[LEVELS.length - 1];
+      var Farm = {
+        SECONDS_PER_DAY
+      };
+      var valid = (farm, { row, col }) => farm && row >= 0 && row < farm.rows && col >= 0 && col < farm.cols;
+      var getDistance = (plot1, plot2) => {
+        const dx = plot2.col - plot1.col;
+        const dy = plot2.row - plot1.row;
+        return Math.abs(dx) + Math.abs(dy);
+      };
+      var getRotation = (item, values = [90, 180, 270, 360]) => item && item.rotate ? item.rotate : PRNG.pick(values);
+      var isEdge = (farm) => ({ row, col }) => row <= 0 || row >= farm.rows - 1 || col <= 0 || col >= farm.cols - 1;
+      var isNotEdge = (farm) => ({ row, col }) => row > 0 && row < farm.rows - 1 && col > 0 && col < farm.cols - 1;
+      var getPlots = (farm) => {
+        const result = [];
+        for (let row = 0; row < farm.rows; row += 1) {
+          for (let col = 0; col < farm.cols; col += 1) {
+            result.push({ row, col });
+          }
+        }
+        return result;
+      };
+      var getEdges = (farm) => getPlots(farm).filter(isEdge(farm));
+      var getLand = (farm, { row, col }, type) => {
+        if (valid(farm, { row, col }) && farm.land[row][col][type]) {
+          return {
+            ...farm.land[row][col][type],
+            type,
+            row,
+            col
+          };
+        }
+        return void 0;
+      };
+      var addLand = (farm, { row, col, crop, stage, time, regrow, rotate }, type) => {
+        const land = {
+          time: time || farm.time
+        };
+        if (rotate) {
+          land.rotate = rotate;
+        }
+        if (crop) {
+          land.crop = crop;
+          land.stage = stage || MIN_CROP_STAGE;
+          land.regrow = regrow;
+        }
+        farm.land[row][col][type] = land;
+      };
+      var removeLand = (farm, { row, col }, type) => delete farm.land[row][col][type];
+      var getBunny = (farm) => {
+        const plots = getPlots(farm);
+        const action = plots.find((plot) => !!Farm.bunny(farm, plot));
+        return action ? Farm.bunny(farm, action) : void 0;
+      };
+      var getBunnyTime = () => 1 * PRNG.between(1 * SECONDS_PER_DAY, 2 * SECONDS_PER_DAY);
+      var getBunnyDirection = (from, to) => {
+        if (!from && !to) {
+          return PRNG.pick(["X", 0]);
+        }
+        return from.col < to.col ? "X" : 0;
+      };
+      var adjustXp = (farm, value) => {
+        if (farm && value) {
+          farm.xp = Math.max(0, Math.min(farm.xp + value, MAX_XP));
+        }
+      };
+      var clearEmptyItems = (farm) => {
+        for (let i = 0; i < farm.inventory.length; i += 1) {
+          if (farm.inventory[i] && !farm.inventory[i].amount) {
+            farm.inventory[i] = void 0;
+          }
+        }
+      };
+      var addItem = (farm, item) => {
+        let added = false;
+        clearEmptyItems(farm);
+        let slotIndex = farm.inventory.findIndex((slot) => {
+          return slot && !!slot.seed === !!item.seed && slot.type === item.type && slot.amount + item.amount <= MAX_STACK_SIZE;
+        });
+        if (slotIndex < 0) {
+          slotIndex = farm.inventory.findIndex((slot) => !slot);
+        }
+        if (slotIndex >= 0 && slotIndex < MAX_INVENTORY_SIZE) {
+          if (!farm.inventory[slotIndex]) {
+            farm.inventory[slotIndex] = {
+              ...item,
+              amount: 0
+            };
+          }
+          if (farm.inventory[slotIndex].amount + item.amount <= MAX_STACK_SIZE) {
+            farm.inventory[slotIndex].amount += item.amount;
+            added = true;
+          }
+        }
+        clearEmptyItems(farm);
+        return added;
+      };
+      var removeItem = (farm, item) => {
+        let removed = false;
+        clearEmptyItems(farm);
+        let slotIndex = farm.inventory.findIndex((slot, index) => {
+          return slot && !!slot.seed === !!item.seed && slot.type === item.type && (item.index !== void 0 ? index === item.index : true);
+        });
+        if (slotIndex >= 0 && slotIndex < MAX_INVENTORY_SIZE) {
+          farm.inventory[slotIndex].amount -= item.amount;
+          farm.inventory[slotIndex].amount = Math.max(0, farm.inventory[slotIndex].amount);
+          removed = true;
+        }
+        clearEmptyItems(farm);
+        return removed;
+      };
+      var getSellPrice = (farm, item) => {
+        const day = Farm.day(farm);
+        const season = Farm.season(farm);
+        const info = Crops.info(item.type);
+        let price = 0;
+        if (info) {
+          if (item.seed) {
+            const luck = Farm.luck(farm, 0.15, 0.04);
+            price = Math.ceil(info.prices.seed * luck);
+          } else {
+            price = info.prices.crop;
+            if (!info.seasons.includes(season) && day > 1) {
+              const luck = Farm.luck(farm, 0.4, 0.04);
+              price = Math.ceil(info.prices.crop * luck);
+            }
+          }
+          if (item.type === "sprinkler" || item.type === "fertilizer") {
+            price = info.prices.crop;
+          }
+        }
+        return price;
+      };
+      var getBuyPrice = (_, item) => {
+        const info = Crops.info(item.type);
+        let price = 0;
+        if (info) {
+          price = item.seed ? info.prices.seed : info.prices.crop;
+        }
+        return price;
+      };
+      var enqueue = (farm, action) => {
+        farm.actions.push(action);
+        return farm;
+      };
+      var dequeue = (farm) => {
+        const actions = farm.actions.slice().filter(({ tool }) => tool !== "update");
+        farm.actions = [];
+        actions.forEach((action) => {
+          farm = Farm.dispatch(farm, action);
+        });
+        return farm;
+      };
+      var update = (farm, action) => {
+        farm = dequeue(farm);
+        farm.time += action.dt;
+        farm.bunny -= action.dt;
+        const bunnyAction = {
+          tool: "bunny",
+          row: 0,
+          col: 0
+        };
+        farm = enqueue(farm, bunnyAction);
+        const hopAction = {
+          tool: "hop",
+          row: 0,
+          col: 0
+        };
+        farm = enqueue(farm, hopAction);
+        return farm;
+      };
+      var harvest = (farm, action) => {
+        const plant2 = Farm.planted(farm, action);
+        if (!plant2 || plant2.crop === "sprinkler" || plant2.stage < MAX_CROP_STAGE) {
+          return farm;
+        }
+        const item = {
+          type: plant2.crop,
+          amount: 1,
+          seed: false
+        };
+        if (!addItem(farm, item)) {
+          return farm;
+        }
+        removeLand(farm, action, "plant");
+        const info = Crops.info(plant2.crop);
+        adjustXp(farm, info.xp);
+        if (info.regrow) {
+          const plantAction = {
+            type: "plant",
+            row: action.row,
+            col: action.col,
+            crop: plant2.crop,
+            regrow: info.regrow,
+            stage: MAX_CROP_STAGE - 1
+          };
+          addLand(farm, plantAction, "plant");
+        }
+        return farm;
+      };
+      var hoe = (farm, action) => {
+        const plant2 = Farm.planted(farm, action);
+        if (plant2) {
+          removeLand(farm, action, "plant");
+          if (plant2.stage >= MAX_CROP_STAGE) {
+            const item = {
+              type: plant2.crop,
+              amount: 1,
+              seed: false
+            };
+            addItem(farm, item);
+          } else if (plant2.stage === MIN_CROP_STAGE) {
+            const item = {
+              type: plant2.crop,
+              amount: 1,
+              seed: true
+            };
+            addItem(farm, item);
+          } else if (plant2.stage > MIN_CROP_STAGE && Farm.skilled(farm, 0.3, 0.01)) {
+            const item = {
+              type: plant2.crop,
+              amount: 1,
+              seed: true
+            };
+            addItem(farm, item);
+          }
+        }
+        removeLand(farm, action, "fertilizer");
+        addLand(farm, action, "till");
+        const pokeAction = {
+          tool: "poke",
+          row: action.row,
+          col: action.col,
+          with: "hoe"
+        };
+        farm = enqueue(farm, pokeAction);
+        return farm;
+      };
+      var grass = (farm, action) => {
+        if (!Farm.planted(farm, action)) {
+          removeLand(farm, action, "till");
+          removeLand(farm, action, "grass");
+          removeLand(farm, action, "water");
+          removeLand(farm, action, "fertilizer");
+          const grassAction = {
+            row: action.row,
+            col: action.col,
+            rotate: getRotation()
+          };
+          addLand(farm, grassAction, "grass");
+        }
+        return farm;
+      };
+      var water = (farm, action) => {
+        if (Farm.tilled(farm, action)) {
+          const watered = Farm.watered(farm, action);
+          action.rotate = getRotation(watered);
+          addLand(farm, action, "water");
+        }
+        const pokeAction = {
+          tool: "poke",
+          row: action.row,
+          col: action.col,
+          with: "water"
+        };
+        farm = enqueue(farm, pokeAction);
+        return farm;
+      };
+      var sprinkler = (farm, action) => {
+        const plant2 = Farm.planted(farm, action);
+        if (plant2 && plant2.crop === "sprinkler") {
+          const plots = [action].concat(Farm.orthogonal(farm, action)).concat(Farm.diagonal(farm, action));
+          plots.forEach(({ row, col }) => {
+            const waterAction = {
+              tool: "water",
+              row,
+              col
+            };
+            farm = enqueue(farm, waterAction);
+          });
+        }
+        return farm;
+      };
+      var drain = (farm, action) => {
+        removeLand(farm, action, "water");
+        return farm;
+      };
+      var canPlant = (farm, action) => {
+        const slot = farm.inventory[action.slot];
+        const planted = !!Farm.planted(farm, action);
+        const tilled = !!Farm.tilled(farm, action);
+        const fertilized = !!Farm.fertilized(farm, action);
+        if (!slot) {
+          return false;
+        }
+        if (slot.type === "fertilizer") {
+          return tilled && !fertilized;
+        }
+        if (slot.type === "cow") {
+          return true;
+        }
+        return tilled && !planted;
+      };
+      var plant = (farm, action) => {
+        const slot = farm.inventory[action.slot];
+        const plant2 = Farm.planted(farm, action);
+        if (canPlant(farm, action)) {
+          const item = {
+            type: slot.type,
+            amount: 1,
+            seed: true,
+            index: action.slot
+          };
+          if (removeItem(farm, item)) {
+            action.type = "plant";
+            action.crop = item.type;
+            if (action.crop === "wildflower") {
+              const flowers = ["rose", "tulip", "sunflower"];
+              action.crop = PRNG.pick(flowers);
+              action.rotate = PRNG.pick(["X", 0]);
+              if (Farm.skilled(farm, 0.02, 0.04)) {
+                const season = Farm.season(farm);
+                const seasonalCrops = Crops.seasonal(season).filter((type) => {
+                  const info = Crops.info(type);
+                  return info.stages.length && !flowers.includes(type);
+                });
+                if (seasonalCrops.length) {
+                  action.crop = PRNG.pick(seasonalCrops);
+                  action.rotate = 0;
+                }
+              }
+            }
+            if (action.crop === "fertilizer") {
+              action.type = "fertilizer";
+              action.crop = void 0;
+              action.rotate = getRotation(plant2);
+            }
+            if (action.crop === "cow") {
+              action.type = void 0;
+              farm.cow = true;
+            }
+            if (action.type) {
+              addLand(farm, action, action.type);
+            }
+          }
+        }
+        const pokeAction = {
+          ...action,
+          tool: "poke",
+          with: slot ? slot.type : "hand",
+          crop: slot && slot.type && !slot.seed
+        };
+        farm = enqueue(farm, pokeAction);
+        const harvestAction = {
+          ...action,
+          tool: "harvest"
+        };
+        farm = enqueue(farm, harvestAction);
+        return farm;
+      };
+      var grow = (farm, action) => {
+        const plant2 = Farm.planted(farm, action);
+        if (!plant2 || plant2.stage < MIN_CROP_STAGE || plant2.stage >= MAX_CROP_STAGE) {
+          return farm;
+        }
+        const info = Crops.info(plant2.crop);
+        const season = Farm.season(farm);
+        if (info.stages.length < 1) {
+          return farm;
+        }
+        if (info.seasons.includes(season)) {
+          plant2.stage += 1;
+        } else {
+          plant2.stage = DEAD_CROP_STAGE;
+          plant2.rotate = getRotation(plant2, ["X", 0]);
+          removeLand(farm, plant2, "fertilizer");
+        }
+        addLand(farm, plant2, "plant");
+        return farm;
+      };
+      var buy = (farm, action) => {
+        const level = Farm.level(farm);
+        const info = Crops.info(action.crop);
+        if (level < info.level && info.type !== "wildflower") {
+          return farm;
+        }
+        if (farm.cash < info.prices.seed) {
+          return farm;
+        }
+        const item = {
+          type: info.type,
+          amount: 1,
+          seed: true
+        };
+        if (addItem(farm, item)) {
+          farm.cash -= info.prices.seed;
+        }
+        return farm;
+      };
+      var sell = (farm, action) => {
+        const item = {
+          type: action.crop,
+          amount: 1,
+          seed: action.seed
+        };
+        if (removeItem(farm, item)) {
+          farm.cash += getSellPrice(farm, item);
+        }
+        return farm;
+      };
+      var bunny = (farm) => {
+        const action = getBunny(farm);
+        if (!action && farm.bunny <= 0) {
+          const plot = PRNG.pick(getPlots(farm).filter(isNotEdge(farm)));
+          const action2 = {
+            ...plot,
+            rotate: getBunnyDirection()
+          };
+          addLand(farm, action2, "bunny");
+        }
+        return farm;
+      };
+      var move = (farm, action) => {
+        const rabbit = getBunny(farm);
+        const plant2 = Farm.planted(farm, action);
+        const fertilized = Farm.fertilized(farm, action);
+        if (rabbit) {
+          removeLand(farm, rabbit, "bunny");
+          action.rotate = getBunnyDirection(rabbit, action);
+          addLand(farm, action, "bunny");
+          if (farm.cow) {
+            if (plant2 && plant2.crop !== "sprinkler") {
+              removeLand(farm, action, "plant");
+            }
+            addLand(farm, action, "till");
+            if (Farm.skilled(farm, 0.01, 0.02)) {
+              action.rotate = getRotation(fertilized);
+              addLand(farm, action, "fertilizer");
+            }
+          } else if (plant2 && plant2.crop !== "sprinkler" && plant2.stage > MIN_CROP_STAGE && plant2.stage < MAX_CROP_STAGE) {
+            removeLand(farm, action, "plant");
+          }
+        }
+        return farm;
+      };
+      var hop = (farm) => {
+        const action = getBunny(farm);
+        if (action) {
+          const day = Math.ceil(farm.time / SECONDS_PER_DAY);
+          const lastHop = Math.ceil(action.time / SECONDS_PER_DAY);
+          const hopDuration = day - lastHop;
+          const lastFood = Math.ceil(farm.food / SECONDS_PER_DAY) || 0;
+          const foodDuration = day - lastFood;
+          if (foodDuration > 1 && hopDuration > 0) {
+            const plot = PRNG.pick(Farm.orthogonal(farm, action));
+            const moveAction = {
+              tool: "move",
+              ...plot
+            };
+            farm = enqueue(farm, moveAction);
+          }
+        }
+        return farm;
+      };
+      var poke = (farm, action) => {
+        const rabbit = Farm.bunny(farm, action);
+        if (!rabbit) {
+          return farm;
+        }
+        if (farm.cow && action.crop) {
+          const day = Math.ceil(farm.time / SECONDS_PER_DAY);
+          const lastFood = Math.ceil(farm.food / SECONDS_PER_DAY) || 0;
+          const foodDuration = day - lastFood;
+          if (foodDuration > 0) {
+            const item = {
+              type: action.with,
+              amount: 1,
+              seed: false
+            };
+            if (removeItem(farm, item)) {
+              farm.food = farm.time;
+            }
+          }
+          return farm;
+        }
+        if (isEdge(farm)(action)) {
+          removeLand(farm, action, "bunny");
+          farm.bunny = getBunnyTime();
+          return farm;
+        }
+        if (action.with === "hoe") {
+          adjustXp(farm, -20);
+          if (Farm.skilled(farm, 0.01, 0.02)) {
+            removeLand(farm, action, "bunny");
+            farm.bunny = getBunnyTime();
+            farm.cow = false;
+            const item = {
+              type: "fertilizer",
+              amount: 1,
+              seed: true
+            };
+            addItem(farm, item);
+            return farm;
+          }
+        }
+        if (action.with === "hand") {
+          adjustXp(farm, 15);
+        }
+        const edges = PRNG.shuffle(getEdges(farm));
+        edges.sort((a, b) => {
+          const da = getDistance(a, action);
+          const db = getDistance(b, action);
+          return da - db;
+        });
+        const edge = edges[0];
+        let { row, col } = action;
+        if (edge.row < row) {
+          row -= 1;
+        } else if (edge.row > row) {
+          row += 1;
+        }
+        if (edge.col < col) {
+          col -= 1;
+        } else if (edge.col > col) {
+          col += 1;
+        }
+        const moveAction = {
+          tool: "move",
+          row,
+          col
+        };
+        farm = enqueue(farm, moveAction);
+        return farm;
+      };
+      Farm.create = (options = {}) => {
+        const defaults = {
+          actions: [],
+          time: 0,
+          rows: 6,
+          cols: 6,
+          land: [],
+          market: {},
+          inventory: [],
+          cash: STARTING_CASH,
+          bunny: getBunnyTime(),
+          version: 3,
+          monetization: false,
+          xp: 0,
+          cow: false,
+          food: 0
+        };
+        const farm = {
+          ...defaults,
+          ...options
+        };
+        while (farm.inventory.length < MAX_INVENTORY_SIZE) {
+          farm.inventory.push(void 0);
+        }
+        for (let row = 0; row < farm.rows; row += 1) {
+          farm.land[row] = [];
+          for (let col = 0; col < farm.cols; col += 1) {
+            farm.land[row][col] = {
+              grass: {
+                time: farm.time,
+                rotate: getRotation()
+              }
+            };
+          }
+        }
+        return farm;
+      };
+      Farm.dispatch = (farm, action) => {
+        const actionCopy = Utils.clone(action);
+        const farmCopy = Utils.clone(farm);
+        if (!valid(farmCopy, actionCopy)) {
+          return farmCopy;
+        }
+        switch (actionCopy.tool) {
+          case "update":
+            return update(farmCopy, actionCopy);
+          case "harvest":
+            return harvest(farmCopy, actionCopy);
+          case "hoe":
+            return hoe(farmCopy, actionCopy);
+          case "grass":
+            return grass(farmCopy, actionCopy);
+          case "water":
+            return water(farmCopy, actionCopy);
+          case "sprinkler":
+            return sprinkler(farmCopy, actionCopy);
+          case "drain":
+            return drain(farmCopy, actionCopy);
+          case "slot0":
+          case "slot1":
+          case "slot2":
+          case "slot3":
+            return plant(farmCopy, actionCopy);
+          case "grow":
+            return grow(farmCopy, actionCopy);
+          case "buy":
+            return buy(farmCopy, actionCopy);
+          case "sell":
+            return sell(farmCopy, actionCopy);
+          case "move":
+            return move(farmCopy, actionCopy);
+          case "bunny":
+            return bunny(farmCopy, actionCopy);
+          case "hop":
+            return hop(farmCopy, actionCopy);
+          case "poke":
+            return poke(farmCopy, actionCopy);
+          default:
+            return farmCopy;
+        }
+      };
+      Farm.save = (farm, localStorage) => {
+        try {
+          let farmCopy = Utils.clone(farm);
+          farmCopy = dequeue(farmCopy);
+          const data = JSON.stringify(farmCopy);
+          localStorage.setItem("dewdropfarm", data);
+          return [farmCopy, true];
+        } catch {
+          return [farm, false];
+        }
+      };
+      Farm.load = (farm, localStorage) => {
+        try {
+          const data = localStorage.getItem("dewdropfarm");
+          const savedFarm = JSON.parse(data);
+          return savedFarm.version === farm.version ? savedFarm : farm;
+        } catch {
+          return farm;
+        }
+      };
+      Farm.plots = (farm) => getPlots(farm);
+      Farm.diagonal = (farm, action, test = true) => {
+        let results = [];
+        if (valid(farm, action)) {
+          const { row, col } = action;
+          results = [{
+            row: row + 1,
+            col: col + 1
+          }, {
+            row: row + 1,
+            col: col - 1
+          }, {
+            row: row - 1,
+            col: col + 1
+          }, {
+            row: row - 1,
+            col: col - 1
+          }];
+        }
+        return test ? results.filter((plot) => valid(farm, plot)) : results;
+      };
+      Farm.orthogonal = (farm, action, test = true) => {
+        let results = [];
+        if (valid(farm, action)) {
+          const { row, col } = action;
+          results = [{
+            row: row + 1,
+            col
+          }, {
+            row: row - 1,
+            col
+          }, {
+            row,
+            col: col + 1
+          }, {
+            row,
+            col: col - 1
+          }];
+        }
+        return test ? results.filter((plot) => valid(farm, plot)) : results;
+      };
+      Farm.planted = (farm, action) => getLand(farm, action, "plant");
+      Farm.watered = (farm, action) => getLand(farm, action, "water");
+      Farm.tilled = (farm, action) => getLand(farm, action, "till");
+      Farm.fertilized = (farm, action) => getLand(farm, action, "fertilizer");
+      Farm.bunny = (farm, action) => getLand(farm, action, "bunny");
+      Farm.grass = (farm, action) => getLand(farm, action, "grass");
+      Farm.season = (farm) => {
+        const index = Math.floor(farm.time / SECONDS_PER_DAY / DAYS_PER_SEASON) % SEASONS.length;
+        return SEASONS[index];
+      };
+      Farm.day = (farm) => Math.ceil(farm.time / SECONDS_PER_DAY % DAYS_PER_SEASON);
+      Farm.year = (farm) => Math.ceil(farm.time / SECONDS_PER_DAY / DAYS_PER_YEAR);
+      Farm.market = (farm) => {
+        const items = [];
+        farm.inventory.filter((item) => item).forEach((item) => {
+          const index = items.findIndex(({ type, seed }) => type === item.type && !!seed === !!item.seed);
+          if (index < 0) {
+            items.push({
+              ...item,
+              amount: 0,
+              cash: getSellPrice(farm, item)
+            });
+          }
+        });
+        return items;
+      };
+      Farm.store = (farm) => {
+        const level = Farm.level(farm);
+        const season = Farm.season(farm);
+        const seasonalCrops = Crops.seasonal(season).filter((type) => {
+          const info = Crops.info(type);
+          return info.level <= LEVELS.length;
+        });
+        if (season === "winter") {
+          seasonalCrops.push("wildflower");
+        }
+        return seasonalCrops.map((type) => {
+          const info = Crops.info(type);
+          const disabled = info.level <= level || type === "wildflower" ? 0 : info.level;
+          const item = {
+            type,
+            amount: 0,
+            seed: true
+          };
+          return {
+            ...item,
+            cash: getBuyPrice(farm, item),
+            disabled
+          };
+        });
+      };
+      Farm.level = (farm) => {
+        const xp = farm && farm.xp ? farm.xp : 0;
+        const index = LEVELS.findIndex((level) => xp < level);
+        return ~index ? index : LEVELS.length;
+      };
+      Farm.xp = (farm) => {
+        const xp = farm && farm.xp ? farm.xp : 0;
+        const index = LEVELS.findIndex((level) => xp < level);
+        const needed = ~index ? LEVELS[index] : MAX_XP;
+        return [Math.min(xp, MAX_XP), needed];
+      };
+      Farm.luck = (farm, base = 0.01, addition = 0.02, invert = false) => {
+        const level = Farm.level(farm);
+        const farmLevel = invert ? LEVELS.length - level : level;
+        const luckLevel = farm.monetization ? 3 : 0;
+        return base + addition * (farmLevel + luckLevel);
+      };
+      Farm.skilled = (farm, base, addition, invert = false) => PRNG.random() < Farm.luck(farm, base, addition, invert);
+      module.exports = Farm;
+    }
+  });
+
+  // src/renderer.js
+  var require_renderer = __commonJS({
+    "src/renderer.js"(exports, module) {
+      var $ = require_jquery();
+      var Farm = require_farm();
+      var Crops = require_crops();
+      var Renderer = {};
+      var renderClasses = (klasses) => klasses.filter((klass) => klass).join(" ").trim();
+      var renderNth = (value) => {
+        if (value > 3 && value < 21) {
+          return "th";
+        }
+        switch (value % 10) {
+          case 1:
+            return "st";
+          case 2:
+            return "nd";
+          case 3:
+            return "rd";
+          default:
+            return "th";
+        }
+      };
+      var renderTime = (farm) => {
+        const day = Farm.day(farm);
+        const season = Farm.season(farm);
+        return `<span class="capitalize">${season}</span> ${day}<sup>${renderNth(day)}</sup>`;
+      };
+      var renderNumber = (value) => new Intl.NumberFormat().format(value);
+      var renderCash = (cash) => {
+        let html = "";
+        html += '<div class="cash">';
+        html += `<span class="value">${renderNumber(cash)}</span>`;
+        html += '<span class="tile coins"></span>';
+        html += "</div>";
+        return html;
+      };
+      var renderSticker = (amount) => {
+        let html = "";
+        if (+amount > 0) {
+          html += `<span class="tile amount sticker"><span class="inner">${amount}</span></span>`;
+        }
+        return html;
+      };
+      var renderKey = (key) => {
+        let html = "";
+        if (key !== void 0) {
+          html += `<kbd class="key">${key}</kbd>`;
+        }
+        return html;
+      };
+      var renderInventoryItem = (item) => {
+        let html = '<span class="picture">';
+        if (item) {
+          if (item.seed) {
+            html += '<span class="tile seeds"></span>';
+            html += `<span class="tile ${item.type} stage6 crop small"></span>`;
+            html += renderSticker(item.amount);
+            html += renderKey(item.key);
+          } else {
+            html += `<span class="tile ${item.type} stage6 crop"></span>`;
+            html += renderSticker(item.amount);
+            html += renderKey(item.key);
+          }
+        }
+        html += "</span>";
+        return html;
+      };
+      var renderStoreItem = (item) => {
+        const info = Crops.info(item.type);
+        const name = item.seed ? `${info.type} ${info.seed}` : info.type;
+        let html = "";
+        html += '<div class="row crop">';
+        html += '<div class="picture">';
+        if (item.seed) {
+          html += '<span class="tile seeds"></span>';
+          html += `<span class="tile ${item.type} stage6 crop small"></span>`;
+          html += renderSticker(item.amount);
+        } else {
+          html += `<span class="tile ${item.type} stage6 crop"></span>`;
+          html += renderSticker(item.amount);
+        }
+        html += "</div>";
+        html += '<div class="col">';
+        if (item.disabled) {
+          html += '<span class="capitalize name">404 Not Found</span>';
+          html += `<span class="unlock"><span class="capitalize">${name}</span> available at Level&nbsp;${item.disabled}</span>`;
+        } else {
+          html += `<span class="capitalize name">${name}</span>`;
+        }
+        html += "</div>";
+        html += "</div>";
+        return html;
+      };
+      var renderStoreCash = ({ type, seed, cash, disabled }) => {
+        let html = "";
+        const klasses = ["register", disabled ? "disabled" : ""];
+        html += '<span class="col center">';
+        html += `<span class="${renderClasses(klasses)}" data-crop="${type}" data-seed="${seed}">`;
+        html += renderCash(cash);
+        html += "</span>";
+        html += "</span>";
+        return html;
+      };
+      var renderStoreRow = (item) => {
+        let html = "";
+        html += '<div class="row slot item">';
+        html += renderStoreItem(item);
+        html += renderStoreCash(item);
+        html += "</div>";
+        return html;
+      };
+      var renderFarmPlotGround = (farm, row, col) => {
+        const klasses = ["tile", "ground"];
+        const tilled = Farm.tilled(farm, { row, col }) ? "till" : "";
+        if (tilled) {
+          const upTilled = Farm.tilled(farm, { row: row - 1, col }) ? 1 : 0;
+          const downTilled = Farm.tilled(farm, { row: row + 1, col }) ? 1 : 0;
+          const leftTilled = Farm.tilled(farm, { row, col: col - 1 }) ? 1 : 0;
+          const rightTilled = Farm.tilled(farm, { row, col: col + 1 }) ? 1 : 0;
+          const stage = `stage${upTilled}${rightTilled}${downTilled}${leftTilled}`;
+          klasses.push(tilled);
+          klasses.push(stage);
+        } else {
+          const grass = Farm.grass(farm, { row, col });
+          const rotate = grass && grass.rotate ? `rotate${grass.rotate}` : "";
+          klasses.push(rotate);
+        }
+        return `<div class="${renderClasses(klasses)}"></div>`;
+      };
+      var renderFarmPlotFertilizer = (farm, row, col) => {
+        const fertilized = Farm.fertilized(farm, { row, col });
+        if (fertilized) {
+          const rotate = fertilized.rotate ? `rotate${fertilized.rotate}` : "";
+          const klasses = ["tile", "fertilizer", rotate];
+          return `<div class="${renderClasses(klasses)}"></div>`;
+        }
+        return "";
+      };
+      var renderFarmPlotWater = (farm, row, col) => {
+        let html = "";
+        const water = Farm.watered(farm, { row, col });
+        if (water) {
+          const rotate = water.rotate ? `rotate${water.rotate}` : "";
+          const klasses = renderClasses(["tile", "water", rotate]);
+          html += `<div class="${klasses}"></div>`;
+        }
+        return html;
+      };
+      var renderFarmPlotCrop = (farm, row, col) => {
+        let html = "";
+        const plant = Farm.planted(farm, { row, col });
+        if (plant) {
+          const stage = plant.stage ? `stage${plant.stage}` : "";
+          const rotate = plant.rotate ? `rotate${plant.rotate}` : "";
+          const klasses = renderClasses(["tile", "crop", plant.crop, stage, rotate]);
+          html += `<div class="${klasses}"></div>`;
+        }
+        return html;
+      };
+      var renderFarmPlotBunny = (farm, row, col) => {
+        let html = "";
+        const bunny = Farm.bunny(farm, { row, col });
+        if (bunny) {
+          const rotate = bunny.rotate ? `rotate${bunny.rotate}` : "";
+          const cow = farm.cow ? "cow" : "bunny";
+          const klasses = ["tile", cow, "animal", rotate];
+          html += `<div class="${renderClasses(klasses)}"></div>`;
+        }
+        return html;
+      };
+      var renderFarmPlot = (farm, row, col) => {
+        let html = "";
+        html += `<div class="tile plot" data-crop="${row}${col}">`;
+        html += renderFarmPlotGround(farm, row, col);
+        html += renderFarmPlotFertilizer(farm, row, col);
+        html += renderFarmPlotCrop(farm, row, col);
+        html += renderFarmPlotWater(farm, row, col);
+        html += renderFarmPlotBunny(farm, row, col);
+        html += "</div>";
+        return html;
+      };
+      var renderFarm = (farm) => {
+        let html = "";
+        for (let row = 0; row < farm.rows; row += 1) {
+          for (let col = 0; col < farm.cols; col += 1) {
+            html += renderFarmPlot(farm, row, col);
+          }
+        }
+        return html;
+      };
+      var renderNotFound = (type) => {
+        let html = "";
+        let message = "";
+        if (type === "market") {
+          message = `It looks like you don't have any crops to sell. You can use seeds to grow crops.`;
+        }
+        html += '<div class="slot">';
+        html += '<div class="center title">404 Not Found</div>';
+        html += `<div class="message">${message}</div>`;
+        html += "</div>";
+        return html;
+      };
+      var renderStore = (farm) => {
+        let html = "";
+        Farm.store(farm).forEach((item) => {
+          html += renderStoreRow(item);
+        });
+        if (!html) {
+          html = renderNotFound("store");
+        }
+        return html;
+      };
+      var renderMarket = (farm) => {
+        let html = "";
+        Farm.market(farm).forEach((item) => {
+          html += renderStoreRow(item);
+        });
+        if (!html) {
+          html = renderNotFound("market");
+        }
+        return html;
+      };
+      var renderInformation = (farm) => {
+        let html = "";
+        const year = Farm.year(farm);
+        const level = Farm.level(farm);
+        const [xp, needed] = Farm.xp(farm).map(renderNumber);
+        const luck = Math.ceil(Farm.luck(farm) * 100);
+        html += `<div class="center subtitle">${year}<sup>${renderNth(year)}</sup>&nbsp;Year</div>`;
+        html += `<div>Level: ${level}</div>`;
+        html += `<div>Experience: ${xp} / ${needed}</div>`;
+        html += `<div>Luck: ${luck}%</div>`;
+        return html;
+      };
+      var renderTool = (tool, screen) => {
+        $(`#${tool}`).addClass("active");
+        $(`#${screen}`).addClass("active");
+        if (screen === "tend") {
+          $("#farm").removeClass("hidden");
+          $("#store").addClass("hidden");
+          $("#market").addClass("hidden");
+          $("#info").addClass("hidden");
+          return;
+        }
+        if (screen === "buy") {
+          $("#farm").addClass("hidden");
+          $("#store").removeClass("hidden");
+          $("#market").addClass("hidden");
+          $("#info").addClass("hidden");
+          return;
+        }
+        if (screen === "sell") {
+          $("#farm").addClass("hidden");
+          $("#store").addClass("hidden");
+          $("#market").removeClass("hidden");
+          $("#info").addClass("hidden");
+          return;
+        }
+        if (screen === "geek") {
+          $("#farm").addClass("hidden");
+          $("#store").addClass("hidden");
+          $("#market").addClass("hidden");
+          $("#info").removeClass("hidden");
+          return;
+        }
+      };
+      var renderInventory = (farm) => {
+        farm.inventory.forEach((item, index) => {
+          const html = renderInventoryItem({
+            ...item,
+            key: index + 3
+          });
+          renderIfChanged(`#slot${index}`, html);
+        });
+      };
+      var renderIfChanged = (selector, newHtml) => {
+        const element = $(selector);
+        const oldHtml = element.html();
+        if (newHtml !== oldHtml) {
+          element.html(newHtml);
+        }
+      };
+      Renderer.clear = () => {
+        $("#hoe").removeClass("active");
+        $("#water").removeClass("active");
+        $("#slot0").removeClass("active");
+        $("#slot1").removeClass("active");
+        $("#slot2").removeClass("active");
+        $("#slot3").removeClass("active");
+        $("#tend").removeClass("active");
+        $("#buy").removeClass("active");
+        $("#sell").removeClass("active");
+        $("#geek").removeClass("active");
+        $("#season").removeClass("spring").removeClass("summer").removeClass("fall").removeClass("winter");
+      };
+      Renderer.render = (farm, tool, screen) => {
+        Renderer.clear();
+        renderTool(tool, screen);
+        renderInventory(farm);
+        renderIfChanged("#time", renderTime(farm));
+        renderIfChanged("#cash", renderCash(farm.cash));
+        renderIfChanged("#farm", renderFarm(farm));
+        renderIfChanged("#store", renderStore(farm));
+        renderIfChanged("#market", renderMarket(farm));
+        renderIfChanged("#information", renderInformation(farm));
+        $("#season").addClass(Farm.season(farm));
+      };
+      Renderer.invalidate = (farm, tool, screen) => {
+        requestAnimationFrame(() => Renderer.render(farm, tool, screen));
+      };
+      module.exports = Renderer;
+    }
+  });
+
+  // src/rules.js
+  var require_rules = __commonJS({
+    "src/rules.js"(exports, module) {
+      var Utils = require_utils();
+      var PRNG = require_prng();
+      var Farm = require_farm();
+      var Crops = require_crops();
+      var Rules = {};
+      var plotLists = {};
+      var getPlotList = (farm, type, test) => {
+        if (!plotLists[type]) {
+          plotLists[type] = {};
+        }
+        const day = Math.floor(farm.time / Farm.SECONDS_PER_DAY);
+        if (plotLists[type].day !== day) {
+          let plots2 = PRNG.shuffle(Farm.plots(farm));
+          const dt = Farm.SECONDS_PER_DAY / plots2.length;
+          plots2 = plots2.map((plot, index) => {
+            const min = dt * (index + 0);
+            const max = dt * (index + 1);
+            const time = PRNG.between(min, max);
+            return {
+              ...plot,
+              time,
+              id: index
+            };
+          });
+          plotLists[type].day = day;
+          plotLists[type].plots = plots2;
+        }
+        const farmTime = farm.time - day * Farm.SECONDS_PER_DAY;
+        const plots = [];
+        const remaining = [];
+        plotLists[type].plots.forEach((plot) => {
+          if (plot.time <= farmTime) {
+            if (test(plot)) {
+              plots.push(plot);
+            }
+          } else {
+            remaining.push(plot);
+          }
+        });
+        plotLists[type].plots = remaining;
+        return plots;
+      };
+      var getGrassable = (farm, test) => getPlotList(farm, "grassable", test);
+      var getSprinklerable = (farm, test) => getPlotList(farm, "sprinklerable", test);
+      var getDrainable = (farm, test) => getPlotList(farm, "drainable", test);
+      var getGrowable = (farm, test) => getPlotList(farm, "growable", test);
+      var update = (farm) => {
+        getGrassable(farm, shouldGrass(farm)).forEach(({ row, col }) => {
+          const grassAction = {
+            tool: "grass",
+            row,
+            col
+          };
+          farm = Rules.dispatch(farm, grassAction);
+        });
+        getSprinklerable(farm, shouldSprinkler(farm)).forEach(({ row, col }) => {
+          const sprinklerAction = {
+            tool: "sprinkler",
+            row,
+            col
+          };
+          farm = Rules.dispatch(farm, sprinklerAction);
+        });
+        getDrainable(farm, shouldDrain(farm)).forEach(({ row, col }) => {
+          const drainAction = {
+            tool: "drain",
+            row,
+            col
+          };
+          farm = Rules.dispatch(farm, drainAction);
+        });
+        getGrowable(farm, shouldGrow(farm)).forEach(({ row, col }) => {
+          const growAction = {
+            tool: "grow",
+            row,
+            col
+          };
+          farm = Rules.dispatch(farm, growAction);
+          if (Farm.fertilized(farm, growAction) && Farm.skilled(farm, 0.04, 0.01)) {
+            farm = Rules.dispatch(farm, growAction);
+          }
+        });
+        return farm;
+      };
+      var shouldGrass = (farm) => (action) => {
+        const day = Math.ceil(farm.time / Farm.SECONDS_PER_DAY);
+        const tilled = Farm.tilled(farm, action);
+        if (tilled) {
+          const dayTilled = Math.ceil(tilled.time / Farm.SECONDS_PER_DAY);
+          const duration = day - dayTilled;
+          const skilled = Farm.skilled(farm, 0.02, 0.04, true);
+          return duration > 1 && skilled;
+        }
+        return false;
+      };
+      var shouldSprinkler = (farm) => (action) => {
+        const day = Math.ceil(farm.time / Farm.SECONDS_PER_DAY);
+        const plant = Farm.planted(farm, action);
+        if (plant && plant.crop === "sprinkler") {
+          const watered = Farm.watered(farm, action);
+          const dayWatered = watered ? Math.ceil(watered.time / Farm.SECONDS_PER_DAY) : 0;
+          const duration = day - dayWatered;
+          return duration > 0;
+        }
+        return false;
+      };
+      var shouldDrain = (farm) => (action) => {
+        const day = Math.ceil(farm.time / Farm.SECONDS_PER_DAY);
+        const watered = Farm.watered(farm, action);
+        if (watered) {
+          const dayWatered = Math.ceil(watered.time / Farm.SECONDS_PER_DAY);
+          const duration = day - dayWatered;
+          return duration > 0;
+        }
+        return false;
+      };
+      var shouldGrow = (farm) => (action) => {
+        const day = Math.ceil(farm.time / Farm.SECONDS_PER_DAY);
+        const plant = Farm.planted(farm, action);
+        const watered = Farm.watered(farm, action);
+        let adjust = watered && Math.ceil(watered.time / Farm.SECONDS_PER_DAY) >= day ? -1 : 0;
+        if (plant) {
+          const diagonalCrops = Farm.diagonal(farm, action).map((plot) => Farm.planted(farm, plot)).filter((plant2) => plant2).map(({ crop }) => crop);
+          const anyDiagonal = diagonalCrops.find((type) => plant.crop === type);
+          const orthogonalCrops = Farm.orthogonal(farm, action).map((plot) => Farm.planted(farm, plot)).filter((plant2) => plant2).map(({ crop }) => crop).filter((type) => plant.crop === type);
+          const allOrthogonal = orthogonalCrops.length === 4;
+          if (anyDiagonal || allOrthogonal) {
+            adjust += 1;
+          } else if (orthogonalCrops.length) {
+            adjust -= 1;
+          }
+          const plantedOn = Math.ceil(plant.time / Farm.SECONDS_PER_DAY);
+          const aliveFor = day - plantedOn;
+          const needsToBeAliveFor = Crops.days(plant, (value) => value - adjust);
+          return aliveFor >= needsToBeAliveFor;
+        }
+        return false;
+      };
+      Rules.dispatch = (farm, action) => {
+        const actionCopy = Utils.clone(action);
+        actionCopy.row = parseInt(actionCopy.row, 10);
+        actionCopy.col = parseInt(actionCopy.col, 10);
+        if (!action.time) {
+          action.time = farm.time;
+        }
+        const farmCopy = Farm.dispatch(farm, actionCopy);
+        switch (actionCopy.tool) {
+          case "update":
+            return update(farmCopy, actionCopy);
+          default:
+            return farmCopy;
+        }
+      };
+      module.exports = Rules;
+    }
+  });
+
+  // src/engine.js
+  var require_engine = __commonJS({
+    "src/engine.js"(exports, module) {
+      var Utils = require_utils();
+      var now = Utils.timestamp();
+      var dt = 0;
+      var last = Utils.timestamp();
+      var step = 1 / 20;
+      var onFrame = (update) => {
+        const frame = () => {
+          now = Utils.timestamp();
+          dt += Math.min(1, (now - last) / 1e3);
+          while (dt > step) {
+            dt -= step;
+            if (update) {
+              update(step);
+            }
+          }
+          last = now;
+          requestAnimationFrame(frame);
+        };
+        return frame;
+      };
+      var Engine = {};
+      Engine.run = (update) => {
+        requestAnimationFrame(onFrame(update));
+      };
+      module.exports = Engine;
+    }
+  });
+
+  // src/game.js
+  var require_game = __commonJS({
+    "src/game.js"(exports, module) {
+      var $ = require_jquery();
+      var Farm = require_farm();
+      var Renderer = require_renderer();
+      var Rules = require_rules();
+      var Engine = require_engine();
+      var Game2 = {};
+      var farm;
+      var tool;
+      var slot;
+      var screen;
+      var saved;
+      var offFarm = (_, event) => {
+        let element = event.target;
+        while (element && !element.dataset.crop) {
+          element = element.parentElement;
+        }
+        if (element && element.dataset.crop) {
+          const [row, col] = element.dataset.crop.split("");
+          const action = {
+            tool,
+            row,
+            col,
+            slot
+          };
+          farm = Rules.dispatch(farm, action);
+          Renderer.invalidate(farm, tool, screen);
+        }
+      };
+      var offStore = (_, event) => {
+        let element = event.target;
+        while (element && !element.dataset.crop) {
+          element = element.parentElement;
+        }
+        if (element && element.dataset.crop) {
+          const action = {
+            tool: "buy",
+            row: 0,
+            col: 0,
+            crop: element.dataset.crop,
+            seed: element.dataset.seed === "true"
+          };
+          farm = Rules.dispatch(farm, action);
+          Renderer.invalidate(farm, tool, screen);
+        }
+      };
+      var offMarket = (_, event) => {
+        let element = event.target;
+        while (element && !element.dataset.crop) {
+          element = element.parentElement;
+        }
+        if (element && element.dataset.crop) {
+          const action = {
+            tool: "sell",
+            row: 0,
+            col: 0,
+            crop: element.dataset.crop,
+            seed: element.dataset.seed === "true"
+          };
+          farm = Rules.dispatch(farm, action);
+          Renderer.invalidate(farm, tool, screen);
+        }
+      };
+      var onTool = (aTool) => () => {
+        tool = aTool;
+        slot = ["slot0", "slot1", "slot2", "slot3"].findIndex((type) => type === tool);
+        if (slot < 0) {
+          slot = void 0;
+        }
+        Renderer.invalidate(farm, tool, screen);
+      };
+      var onScreen = (aScreen) => () => {
+        screen = aScreen;
+        Renderer.invalidate(farm, tool, screen);
+      };
+      var onUpdate = (dt) => {
+        const action = {
+          tool: "update",
+          row: 0,
+          col: 0,
+          dt
+        };
+        farm = Rules.dispatch(farm, action);
+        Game2.save();
+        Renderer.invalidate(farm, tool, screen);
+      };
+      var onKeyDown = ({ isComposing, keyCode }) => {
+        if (!isComposing && keyCode !== 229) {
+          const toolKeys = {
+            49: "hoe",
+            50: "water",
+            51: "slot0",
+            52: "slot1",
+            53: "slot2",
+            54: "slot3"
+          };
+          const screenKeys = {
+            70: "tend",
+            66: "buy",
+            83: "sell",
+            73: "geek"
+          };
+          if (toolKeys[keyCode]) {
+            onTool(toolKeys[keyCode])();
+          }
+          if (screenKeys[keyCode]) {
+            onScreen(screenKeys[keyCode])();
+          }
+        }
+      };
+      Game2.reset = () => {
+        farm = Farm.create();
+        tool = "hoe";
+        slot = void 0;
+        screen = "tend";
+        saved = 0;
+      };
+      Game2.save = () => {
+        const day = Farm.day(farm);
+        if (saved !== day) {
+          let success = false;
+          [farm, success] = Farm.save(farm, window.localStorage);
+          if (success) {
+            saved = day;
+          }
+        }
+      };
+      Game2.load = () => {
+        farm = Farm.load(farm, window.localStorage);
+      };
+      Game2.play = () => {
+        document.addEventListener("keydown", onKeyDown);
+        $("#hoe").click(onTool("hoe"));
+        $("#water").click(onTool("water"));
+        $("#slot0").click(onTool("slot0"));
+        $("#slot1").click(onTool("slot1"));
+        $("#slot2").click(onTool("slot2"));
+        $("#slot3").click(onTool("slot3"));
+        $("#tend").click(onScreen("tend"));
+        $("#buy").click(onScreen("buy"));
+        $("#sell").click(onScreen("sell"));
+        $("#geek").click(onScreen("geek"));
+        $("#store").click(void 0, void 0, offStore);
+        $("#market").click(void 0, void 0, offMarket);
+        $("#reset").click(void 0, void 0, Game2.reset);
+        $("#farm").click(offFarm, offFarm);
+        Game2.reset();
+        Game2.load();
+        Engine.run(onUpdate);
+        Renderer.invalidate(farm, tool, screen);
+      };
+      module.exports = Game2;
+    }
+  });
+
+  // src/index.js
+  var Game = require_game();
+  Game.play();
+})();
+
+</script>
+  </body>
+</html>
