@@ -1,0 +1,3418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- Chalk & Awe by jayspyroyale, MIT licence, https://github.com/jayspyroyale/boulder-gym. Store copy: scripts inlined (pictures stay in the assets-*.js files, split into parts), phone full-screen button hidden. -->
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Chalk &amp; Awe - a climbing game</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #140c24; overflow: hidden; }
+    html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    body { position: fixed; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    /* touch controls */
+    .pad { position: fixed; top: 0; bottom: 0; width: var(--gutter, 96px); box-sizing: border-box; padding: 4px;
+      display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(30px, 46px); gap: 4px; align-content: start; }
+    .pad[hidden], .full[hidden] { display: none; }
+    .left { left: env(safe-area-inset-left); } .right { right: env(safe-area-inset-right); }
+    .pad button, .full { border: 2px solid #1c1230; border-top-color: #ffcf4a; border-radius: 6px; background: #3a2a5c;
+      color: #fff; font: bold 11px monospace; padding: 0; touch-action: none; }
+    .pad button.on, .pad button.armed { background: #ffcf4a; color: #1c1230; }
+    .pad button:disabled { opacity: .35; }
+    .pad .big { grid-column: 1 / -1; grid-row: span 2; font-size: 15px; }
+    .stick { position: absolute; left: 4px; right: 4px; bottom: max(8px, env(safe-area-inset-bottom)); aspect-ratio: 1;
+      border-radius: 50%; background: #2a1c45; border: 2px solid #574084; touch-action: none; }
+    .knob { position: absolute; inset: 30%; border-radius: 50%; background: #ffcf4a; pointer-events: none; }
+    .full { position: fixed; top: 6px; right: 6px; padding: 8px 10px; }
+    #loading { position: fixed; }
+    .turn { display: none; }
+    @media (orientation: portrait) {
+      body.touch .turn { display: grid; place-items: center; position: fixed; inset: 0; z-index: 9; background: #140c24;
+        color: #ffcf4a; font: bold 20px monospace; text-align: center; padding: 24px; }
+    }
+    body { display: grid; place-items: center; color: #fff; font-family: monospace; }
+    canvas { image-rendering: pixelated; image-rendering: crisp-edges; cursor: crosshair; user-select: none; }
+      .full { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="loading">LOADING...</div>
+  <canvas id="game" width="640" height="360"></canvas>
+  <div class="turn">TURN YOUR PHONE SIDEWAYS TO CLIMB</div>
+  <script src="assets-01.js"></script>
+  <script src="assets-02.js"></script>
+  <script src="assets-03.js"></script>
+  <script src="assets-04.js"></script>
+  <script src="assets-05.js"></script>
+  <script src="assets-06.js"></script>
+  <script src="assets-07.js"></script>
+  <script src="assets-08.js"></script>
+  <script src="assets-09.js"></script>
+  <script src="assets-10.js"></script>
+  <script src="assets-11.js"></script>
+  <script src="assets-12.js"></script>
+  <script src="assets-13.js"></script>
+  <script src="assets-14.js"></script>
+  <script src="assets-15.js"></script>
+  <script src="assets-16.js"></script>
+  <script src="assets-17.js"></script>
+  <script src="assets-18.js"></script>
+  <script src="assets-19.js"></script>
+  <script src="assets-20.js"></script>
+  <script src="assets-21.js"></script>
+  <script src="assets-22.js"></script>
+  <script src="assets-23.js"></script>
+  <script src="assets-meta.js"></script>
+  <script>
+// Sprites, pixel font and small UI pieces shared by both views.
+(function () {
+  const G = (window.Gfx = { img: {}, meta: window.ASSET_META });
+  const cache = new Map();
+
+  window.TOUCH = matchMedia('(pointer: coarse)').matches || /[?&]touch\b/.test(location.search);
+  // tips and route notes name keys; on a touch screen name the buttons instead
+  const WORDS = [
+    ['PRESS TAB TO READ', 'TAP READ TO STUDY'], ['PRESS X ON', 'TAP SHAKE ON'], ['SHIFT+CLICK TO LUNGE', 'TAP LUNGE TO REACH'],
+    ['POINT AT A JUG, HOLD SPACE', 'TAP A JUG, HOLD JUMP'], ['WITH 1 OR 3', 'WITH L IN OR R IN'], ['KNOCK (B)', 'KNOCK'],
+    ['CLOSE (R)', 'CLOSE (HIPS)'], ['A HEEL (V)', 'A HEEL (HOOK)'], ['CAMS (P)', 'CAMS (CLIP)'],
+  ];
+  G.say = s => (window.TOUCH ? WORDS.reduce((t, [key, button]) => t.replace(key, button), s) : s);
+
+  G.load = () => Promise.all(Object.entries(window.ASSET_DATA).map(([name, src]) => new Promise((ok, fail) => {
+    const im = new Image();
+    im.onload = ok; im.onerror = () => fail(new Error('bad image ' + name));
+    im.src = src; G.img[name] = im;
+  })));
+
+  G.canvas = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').imageSmoothingEnabled = false;
+    return c;
+  };
+
+  // one-colour silhouette of a sprite, for shadows, outlines and tinted text
+  G.tint = (name, color) => {
+    const key = name + color;
+    if (!cache.has(key)) {
+      const src = G.img[name], c = G.canvas(src.width, src.height), x = c.getContext('2d');
+      x.drawImage(src, 0, 0);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+      cache.set(key, c);
+    }
+    return cache.get(key);
+  };
+
+  // draw frame (col,row) of a sheet with its anchor at x,y
+  G.sprite = (ctx, name, x, y, col = 0, row = 0) => {
+    const m = G.meta[name] || {}, im = G.img[name];
+    const w = m.w || im.width, h = m.h || im.height;
+    ctx.drawImage(im, col * w, row * h, w, h, Math.round(x - (m.ax ?? w / 2)), Math.round(y - (m.ay ?? h / 2)), w, h);
+  };
+
+  G.textWidth = (s, scale = 1) => (s.length * 6 - 1) * scale;
+
+  G.text = (ctx, str, x, y, color = '#fff', o = {}) => {
+    const s = o.scale || 1, chars = G.meta.font.chars;
+    str = String(str).toUpperCase();
+    if (o.align === 'center') x -= G.textWidth(str, s) / 2;
+    if (o.align === 'right') x -= G.textWidth(str, s);
+    x = Math.round(x); y = Math.round(y);
+    const draw = (atlas, dx, dy) => {
+      for (let i = 0; i < str.length; i++) {
+        const k = chars.indexOf(str[i]);
+        if (k >= 0) ctx.drawImage(atlas, k * 6, 0, 5, 7, x + i * 6 * s + dx, y + dy, 5 * s, 7 * s);
+      }
+    };
+    if (o.shadow !== false) draw(G.tint('font', '#1c1230'), s, s);
+    draw(G.tint('font', color), 0, 0);
+  };
+
+  G.wrap = (str, max) => {
+    const lines = [''];
+    for (const word of G.say(str).split(' ')) {
+      const last = lines[lines.length - 1];
+      if (last && (last + ' ' + word).length > max) lines.push(word);
+      else lines[lines.length - 1] = last ? last + ' ' + word : word;
+    }
+    return lines;
+  };
+
+  G.panel = (ctx, x, y, w, h, accent = '#ffcf4a') => {
+    ctx.fillStyle = '#1c1230'; ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
+    ctx.fillStyle = '#3a2a5c'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+    ctx.fillStyle = '#574084'; ctx.fillRect(x + 2, y + 2, w - 4, 1); ctx.fillRect(x + 2, y + 2, 1, h - 4);
+    ctx.fillStyle = '#2a1c45'; ctx.fillRect(x + 2, y + h - 3, w - 4, 1); ctx.fillRect(x + w - 3, y + 2, 1, h - 4);
+    ctx.fillStyle = accent; ctx.fillRect(x + 4, y + 2, w - 8, 1);
+  };
+
+  G.bar = (ctx, x, y, w, v, color) => {
+    ctx.fillStyle = '#1c1230'; ctx.fillRect(x, y, w, 6);
+    ctx.fillStyle = '#4a3870'; ctx.fillRect(x + 1, y + 1, w - 2, 4);
+    const n = Math.round((w - 2) * Math.max(0, Math.min(1, v)));
+    ctx.fillStyle = color; ctx.fillRect(x + 1, y + 1, n, 4);
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(x + 1, y + 1, n, 1);
+  };
+
+  G.HOLD = {
+    red: '#e83a4c', orange: '#fa841e', yellow: '#fccc24', green: '#42bc58', cyan: '#1cbed6',
+    blue: '#3868e8', purple: '#9452dc', pink: '#f45caa', black: '#6a6488', wood: '#d69658',
+  };
+})();
+
+</script>
+  <script>
+// The twelve problems. Wall coordinates: pixels from the wall's left edge and height above the floor, 72 px = 1 m.
+// height: top of the wall.  profile: [[from height, wall angle]], + overhangs, - is slab.
+// holds: [type, x, y, dir, extra]  dir = which way the hold's good face points, i.e. the way it can push YOU:
+//   90 jug/edge you pull down on, 0 / 180 side pulls and gastons, 270 undercling.
+(function (root) {
+  const S = { start: true }, T = { top: true };
+  const route = (info, list) => ({
+    theme: 'gym', ...info,
+    holds: list.flatMap(g => (typeof g[0] === 'string' || !Array.isArray(g) ? [g] : g)).map(h => (Array.isArray(h)
+      ? { type: h[0], x: h[1], y: h[2], dir: h[3] === undefined ? 90 : h[3], ...(h[4] || {}) } : h)),
+  });
+  // Long features are just closely spaced holds that are drawn as one thing (see `features`).
+  const along = (type, x0, y0, x1, y1, extra) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 26));
+    return Array.from({ length: n + 1 }, (_, k) => ({
+      type, x: Math.round(x0 + (x1 - x0) * k / n), y: Math.round(y0 + (y1 - y0) * k / n), dir: 90, hidden: true, ...extra,
+    }));
+  };
+  const crack = (x0, y0, x1, y1) => along('jam', x0, y0, x1, y1);
+  const pipe = (x, y0, y1) => along('pipe', x, y0, x, y1);
+  const ledge = (x0, x1, y, extra) => along('ledge', x0, y, x1, y, extra);
+  // An ice sheet takes a tool anywhere; white patches are brittle and hold much less.
+  const ice = (x0, y0, x1, y1) => {
+    const out = [];
+    for (let y = y0, r = 0; y <= y1; y += 30, r++) {
+      for (let x = x0 + (r % 2) * 17; x <= x1; x += 34) {
+        const k = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+        const jx = x + Math.round((k * 7 % 1) * 8 - 4), jy = y + Math.round((k * 13 % 1) * 8 - 4);
+        out.push({ type: 'axe', x: jx, y: jy, dir: 90, hidden: true, q: k < 0.16 ? 0.45 : 1 });
+      }
+    }
+    return out;
+  };
+
+  root.ROUTES = [
+    route({
+      name: 'SUNNY SIDE UP', grade: 'V0', color: 'yellow', height: 432, profile: [[0, -10], [290, -2]],
+      style: 'Tall friendly slab. Jugs everywhere. Learn to stand on your feet.',
+    }, [
+      ['jug', 178, 142, 90, S], ['jug', 214, 144, 90, S],
+      ['jug', 172, 38], ['jug', 224, 42], ['jib', 190, 72], ['jib', 220, 86],
+      ['jug', 170, 168], ['jug', 222, 188], ['jib', 168, 114],
+      ['jug', 176, 228], ['jug', 228, 250], ['jib', 196, 150],
+      ['jug', 178, 292], ['jug', 224, 314], ['jib', 204, 212],
+      ['edge', 188, 352], ['jug', 206, 392, 90, T],
+    ]),
+    route({
+      name: 'LAGOON LADDER', grade: 'V1', color: 'cyan', height: 468, profile: [[0, 0], [300, 4]],
+      style: 'Vertical. Pinches and jugs. Straight arms, push with your legs.',
+    }, [
+      ['jug', 168, 142, 90, S], ['jug', 206, 146, 90, S],
+      ['jug', 162, 38], ['jug', 218, 44], ['jib', 178, 76],
+      ['pinch', 220, 172], ['jug', 164, 194], ['jib', 218, 92],
+      ['edge', 214, 234], ['pinch', 158, 252], ['jib', 164, 122], ['jib', 224, 144],
+      ['jug', 208, 294], ['edge', 162, 316], ['jib', 170, 186], ['jib', 222, 202],
+      ['pinch', 210, 354], ['edge', 166, 378], ['jib', 190, 250],
+      ['jug', 196, 428, 90, T], ['volume', 96, 190],
+    ]),
+    route({
+      name: 'CORAL CRIMPS', grade: 'V2', color: 'pink', height: 468, profile: [[0, 3], [250, 7], [390, 0]],
+      style: 'Small edges. Crimps are too thin to match: plan which hand goes where.',
+    }, [
+      ['jug', 184, 144, 90, S], ['jug', 220, 144, 90, S],
+      ['jug', 178, 36], ['jug', 232, 40], ['jib', 186, 74], ['jib', 236, 84],
+      ['crimp', 168, 168], ['crimp', 222, 192], ['jib', 176, 112], ['jib', 232, 118],
+      ['crimp', 164, 230], ['edge', 214, 252], ['jib', 170, 156], ['jib', 226, 168],
+      ['crimp', 170, 290], ['crimp', 220, 312], ['jib', 178, 214], ['jib', 232, 224],
+      ['crimp', 180, 350], ['edge', 214, 378], ['jib', 186, 270], ['jib', 240, 282],
+      ['jug', 198, 428, 90, T],
+    ]),
+    route({
+      name: 'BARN DOOR BLUES', grade: 'V3', color: 'blue', height: 484, profile: [[0, 6], [210, 14], [400, 2]],
+      style: 'Side pulls down a steep line. Flag a foot or swing open like a door.',
+    }, [
+      ['jug', 200, 144, 90, S], ['jug', 236, 148, 90, S],
+      ['jug', 196, 36], ['jug', 248, 42], ['jib', 214, 76],
+      ['edge', 238, 180, 25], ['edge', 232, 232, 20], ['jib', 196, 100], ['jib', 232, 112],
+      ['edge', 228, 284, 25], ['edge', 182, 260, 150], ['jib', 190, 154], ['jib', 236, 168],
+      ['pinch', 222, 336, 30], ['edge', 172, 324, 160], ['jib', 184, 210], ['jib', 228, 222],
+      ['edge', 214, 386], ['jib', 160, 262], ['jib', 222, 274],
+      ['jug', 190, 442, 90, T], ['volume', 304, 170], ['volume', 98, 300],
+    ]),
+    route({
+      name: 'SLOPE OF HOPE', grade: 'V4', color: 'purple', height: 484, profile: [[0, 2], [140, 14], [330, -8]],
+      style: 'Slopers. Chalk up, keep your weight under them. A steep belly, then a slab.',
+    }, [
+      ['sloper', 168, 140, 90, S], ['sloper', 212, 140, 90, S],
+      ['jug', 162, 44], ['jug', 222, 46], ['jib', 178, 74], ['jib', 218, 82],
+      ['pinch', 166, 176], ['sloper', 222, 194], ['jug', 160, 112], ['jib', 230, 120],
+      ['sloper', 172, 236], ['pinch', 226, 254], ['jib', 172, 164], ['jib', 224, 172],
+      ['sloper', 180, 298], ['jug', 232, 322], ['jib', 178, 224], ['jib', 230, 236],
+      ['pinch', 196, 362], ['jib', 184, 282], ['jib', 238, 296],
+      ['sloper', 224, 406], ['jib', 190, 330], ['jib', 238, 344],
+      ['jug', 206, 450, 90, T], ['volume', 112, 250], ['volume', 296, 140],
+    ]),
+    route({
+      name: 'THE BIG MANGO', dyno: true, grade: 'V5', color: 'orange', height: 484, profile: [[0, 18], [320, 6]],
+      style: 'Steep, then one big jump. Hold SPACE on the target and let go in the green.',
+    }, [
+      ['jug', 178, 138, 90, S], ['jug', 214, 138, 90, S],
+      ['jug', 170, 34], ['jug', 226, 36], ['jug', 188, 70], ['jib', 222, 80],
+      ['pinch', 170, 164], ['edge', 224, 184], ['jib', 174, 108], ['jib', 226, 116],
+      ['edge', 168, 222], ['pinch', 220, 244], ['jib', 178, 152], ['jib', 228, 164],
+      ['edge', 176, 282], ['jug', 214, 300], ['jib', 176, 208], ['jib', 232, 220],
+      ['jib', 184, 262], ['jib', 236, 274],
+      ['edge', 190, 348],
+      ['jug', 202, 438, 90, T],
+    ]),
+    // ---------------- the cave
+    route({
+      name: 'THE GREEN MILE', grade: 'V6', color: 'green', height: 468, profile: [[0, 12], [260, 18], [370, 6]],
+      style: 'A long rising traverse on small stuff. Cross through, swap feet, shake out.',
+    }, [
+      ['jug', 66, 142, 90, S], ['jug', 102, 144, 90, S],
+      ['jug', 60, 36], ['jug', 112, 34], ['jib', 82, 72],
+      ['pinch', 108, 168], ['edge', 150, 182], ['jib', 100, 100], ['jib', 142, 106],
+      ['crimp', 162, 220], ['pocket', 206, 228], ['jib', 138, 140], ['jib', 184, 146],
+      ['jug', 224, 262], ['crimp', 268, 270], ['jib', 190, 182], ['jib', 238, 190],
+      ['pinch', 284, 308], ['edge', 322, 322], ['jib', 252, 224], ['jib', 300, 232],
+      ['pocket', 322, 368], ['jib', 292, 266], ['jib', 340, 284],
+      ['jug', 306, 426, 90, T],
+    ]),
+    route({
+      name: 'RED SHIFT', grade: 'V7', color: 'red', height: 504, profile: [[0, 20], [160, 30], [420, 4]],
+      style: 'Thirty degrees of crimps. Toe in, get a heel up (V), keep moving.',
+    }, [
+      ['jug', 174, 138, 90, S], ['jug', 216, 138, 90, S],
+      ['jug', 170, 34], ['jug', 226, 36], ['jug', 186, 66], ['jug', 226, 76],
+      ['edge', 168, 166], ['pinch', 222, 184], ['edge', 160, 108], ['edge', 238, 116],
+      ['crimp', 172, 224], ['edge', 224, 244], ['edge', 168, 158], ['edge', 240, 168],
+      ['pinch', 168, 284], ['crimp', 218, 304], ['edge', 170, 212], ['edge', 236, 222],
+      ['edge', 176, 344], ['pocket', 222, 366], ['edge', 166, 272], ['edge', 232, 284],
+      ['edge', 180, 410], ['edge', 172, 330], ['edge', 230, 344],
+      ['jug', 202, 466, 90, T],
+    ]),
+    route({
+      name: 'GLASS SLAB', grade: 'V8', color: 'black', height: 540, profile: [[0, -6], [180, -14], [430, -9]],
+      style: 'Slopers, side pulls and chips on a slab. Slow feet, hips over your toes.',
+    }, [
+      ['sloper', 238, 142, 90, S], ['sloper', 276, 144, 90, S],
+      ['jib', 238, 38], ['jib', 288, 42], ['jib', 258, 76],
+      ['crimp', 216, 170], ['sloper', 256, 192], ['jib', 232, 100], ['jib', 272, 106],
+      ['sloper', 200, 228, 120], ['crimp', 238, 256], ['jib', 214, 150], ['jib', 262, 160],
+      ['crimp', 176, 288, 150], ['sloper', 214, 312], ['jib', 192, 204], ['jib', 238, 214],
+      ['pocket', 168, 350], ['sloper', 202, 376, 60], ['jib', 170, 266], ['jib', 218, 276],
+      ['crimp', 164, 416], ['edge', 196, 446], ['jib', 166, 330], ['jib', 212, 338],
+      ['jib', 162, 386], ['jib', 204, 400],
+      ['jug', 178, 500, 90, T],
+    ]),
+    route({
+      name: 'THE VICE', grade: 'V9', color: 'cyan', height: 504, profile: [[0, 10], [200, 16], [420, 6]],
+      style: 'Squeeze between opposing side pulls and gastons. Let one go and you swing.',
+    }, [
+      ['jug', 180, 140, 90, S], ['jug', 212, 140, 90, S],
+      ['jug', 172, 34], ['jug', 222, 36], ['jib', 184, 70], ['jib', 214, 76],
+      ['edge', 160, 172, 160], ['edge', 232, 192, 20], ['jib', 164, 104], ['jib', 228, 110],
+      ['edge', 156, 234, 165], ['edge', 236, 254, 15], ['jib', 170, 150], ['jib', 222, 162],
+      ['edge', 158, 298, 160], ['pinch', 232, 318, 30], ['jib', 162, 212], ['jib', 230, 220],
+      ['edge', 166, 358, 150], ['crimp', 220, 382, 40], ['jib', 166, 272], ['jib', 226, 284],
+      ['edge', 188, 412], ['jib', 170, 334], ['jib', 222, 342],
+      ['jug', 198, 466, 90, T],
+    ]),
+    route({
+      name: 'DUSK CEILING', grade: 'V10', color: 'wood', height: 520, profile: [[0, 26], [140, 40], [370, 4]],
+      style: 'Very steep to a hard lip. Rest on the jug, heel the lip, rock onto the headwall.',
+    }, [
+      ['jug', 172, 138, 90, S], ['jug', 212, 138, 90, S],
+      ['jug', 166, 34], ['jug', 222, 36], ['jug', 180, 66], ['jug', 222, 74],
+      ['edge', 160, 164], ['pinch', 214, 182], ['jug', 164, 106], ['edge', 232, 112],
+      ['jug', 184, 224], ['edge', 232, 240], ['edge', 160, 152], ['edge', 236, 164],
+      ['pinch', 204, 284], ['edge', 254, 296], ['edge', 178, 210], ['edge', 250, 214],
+      ['jug', 230, 344], ['edge', 194, 262], ['edge', 260, 268],
+      ['jug', 232, 398], ['edge', 192, 388], ['edge', 220, 316], ['edge', 268, 326],
+      ['crimp', 204, 442], ['jib', 240, 366],
+      ['jug', 214, 484, 90, T],
+    ]),
+    route({
+      name: 'THE MONOLITH', dyno: true, grade: 'V11', color: 'pink', height: 576, profile: [[0, 20], [170, 34], [330, 24], [440, 0]],
+      style: 'The big one. Crimps, a roof-lip dyno, then a long technical headwall.',
+    }, [
+      ['jug', 178, 138, 90, S], ['jug', 214, 138, 90, S],
+      ['jug', 170, 34], ['jug', 226, 36], ['jug', 190, 68], ['jib', 224, 80],
+      ['crimp', 166, 166], ['pocket', 222, 178], ['edge', 168, 108], ['edge', 232, 112],
+      ['crimp', 170, 226], ['edge', 220, 244], ['edge', 166, 156], ['edge', 236, 162],
+      ['jug', 202, 292], ['edge', 170, 210], ['edge', 232, 222],
+      ['edge', 180, 262], ['edge', 232, 268],
+      ['jug', 200, 404], ['edge', 170, 318], ['edge', 230, 326],
+      ['crimp', 170, 446, 140], ['crimp', 228, 460, 40], ['jib', 176, 368], ['jib', 226, 372],
+      ['pocket', 192, 500], ['jib', 172, 418], ['jib', 228, 420],
+      ['jug', 204, 540, 90, T],
+    ]),
+
+    // ---------------------------------------------------------------- the city (12-15)
+    route({
+      theme: 'city', name: 'PIPE DREAM', grade: 'V1', color: 'stone', height: 600, profile: [[0, 0], [440, -26]],
+      finish: 'stand', style: 'Up the bakery drainpipe and sills. Finish standing on the roof.',
+      features: [{ kind: 'pipe', x: 238, y0: 20, y1: 430 }, { kind: 'ledge', x0: 120, x1: 290, y: 448 }],
+    }, [
+      pipe(238, 40, 430),
+      ['edge', 182, 128, 90, S], ['edge', 214, 128, 90, S],
+      ['jug', 180, 40], ['jug', 214, 44],
+      ['edge', 176, 190], ['edge', 202, 190],
+      ['edge', 170, 258], ['edge', 196, 258],
+      ['edge', 178, 326], ['edge', 204, 326],
+      ['edge', 174, 388], ['edge', 200, 388],
+      ['edge', 156, 414], ['edge', 220, 420],
+      ledge(140, 270, 448, T),
+    ]),
+    route({
+      theme: 'city', name: 'FIRE ESCAPE', grade: 'V3', color: 'metal', height: 700, profile: [[0, 0], [540, -26]],
+      finish: 'stand', style: 'Balconies to rest on, rusty fittings that break. Knock (B) before you trust them.',
+      features: [
+        { kind: 'ledge', x0: 112, x1: 168, y: 264 }, { kind: 'ledge', x0: 224, x1: 286, y: 396 },
+        { kind: 'ledge', x0: 110, x1: 290, y: 548 }, { kind: 'pipe', x: 110, y0: 30, y1: 250 },
+      ],
+    }, [
+      ['edge', 180, 128, 90, S], ['edge', 214, 128, 90, S],
+      pipe(110, 60, 240),
+      ['jug', 176, 38], ['jug', 220, 42], ['edge', 196, 76],
+      ['crimp', 168, 186], ['edge', 224, 196], ['jug', 246, 164, 90, { loose: 260, look: 'unit' }],
+      ledge(116, 164, 264),
+      ['crimp', 192, 244], ['edge', 214, 306], ['crimp', 176, 328], ['jug', 154, 360, 90, { loose: 260, look: 'unit' }],
+      ledge(228, 282, 396),
+      ['edge', 178, 388], ['crimp', 196, 448], ['edge', 242, 468], ['edge', 160, 480],
+      ['jug', 130, 430, 90, { loose: 260, look: 'unit' }], ['crimp', 218, 500],
+      ['edge', 152, 502], ['edge', 236, 506],
+      ledge(130, 270, 548, T),
+    ]),
+    route({
+      theme: 'city', name: 'THE CLOCK TOWER', grade: 'V6', color: 'stone', height: 760,
+      profile: [[0, 0], [430, 26], [500, -4]],
+      style: 'Old stone, thin mortar edges and one big cornice roof under the clock.',
+      features: [{ kind: 'ledge', x0: 140, x1: 260, y: 482 }, { kind: 'clock', x: 196, y: 616 }],
+    }, [
+      ['edge', 178, 130, 90, S], ['edge', 214, 130, 90, S],
+      ['jug', 174, 36], ['jug', 220, 40], ['edge', 196, 72],
+      ['crimp', 166, 174], ['pinch', 222, 190], ['edge', 160, 108], ['edge', 232, 116],
+      ['crimp', 176, 238], ['edge', 226, 254, 40], ['jib', 170, 160], ['jib', 232, 172],
+      ['edge', 166, 300, 140], ['crimp', 218, 318], ['jib', 180, 222], ['jib', 230, 236],
+      ['pinch', 172, 366], ['edge', 222, 380], ['edge', 166, 284], ['edge', 232, 296],
+      ['edge', 180, 428], ['jug', 220, 440], ['edge', 174, 350], ['jib', 232, 362],
+      ledge(150, 250, 482),
+      ['crimp', 170, 540], ['edge', 226, 548], ['jib', 196, 520],
+      ['edge', 184, 602, 90], ['crimp', 220, 614], ['jib', 170, 560], ['jib', 232, 566],
+      ['crimp', 178, 666], ['edge', 214, 678], ['jib', 190, 624],
+      ['jug', 200, 724, 90, T],
+    ]),
+    route({
+      theme: 'city', name: 'NEON HEIGHTS', grade: 'V8', color: 'metal', height: 720, profile: [[0, 0], [300, -5], [580, -26]],
+      finish: 'stand', style: 'A glass office block. Window frames, a cradle halfway, very little else.',
+      features: [
+        { kind: 'pipe', x: 150, y0: 20, y1: 300 }, { kind: 'ledge', x0: 190, x1: 262, y: 346 },
+        { kind: 'ledge', x0: 112, x1: 290, y: 596 },
+      ],
+    }, [
+      pipe(150, 40, 296),
+      ['edge', 180, 130, 90, S], ['edge', 212, 130, 90, S],
+      ['jib', 184, 36], ['jib', 222, 40], ['jib', 200, 74],
+      ['crimp', 208, 188, 40], ['jib', 214, 108], ['crimp', 196, 246], ['jib', 206, 162],
+      ['crimp', 218, 292, 30], ['jib', 200, 222],
+      ledge(194, 258, 346),
+      ['crimp', 178, 396, 140], ['jib', 232, 380], ['crimp', 228, 420], ['crimp', 170, 456, 120],
+      ['jib', 190, 370], ['crimp', 216, 478], ['jib', 178, 410], ['jib', 232, 446],
+      ['edge', 176, 524], ['crimp', 224, 540], ['jib', 190, 470], ['jib', 226, 492],
+      ['edge', 160, 548], ['edge', 232, 556],
+      ledge(130, 272, 596, T),
+    ]),
+    // ---------------------------------------------------------------- the mountain (16-18)
+    route({
+      theme: 'mountain', name: 'GRANITE CRACK', grade: '5.8', color: 'rock', height: 940, profile: [[0, 0], [380, 6], [600, -4]],
+      rope: true, rack: 7, style: 'One long crack. Jam it, place cams (P) and use the ledge.',
+      features: [
+        { kind: 'crack', pts: [[214, 90], [206, 260], [222, 420]] }, { kind: 'ledge', x0: 168, x1: 256, y: 452 },
+        { kind: 'crack', pts: [[184, 500], [196, 700], [190, 890]] },
+      ],
+    }, [
+      crack(214, 128, 206, 260), crack(206, 286, 222, 420),
+      ['jug', 180, 128, 90, S], ['edge', 214, 128, 90, S],
+      ['jug', 172, 38], ['jug', 224, 42], ['edge', 188, 74],
+      ['edge', 168, 190], ['edge', 246, 214], ['jib', 180, 120], ['edge', 232, 108],
+      ['edge', 170, 300], ['edge', 250, 330], ['jib', 176, 200], ['jib', 242, 232],
+      ['edge', 176, 390], ['jib', 178, 262], ['edge', 246, 296],
+      ledge(170, 254, 452),
+      crack(184, 508, 196, 700), crack(196, 726, 190, 886),
+      ['edge', 230, 540], ['jib', 160, 530], ['edge', 150, 606], ['edge', 236, 648],
+      ['edge', 156, 700], ['jib', 232, 560], ['edge', 232, 756], ['jib', 160, 640], ['edge', 150, 800], ['jib', 230, 680],
+      ['edge', 236, 846], ['jib', 164, 744],
+      ['jug', 200, 904, 90, T],
+    ]),
+    route({
+      theme: 'mountain', name: 'BLUE CURTAIN', grade: 'WI3', color: 'ice', height: 860, profile: [[0, 4], [300, 12], [520, -6]],
+      rope: true, rack: 7, cold: 1.1, style: 'A frozen waterfall. Axes and crampons. White ice shatters, blue ice holds.',
+      bolts: [[196, 170], [180, 270], [214, 360], [190, 450], [206, 545], [188, 640], [204, 735]].map(([x, y]) => ({ x, y })),
+      features: [{ kind: 'ice', x0: 118, y0: 20, x1: 290, y1: 840 }],
+    }, [
+      ice(134, 40, 270, 806),
+      ['axe', 182, 128, 90, S], ['axe', 216, 128, 90, S],
+      ['axe', 186, 822, 90, T], ['axe', 214, 822, 90, T],
+    ]),
+    route({
+      theme: 'mountain', name: 'STORM RIDGE', grade: '5.11', color: 'rock', height: 1100,
+      profile: [[0, 0], [250, 16], [430, -8], [640, 22], [760, 0], [1000, -26]],
+      rope: true, rack: 9, cold: 0.7, wind: 75, finish: 'stand',
+      style: 'The summit. Roofs, wind and cold. Move between gusts and clip often.',
+      bolts: [[204, 190], [188, 300], [216, 410], [196, 520], [182, 660], [212, 730], [194, 850], [208, 950]]
+        .map(([x, y]) => ({ x, y })),
+      features: [
+        { kind: 'ledge', x0: 160, x1: 252, y: 486 }, { kind: 'crack', pts: [[190, 780], [200, 900]] },
+        { kind: 'ledge', x0: 126, x1: 280, y: 1016 },
+      ],
+    }, [
+      ['jug', 182, 128, 90, S], ['jug', 218, 128, 90, S],
+      ['jug', 176, 38], ['jug', 224, 42], ['edge', 198, 74],
+      ['edge', 172, 188], ['edge', 226, 204], ['edge', 168, 110], ['edge', 236, 118],
+      ['crimp', 180, 252], ['edge', 232, 266], ['edge', 174, 170], ['jib', 230, 180],
+      ['edge', 168, 314], ['pinch', 222, 330], ['edge', 178, 232], ['edge', 232, 244],
+      ['jug', 184, 378], ['edge', 228, 392], ['jib', 170, 296], ['jib', 226, 308],
+      ['edge', 180, 442], ['jib', 176, 360], ['jib', 232, 372],
+      ledge(166, 246, 486),
+      ['crimp', 178, 546], ['edge', 228, 558], ['jib', 190, 520],
+      ['edge', 170, 606], ['crimp', 224, 620], ['jib', 176, 540], ['jib', 232, 552],
+      ['jug', 186, 668], ['edge', 230, 680], ['edge', 172, 588], ['edge', 232, 600],
+      ['edge', 174, 730], ['crimp', 222, 742], ['edge', 180, 650], ['jib', 232, 662],
+      crack(190, 788, 200, 892),
+      ['edge', 234, 800], ['jib', 166, 712], ['jib', 230, 724], ['edge', 232, 868], ['jib', 168, 790], ['jib', 232, 804],
+      ['edge', 170, 950], ['edge', 226, 962], ['jib', 176, 872], ['jib', 228, 884],
+      ledge(140, 264, 1016, T),
+    ]),
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+// Climbing physics.
+// Wall coordinates: pixels (72 = 1 m), x right, y UP the wall from the floor, z out of the wall. Forces in newtons.
+//
+// Every contact pushes on the climber with a 3D force that its hold and the limb can physically make. The body is
+// stable when those forces can cancel gravity AND every turning moment. Nothing slips on a timer: if a position
+// balances you can stay in it until your forearms give out.
+(function (root) {
+  const PPM = 72, G = 9.81, MASS = 66, W = MASS * G;
+  const NAMES = ['LH', 'RH', 'LF', 'RF'];
+  const ARM = 52, LEG = 66, LEG_MIN = 16, WALL_W = 392;
+  const TOL = 45; // newtons of unbalanced force/moment a body can absorb with muscle tension
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const RAD = Math.PI / 180;
+
+  // cap: most force one limb can put through it. cone: half angle around the hold's good direction.
+  // pull: how much it can also hold you INTO the wall (incut). match: how many limbs fit on it.
+  const HOLDS = {
+    jug: { cap: 1150, cone: 105, pull: 0.9, base: 130, match: 2, r: 13 },
+    edge: { cap: 800, cone: 70, pull: 0.55, base: 50, match: 2, r: 12 },
+    crimp: { cap: 560, cone: 58, pull: 0.45, base: 30, match: 1, r: 11 },
+    sloper: { cap: 520, cone: 48, pull: 0.32, base: 20, match: 2, r: 15 },
+    pinch: { cap: 560, cone: 115, pull: 0.6, base: 60, match: 1, r: 12 },
+    pocket: { cap: 500, cone: 70, pull: 0.75, base: 40, match: 1, r: 11 },
+    jib: { cap: 130, cone: 45, pull: 0.2, base: 0, match: 1, r: 8 },
+    volume: { cap: 480, cone: 50, pull: 0.12, base: 0, match: 2, r: 22 },
+    // outdoors
+    ledge: { cap: 1300, cone: 100, pull: 0.7, base: 80, match: 4, r: 15 },
+    pipe: { cap: 800, cone: 180, pull: 1.0, base: 100, match: 2, r: 12 },
+    jam: { cap: 750, cone: 180, pull: 0.8, base: 70, match: 1, r: 12 },
+    axe: { cap: 850, cone: 62, pull: 0.65, base: 60, match: 1, r: 13 },
+  };
+  // how good each is under a foot: cone around the push direction, and how hard you can toe in
+  const FEET = {
+    jug: { cap: 1500, cone: 65, toe: 0.7 }, edge: { cap: 1400, cone: 58, toe: 0.45 },
+    crimp: { cap: 1200, cone: 52, toe: 0.32 }, sloper: { cap: 900, cone: 42, toe: 0.12 },
+    pinch: { cap: 1100, cone: 55, toe: 0.4 }, pocket: { cap: 1300, cone: 60, toe: 0.6 },
+    jib: { cap: 1000, cone: 52, toe: 0.3 }, volume: { cap: 1200, cone: 48, toe: 0.15 },
+    ledge: { cap: 2500, cone: 75, toe: 0.5 }, pipe: { cap: 900, cone: 70, toe: 0.5 },
+    jam: { cap: 1100, cone: 75, toe: 0.6 }, axe: { cap: 1000, cone: 58, toe: 0.5 }, // crampon front points
+  };
+
+  // ------------------------------------------------------------------ force solver
+  // Minimise unbalanced force + moment (plus a small preference for resting on good holds and on the feet),
+  // with every contact force kept inside what that contact can do. FISTA projected gradient.
+  const N = 4;
+  const X = new Float64Array(3 * N), Y = new Float64Array(3 * N), P = new Float64Array(3 * N);
+  const rx = new Float64Array(N), ry = new Float64Array(N);
+  const OUT = new Float64Array(3);
+
+  function project(c, x, y, z) {
+    if (c.smear) { // friction cone against the bare wall
+      const p = Math.hypot(x, y);
+      if (p > c.mu * z) {
+        if (c.mu * p <= -z) { x = 0; y = 0; z = 0; } else {
+          const nz = (c.mu * p + z) / (1 + c.mu * c.mu), k = (c.mu * nz) / (p || 1);
+          x *= k; y *= k; z = nz;
+        }
+      }
+    } else {
+      let p = Math.hypot(x, y);
+      if (c.cone < Math.PI && p > 0) {
+        const cos = (x * c.ax + y * c.ay) / p;
+        if (cos < c.cosCone) { // slide onto the nearer edge of the wedge
+          const side = c.ax * y - c.ay * x >= 0 ? 1 : -1;
+          const ex = c.ax * c.cosCone - side * c.ay * c.sinCone, ey = c.ay * c.cosCone + side * c.ax * c.sinCone;
+          const along = Math.max(0, x * ex + y * ey);
+          x = along * ex; y = along * ey; p = along;
+        }
+      }
+      // pull into the wall (or push off it) grows with how hard the hold is loaded along its good face:
+      // project onto that wedge, so the solver can weight a hold more heavily to earn more pull
+      const lo = -(c.pull * p + c.base), hi = c.push * p + c.base * 0.3;
+      if (z < lo || z > hi) {
+        const k = z < lo ? c.pull : c.push, b = z < lo ? c.base : c.base * 0.3, s = z < lo ? -1 : 1;
+        const np = Math.max(0, (p + k * (s * z - b)) / (1 + k * k));
+        if (p > 1e-6) { x *= np / p; y *= np / p; } else { x = c.ax * np; y = c.ay * np; }
+        z = s * (k * np + b);
+      }
+    }
+    const m = Math.hypot(x, y, z);
+    if (m > c.cap) { const k = c.cap / m; x *= k; y *= k; z *= k; }
+    OUT[0] = x; OUT[1] = y; OUT[2] = z;
+  }
+
+  // contacts: [{px,py,cap,...}], com {x,y}, d = distance of centre of mass from the wall (m), phi = wall angle
+  function solve(contacts, com, d, phi, iters = 140, wind = 0) {
+    const n = contacts.length;
+    const Fx = -wind, Fy = W * Math.cos(phi), Fz = -W * Math.sin(phi); // what the contacts must supply
+    X.fill(0); Y.fill(0);
+    let L = 0.4;
+    for (let i = 0; i < n; i++) {
+      rx[i] = (contacts[i].px - com.x) / PPM; ry[i] = (contacts[i].py - com.y) / PPM;
+      L += 3 + 2 * (rx[i] * rx[i] + ry[i] * ry[i] + d * d);
+    }
+    const step = 1 / L, rz = -d;
+    let t = 1;
+    for (let it = 0; it < iters; it++) {
+      let sx = -Fx, sy = -Fy, sz = -Fz, tx = 0, ty = 0, tz = 0;
+      for (let i = 0; i < n; i++) {
+        const fx = Y[3 * i], fy = Y[3 * i + 1], fz = Y[3 * i + 2];
+        sx += fx; sy += fy; sz += fz;
+        tx += ry[i] * fz - rz * fy; ty += rz * fx - rx[i] * fz; tz += rx[i] * fy - ry[i] * fx;
+      }
+      const tn = (1 + Math.sqrt(1 + 4 * t * t)) / 2, mom = (t - 1) / tn;
+      t = tn;
+      for (let i = 0; i < n; i++) {
+        const c = contacts[i], k = 3 * i, reg = c.reg;
+        const gx = sx + (tz * -ry[i] + ty * rz) + reg * Y[k];
+        const gy = sy + (tz * rx[i] - tx * rz) + reg * Y[k + 1];
+        const gz = sz + (tx * ry[i] - ty * rx[i]) + reg * Y[k + 2];
+        project(c, Y[k] - step * gx, Y[k + 1] - step * gy, Y[k + 2] - step * gz);
+        P[k] = X[k]; P[k + 1] = X[k + 1]; P[k + 2] = X[k + 2];
+        X[k] = OUT[0]; X[k + 1] = OUT[1]; X[k + 2] = OUT[2];
+        for (let j = k; j < k + 3; j++) Y[j] = X[j] + mom * (X[j] - P[j]);
+      }
+    }
+    let sx = -Fx, sy = -Fy, sz = -Fz, tx = 0, ty = 0, tz = 0;
+    const f = [];
+    for (let i = 0; i < n; i++) {
+      const fx = X[3 * i], fy = X[3 * i + 1], fz = X[3 * i + 2];
+      sx += fx; sy += fy; sz += fz;
+      tx += ry[i] * fz - rz * fy; ty += rz * fx - rx[i] * fz; tz += rx[i] * fy - ry[i] * fx;
+      f.push({ x: fx, y: fy, z: fz });
+    }
+    return { f, res: Math.hypot(sx, sy, sz) + Math.hypot(tx, ty, tz), e: { x: sx, y: sy, z: sz, tx, ty, tz } };
+  }
+
+  // ------------------------------------------------------------------ the climber
+  function makeSim(route) {
+    const holds = route.holds.map((h, i) => ({ dir: 90, ...h, i }));
+    const height = route.height;
+    const sim = {
+      holds, height, width: WALL_W, route,
+      p: { x: 0, y: 60 }, d: 0.3, turn: 0, hips: 'mid', lean: 0,
+      limbs: [], time: 0, events: [], move: null, charge: 0, flight: null, topT: 0, fallen: 0,
+      started: false, validStart: false, sent: false, core: 0, shake: 0, res: 0, com: { x: 0, y: 0 },
+      chalking: -1, gust: 0, gear: [], hanging: null,
+    };
+    const emit = (type, data) => sim.events.push({ type, ...data });
+
+    // wall angle at a height, blended over the creases between panels
+    sim.angleAt = function (y) {
+      const prof = route.profile;
+      let a = prof[0][1];
+      for (let i = 1; i < prof.length; i++) {
+        const k = clamp((y - prof[i][0]) / 36 + 0.5, 0, 1);
+        a += (prof[i][1] - a) * k;
+      }
+      return a;
+    };
+
+    sim.reset = function () {
+      const starts = holds.filter(h => h.start);
+      const cx = starts.reduce((s, h) => s + h.x / starts.length, 0);
+      Object.assign(sim, {
+        p: { x: cx, y: 62 }, d: 0.3, turn: 0, hips: 'mid', lean: 0, move: null, goal: null,
+        flight: null, topT: 0, fallen: 0, started: false, validStart: false, sent: false, core: 0, shake: 0, res: 0,
+        chalking: -1, gust: 0, gear: [], hanging: null, clock: 0,
+      });
+      for (const h of holds) { h.broken = false; h.stress = 0; }
+      sim.limbs = NAMES.map((name, i) => ({
+        name, hand: i < 2, side: i % 2 ? 1 : -1,
+        pos: { x: cx + (i % 2 ? 1 : -1) * (i < 2 ? 22 : 13), y: i < 2 ? 58 : 0 },
+        support: i < 2 ? null : 'floor', hold: null, mode: 'toe', pump: 0, chalk: 1,
+        f: { x: 0, y: 0, z: 0 }, load: 0, rel: 0, bent: 0, numb: 0,
+      }));
+      sim.com = centreOfMass(sim, sim.p);
+      sim.events.length = 0;
+    };
+
+    // ---------------------------------------------------------------- body geometry
+    function anchor(i, p = sim.p, turn = sim.turn, lean = sim.lean) {
+      const side = i % 2 ? 1 : -1, hand = i < 2;
+      let ox = side * (hand ? 14 : 7) * (turn ? (hand ? 0.6 : 0.45) : 1);
+      let oy = hand ? 34 : -2;
+      if (turn && hand) oy += side === turn ? 7 : -4; // the hip you turn in lifts that shoulder
+      const c = Math.cos(lean), s = Math.sin(lean);
+      return { x: p.x + ox * c + oy * s, y: p.y - ox * s + oy * c };
+    }
+    sim.anchor = i => anchor(i);
+
+    function reachOf(i, turn = sim.turn) {
+      const side = i % 2 ? 1 : -1;
+      if (i >= 2) return LEG;
+      return ARM * (turn ? (side === turn ? 1.08 : 0.9) : 1);
+    }
+    sim.reach = reachOf;
+
+    function centreOfMass(s, p, lean = sim.lean, turn = sim.turn, limbs = sim.limbs) {
+      const c = Math.cos(lean), sn = Math.sin(lean);
+      // real segment masses: trunk and head 56%, each leg 16%, each arm 6%
+      let x = (p.x + 17 * sn) * 0.56, y = (p.y + 17 * c) * 0.56;
+      for (let i = 0; i < limbs.length; i++) {
+        const a = anchor(i, p, turn, lean), w = i < 2 ? 0.06 : 0.16, k = i < 2 ? 0.5 : 0.55, q = limbs[i].pos;
+        x += (a.x + (q.x - a.x) * k) * w; y += (a.y + (q.y - a.y) * k) * w;
+      }
+      return { x, y };
+    }
+
+    const leanFor = (p, limbs) => {
+      let tx = 0, n = 0;
+      for (let i = 0; i < 2; i++) if (limbs[i].support) { tx += limbs[i].pos.x; n++; }
+      return n ? clamp(Math.atan2(tx / n - p.x, 78) * 0.85, -0.7, 0.7) : 0;
+    };
+
+    // How far the centre of mass sits from the wall for this body position.
+    function depthFor(p, limbs, turn, hips, phi, com) {
+      const hands = [0, 1].filter(i => limbs[i].support);
+      const feet = [2, 3].filter(i => limbs[i].support);
+      if (!feet.length && hands.length) { // dangling: the body swings until it hangs straight down
+        const hy = hands.reduce((s, i) => s + limbs[i].pos.y, 0) / hands.length;
+        return clamp(((hy - com.y) / PPM) * Math.tan(phi), 0.01, 1.0);
+      }
+      let d = hips === 'in' ? 0.19 : hips === 'out' ? 0.46 : 0.3;
+      if (turn) d -= 0.08;
+      for (const i of feet) { // knees have to go somewhere: high feet push a square body off the wall
+        if (limbs[i].mode === 'hook' || limbs[i].support === 'floor') continue;
+        const a = anchor(i, p, turn, 0);
+        const room = Math.hypot(limbs[i].pos.x - a.x, limbs[i].pos.y - a.y);
+        if (room < 44) d += (44 - room) / 44 * (turn ? 0.03 : 0.09);
+      }
+      // on a real slab you rock your weight back out over your feet; always so with no hands
+      if (feet.length && phi < (hands.length ? -0.3 : 0)) {
+        const fy = feet.reduce((s, i) => s + limbs[i].pos.y, 0) / feet.length;
+        const over = clamp(((com.y - fy) / PPM) * Math.tan(-phi), 0.15, 0.55);
+        d = over;
+      }
+      return d;
+    }
+
+    // What one limb can do right now, as a solver contact.
+    // anchored: a hand is on a hold, so the body has something to tension a toe or heel against
+    function contact(i, l, p, phi, anchored) {
+      const c = { i, px: l.pos.x, py: l.pos.y, smear: false, mu: 1, ax: 0, ay: 1, cone: Math.PI, cosCone: -1,
+        sinCone: 0, cap: 0, pull: 0, base: 0, push: 0.3, reg: 0.01 };
+      const aim = (deg, half) => {
+        c.ax = Math.cos(deg * RAD); c.ay = Math.sin(deg * RAD); c.cone = half * RAD;
+        c.cosCone = Math.cos(c.cone); c.sinCone = Math.sin(c.cone);
+      };
+      if (l.support === 'floor') {
+        aim(90, 55); c.cap = 4000; c.pull = 0.2; c.push = 1.2; c.reg = 0.002;
+      } else if (l.support === 'smear') {
+        c.smear = true; c.mu = i < 2 ? 0.4 : 1.05; c.cap = i < 2 ? 160 : 800; c.reg = i < 2 ? 0.06 : 0.012;
+      } else {
+        const h = holds[l.hold];
+        if (i < 2) {
+          const t = HOLDS[h.type];
+          aim(h.dir, t.cone);
+          let grip = 0.9 + 0.1 * l.chalk;
+          if (h.type === 'sloper' || h.type === 'volume') { // pure friction: chalk and wall angle decide
+            grip = (0.65 + 0.35 * l.chalk) * clamp(1 - Math.sin(phi) * 0.9, 0.4, 1.15);
+          }
+          const tired = (0.25 + 0.75 * clamp((1 - l.pump) * 2.1, 0, 1)) * (1 - 0.38 * l.numb);
+          c.cap = t.cap * (h.q || 1) * grip * tired;
+          c.pull = t.pull; c.base = t.base * tired; c.push = 0.25;
+          c.reg = 0.035 * Math.pow(900 / Math.max(c.cap, 60), 2);
+        } else {
+          const t = FEET[h.type];
+          const up = Math.sin(h.dir * RAD); // how much the hold's good face points up
+          const tilt = 90 + Math.atan2(-Math.cos(h.dir * RAD), 1) / RAD * 0.8; // side holds can be stood on at an angle
+          const strength = h.q || 1;
+          c.cap = t.cap * strength;
+          if (l.mode === 'hook') {
+            const high = l.pos.y > p.y - 24;
+            aim(high ? 90 : h.dir, high ? 85 : 150);
+            c.cap = (high ? 850 : 380) * strength; c.pull = 1.2 * Math.min(1, t.toe * 2.5); c.base = 150; c.push = 0.5;
+          } else {
+            aim(up < -0.5 ? 90 : tilt, up < -0.5 ? t.cone * 0.5 : t.cone);
+            if (up < -0.5) c.cap *= 0.4;
+            // toe-in: needs a positive hold and core tension; a dropped knee adds a lot
+            c.pull = t.toe * strength * (1 - 0.6 * sim.core) * (sim.turn ? 1.5 : 1);
+            c.base = 25 * strength; c.push = 1.1;
+          }
+          if (!anchored) { c.pull = 0; c.base = 0; } // feet cannot hold you onto a wall on their own
+          c.reg = 0.004;
+        }
+      }
+      return c;
+    }
+
+    // Static balance of a body position with the given limbs.
+    function evaluate(p, limbs, turn, hips, iters, strength = 1) {
+      const lean = leanFor(p, limbs);
+      const com = centreOfMass(sim, p, lean, turn, limbs);
+      const phi = sim.angleAt(com.y) * RAD;
+      const d = depthFor(p, limbs, turn, hips, phi, com);
+      const list = [];
+      const anchored = limbs[0].support === 'hold' || limbs[1].support === 'hold';
+      for (let i = 0; i < 4; i++) {
+        if (!limbs[i].support) continue;
+        const c = contact(i, limbs[i], p, phi, anchored);
+        if (strength !== 1) { c.cap *= strength; c.base *= strength; }
+        list.push(c);
+      }
+      const s = solve(list, com, d, phi, iters, sim.gust);
+      let effort = 0, bent = 0;
+      for (let k = 0; k < list.length; k++) {
+        const f = s.f[k], i = list[k].i;
+        const rel = Math.hypot(f.x, f.y, f.z) / Math.max(list[k].cap, 1);
+        effort += rel * rel * (i < 2 ? 3 : 0.35);
+        if (i < 2) {
+          const a = anchor(i, p, turn, lean);
+          bent += clamp(1 - Math.hypot(limbs[i].pos.x - a.x, limbs[i].pos.y - a.y) / (ARM * 0.9), 0, 1) * (0.2 + rel);
+        }
+      }
+      return { ...s, list, com, d, phi, lean, effort, bent };
+    }
+    sim.evaluate = () => evaluate(sim.p, sim.limbs, sim.turn, sim.hips, 160);
+
+    // Can every attached limb reach its hold with the hips at p?
+    const lowest = l => (l.hold !== null && holds[l.hold].type === 'ledge' ? -56 : -14);
+    function fits(p, limbs, turn) {
+      if (p.x < 8 || p.x > WALL_W - 8 || p.y < 14) return false;
+      const lean = leanFor(p, limbs);
+      for (let i = 0; i < 4; i++) {
+        const l = limbs[i];
+        if (!l.support) continue;
+        const a = anchor(i, p, turn, lean);
+        const dist = Math.hypot(l.pos.x - a.x, l.pos.y - a.y);
+        if (dist > reachOf(i, turn) + 0.5) return false;
+        if (i >= 2) {
+          if (dist < LEG_MIN) return false;
+          if (l.pos.y - p.y > (l.mode === 'hook' ? 42 : 22)) return false; // flexibility limit
+        } else if (l.pos.y - p.y < lowest(l)) return false; // hands only go well below the hips to press down on a ledge
+      }
+      return true;
+    }
+
+    // How natural a body position is, beyond the forces: relaxed arms, legs not crumpled or locked.
+    function comfort(p, limbs, turn, e) {
+      let c = e.bent * 0.35;
+      const lean = e.lean;
+      for (let i = 2; i < 4; i++) {
+        if (!limbs[i].support) continue;
+        const a = anchor(i, p, turn, lean);
+        const dist = Math.hypot(limbs[i].pos.x - a.x, limbs[i].pos.y - a.y);
+        c += Math.abs(dist - 48) / LEG * 0.12;
+      }
+      const feet = [2, 3].filter(i => limbs[i].support);
+      if (feet.length) {
+        const mx = feet.reduce((s, i) => s + limbs[i].pos.x, 0) / feet.length;
+        c += Math.abs(p.x - mx) / 400;
+      }
+      return c;
+    }
+
+    // Best hips for the limbs as they are (the climber's own sense of balance), nudged by the player's bias.
+    sim.settle = function (limbs = sim.limbs, from = sim.p, turn = sim.turn, hips = sim.hips, strength = 1) {
+      if (limbs.some(l => l.support === 'floor') && limbs.every(l => !l.support || l.support === 'floor')) return null;
+      let best = null;
+      const goal = from;
+      const consider = p => {
+        if (!fits(p, limbs, turn)) return;
+        const e = evaluate(p, limbs, turn, hips, 70, strength);
+        const score = Math.max(0, e.res - TOL * 0.5) / 30 + e.effort + comfort(p, limbs, turn, e)
+          + Math.hypot(p.x - goal.x, p.y - goal.y) / 220;
+        if (!best || score < best.score) best = { p, score, e };
+      };
+      consider({ x: from.x, y: from.y });
+      for (let y = -32; y <= 40; y += 8) for (let x = -40; x <= 40; x += 8) consider({ x: goal.x + x, y: goal.y + y });
+      return best;
+    };
+
+    const limbCopy = () => sim.limbs.map(l => ({ ...l, pos: { ...l.pos } }));
+
+    sim.holdAt = function (i, x, y, slack = 0) {
+      let best = null, bd = 1e9;
+      for (const h of holds) {
+        if (h.broken) continue;
+        const r = i < 2 ? HOLDS[h.type].r + 2 : Math.max(10, HOLDS[h.type].r - 2);
+        const d = Math.hypot(h.x - x, h.y - y);
+        if (d <= r + slack && d < bd) { best = h; bd = d; }
+      }
+      return best;
+    };
+
+    const occupants = (hold, except) => sim.limbs.filter((l, k) => k !== except && l.support === 'hold' && l.hold === hold);
+
+    // ---------------------------------------------------------------- planning a move
+    // Where would limb i end up, and can the body get it there?  mode: 'static' | 'dynamic'
+    sim.plan = function (i, target, opts = {}) {
+      const dynamic = opts.mode === 'dynamic';
+      const cur = sim.limbs[i];
+      const h = sim.holdAt(i, target.x, target.y);
+      const to = h ? { x: h.x, y: h.y } : { x: clamp(target.x, 4, WALL_W - 4), y: clamp(target.y, 0, height - 4) };
+      const hand = i < 2;
+      const after = limbCopy();
+      const l = after[i];
+      l.pos = { ...to };
+      if (h) {
+        l.support = 'hold'; l.hold = h.i;
+        const there = occupants(h.i, i);
+        if (there.length >= (h.match || HOLDS[h.type].match)) {
+          // a hop swaps one foot for the other on a small hold
+          if (!hand && dynamic && there.length === 1 && !there[0].hand) {
+            const o = after[there[0].name === 'LF' ? 2 : 3];
+            o.support = null; o.hold = null; o.pos = { x: h.x + o.side * 14, y: Math.max(0, h.y - 16) };
+          } else return { ok: false, why: 'match' };
+        }
+      } else if (to.y <= 8 && !hand) {
+        l.support = 'floor'; l.hold = null; to.y = 0; l.pos.y = 0;
+      } else if (!hand) {
+        l.support = 'smear'; l.hold = null; l.mode = 'toe';
+      } else return { ok: false, why: 'nohold' };
+
+      // on the mat with a foot down, hands can be placed freely if you can reach from standing
+      const grounded = [2, 3].some(k => k !== i && sim.limbs[k].support === 'floor') && !sim.started;
+      const before = limbCopy();
+      before[i].support = null; before[i].hold = null;
+      if (l.support !== 'floor') before[i].pos = { x: (cur.pos.x + to.x) / 2, y: (cur.pos.y + to.y) / 2 };
+
+      // leaving the mat you pull on in one movement: only where you end up has to balance
+      const pulling = !sim.started && !grounded && cur.support === 'floor';
+      const loose = dynamic || pulling;
+      const extra = dynamic ? 1.12 : 1;
+      const turn = sim.turn;
+      // the start rule: both hands on the taped holds before your last foot leaves the mat
+      if (!sim.started && !after.some(x => x.support === 'floor') && after.some((x, k) => k >= 2 && x.support)
+        && ![0, 1].every(k => after[k].support === 'hold' && holds[after[k].hold].start)) return { ok: false, why: 'start' };
+      const candidates = [];
+      const px = sim.p.x, py = sim.p.y;
+      for (let dy = -70; dy <= 80; dy += 8) {
+        for (let dx = -72; dx <= 72; dx += 8) {
+          const p = { x: px + dx, y: py + dy };
+          if (grounded && (p.y < 46 || p.y > 78)) continue;
+          const a = anchor(i, p, turn, leanFor(p, after));
+          const dist = Math.hypot(to.x - a.x, to.y - a.y);
+          if (dist > reachOf(i, turn) * extra) continue;
+          if (hand ? to.y - p.y < lowest(l) : to.y - p.y > (l.mode === 'hook' ? 42 : 22)) continue;
+          if (!loose && !fits(p, before, turn)) continue;
+          if (!dynamic && !fits(p, after, turn)) continue;
+          candidates.push({ p, travel: Math.hypot(dx, dy) });
+        }
+      }
+      if (!candidates.length) return { ok: false, why: 'reach' };
+      if (grounded) { // standing on the mat: just step in and reach
+        const goalY = clamp(to.y - 62, 46, 70);
+        candidates.sort((a, b) => Math.abs(a.p.x - to.x + (i % 2 ? 14 : -14)) + Math.abs(a.p.y - goalY)
+          - Math.abs(b.p.x - to.x + (i % 2 ? 14 : -14)) - Math.abs(b.p.y - goalY));
+        const p = candidates[0].p;
+        return { ok: true, i, to, hold: h ? h.i : null, p, after, effort: 0, dynamic };
+      }
+
+      // try the most promising body positions first, then refine around the best
+      candidates.sort((a, b) => a.travel - b.travel);
+      const stride = Math.max(1, Math.floor(candidates.length / (opts.samples || 90)));
+      let best = null, closest = null;
+      for (let k = 0; k < candidates.length; k += stride) {
+        const { p, travel } = candidates[k];
+        const e3 = evaluate(p, before, turn, sim.hips, 60);
+        const bad3 = loose ? 0 : Math.max(0, e3.res - TOL);
+        if (!closest || bad3 < closest.bad) closest = { bad: bad3, e: e3, stage: 3 };
+        if (bad3 > 25) continue;
+        // a lunge rides momentum out of balance for an instant; it cannot launch from a position that is falling
+        if (dynamic && !pulling && e3.res > 230) continue;
+        const reachP = fits(p, after, turn) ? p : null;
+        let q = reachP, e4 = q && evaluate(q, after, turn, sim.hips, 60, dynamic ? 0.8 : 1);
+        if (loose && (!e4 || e4.res > TOL)) { // after the catch the body can sink into a better position
+          const s = sim.settle(after, e4 ? q : { x: (p.x + to.x) / 2, y: p.y }, turn, sim.hips, dynamic ? 0.8 : 1);
+          if (s) { q = s.p; e4 = s.e; }
+        }
+        if (!e4) continue;
+        if (e3.res > TOL && !loose) continue;
+        if (e4.res > TOL) { if (!closest || e4.res < closest.bad) closest = { bad: e4.res, e: e4, stage: 4 }; continue; }
+        const score = e4.effort + e3.effort * 0.5 + comfort(q, after, turn, e4) + travel / 500;
+        if (!best || score < best.score) best = { p, q, score, effort: e4.effort, e3 };
+        if (opts.first) break;
+      }
+      if (!best) {
+        if (!closest || closest.bad <= 0) closest = { e: evaluate(candidates[0].p, before, turn, sim.hips, 80), stage: 3 };
+        return { ok: false, why: diagnose(closest.e, closest.stage === 3 ? before : after), e: closest.e };
+      }
+      return { ok: true, i, to, hold: h ? h.i : null, p: best.p, q: best.q, after, effort: best.effort, dynamic };
+    };
+
+    // Turn the leftover force/moment into something a climber would say.
+    function diagnose(e, limbs) {
+      const x = e.e;
+      const hands = [0, 1].filter(i => limbs[i].support).length;
+      const feet = [2, 3].filter(i => limbs[i].support).length;
+      if (Math.abs(x.ty) > Math.max(Math.abs(x.tx), 25) && Math.abs(x.ty) > Math.abs(x.y) * 0.6) return 'barn';
+      if (!hands) return 'balance';
+      if (Math.abs(x.x) > Math.max(Math.abs(x.y), 30)) return 'direction';
+      if (!feet) return 'nofeet';
+      if (Math.abs(x.z) > Math.abs(x.y) || Math.abs(x.tx) > Math.abs(x.y)) return 'pulled';
+      return 'weak';
+    }
+
+    // ---------------------------------------------------------------- actions
+    sim.busy = () => !!(sim.move || sim.flight || sim.fallen || sim.sent);
+
+    sim.tryMove = function (i, target, opts) {
+      if (sim.busy()) return { ok: false, why: 'busy' };
+      if (sim.hanging) return regain(i, target);
+      const plan = sim.plan(i, target, opts);
+      if (!plan.ok) { // trying a move you cannot make still costs your arms something
+        if (sim.started && !['nohold', 'match', 'start'].includes(plan.why)) {
+          const cost = opts && opts.mode === 'dynamic' ? 0.07 : 0.012;
+          for (const k of [0, 1]) if (k !== i && sim.limbs[k].support) sim.limbs[k].pump = Math.min(1, sim.limbs[k].pump + cost);
+        }
+        return plan;
+      }
+      sim.apply(plan);
+      return plan;
+    };
+
+    // ---------------------------------------------------------------- rope work
+    // Swinging on the rope you can put limbs straight back on; the rope lets go once the stance balances.
+    function regain(i, target) {
+      const h = sim.holdAt(i, target.x, target.y);
+      if (!h) return { ok: false, why: 'nohold' };
+      const a = anchor(i);
+      if (Math.hypot(h.x - a.x, h.y - a.y) > reachOf(i) + 4) return { ok: false, why: 'reach' };
+      if (occupants(h.i, i).length >= (h.match || HOLDS[h.type].match)) return { ok: false, why: 'match' };
+      const l = sim.limbs[i];
+      l.support = 'hold'; l.hold = h.i; l.pos = { x: h.x, y: h.y }; l.mode = 'toe';
+      emit('grab', { limb: i, hold: h.i, support: 'hold' });
+      const on = sim.limbs.filter(x => x.support);
+      if (on.length >= 3 && (sim.limbs[0].support || sim.limbs[1].support)) {
+        const s = sim.settle(sim.limbs, sim.p, 0, sim.hips);
+        if (s && s.e.res <= TOL) { sim.hanging = null; sim.p = s.p; sim.goal = s.p; emit('back', {}); }
+      }
+      return { ok: true };
+    }
+
+    // Walk up or down the rope while hanging.
+    sim.hoist = function (dy) {
+      if (!sim.hanging || sim.limbs.some(l => l.support)) return;
+      sim.hanging.y = clamp(sim.hanging.y + dy, sim.hanging.low, sim.hanging.top - 24);
+    };
+
+    sim.rack = () => (route.rope ? route.rack - sim.gear.length : 0);
+
+    // The nearest place a hand could put protection in: a bolt, or anywhere a crack takes a cam.
+    sim.gearSpot = function () {
+      if (!route.rope) return null;
+      const spots = (route.bolts || []).concat(holds.filter(h => h.type === 'jam'));
+      const sh = { x: sim.p.x, y: sim.p.y + 34 };
+      const top = sim.gear.length ? sim.gear[sim.gear.length - 1].y : 0;
+      let best = null, bd = ARM + 10;
+      for (const s of spots) {
+        const d = Math.hypot(s.x - sh.x, s.y - sh.y);
+        if (d <= bd && s.y > top + 28) { best = s; bd = d; }
+      }
+      return best;
+    };
+
+    // Clip in. You need a hand to spare, so the stance has to hold on the other one.
+    sim.clip = function () {
+      if (sim.busy() || !route.rope || sim.hanging) return { ok: false, why: 'busy' };
+      const spot = sim.gearSpot();
+      if (!spot) return { ok: false, why: 'nospot' };
+      if (sim.rack() <= 0) return { ok: false, why: 'norack' };
+      const order = [0, 1].sort((a, b) => sim.limbs[b].pump - sim.limbs[a].pump);
+      let hand = order.find(i => !sim.limbs[i].support);
+      if (hand === undefined && sim.started) {
+        hand = order.find(i => {
+          const limbs = limbCopy();
+          limbs[i].support = null; limbs[i].hold = null;
+          const s = sim.settle(limbs);
+          return s && s.e.res <= TOL;
+        });
+        if (hand === undefined) return { ok: false, why: 'nohand' };
+        for (const k of [0, 1]) if (k !== hand) sim.limbs[k].pump = Math.min(1, sim.limbs[k].pump + 0.05);
+      }
+      sim.gear.push({ x: spot.x, y: spot.y });
+      emit('clip', { x: spot.x, y: spot.y });
+      return { ok: true };
+    };
+
+    // Carry out a plan: shift the hips, then send the limb.
+    sim.apply = function (plan) {
+      const l = sim.limbs[plan.i];
+      sim.chalking = -1;
+      sim.move = {
+        ...plan, t: 0, dur: plan.dynamic ? 0.34 : 0.62, from: { ...l.pos }, p0: { ...sim.p },
+      };
+      l.support = null; l.hold = null; l.mode = 'toe';
+      emit('move', { limb: plan.i, dynamic: plan.dynamic });
+    };
+
+    function finishMove() {
+      const m = sim.move, l = sim.limbs[m.i], a = m.after[m.i];
+      sim.move = null;
+      for (let k = 2; k < 4; k++) { // the foot that was hopped off
+        if (k !== m.i && sim.limbs[k].support && !m.after[k].support) {
+          sim.limbs[k].support = null; sim.limbs[k].hold = null; sim.limbs[k].pos = { ...m.after[k].pos };
+        }
+      }
+      l.support = a.support; l.hold = a.hold; l.mode = 'toe'; l.pos = { ...m.to };
+      if (l.hand) l.chalk = Math.max(0, l.chalk - 0.035);
+      // every move is pulled through by the arms that stayed on: steeper and smaller costs more
+      if (sim.started) {
+        for (const k of [0, 1]) {
+          const o = sim.limbs[k];
+          if (k === m.i || o.support !== 'hold') continue;
+          const steep = Math.max(0, sim.angleAt(sim.p.y + 30));
+          o.pump = Math.min(1, o.pump + (0.004 + steep * 0.00045) * (800 / HOLDS[holds[o.hold].type].cap) * (m.dynamic ? 1.8 : 1));
+        }
+      }
+      if (m.q) sim.p = { ...m.q };
+      if (m.dynamic) {
+        for (const k of [0, 1]) if (sim.limbs[k].support) sim.limbs[k].pump = Math.min(1, sim.limbs[k].pump + 0.03);
+      }
+      emit('grab', { limb: m.i, hold: a.hold, support: a.support });
+      resettle();
+    }
+
+    function resettle() {
+      if (sim.fallen || sim.sent) return;
+      const onMat = sim.limbs.some(l => l.support === 'floor') && !sim.started;
+      if (onMat) { sim.goal = null; return; }
+      const s = sim.settle();
+      sim.goal = s ? s.p : null;
+    }
+    sim.resettle = resettle;
+
+    sim.setTurn = function (t) {
+      if (sim.busy()) return false;
+      const next = sim.turn === t ? 0 : t;
+      const s = sim.settle(sim.limbs, sim.p, next, sim.hips);
+      const onMat = sim.limbs.some(l => l.support === 'floor') && !sim.started;
+      if (!onMat && sim.limbs.some(l => l.support) && (!s || s.e.res > TOL)) return false;
+      sim.turn = next; sim.goal = onMat ? null : s && s.p;
+      return true;
+    };
+
+    sim.setHips = function (h) {
+      if (sim.hips === h || sim.busy()) return;
+      sim.hips = h; resettle();
+    };
+
+    // Move the hips by hand. A climber will not shift into a position they would fall out of.
+    sim.nudge = function (dx, dy) {
+      if (sim.busy() || !sim.started) return;
+      const from = sim.goal || sim.p;
+      const q = { x: from.x + dx, y: from.y + dy };
+      if (fits(q, sim.limbs, sim.turn) && evaluate(q, sim.limbs, sim.turn, sim.hips, 70).res <= TOL) sim.goal = q;
+    };
+
+    // Switch a placed foot between toe and heel/toe hook.
+    sim.toggleHook = function (i) {
+      if (sim.busy() || i < 2) return false;
+      const l = sim.limbs[i];
+      if (l.support !== 'hold') return false;
+      const was = l.mode;
+      l.mode = was === 'hook' ? 'toe' : 'hook';
+      const s = sim.settle();
+      if (!s || s.e.res > TOL) { l.mode = was; return false; }
+      sim.goal = s.p;
+      return true;
+    };
+
+    // Take a foot off and let it hang (flagging in the air, or cutting loose on purpose).
+    sim.lift = function (i) {
+      if (sim.busy() || !sim.limbs[i].support) return { ok: false, why: 'busy' };
+      const limbs = limbCopy();
+      const a = anchor(i);
+      limbs[i].support = null; limbs[i].hold = null;
+      limbs[i].pos = { x: a.x + limbs[i].side * 10, y: i < 2 ? a.y - 38 : Math.max(0, a.y - 50) };
+      const onMat = limbs.some(l => l.support === 'floor') && !sim.started;
+      const s = !onMat && sim.settle(limbs);
+      if (!onMat && (!s || s.e.res > TOL)) return { ok: false, why: s ? diagnose(s.e, limbs) : 'balance' };
+      const l = sim.limbs[i];
+      l.support = null; l.hold = null; l.mode = 'toe'; l.pos = limbs[i].pos;
+      sim.goal = s ? s.p : null;
+      return { ok: true };
+    };
+
+    sim.chalkUp = function (i) {
+      if (sim.busy()) return false;
+      const free = i !== undefined ? i : [0, 1].filter(k => !sim.limbs[k].support).sort((a, b) => sim.limbs[b].pump - sim.limbs[a].pump)[0];
+      if (free === undefined) return false;
+      sim.limbs[free].chalk = 1;
+      sim.chalking = free;
+      emit('chalk', { limb: free });
+      return true;
+    };
+
+    sim.dropOff = function () {
+      if (sim.fallen || sim.sent || sim.flight || !sim.started) return;
+      comeOff('drop');
+    };
+
+    // ---------------------------------------------------------------- dynos
+    // How much of your power a jump to this hold takes (0..1+), or null if you cannot jump there.
+    sim.dynoNeed = function (hi) {
+      const h = holds[hi];
+      if (!h || !sim.started || sim.busy()) return null;
+      // you can only stick a jump onto something positive enough to swing from
+      if (!['jug', 'edge'].includes(h.type) || Math.sin(h.dir * RAD) < 0.7) return null;
+      const feet = [2, 3].filter(i => sim.limbs[i].support === 'hold' || sim.limbs[i].support === 'floor');
+      if (!feet.length) return null;
+      const sh = { x: sim.p.x, y: sim.p.y + 34 };
+      const dist = Math.hypot(h.x - sh.x, h.y - sh.y) - ARM;
+      if (h.y < sh.y - 10) return null;
+      const legs = feet.length === 2 ? 1 : 0.7;
+      const steep = clamp(1 - Math.max(0, sim.angleAt(sh.y)) / 140, 0.65, 1);
+      const range = 58 * legs * steep;
+      return clamp(dist / range, 0.15, 2);
+    };
+
+    sim.dyno = function (hi, power) {
+      const need = sim.dynoNeed(hi);
+      if (need === null) return { ok: false, why: 'nojump' };
+      if (need > 1) return { ok: false, why: 'reach' };
+      const h = holds[hi];
+      const miss = power < need - 0.09 ? 'short' : power > need + 0.17 ? 'over' : null;
+      const to = { x: h.x, y: h.y + (miss === 'short' ? -26 : miss === 'over' ? 24 : 0) };
+      for (const l of sim.limbs) { l.support = null; l.hold = null; l.mode = 'toe'; }
+      sim.turn = 0; sim.goal = null; sim.move = null;
+      const T = 0.46;
+      const end = { x: clamp(h.x, 30, WALL_W - 30), y: Math.max(20, to.y - 76) };
+      sim.flight = { t: 0, T, hold: hi, miss, p0: { ...sim.p }, p1: end, to, from: sim.limbs.map(l => ({ ...l.pos })) };
+      emit('dyno', {});
+      return { ok: true };
+    };
+
+    function land() {
+      const f = sim.flight;
+      sim.flight = null;
+      const h = holds[f.hold];
+      if (f.miss) return comeOff(f.miss);
+      const two = (h.match || HOLDS[h.type].match) > 1;
+      const hands = two ? [0, 1] : [h.x >= f.p0.x ? 1 : 0];
+      for (const i of hands) {
+        const l = sim.limbs[i];
+        l.support = 'hold'; l.hold = h.i; l.pos = { x: h.x, y: h.y }; l.chalk = Math.max(0, l.chalk - 0.08);
+      }
+      sim.p = { x: h.x + (two ? 0 : hands[0] ? -14 : 14), y: h.y - 78 };
+      const e = evaluate(sim.p, sim.limbs, 0, sim.hips, 160, 0.72); // the swing multiplies the load
+      if (e.res > TOL * 1.6) return comeOff('shock');
+      for (const i of hands) sim.limbs[i].pump = Math.min(1, sim.limbs[i].pump + 0.1);
+      sim.goal = null;
+      emit('grab', { limb: hands[0], hold: h.i, support: 'hold', caught: true });
+    }
+
+    function comeOff(why) {
+      for (const l of sim.limbs) { l.support = null; l.hold = null; l.f = { x: 0, y: 0, z: 0 }; l.load = 0; l.mode = 'toe'; }
+      sim.move = null; sim.flight = null; sim.goal = null; sim.turn = 0; sim.shake = 0; sim.charge = 0;
+      const gear = sim.gear[sim.gear.length - 1];
+      if (route.rope && gear) {
+        // you drop to as far below the last piece as you were above it, plus rope stretch
+        const above = Math.max(0, sim.p.y - gear.y);
+        const end = Math.min(sim.p.y, gear.y) - above - 14 - gear.y * 0.06;
+        if (end > 24) {
+          sim.hanging = { x: gear.x, y: end, low: Math.max(30, end - 40), top: gear.y, vy: 0 };
+          emit('caught', { why, drop: sim.p.y - end });
+          return;
+        }
+      }
+      sim.fallen = 0.001; sim.vy = 0; sim.fallFrom = sim.p.y;
+      emit('fall', { why });
+    }
+
+    function hangStep(dt) {
+      const h = sim.hanging;
+      if (!sim.limbs.some(l => l.support)) {
+        h.vy += -90 * (sim.p.y - h.y) * dt - 3.2 * h.vy * dt - (sim.p.y > h.y + 3 ? G * PPM * 0.6 * dt : 0);
+        sim.p = { x: sim.p.x + (h.x - sim.p.x) * Math.min(1, dt * 3), y: Math.max(16, sim.p.y + h.vy * dt) };
+      }
+      sim.lean *= 1 - dt * 5;
+      dangle();
+      sim.com = centreOfMass(sim, sim.p);
+      for (const l of sim.limbs) {
+        l.f = { x: 0, y: 0, z: 0 }; l.load = 0; l.rel = 0;
+        l.pump = Math.max(0, l.pump - dt * 0.05);
+      }
+      sim.shake = 0; sim.res = 0;
+    }
+
+    // ---------------------------------------------------------------- time
+    sim.step = function (dt) {
+      sim.time += dt;
+      if (sim.fallen) return fallStep(dt);
+      weather(dt);
+      if (sim.hanging) return hangStep(dt);
+      if (sim.flight) {
+        const f = sim.flight;
+        f.t += dt;
+        const k = Math.min(1, f.t / f.T), up = Math.sin(k * Math.PI / 2);
+        sim.p = { x: f.p0.x + (f.p1.x - f.p0.x) * k, y: f.p0.y + (f.p1.y - f.p0.y) * up };
+        sim.limbs.forEach((l, i) => {
+          const a = anchor(i);
+          const want = l.hand ? { x: f.to.x + l.side * 5, y: f.to.y } : { x: a.x + l.side * 9, y: a.y - 50 };
+          const q = f.from[i], e = Math.min(1, k * 1.5);
+          l.pos = { x: q.x + (want.x - q.x) * e, y: Math.max(0, q.y + (want.y - q.y) * e) };
+        });
+        sim.lean *= 1 - dt * 6;
+        sim.com = centreOfMass(sim, sim.p);
+        if (k >= 1) land();
+        return;
+      }
+      if (sim.move) {
+        const m = sim.move;
+        m.t += dt;
+        const k = Math.min(1, m.t / m.dur);
+        const ease = x => x * x * (3 - 2 * x);
+        const hipK = ease(clamp(k / (m.dynamic ? 0.9 : 0.5), 0, 1));
+        sim.p = { x: m.p0.x + (m.p.x - m.p0.x) * hipK, y: m.p0.y + (m.p.y - m.p0.y) * hipK };
+        const lk = ease(clamp((k - (m.dynamic ? 0.1 : 0.35)) / (m.dynamic ? 0.9 : 0.65), 0, 1));
+        const l = sim.limbs[m.i];
+        l.pos = {
+          x: m.from.x + (m.to.x - m.from.x) * lk,
+          y: Math.max(0, m.from.y + (m.to.y - m.from.y) * lk + Math.sin(lk * Math.PI) * 5),
+        };
+        if (k >= 1) finishMove();
+      } else if (sim.goal) {
+        const k = 1 - Math.exp(-dt * 7);
+        const next = { x: sim.p.x + (sim.goal.x - sim.p.x) * k, y: sim.p.y + (sim.goal.y - sim.p.y) * k };
+        if (fits(next, sim.limbs, sim.turn)) sim.p = next;
+        else sim.p = { ...sim.goal };
+      }
+      sim.lean += (leanFor(sim.p, sim.limbs) - sim.lean) * Math.min(1, dt * 8);
+      dangle();
+      balance(dt);
+      breakage(dt);
+      fatigue(dt);
+      progress(dt);
+    };
+
+    // Gusts roll through on a rhythm you can learn to wait out.
+    sim.gustAt = t => {
+      if (!route.wind) return 0;
+      const beat = Math.sin(t * Math.PI / 7);
+      return route.wind * Math.pow(Math.max(0, beat * beat - 0.55) / 0.45, 1.5) * (Math.floor(t / 7) % 2 ? -1 : 1);
+    };
+
+    function weather(dt) {
+      if (sim.started) sim.clock += dt;
+      sim.gust = sim.started ? sim.gustAt(sim.clock) : 0;
+      if (route.cold) { // fingers on cold rock go numb; a free hand tucked and blown on comes back
+        sim.limbs.forEach((l, i) => {
+          if (i >= 2) return;
+          const warming = !l.support;
+          l.numb = clamp(l.numb + dt * (warming ? (sim.chalking === i ? -0.16 : -0.05) : sim.started ? route.cold / 100 : 0), 0, 1);
+        });
+      }
+    }
+
+    // Loose fixtures hold a gentle pull and rip out under a hard one.
+    function breakage(dt) {
+      for (let i = 0; i < 4; i++) {
+        const l = sim.limbs[i];
+        if (l.support !== 'hold') continue;
+        const h = holds[l.hold];
+        if (!h.loose) continue;
+        h.stress = l.load > h.loose ? h.stress + dt : Math.max(0, h.stress - dt);
+        if (h.stress > 0.6) {
+          h.broken = true;
+          for (const k of sim.limbs) if (k.support === 'hold' && k.hold === h.i) { k.support = null; k.hold = null; }
+          emit('break', { hold: h.i });
+          resettle();
+        }
+      }
+    }
+
+    // free limbs hang relaxed
+    function dangle() {
+      sim.limbs.forEach((l, i) => {
+        if (l.support || (sim.move && sim.move.i === i)) return;
+        const a = anchor(i);
+        const want = i < 2 ? { x: a.x + l.side * 9, y: a.y - 38 } : { x: a.x + l.side * 11, y: Math.max(0, a.y - 54) };
+        l.pos.x += (want.x - l.pos.x) * 0.12; l.pos.y += (want.y - l.pos.y) * 0.12;
+        l.f = { x: 0, y: 0, z: 0 }; l.load = 0; l.rel = 0;
+      });
+    }
+
+    function balance(dt) {
+      sim.com = centreOfMass(sim, sim.p);
+      const onMat = !sim.started && sim.limbs.some(l => l.support === 'floor');
+      sim.tick = (sim.tick || 0) + 1;
+      if (sim.fallen || sim.hanging) return;
+      if (!sim.limbs.some(l => l.support)) { if (sim.started) comeOff('nothing'); return; }
+      if (sim.tick % 4) return; // forces change slowly; 30 Hz is plenty
+      const e = evaluate(sim.p, sim.limbs, sim.turn, sim.hips, 160);
+      sim.d = e.d; sim.res = e.res; sim.phi = e.phi;
+      for (const l of sim.limbs) { l.f = { x: 0, y: 0, z: 0 }; l.load = 0; l.rel = 0; }
+      e.list.forEach((c, k) => {
+        const l = sim.limbs[c.i], f = e.f[k];
+        l.f = f; l.load = Math.hypot(f.x, f.y, f.z); l.rel = l.load / Math.max(c.cap, 1);
+      });
+      if (onMat || sim.move) { sim.shake = Math.max(0, sim.shake - 0.15); return; }
+      const gap = e.res - TOL;
+      if (gap > 0) { // out of balance: you can fight it for a moment
+        sim.shake = Math.min(1.01, sim.shake + dt * 4 * (0.25 + Math.min(1, gap / 120)) / 1.1);
+        if (sim.shake >= 1) {
+          const why = Math.max(sim.limbs[0].pump, sim.limbs[1].pump) > 0.75 ? 'pump' : diagnose(e, sim.limbs);
+          const s = sim.settle();
+          if (s && s.e.res <= TOL) { sim.goal = s.p; sim.shake = 0.6; } else comeOff(why);
+        }
+      } else sim.shake = Math.max(0, sim.shake - dt * 6);
+    }
+
+    // Forearms: below roughly a quarter of what a hold allows you recover, above it you are running down a tank.
+    function fatigue(dt) {
+      let tension = 0;
+      for (let i = 0; i < 2; i++) {
+        const l = sim.limbs[i];
+        const a = anchor(i);
+        l.bent = l.support ? clamp(1 - Math.hypot(l.pos.x - a.x, l.pos.y - a.y) / (ARM * 0.9), 0, 1) : 0;
+        if (l.support === 'hold' && sim.started) {
+          const h = holds[l.hold];
+          const hard = HOLDS[h.type].cap * (h.q || 1);
+          const r = l.load / Math.min(hard, 1050), CF = 0.2;
+          if (r > CF) l.pump += dt * 0.21 * Math.pow(Math.min((r - CF) / (1 - CF), 1.2), 1.5) * (1 + l.bent * 0.7);
+          else l.pump -= dt * 0.022 * (1 - r / CF) * (1 - l.bent);
+          l.chalk -= dt * 0.004 * (1 + r * 2);
+        } else if (!l.support) {
+          l.pump -= dt * (sim.chalking === i ? 0.085 : 0.05);
+        } else l.pump -= dt * 0.05;
+        l.pump = clamp(l.pump, 0, 1); l.chalk = clamp(l.chalk, 0, 1);
+      }
+      for (let i = 2; i < 4; i++) {
+        const l = sim.limbs[i];
+        if (l.support) tension += Math.max(0, -l.f.z);
+      }
+      sim.core = clamp(sim.core + dt * (tension > 60 ? (tension - 60) / 9000 : -0.05), 0, 1);
+    }
+
+    function progress(dt) {
+      const L = sim.limbs;
+      const onStart = i => L[i].support === 'hold' && holds[L[i].hold].start;
+      const onMat = L.some(l => l.support === 'floor');
+      if (!sim.started && !onMat && !sim.move && L.some(l => l.support)) {
+        sim.started = true;
+        sim.validStart = onStart(0) && onStart(1);
+        emit('start', { valid: sim.validStart });
+        resettle();
+      }
+      if (onMat && sim.started && !sim.sent && !sim.move) { sim.started = false; sim.validStart = false; emit('stepdown', {}); }
+      const onTop = i => L[i].support === 'hold' && holds[L[i].hold].top;
+      const done = route.finish === 'stand' ? onTop(2) && onTop(3) && sim.shake < 0.05 : onTop(0) && onTop(1);
+      if (sim.started && !sim.sent && !sim.move && done) {
+        sim.topT += dt;
+        if (sim.topT > 1.2) { sim.sent = true; emit('send', { valid: sim.validStart }); }
+      } else sim.topT = 0;
+    }
+
+    function fallStep(dt) {
+      sim.fallen += dt;
+      if (sim.p.y > 16) {
+        sim.vy -= G * PPM * dt;
+        sim.p.y = Math.max(16, sim.p.y + sim.vy * dt);
+        if (sim.p.y <= 16) { emit('land', { height: sim.fallFrom }); sim.landed = sim.fallen; }
+      } else if (!sim.landed) sim.landed = sim.fallen;
+      sim.com = centreOfMass(sim, sim.p);
+      if (sim.landed && sim.fallen > sim.landed + 1.8) {
+        sim.landed = 0;
+        sim.reset();
+        emit('stood', {});
+      }
+    }
+
+    sim.reset();
+    return sim;
+  }
+
+  root.Climb = { makeSim, solve, PPM, MASS, ARM, LEG, WALL_W, TOL, HOLDS, NAMES };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+// Draws the articulated climber (seen from behind) onto a layer in screen coordinates.
+(function () {
+  const G = window.Gfx;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const hex = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+  // tapered, shaded, outlined limb segment, rasterised pixel by pixel
+  function segment(ctx, a, b, r1, r2, ramp) {
+    const pad = Math.max(r1, r2) + 2;
+    const x0 = Math.floor(Math.min(a.x, b.x) - pad), x1 = Math.ceil(Math.max(a.x, b.x) + pad);
+    const y0 = Math.floor(Math.min(a.y, b.y) - pad), y1 = Math.ceil(Math.max(a.y, b.y) + pad);
+    const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
+    const colors = ramp.map(hex);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const t = clamp(((x + 0.5 - a.x) * dx + (y + 0.5 - a.y) * dy) / len2, 0, 1);
+        const nx = x + 0.5 - a.x - dx * t, ny = y + 0.5 - a.y - dy * t;
+        const d = Math.hypot(nx, ny);
+        const r = r1 + (r2 - r1) * t + Math.sin(t * Math.PI) * 0.7; // a little muscle belly
+        if (d > r + 1) continue;
+        let color;
+        if (d > r) color = '#2c1830';
+        else {
+          const u = nx / r, v = ny / r;
+          const lit = 0.2 + 0.8 * Math.max(0, -0.55 * u - 0.62 * v + 0.56 * Math.sqrt(Math.max(0, 1 - u * u - v * v)));
+          color = colors[lit < 0.36 ? 0 : lit < 0.54 ? 1 : lit < 0.8 ? 2 : lit < 0.95 ? 3 : 4];
+        }
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  // two-bone joint; `out` picks which side the elbow or knee sticks to
+  function joint(a, b, l1, l2, prefer) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = clamp(Math.hypot(dx, dy), 1, l1 + l2 - 0.01);
+    const along = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+    const ux = dx / (Math.hypot(dx, dy) || 1), uy = dy / (Math.hypot(dx, dy) || 1);
+    const m = { x: a.x + ux * along, y: a.y + uy * along };
+    const p = { x: m.x - uy * h, y: m.y + ux * h }, q = { x: m.x + uy * h, y: m.y - ux * h };
+    return prefer(p) >= prefer(q) ? p : q;
+  }
+
+  // pose: {hip, lean, anchor(i), limbs[4] {pos, support, chalk, side, mode}, look, depth, turn} in wall coords
+  function draw(ctx, pose, toScreen) {
+    const ramps = G.meta.ramps;
+    const hip = toScreen(pose.hip);
+    const c = Math.cos(pose.lean), s = Math.sin(pose.lean);
+    const body = (x, y) => toScreen({ x: pose.hip.x + x * c + y * s, y: pose.hip.y - x * s + y * c });
+    const flatten = clamp((pose.depth - 0.16) / 0.26, 0, 1) * 0.5 + 0.28; // knees towards the camera
+
+    for (const i of [2, 3]) {
+      const l = pose.limbs[i];
+      const root = toScreen(pose.anchor(i));
+      const foot = toScreen(l.pos);
+      const ankle = { x: foot.x - l.side * 1, y: foot.y - 5 };
+      const d = Math.hypot(ankle.x - root.x, ankle.y - root.y);
+      const bone = 33 - Math.max(0, 33 - d / 2) * flatten;
+      // a hooking leg throws its knee high and wide; a turned hip drops the inside knee
+      const hook = l.mode === 'hook';
+      const drop = pose.turn === -l.side ? -0.9 : 0.35;
+      const knee = joint(root, ankle, bone, bone, p => p.x * l.side - p.y * (hook ? 1.2 : drop));
+      segment(ctx, root, knee, 6.4, 4.4, ramps.pants);
+      segment(ctx, knee, ankle, 4.3, 2.7, ramps.skin);
+      // toe turns towards the side the foot is reaching to
+      const turn = hook ? l.side * 3 : clamp(Math.round((ankle.x - root.x) / 11 + l.side * 0.8), -3, 3);
+      G.sprite(ctx, 'shoe', ankle.x, ankle.y + 2, turn + 3);
+    }
+
+    for (const i of [0, 1]) {
+      const l = pose.limbs[i];
+      const root = toScreen(pose.anchor(i));
+      const hand = toScreen(l.pos);
+      const dx = hand.x - root.x, dy = hand.y - root.y, d = Math.hypot(dx, dy) || 1;
+      const wrist = { x: hand.x - dx / d * 3, y: hand.y - dy / d * 3 };
+      const bone = Math.max(25, Math.hypot(wrist.x - root.x, wrist.y - root.y) / 2) - Math.max(0, 25 - Math.hypot(wrist.x - root.x, wrist.y - root.y) / 2) * 0.35;
+      const elbow = joint(root, wrist, bone, bone, p => p.x * l.side + p.y * 0.8);
+      segment(ctx, root, elbow, 4.8, 3.2, ramps.skin);
+      segment(ctx, elbow, wrist, 3.6, 2.2, ramps.skin);
+      const ang = Math.atan2(wrist.x - elbow.x, elbow.y - wrist.y);
+      const k = ((Math.round(ang / (Math.PI / 8)) % 16) + 16) % 16;
+      G.sprite(ctx, 'hand', wrist.x, wrist.y, k, l.support ? 0 : 1);
+      if (l.chalk > 0.9 && !l.support) {
+        ctx.fillStyle = '#eeeae0';
+        ctx.fillRect(Math.round(hand.x), Math.round(hand.y) - 1, 1, 1);
+        ctx.fillRect(Math.round(hand.x) - 2, Math.round(hand.y) + 1, 1, 1);
+      }
+    }
+
+    const m = G.meta.torso;
+    const frame = clamp(Math.round((pose.lean * 180 / Math.PI - m.a0) / m.step), 0, m.n - 1);
+    G.sprite(ctx, 'torso', hip.x, hip.y, frame, (pose.turn || 0) + 1);
+    const neck = body(0, 40);
+    G.sprite(ctx, 'head', neck.x + (pose.look === 1 ? -1 : pose.look === 2 ? 1 : 0), neck.y + (pose.bob || 0), pose.look);
+    const bag = body(3, -4);
+    G.sprite(ctx, 'chalkbag', bag.x - Math.round((pose.sway || 0)), bag.y);
+  }
+
+  window.drawClimber = draw;
+})();
+
+</script>
+  <script>
+// The close-up climbing view: camera, input, effects, wall and HUD around the physics sim.
+(function () {
+  const G = window.Gfx;
+  const C = window.Climb;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const KEYS = { KeyQ: 0, KeyE: 1, KeyZ: 2, KeyC: 3 };
+  const WALL_X = 124, GROUND = 326;
+
+  // why a move cannot be made, and why you came off
+  const REFUSE = {
+    start: 'BOTH HANDS ON THE START HOLDS BEFORE YOU PULL ON',
+    reach: "CAN'T REACH IT FROM HERE", match: 'NO ROOM THERE - ONE LIMB ONLY', nohold: 'HANDS NEED A HOLD',
+    barn: "YOU'D SWING OPEN. FLAG, OR SWAP YOUR FEET", direction: "CAN'T PULL THAT WAY FROM HERE",
+    nofeet: 'NOTHING UNDER YOU - GET A FOOT ON', pulled: "YOU'D PEEL OFF. HIPS IN, HOOK, OR FEET HIGHER",
+    weak: "YOUR OTHER HOLDS CAN'T TAKE THE WEIGHT", balance: "YOU'D TOPPLE BACKWARDS", busy: '', nospot: 'NO BOLT OR CRACK IN REACH ABOVE YOUR LAST PIECE',
+    norack: 'NOTHING LEFT ON THE HARNESS', nohand: "CAN'T SPARE A HAND TO CLIP HERE",
+  };
+  const FELL = {
+    pump: 'FOREARMS GAVE OUT', barn: 'SWUNG OPEN LIKE A BARN DOOR', direction: 'PULLED THE WRONG WAY AND POPPED',
+    nofeet: 'FEET CUT AND THE HANDS COULD NOT HOLD IT', pulled: 'PEELED OFF THE WALL', weak: 'THE HOLDS COULD NOT TAKE IT',
+    balance: 'TOPPLED BACKWARDS', short: 'JUMP CAME UP SHORT', over: 'OVERSHOT THE HOLD', shock: "COULDN'T STOP THE SWING",
+    drop: 'JUMPED DOWN', nothing: 'CAME OFF', match: 'CAME OFF', reach: 'CAME OFF',
+  };
+  const HELP = [
+    ['CLICK', 'A HAND OR FOOT, THEN WHERE IT GOES'], ['Q E Z C', 'PICK LEFT/RIGHT HAND, LEFT/RIGHT FOOT'],
+    ['SHIFT+CLICK', 'LUNGE: FURTHER, COSTS MORE. HOP FEET'], ['WASD', 'SHIFT YOUR HIPS'],
+    ['1 2 3', 'LEFT HIP IN / SQUARE / RIGHT HIP IN'], ['R', 'HIPS CLOSE / NORMAL / OUT'],
+    ['V', 'HEEL OR TOE HOOK WITH THE PICKED FOOT'], ['F', 'TAKE THE PICKED LIMB OFF'],
+    ['X', 'SHAKE OUT AND CHALK UP'], ['SPACE', 'HOLD OVER A HOLD TO JUMP FOR IT'],
+    ['TAB', 'READ THE WALL, CLICK HOLDS TO MARK THEM'], ['L', 'JUMP DOWN'], ['G', 'SHOW FORCES'],
+    ['T  ESC', 'START AGAIN / PAUSE MENU'],
+  ];
+  // the second help page, for places that play by extra rules
+  const OUTSIDE = {
+    city: ['CLIMBING THE CITY', [
+      ['PIPES', 'GRAB THEM ANYWHERE, PULL ANY WAY'], ['LEDGES', 'HANG, MATCH, THEN PRESS DOWN TO MANTLE'],
+      ['B', 'KNOCK ON THE HOLD UNDER THE MOUSE'], ['FITTINGS', 'HOLLOW ONES RIP OUT IF YOU LOAD THEM HARD'],
+      ['FINISH', 'MOST ROOFS: STAND ON TOP WITH BOTH FEET'], ['W S', 'SHIFT HIPS TO PUT LESS ON A BAD HOLD'],
+    ]],
+    mountain: ['ON THE MOUNTAIN', [
+      ['P', 'CLIP A BOLT OR PLACE A CAM (NEEDS A FREE HAND)'], ['ROPE', 'CATCHES YOU ON THE LAST PIECE. NO PIECE: GROUND'],
+      ['HANGING', 'W/S TO MOVE ON THE ROPE, THEN PUT LIMBS BACK'], ['CRACKS', 'JAM ANYWHERE ALONG THEM'],
+      ['ICE', 'PICKS PULL DOWN ONLY. WHITE ICE IS WEAK (B)'], ['COLD', 'HANDS GO NUMB. F OR X ONE TO WARM IT'],
+      ['WIND', 'WATCH THE METER, STAND STILL THROUGH GUSTS'],
+    ]],
+  };
+  if (window.TOUCH) {
+    HELP.splice(0, HELP.length,
+      ['TAP', 'A HAND OR FOOT, THEN WHERE IT GOES'], ['THUMB PAD', 'SHIFT YOUR HIPS'], ['LUNGE', 'THEN TAP: FURTHER, COSTS MORE'],
+      ['L IN  R IN', 'TURN A HIP INTO THE WALL'], ['HIPS', 'HIPS CLOSE / NORMAL / OUT'], ['HOOK', 'HEEL OR TOE HOOK, PICKED FOOT'],
+      ['OFF', 'TAKE THE PICKED LIMB OFF'], ['SHAKE', 'SHAKE OUT AND CHALK UP'], ['JUMP', 'TAP A HOLD, THEN HOLD JUMP'],
+      ['READ', 'READ THE WALL, TAP HOLDS TO MARK'], ['DOWN', 'JUMP DOWN'], ['FORCE', 'SHOW FORCES'],
+      ['AGAIN MENU', 'START AGAIN / PAUSE']);
+    const names = { B: 'KNOCK', P: 'CLIP', 'W S': 'PAD' };
+    const words = { 'W/S TO MOVE ON THE ROPE': 'USE THE PAD TO MOVE ON THE ROPE', 'F OR X ONE': 'OFF OR SHAKE', '(B)': '(KNOCK)',
+      'THE HOLD UNDER THE MOUSE': 'THE HOLD YOU TAPPED', 'SHIFT HIPS': 'MOVE HIPS' };
+    for (const [, rows] of Object.values(OUTSIDE)) {
+      for (const row of rows) {
+        row[0] = names[row[0]] || row[0];
+        for (const [a, b] of Object.entries(words)) row[1] = row[1].replace(a, b);
+      }
+    }
+  }
+  const pullName = dir => {
+    const a = (dir + 180) % 360;
+    const names = ['RIGHT', 'UP-RIGHT', 'UP', 'UP-LEFT', 'LEFT', 'DOWN-LEFT', 'DOWN', 'DOWN-RIGHT'];
+    return names[Math.round(a / 45) % 8];
+  };
+
+  window.makeClimbView = function (index, save, pause) {
+    const route = window.ROUTES[index];
+    const wall = G.meta.walls[index];
+    const geo = G.meta.climb;
+    const cave = index >= 6 ? 1 : 0;
+    const theme = route.theme, outside = OUTSIDE[theme];
+    const icy = route.holds.some(h => h.type === 'axe');
+    const sim = C.makeSim(route);
+    const H = route.height;
+    const layer = G.canvas(640, 360), silhouette = G.canvas(640, 360);
+    const particles = [], chalkMarks = [], tags = {};
+    const camMax = Math.max(0, H + geo.lip + 20 - GROUND);
+    let cam = 0, readCam = 0, reading = false;
+    const toScreen = p => ({ x: WALL_X + p.x, y: GROUND + cam - p.y });
+    const mouse = { x: 320, y: 180 };
+    const world = () => ({ x: mouse.x - WALL_X, y: GROUND + cam - mouse.y });
+    save.seenThemes = save.seenThemes || {};
+    let msg = null, picked = -1, showForces = false, charging = null;
+    // help pages still to show: 1 the controls, 2 the rules of this place
+    let showHelp = !save.seenHelp ? 1 : outside && !save.seenThemes[theme] ? 2 : 0;
+    let banner = 0, clock = 0, running = false, high = 0, press = null;
+    save.high = save.high || {};
+
+    const say = (text, color = '#fff', t = 2.2) => { if (text) msg = { text, color, t }; };
+    const refuse = why => say(REFUSE[why] || why, '#ffb0b0');
+
+    function dust(x, y, n, spread = 1) {
+      for (let i = 0; i < n; i++) {
+        particles.push({
+          x, y: y - cam, vx: (Math.random() - 0.5) * 50 * spread, vy: (Math.random() - 0.7) * 40 * spread,
+          life: 0.5 + Math.random() * 0.7, g: 40, color: Math.random() > 0.5 ? '#fffdf2' : '#d8d4e8', size: Math.random() > 0.8 ? 2 : 1,
+        });
+      }
+    }
+
+    function confetti() {
+      const colors = ['#ff5c68', '#ffcf4a', '#24ceca', '#7ee06a', '#b080ff'];
+      for (let i = 0; i < 220; i++) {
+        particles.push({
+          x: 170 + Math.random() * 320, y: -cam - Math.random() * 160, vx: (Math.random() - 0.5) * 30, vy: 40 + Math.random() * 60,
+          life: 5, g: 12, color: colors[i % 5], size: 2,
+        });
+      }
+    }
+
+    function restart() {
+      sim.reset();
+      picked = -1; charging = null; banner = 0; clock = 0; running = false; high = 0;
+      say(theme === 'gym' ? 'HANDS ON THE TAPED START HOLDS, THEN FEET ON' : 'BOTH HANDS ON THE START, THEN FEET ON', '#ffcf4a', 4);
+    }
+
+    function pickLimb(w) {
+      let best = -1, bd = window.TOUCH ? 20 : 13; // fingers are blunt
+      sim.limbs.forEach((l, i) => {
+        const d = Math.hypot(l.pos.x - w.x, l.pos.y - w.y) - (i < 2 ? 1 : 0);
+        if (d < bd) { best = i; bd = d; }
+      });
+      return best;
+    }
+
+    const holdUnder = () => {
+      const w = world();
+      if (w.x < -20 || w.x > C.WALL_W + 20) return null;
+      return sim.holdAt(0, w.x, w.y, 3);
+    };
+
+    function moveTo(i, lunge) {
+      let w = world();
+      const l = sim.limbs[i];
+      let h = sim.holdAt(i, w.x, w.y);
+      if (!h && window.TOUCH) { // a near miss with a finger still means that hold
+        const near = sim.holds.filter(o => !o.broken && Math.hypot(o.x - w.x, o.y - w.y) < 20)
+          .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0];
+        if (near) { w = { x: near.x, y: near.y }; h = sim.holdAt(i, w.x, w.y); }
+      }
+      if (h && l.support === 'hold' && l.hold === h.i) { picked = -1; return; }
+      const res = sim.tryMove(i, w, { mode: lunge ? 'dynamic' : 'static' });
+      if (res.ok) {
+        picked = -1; view.lunge = false;
+        if (window.TOUCH) mouse.x = -100; // no hover left behind
+      } else refuse(res.why);
+    }
+
+    function select(i) {
+      picked = picked === i ? -1 : i;
+    }
+
+    function shakeOut() {
+      let free = [0, 1].filter(i => !sim.limbs[i].support).sort((a, b) => sim.limbs[b].pump - sim.limbs[a].pump)[0];
+      if (free === undefined) {
+        const order = [0, 1].sort((a, b) => sim.limbs[b].pump - sim.limbs[a].pump);
+        free = order.find(i => sim.lift(i).ok);
+        if (free === undefined) return say("CAN'T LET GO WITH EITHER HAND HERE", '#ffb0b0');
+      }
+      sim.chalkUp(free);
+      picked = free;
+    }
+
+    function startCharge() {
+      if (charging || reading) return;
+      const h = holdUnder();
+      if (!h) return say('POINT AT THE HOLD YOU WANT TO JUMP TO', '#ffb0b0');
+      const need = sim.dynoNeed(h.i);
+      if (need === null) return say('ONLY JUGS AND GOOD EDGES ABOVE YOU, WITH A FOOT ON', '#ffb0b0');
+      if (need > 1) return say("TOO FAR - YOU'D NEVER MAKE THAT", '#ffb0b0');
+      charging = { hold: h.i, need, power: 0 };
+    }
+
+    function turnHelp() { // click or H: next page, then away
+      if (showHelp === 1) { save.seenHelp = true; showHelp = outside ? 2 : 0; }
+      else { if (outside) save.seenThemes[theme] = true; showHelp = 0; }
+      save.write();
+    }
+
+    function knock() {
+      const w = world();
+      const h = sim.holdAt(0, w.x, w.y, 3);
+      if (!h) return say('POINT AT A HOLD TO KNOCK ON IT', '#c8b8ee', 1.4);
+      const bad = h.loose || (h.q || 1) < 1;
+      say(bad ? (h.type === 'axe' ? 'HOLLOW, WHITE ICE - DO NOT TRUST IT' : 'RATTLES - GO GENTLY, OR PAST IT') : 'SOUNDS SOLID', bad ? '#ffb0b0' : '#7ee06a', 1.8);
+      const p = toScreen(h);
+      dust(p.x, p.y, bad ? 9 : 3, 0.6);
+    }
+
+    function clip() {
+      const res = sim.clip();
+      if (!res.ok) refuse(res.why);
+    }
+
+    const view = {
+      sim, index, restart, lunge: false,
+      help() { showHelp = 1; },
+      get camera() { return cam; },
+      mousemove(x, y) { mouse.x = x; mouse.y = y; },
+      wheel(dy) {
+        if (!reading) { reading = true; readCam = cam; }
+        readCam = clamp(readCam - Math.sign(dy) * 28, 0, camMax);
+      },
+      mousedown(x, y, shift) {
+        view.mousemove(x, y);
+        shift = shift || view.lunge;
+        if (showHelp) { turnHelp(); return; }
+        if (sim.sent || sim.fallen) return;
+        if (reading) {
+          const h = holdUnder();
+          if (h) {
+            const next = { undefined: 'L', L: 'R', R: 'F', F: undefined }[tags[h.i]];
+            if (next) tags[h.i] = next; else delete tags[h.i];
+          }
+          return;
+        }
+        const w = world();
+        const i = pickLimb(w);
+        // a click on another limb's hold with something picked up is a move there (matching)
+        if (picked >= 0 && i !== picked && !(i >= 0 && !sim.holdAt(picked, w.x, w.y))) return moveTo(picked, shift);
+        if (i >= 0) { select(i); press = { x, y, i }; return; }
+        if (picked >= 0) return moveTo(picked, shift);
+        if (holdUnder()) say('PICK A HAND OR FOOT FIRST', '#c8b8ee', 1.4);
+      },
+      mouseup(x, y, shift) { // dragging a limb onto its target works too
+        if (press && picked === press.i && Math.hypot(x - press.x, y - press.y) > 8) { view.mousemove(x, y); moveTo(picked, shift || view.lunge); }
+        press = null;
+      },
+      keydown(code, repeat) {
+        if (repeat) return;
+        if (code === 'Escape') return pause();
+        if (code === 'KeyT') { reading = false; return restart(); }
+        if (code === 'KeyG') showForces = !showForces;
+        if (code === 'KeyH') { if (showHelp) turnHelp(); else showHelp = 1; }
+        if (code === 'Tab') { reading = !reading; readCam = cam; picked = -1; charging = null; return; }
+        if (sim.sent) { if (code === 'Enter') restart(); return; }
+        if (reading || sim.fallen) return;
+        if (code in KEYS) select(KEYS[code]);
+        const target = picked >= 0 ? picked : pickLimb(world());
+        if (code === 'Digit1' || code === 'Digit3') {
+          const t = code === 'Digit1' ? -1 : 1;
+          if (sim.turn !== t && !sim.setTurn(t)) say("CAN'T TURN THAT HIP IN FROM HERE", '#ffb0b0');
+        }
+        if (code === 'Digit2' && sim.turn && !sim.setTurn(sim.turn)) say("CAN'T SQUARE UP FROM HERE", '#ffb0b0');
+        if (code === 'KeyR') {
+          sim.setHips({ mid: 'in', in: 'out', out: 'mid' }[sim.hips]);
+          say({ in: 'HIPS CLOSE TO THE WALL', out: 'HIPS OUT', mid: 'HIPS NORMAL' }[sim.hips], '#c8b8ee', 1);
+        }
+        if (code === 'KeyV') {
+          if (target < 2) say('PICK A FOOT TO HOOK WITH', '#ffb0b0');
+          else if (!sim.toggleHook(target)) say('NOTHING TO HOOK LIKE THAT', '#ffb0b0');
+          else say(sim.limbs[target].mode === 'hook' ? 'HOOKED' : 'BACK ON THE TOE', '#c8b8ee', 1);
+        }
+        if (code === 'KeyF' && target >= 0) {
+          const res = sim.lift(target);
+          if (!res.ok) refuse(res.why); else picked = target;
+        }
+        if (code === 'KeyX') shakeOut();
+        if (code === 'KeyP' && route.rope) clip();
+        if (code === 'KeyB' && theme !== 'gym') knock();
+        if (code === 'KeyL') {
+          if (sim.hanging) { restart(); say('LOWERED OFF', '#c8b8ee', 2); } else sim.dropOff();
+        }
+        if (code === 'Space') startCharge();
+      },
+      keyup(code) {
+        if (code === 'Space' && charging) {
+          const res = sim.dyno(charging.hold, charging.power);
+          if (!res.ok) refuse(res.why);
+          charging = null; picked = -1;
+        }
+      },
+      blur() { charging = null; press = null; },
+
+      update(dt, keys) {
+        const down = (...c) => c.some(k => keys.has(k));
+        const dx = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+        const dy = (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0);
+        if (reading) readCam = clamp(readCam + dy * 170 * dt, 0, camMax);
+        else if (sim.hanging) { if (dy) sim.hoist(dy * 70 * dt); }
+        else if ((dx || dy) && (view.nudged = (view.nudged || 0) - dt) <= 0) { sim.nudge(dx * 5, dy * 5); view.nudged = 0.08; }
+        if (charging) charging.power = Math.min(1.1, charging.power + dt / 1.3);
+
+        if (!sim.sent) sim.step(dt);
+        for (const e of sim.events.splice(0)) handle(e);
+        weather(dt);
+        if (running && !sim.sent && !sim.fallen) clock += dt;
+        if (sim.started && !sim.fallen && !sim.hanging) high = Math.max(high, sim.limbs[0].pos.y, sim.limbs[1].pos.y);
+
+        const follow = reading ? readCam : clamp(sim.p.y - 150, 0, camMax);
+        cam += (follow - cam) * Math.min(1, dt * (reading ? 14 : sim.fallen ? 9 : 3.5));
+        if (msg && (msg.t -= dt) <= 0) msg = null;
+        if (sim.sent) banner += dt;
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.life <= 0 || p.y + cam > 358) particles.splice(i, 1);
+        }
+      },
+      draw,
+    };
+
+    function handle(e) {
+      const l = sim.limbs[e.limb];
+      const at = l ? toScreen(l.pos) : null;
+      if (e.type === 'grab') {
+        if (l.support === 'floor') return;
+        dust(at.x, at.y, e.caught ? 22 : l.hand ? 5 : 2, 0.5);
+        if (l.hand) chalkMarks.push({ x: l.pos.x + (Math.random() - 0.5) * 8, y: l.pos.y + (Math.random() - 0.5) * 4 });
+        if (chalkMarks.length > 80) chalkMarks.shift();
+      } else if (e.type === 'chalk') {
+        dust(at.x, at.y, 24, 1);
+      } else if (e.type === 'start') {
+        running = true; clock = 0;
+        save.tries[index] = (save.tries[index] || 0) + 1; save.write();
+        if (!e.valid) say('THAT IS NOT A FAIR START - BOTH HANDS ON THE TAPE', '#ffb0b0', 3.5);
+        else say('ON THE WALL', '#7ee06a', 1.2);
+      } else if (e.type === 'clip') {
+        say(sim.rack() ? 'CLIPPED' : 'CLIPPED - THAT WAS THE LAST ONE', '#24ceca', 1.4);
+        const p = toScreen(e); dust(p.x, p.y, 6, 0.5);
+      } else if (e.type === 'caught') {
+        picked = -1; charging = null;
+        say(`${FELL[e.why] || 'CAME OFF'} - THE ROPE HELD (${(Math.max(0, e.drop) / C.PPM).toFixed(1)}M)`, '#ffcf4a', 4);
+      } else if (e.type === 'back') {
+        say('BACK ON', '#7ee06a', 1.2);
+      } else if (e.type === 'break') {
+        const p = toScreen(sim.holds[e.hold]);
+        dust(p.x, p.y, 40, 2.2);
+        say('IT RIPPED OUT!', '#ff7a7a', 2.5);
+      } else if (e.type === 'stepdown') {
+        running = false; say('STEPPED BACK DOWN', '#c8b8ee', 1.5);
+      } else if (e.type === 'fall') {
+        picked = -1; charging = null; running = false;
+        save.high[index] = Math.max(save.high[index] || 0, Math.round(high)); save.write();
+        say(FELL[e.why] || 'CAME OFF', '#ff7a7a', 4);
+      } else if (e.type === 'land') {
+        const f = toScreen({ x: sim.p.x, y: 4 });
+        dust(f.x, f.y, 24 + Math.round(e.height / 12), 2.4);
+      } else if (e.type === 'stood') {
+        high = 0; clock = 0;
+      } else if (e.type === 'send') {
+        if (e.valid) {
+          confetti();
+          save.sent[index] = Math.min(save.sent[index] || 1e9, Math.round(clock * 10) / 10);
+          save.high[index] = H; save.write();
+        } else say('TOPPED OUT, BUT NOT FROM THE START HOLDS', '#ffb0b0', 4);
+      }
+    }
+
+    function pose() {
+      const look = () => {
+        if (sim.sent) return 4;
+        const t = picked >= 0 || charging ? world() : sim.move ? sim.move.to : null;
+        if (!t) return 0;
+        const dx = t.x - sim.p.x, dy = t.y - (sim.p.y + 44);
+        return dy > 22 && Math.abs(dx) < 26 ? 3 : dx < -18 ? 1 : dx > 18 ? 2 : 0;
+      };
+      const tired = i => (sim.limbs[i].support && (sim.shake > 0.05 || sim.limbs[i & 1].pump > 0.8)
+        ? Math.sin(sim.time * 55 + i * 2) * Math.max(sim.shake, 0.4) * 1.6 : 0);
+      const base = {
+        hip: sim.p, lean: sim.lean, anchor: i => sim.anchor(i), look: look(), depth: sim.d, turn: sim.turn,
+        limbs: sim.limbs.map((l, i) => ({ ...l, pos: { x: l.pos.x + tired(i), y: l.pos.y } })),
+        sway: 0, bob: Math.sin(sim.time * (2 + 3 * Math.max(sim.limbs[0].pump, sim.limbs[1].pump))) > 0.6 ? 1 : 0,
+        crouch: charging ? Math.min(1, charging.power) : 0,
+      };
+      if (charging) base.hip = { x: sim.p.x, y: sim.p.y - base.crouch * 12 };
+      if (sim.fallen) {
+        if (!sim.landed) { // in the air: arms and legs windmilling
+          const w = Math.sin(sim.time * 18);
+          const anchor = i => ({ x: sim.p.x + (i % 2 ? 1 : -1) * (i < 2 ? 14 : 7), y: sim.p.y + (i < 2 ? 34 : -2) });
+          base.limbs = sim.limbs.map((l, i) => ({
+            ...l, support: null, mode: 'toe',
+            pos: { x: sim.p.x + l.side * (i < 2 ? 40 : 24) + w * 4, y: Math.max(0, sim.p.y + (i < 2 ? 46 : -34) + w * l.side * 8) },
+          }));
+          return { ...base, anchor, lean: 0.25, turn: 0, look: 4, depth: 0.3 };
+        }
+        const t = sim.fallen - sim.landed, up = clamp((t - 0.9) / 0.8, 0, 1);
+        const hip = { x: sim.p.x, y: 14 + up * 46 };
+        const lean = 1.2 * (1 - up);
+        const c = Math.cos(lean), s = Math.sin(lean);
+        const anchor = i => {
+          const side = i % 2 ? 1 : -1, ox = side * (i < 2 ? 14 : 7), oy = i < 2 ? 34 : -2;
+          return { x: hip.x + ox * c + oy * s, y: Math.max(4, hip.y - ox * s + oy * c) };
+        };
+        const limbs = sim.limbs.map((l, i) => {
+          const a = anchor(i);
+          const lying = i < 2 ? { x: a.x + l.side * 34, y: 8 }
+            : { x: hip.x - 40 + (i - 2) * 22, y: 4 + Math.abs(Math.sin(t * 7)) * 14 * Math.max(0, 1 - t) };
+          const standing = i < 2 ? { x: a.x + l.side * 8, y: a.y - 40 } : { x: hip.x + l.side * 12, y: 0 };
+          return {
+            ...l, support: null, mode: 'toe',
+            pos: { x: lying.x + (standing.x - lying.x) * up, y: Math.max(0, lying.y + (standing.y - lying.y) * up) },
+          };
+        });
+        return { ...base, hip, lean, anchor, limbs, turn: 0, look: up < 0.6 ? 4 : 0, depth: 0.3 };
+      }
+      if (sim.sent && banner > 0.4) { // one hand stays on the top, the other punches the air
+        const a = sim.anchor(1);
+        base.limbs[1] = { ...sim.limbs[1], support: null, pos: { x: a.x + 24 + Math.sin(banner * 9) * 5, y: a.y + 34 + Math.cos(banner * 9) * 4 } };
+      }
+      const i = sim.chalking;
+      if (i >= 0 && !sim.limbs[i].support && !sim.move) { // dip into the bag, then shake the arm out
+        const l = sim.limbs[i], phase = (sim.time * 0.7) % 1;
+        const k = phase < 0.4 ? Math.sin(phase / 0.4 * Math.PI) : 0;
+        const shake = phase >= 0.4 ? Math.sin(sim.time * 28) * 3 : 0;
+        base.limbs[i] = { ...l, pos: { x: l.pos.x + (sim.p.x + l.side * 8 - l.pos.x) * k + shake, y: l.pos.y + (sim.p.y - 6 - l.pos.y) * k } };
+      }
+      return base;
+    }
+
+    function drawWall(ctx) {
+      const back = theme === 'gym' ? `hall_${cave}` : `sky_${theme}`;
+      ctx.drawImage(G.img[back], 0, Math.min(0, Math.round(-280 + cam * 0.35)));
+      const top = GROUND + Math.round(cam) - H - geo.lip;
+      ctx.fillStyle = 'rgba(16,8,36,.45)';
+      ctx.fillRect(WALL_X - 8, top + 22, geo.w + geo.side - 8, H);
+      ctx.drawImage(G.img[`face_${wall.name}`], WALL_X, top);
+      ctx.drawImage(G.img[theme === 'gym' ? `mats_${cave}` : `ground_${theme}`], 0, GROUND - 6 + Math.round(cam));
+    }
+
+    function drawHolds(ctx) {
+      for (const m of chalkMarks) {
+        const p = toScreen(m);
+        ctx.fillStyle = 'rgba(255,253,244,.55)';
+        for (let k = 0; k < 9; k++) ctx.fillRect(Math.round(p.x + ((k * 37) % 17) - 8), Math.round(p.y + ((k * 53) % 11) - 4), 1, 1);
+      }
+      const tape = (x, y, label) => {
+        const tw = G.textWidth(label) + 6;
+        ctx.fillStyle = '#1c1230'; ctx.fillRect(Math.round(x - tw / 2), y - 1, tw, 10);
+        G.text(ctx, label, x, y, label === 'TOP' ? '#ffcf4a' : '#7ee06a', { align: 'center', shadow: false });
+      };
+      const tops = sim.holds.filter(h => h.top);
+      const oneTop = tops.length > 2 || tops.some(h => h.hidden);
+      sim.holds.forEach(h => {
+        const p = toScreen(h);
+        if (p.y < -40 || p.y > 400) return;
+        const name = `hold_${index}_${h.i}`, im = h.hidden || h.broken ? null : G.img[name];
+        if (im) {
+          const rattle = h.stress > 0 ? Math.round(Math.sin(sim.time * 60) * 2) : 0;
+          const x = Math.round(p.x - im.width / 2) + rattle, y = Math.round(p.y - im.height / 2);
+          ctx.globalAlpha = 0.34;
+          ctx.drawImage(G.tint(name, '#1a0c30'), x + 3, y + 4);
+          ctx.globalAlpha = 1;
+          ctx.drawImage(im, x, y);
+          if (h.start || (h.top && !oneTop)) tape(p.x, Math.round(y + im.height + 2), h.top ? 'TOP' : 'START');
+        }
+        if (tags[h.i]) {
+          const tx = Math.round(p.x + 9), ty = Math.round(p.y - 16);
+          ctx.fillStyle = '#1c1230'; ctx.fillRect(tx - 2, ty - 2, 10, 11);
+          G.text(ctx, tags[h.i], tx, ty, { L: '#24ceca', R: '#ff8a5a', F: '#7ee06a' }[tags[h.i]], { shadow: false });
+        }
+      });
+      if (oneTop) {
+        const p = toScreen({ x: tops.reduce((a, h) => a + h.x / tops.length, 0), y: tops[0].y });
+        tape(p.x, Math.round(p.y - 20), 'TOP');
+      }
+    }
+
+    function line(ctx, a, b, color, width) {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // belayer on the ground, protection on the wall, and the rope through it to your harness
+    function drawRope(ctx) {
+      const foot = Math.round(GROUND + cam);
+      const belay = { x: WALL_X + 44, y: foot - 34 };
+      if (foot < 420) G.sprite(ctx, 'npc3_idle', belay.x - 8, foot + 6, Math.floor(sim.time * 1.4) % 2);
+      const pieces = sim.gear.map(toScreen);
+      const me = toScreen({ x: sim.p.x, y: sim.p.y - 2 });
+      const path = [belay, ...pieces, me];
+      for (let k = 1; k < path.length; k++) {
+        line(ctx, path[k - 1], path[k], '#4a1830', 3);
+        line(ctx, path[k - 1], path[k], k % 2 ? '#ff8a3a' : '#ffa23a', 1);
+      }
+      pieces.forEach((p, k) => {
+        ctx.fillStyle = '#1c1230'; ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+        ctx.fillStyle = ['#ff5c68', '#ffcf4a', '#24ceca', '#7ee06a'][k % 4]; ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+        ctx.fillStyle = '#eef2ff'; ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+      });
+      const spot = !sim.fallen && !sim.hanging && !sim.sent && sim.rack() > 0 && sim.gearSpot();
+      if (spot && Math.sin(sim.time * 7) > -0.4) {
+        const p = toScreen(spot);
+        ring(ctx, p, 8, '#24ceca', 3);
+        G.text(ctx, 'P', p.x + 11, p.y - 3, '#24ceca');
+      }
+    }
+
+    // ice axes in the hands, crampon points under the toes
+    function drawIron(c) {
+      sim.limbs.forEach((l, i) => {
+        const p = toScreen(l.pos);
+        if (i < 2) {
+          if (!l.support && sim.chalking === i) return;
+          const end = { x: p.x + l.side * 3, y: p.y + 17 };
+          line(c, { x: p.x, y: p.y - 3 }, end, '#1c1230', 4);
+          line(c, { x: p.x, y: p.y - 3 }, end, '#ffcf4a', 2);
+          line(c, { x: p.x - l.side * 8, y: p.y + 1 }, { x: p.x + l.side * 5, y: p.y - 6 }, '#1c1230', 4);
+          line(c, { x: p.x - l.side * 8, y: p.y + 1 }, { x: p.x + l.side * 5, y: p.y - 6 }, '#dfe8fa', 2);
+        } else {
+          c.fillStyle = '#dfe8fa';
+          for (const dx of [-5, -1, 3]) c.fillRect(Math.round(p.x + dx), Math.round(p.y + 5), 2, 3);
+        }
+      });
+    }
+
+    function weather(dt) {
+      if (theme !== 'mountain') return;
+      const wind = sim.gust;
+      if (Math.random() < dt * (14 + Math.abs(wind) * 2)) {
+        const fast = Math.abs(wind) > 8;
+        particles.push({
+          x: fast ? (wind > 0 ? 0 : 640) : Math.random() * 640, y: Math.random() * 360 - cam, vx: wind * 5 + (Math.random() - 0.5) * 12,
+          vy: 22 + Math.random() * 20, life: fast ? 2 : 5, g: 0, color: '#f4f8ff', size: Math.random() > 0.85 ? 2 : 1,
+        });
+      }
+    }
+
+    function ring(ctx, p, r, color, gap, spin = 0) {
+      ctx.fillStyle = color;
+      const n = Math.round(r * 5);
+      for (let k = 0; k < n; k += gap) {
+        const a = k / n * Math.PI * 2 + spin;
+        ctx.fillRect(Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r), 1, 1);
+      }
+    }
+
+    function drawMarkers(ctx) {
+      const live = !sim.fallen && !sim.sent;
+      const hover = live && !reading ? pickLimb(world()) : -1;
+      if (live) {
+        sim.limbs.forEach((l, i) => {
+          const p = toScreen(l.pos);
+          const strain = l.support && l.support !== 'floor' ? Math.max(l.rel > 0.85 ? l.rel : 0, sim.shake > 0.1 ? 1 : 0) : 0;
+          if (strain && Math.sin(sim.time * 26) > 0) ring(ctx, p, 8, sim.shake > 0.1 ? '#ff4a5a' : '#ffcf4a', 2);
+          if (picked === i || hover === i) {
+            ring(ctx, p, 9, picked === i ? '#fff' : '#c8b8ee', picked === i ? 1 : 3, sim.time * 2);
+            G.text(ctx, l.name + (l.mode === 'hook' ? ' HOOK' : ''), p.x, p.y - 19, '#ffcf4a', { align: 'center' });
+          }
+        });
+      }
+      if (picked >= 0 && live) { // how far this limb reaches from where you are now
+        ring(ctx, toScreen(sim.anchor(picked)), sim.reach(picked), 'rgba(255,255,255,.4)', 7);
+      }
+      const h = !sim.fallen && !sim.sent && !showHelp ? holdUnder() : null;
+      if (h) {
+        const p = toScreen(h);
+        ring(ctx, p, C.HOLDS[h.type].r + 5, '#7ee06a', 2);
+        const name = { jib: theme === 'gym' ? 'FOOT CHIP' : 'FOOTHOLD', pipe: 'DRAINPIPE', jam: 'CRACK', axe: 'ICE' }[h.type]
+          || (h.look === 'unit' ? 'AIR CON' : h.type.toUpperCase());
+        const pull = h.type === 'jib' ? 'FEET' : h.type === 'pipe' || h.type === 'jam' ? 'PULL ANY WAY'
+          : h.type === 'ledge' ? 'HANG OR PRESS' : `PULL ${pullName(h.dir)}`;
+        const lines = [name, pull, (h.match || C.HOLDS[h.type].match) > 1 ? 'CAN MATCH' : 'ONE ONLY'];
+        const w = Math.max(...lines.map(s => G.textWidth(s))) + 12;
+        const x = clamp(p.x + 20 + w > 520 ? p.x - 20 - w : p.x + 20, 126, 570 - w), y = clamp(p.y - 16, 28, 300);
+        G.panel(ctx, Math.round(x), Math.round(y), w, 35, '#7ee06a');
+        lines.forEach((s, k) => G.text(ctx, s, x + 6, y + 6 + k * 9, k ? '#c8b8ee' : '#fff'));
+      }
+      if (charging) {
+        const p = toScreen(sim.holds[charging.hold]);
+        const x = Math.round(p.x - 30), y = Math.round(p.y + 20);
+        G.bar(ctx, x, y, 60, charging.power, '#ffcf4a');
+        ctx.fillStyle = 'rgba(126,224,106,.75)';
+        const lo = clamp(charging.need - 0.09, 0, 1), hi = clamp(charging.need + 0.17, 0, 1);
+        ctx.fillRect(x + 1 + Math.round(lo * 58), y - 2, Math.max(2, Math.round((hi - lo) * 58)), 2);
+        ctx.fillRect(x + 1 + Math.round(lo * 58), y + 6, Math.max(2, Math.round((hi - lo) * 58)), 2);
+      }
+      if (showForces) {
+        const c = toScreen(sim.com);
+        ctx.fillStyle = '#fff'; ctx.fillRect(c.x - 2, c.y - 2, 5, 5);
+        ctx.fillStyle = '#e8304a'; ctx.fillRect(c.x - 1, c.y - 1, 3, 3);
+        ctx.strokeStyle = '#ffcf4a'; ctx.lineWidth = 1;
+        for (const l of sim.limbs) {
+          if (!l.support) continue;
+          const p = toScreen(l.pos);
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + l.f.x * 0.09, p.y - l.f.y * 0.09); ctx.stroke();
+          const into = Math.round(-l.f.z / 9.81);
+          G.text(ctx, `${Math.round(l.load / 9.81)}KG${into > 2 ? ' PULL' : ''}`, p.x + 10, p.y + 4, '#fff');
+        }
+      }
+    }
+
+    const tankColor = v => (v > 0.6 ? '#7ee06a' : v > 0.3 ? '#ffcf4a' : '#ff5c68');
+    const meters = y => `${(Math.max(0, y) / C.PPM).toFixed(1)}M`;
+
+    function drawHud(ctx) {
+      G.panel(ctx, 3, 3, 118, 104, G.HOLD[route.color]);
+      G.text(ctx, route.grade, 10, 10, G.HOLD[route.color], { scale: 2 });
+      G.text(ctx, meters(H), 114, 12, '#24ceca', { align: 'right' });
+      const names = G.wrap(route.name, 17);
+      names.forEach((line, i) => G.text(ctx, line, 10, 28 + i * 9, '#fff'));
+      G.wrap(route.style, 18).slice(0, 7 - names.length).forEach((line, i) => G.text(ctx, line, 10, 31 + names.length * 9 + i * 9, '#c8b8ee'));
+
+      G.panel(ctx, 3, 111, 118, 146);
+      G.text(ctx, 'FOREARMS', 10, 118, '#8a78b0');
+      sim.limbs.forEach((l, i) => {
+        const y = l.hand ? 130 + i * 24 : 180 + (i - 2) * 12;
+        const type = l.support === 'hold' ? sim.holds[l.hold].type : null;
+        const on = type ? ({ jib: 'CHIP', jam: 'JAM', axe: l.hand ? 'AXE' : 'POINTS' }[type] || type.toUpperCase()) : l.support === 'smear' ? (l.hand ? 'PALM' : 'SMEAR')
+          : l.support === 'floor' ? 'MAT' : 'FREE';
+        G.text(ctx, l.name, 10, y, picked === i ? '#ffcf4a' : '#fff');
+        G.text(ctx, on, 26, y, l.support ? '#c8b8ee' : '#8a78b0');
+        G.text(ctx, `${Math.round(l.load / 9.81)}KG`, 114, y, '#fff', { align: 'right' });
+        if (l.hand) G.bar(ctx, 10, y + 9, 104, 1 - l.pump, tankColor(1 - l.pump));
+        if (l.hand && route.cold) { // frost creeping in
+          ctx.fillStyle = '#9ad8ff'; ctx.fillRect(11, y + 16, Math.round(102 * l.numb), 2);
+        }
+      });
+      G.text(ctx, 'CORE', 10, 208, '#fff'); G.bar(ctx, 44, 208, 70, 1 - sim.core, tankColor(1 - sim.core));
+      G.text(ctx, icy ? 'GRIP' : 'CHALK', 10, 218, '#fff'); G.bar(ctx, 44, 218, 70, Math.min(sim.limbs[0].chalk, sim.limbs[1].chalk), '#eeeae0');
+      G.text(ctx, 'HIPS', 10, 232, '#8a78b0');
+      G.text(ctx, { in: 'CLOSE', mid: 'NORMAL', out: 'OUT' }[sim.hips], 114, 232, '#fff', { align: 'right' });
+      G.text(ctx, 'TURN', 10, 243, '#8a78b0');
+      G.text(ctx, sim.turn < 0 ? 'LEFT IN' : sim.turn > 0 ? 'RIGHT IN' : 'SQUARE', 114, 243, sim.turn ? '#ffcf4a' : '#fff', { align: 'right' });
+
+      // side view of the wall's shape, with you on it
+      G.panel(ctx, 574, 3, 63, 190, '#b080ff');
+      G.text(ctx, 'PROFILE', 605, 10, '#c8b8ee', { align: 'center' });
+      const scale = 130 / Math.max(576, H), base = 158;
+      let lean = 0;
+      const pts = [];
+      for (let y = 0; y <= H; y += 12) { pts.push({ y, x: lean }); lean += Math.tan(sim.angleAt(y + 6) * Math.PI / 180) * 12; }
+      const lo = Math.min(...pts.map(p => p.x)), hi = Math.max(...pts.map(p => p.x));
+      const px = x => 626 - (x - lo) * Math.min(scale, 40 / (hi - lo || 1)) - 4;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      pts.forEach((p, k) => ctx[k ? 'lineTo' : 'moveTo'](px(p.x), base - p.y * scale));
+      ctx.stroke();
+      const at = pts[clamp(Math.round(sim.p.y / 12), 0, pts.length - 1)];
+      ctx.fillStyle = '#ff5c68';
+      ctx.fillRect(Math.round(px(at.x) - 5 - sim.d * 16), Math.round(base - sim.p.y * scale) - 2, 5, 5);
+      const best = save.high[index];
+      if (best) { ctx.fillStyle = '#ffcf4a'; for (let x = 580; x < 630; x += 6) ctx.fillRect(x, Math.round(base - best * scale), 3, 1); }
+      const angle = Math.round(sim.angleAt(sim.p.y + 20));
+      G.text(ctx, angle < -2 ? 'SLAB' : angle < 4 ? 'VERT' : 'STEEP', 605, 166, '#24ceca', { align: 'center' });
+      G.text(ctx, `${angle} DEG`, 605, 178, '#24ceca', { align: 'center' });
+
+      G.panel(ctx, 574, 197, 63, 76);
+      G.text(ctx, 'TRIES', 605, 204, '#c8b8ee', { align: 'center' });
+      G.text(ctx, save.tries[index] || 0, 605, 214, '#fff', { align: 'center' });
+      G.text(ctx, 'TIME', 605, 228, '#c8b8ee', { align: 'center' });
+      G.text(ctx, `${clock.toFixed(0)}S`, 605, 238, '#fff', { align: 'center' });
+      const done = save.sent[index];
+      G.text(ctx, done ? 'SENT *' : 'PROJECT', 605, 256, done ? '#7ee06a' : '#ff9a6a', { align: 'center' });
+      if (!window.TOUCH) G.text(ctx, 'H HELP', 605, 280, '#c8b8ee', { align: 'center' });
+      if (route.rope) {
+        G.panel(ctx, 574, 290, 63, route.wind ? 66 : 34, '#24ceca');
+        G.text(ctx, 'GEAR', 605, 297, '#c8b8ee', { align: 'center' });
+        G.text(ctx, `${sim.rack()}/${route.rack}`, 605, 308, sim.rack() ? '#fff' : '#ff5c68', { align: 'center' });
+      }
+      if (route.wind) { // the gust now, and how hard it will be blowing in two seconds
+        const now = Math.abs(sim.gust) / route.wind, soon = Math.abs(sim.gustAt(sim.clock + 2)) / route.wind;
+        G.text(ctx, `WIND ${sim.gust > 2 ? '>>' : sim.gust < -2 ? '<<' : ''}`, 605, 326, now > 0.4 ? '#ff5c68' : '#c8b8ee', { align: 'center' });
+        G.bar(ctx, 581, 335, 49, now, '#ff9a6a');
+        G.bar(ctx, 581, 344, 49, sim.started ? soon : 0, '#8a78b0');
+      }
+    }
+
+    function drawHelp(ctx) {
+      G.panel(ctx, 132, 42, 376, 262, '#24ceca');
+      const second = showHelp === 2;
+      G.text(ctx, second ? outside[0] : 'HOW TO CLIMB', 320, 52, '#ffcf4a', { scale: 2, align: 'center' });
+      (second ? outside[1] : HELP).forEach(([k, v], i) => {
+        const y = 76 + i * (second ? 26 : 13);
+        G.text(ctx, k, 142, y, '#ffcf4a'); G.text(ctx, v, 206 + (second ? 0 : 10), y, '#fff');
+      });
+      if (!second) {
+        const tips = ['HOLDS ONLY WORK IN THE DIRECTION THEY FACE. HANG ON',
+          'STRAIGHT ARMS, STAND ON YOUR FEET, PLAN BEFORE YOU PULL.'];
+        tips.forEach((t, i) => G.text(ctx, t, 320, 264 + i * 10, '#c8b8ee', { align: 'center' }));
+      }
+      const next = showHelp === 1 && outside ? 'FOR MORE' : 'TO CLOSE';
+      G.text(ctx, window.TOUCH ? `TAP ${next}` : `CLICK OR H ${next}`, 320, 288, '#8a78b0', { align: 'center' });
+    }
+
+    function draw(ctx) {
+      drawWall(ctx);
+      drawHolds(ctx);
+      if (route.rope) drawRope(ctx);
+
+      const lc = layer.getContext('2d');
+      lc.clearRect(0, 0, 640, 360);
+      window.drawClimber(lc, pose(), toScreen);
+      if (icy && !sim.fallen) drawIron(lc);
+      // soft drop shadow: the further the hips are from the wall, the bigger the offset
+      const sc = silhouette.getContext('2d');
+      sc.globalCompositeOperation = 'source-over';
+      sc.clearRect(0, 0, 640, 360);
+      sc.drawImage(layer, 0, 0);
+      sc.globalCompositeOperation = 'source-in';
+      sc.fillStyle = '#1a0c30'; sc.fillRect(0, 0, 640, 360);
+      const off = Math.round(3 + sim.d * 22 + Math.max(0, sim.angleAt(sim.p.y)) * 0.12);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(WALL_X, 0, geo.w, GROUND + cam); ctx.clip();
+      ctx.globalAlpha = 0.3; ctx.drawImage(silhouette, off, Math.round(off * 0.8));
+      ctx.restore();
+      ctx.drawImage(layer, 0, 0);
+
+      for (const p of particles) {
+        ctx.globalAlpha = Math.min(1, p.life * 2);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y + cam), p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+      drawMarkers(ctx);
+      drawHud(ctx);
+
+      const cx = WALL_X + geo.w / 2;
+      if (reading) {
+        const tip = window.TOUCH ? 'PAD: LOOK   TAP: MARK   READ: BACK' : 'W/S OR WHEEL: LOOK   CLICK: MARK   TAB: BACK';
+        const w = G.textWidth(tip) + 14;
+        G.panel(ctx, Math.round(cx - w / 2), 340, w, 17, '#ffcf4a');
+        G.text(ctx, tip, cx, 345, '#ffcf4a', { align: 'center' });
+      }
+      if (sim.hanging) G.text(ctx, window.TOUCH ? 'ON THE ROPE: PAD MOVES, DOWN LOWERS' : 'ON THE ROPE: W/S MOVE   L LOWER OFF', cx, 30, '#ffcf4a', { align: 'center' });
+      if (sim.shake > 0.15) G.text(ctx, 'LOSING IT!', cx, 42 + Math.round(Math.sin(sim.time * 25)), '#ffcf4a', { scale: 2, align: 'center' });
+      if (msg) {
+        const w = G.textWidth(msg.text) + 14;
+        G.panel(ctx, Math.round(cx - w / 2), 8, w, 17, msg.color);
+        G.text(ctx, msg.text, cx, 13, msg.color, { align: 'center' });
+      }
+      if (sim.topT > 0 && !sim.sent) {
+        G.text(ctx, 'MATCH AND CONTROL IT', cx, 56, '#7ee06a', { align: 'center' });
+        G.bar(ctx, cx - 40, 66, 80, sim.topT / 1.2, '#7ee06a');
+      }
+      if (sim.sent && sim.validStart) {
+        const pop = Math.min(1, banner * 3);
+        const y = 214 + Math.round((1 - pop) * 40);
+        G.panel(ctx, cx - 110, y, 220, 74, '#7ee06a');
+        G.text(ctx, 'SENT!', cx, y + 10, Math.sin(banner * 8) > 0 ? '#ffcf4a' : '#fff', { scale: 4, align: 'center' });
+        G.text(ctx, `${route.grade} IN ${clock.toFixed(0)} SECONDS`, cx, y + 45, '#fff', { align: 'center' });
+        G.text(ctx, window.TOUCH ? 'TAP AGAIN OR MENU' : 'ENTER: AGAIN   ESC: MENU', cx, y + 59, '#c8b8ee', { align: 'center' });
+      }
+      if (showHelp) drawHelp(ctx);
+    }
+
+    restart();
+    return view;
+  };
+})();
+
+</script>
+  <script>
+// The isometric gym you walk around in.
+(function () {
+  const G = window.Gfx;
+  const N = 24, WALL_W = 112, WALL_H = 132, CAP = 9;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const iso = (i, j) => ({ x: (i - j) * 16, y: (i + j) * 8 });
+  const ORIGIN = { x: 400, y: 150 }; // where tile (0,0) sits on the pre-rendered room
+
+  // six walls per room: three on the left-hand side, three on the right, reading left to right
+  const SECTIONS = [
+    { side: 'west', at: 16 }, { side: 'west', at: 8.5 }, { side: 'west', at: 1 },
+    { side: 'north', at: 1 }, { side: 'north', at: 8.5 }, { side: 'north', at: 16 },
+  ];
+  const spot = s => (s.side === 'west' ? { i: 1.6, j: s.at + 3.5 } : { i: s.at + 3.5, j: 1.6 });
+
+  const PROPS = [
+    ['bench', 6, 6.2, 0.9], ['bench', 13.5, 6, 0.9], ['chalk', 4.6, 8.4, 0.4], ['chalk', 11, 4.6, 0.4], ['chalk', 4.5, 17, 0.4],
+    ['pads', 5.6, 13, 0.9], ['door', 3, 3, 0.9], ['plant', 22.8, 5, 0.5], ['plant', 5, 22.8, 0.5],
+    ['desk', 18, 18, 1.8], ['shoerack', 20.5, 13.5, 0.9], ['shoerack', 22.4, 13.5, 0.9], ['lockers', 21, 9, 1.3],
+    ['cooler', 14.6, 20.5, 0.5], ['vending', 11, 22, 0.7], ['sofa', 15.5, 12, 1.2], ['sofa', 9, 18, 1.2],
+    ['kettlebells', 10.5, 12.5, 0.6], ['plant', 19, 12, 0.5], ['plant', 12.5, 17, 0.5],
+    ['post', 12, 9, 0.2], ['post', 9, 12, 0.2],
+  ];
+  const NPCS = [
+    { who: 'npc1', pose: 'sit', i: 6.2, j: 6.9, tip: 'PRESS TAB TO READ A PROBLEM BEFORE YOU PULL ON.' },
+    { who: 'npc2', pose: 'chalk', i: 5.3, j: 10, tip: 'A HOLD ONLY WORKS THE WAY IT FACES. SIDE PULLS NEED YOU LEANING AWAY.' },
+    { who: 'npc3', pose: 'idle', i: 12.5, j: 4.8, tip: 'SWINGING OPEN? PUT A FOOT ON THE BLANK WALL OUT TO THE SIDE AS A FLAG.' },
+    { who: 'npc4', pose: 'sit', i: 15.6, j: 13, tip: 'TO JUMP: POINT AT A JUG, HOLD SPACE, LET GO IN THE GREEN.' },
+    { who: 'npc2', pose: 'cheer', i: 4.6, j: 19.8, tip: 'ALLEZ! YOU GOT THIS!' },
+    { who: 'npc1', pose: 'idle', i: 18.6, j: 4.6, tip: 'TURN A HIP IN WITH 1 OR 3 AND THAT HAND REACHES FURTHER.' },
+  ];
+
+  const CAVE_PROPS = [
+    ['door', 3, 3, 0.9], ['chalk', 4.6, 9, 0.4], ['chalk', 9.5, 4.6, 0.4], ['chalk', 4.5, 18, 0.4],
+    ['pads', 6, 13, 0.9], ['pads', 13, 6, 0.9], ['bench', 12, 12, 0.9], ['kettlebells', 10.5, 14.5, 0.6],
+    ['post', 17, 7, 0.2], ['post', 7, 17, 0.2], ['cooler', 18, 18, 0.5], ['lockers', 21, 9, 1.3],
+    ['shoerack', 9, 21.5, 0.9], ['plant', 22.8, 5, 0.5], ['plant', 5, 22.8, 0.5],
+  ];
+  const CAVE_NPCS = [
+    { who: 'npc3', pose: 'sit', i: 12, j: 12.8, tip: 'PRESS X ON A GOOD HOLD TO SHAKE OUT. STRAIGHT ARMS!' },
+    { who: 'npc4', pose: 'chalk', i: 5.4, j: 11, tip: 'SHIFT+CLICK TO LUNGE PAST YOUR STATIC REACH. IT COSTS YOU.' },
+    { who: 'npc1', pose: 'idle', i: 11, j: 5.2, tip: 'ON STEEP STUFF, HIPS CLOSE (R) AND HOOK A HEEL (V).' },
+    { who: 'npc2', pose: 'cheer', i: 5, j: 20, tip: 'VENGA! VENGA!' },
+  ];
+  const ROOMS = [
+    { name: 'CHALK + AWE GYM', first: 0, cave: false, props: PROPS, npcs: NPCS, door: 'THE CAVE: V6 TO V11' },
+    { name: 'THE CAVE', first: 6, cave: true, props: CAVE_PROPS, npcs: CAVE_NPCS, door: 'MAIN GYM' },
+  ];
+  const DOOR = { i: 3, j: 3 };
+
+  function buildRoom(def) {
+    const room = G.canvas(800, 560), c = room.getContext('2d');
+    for (let s = 0; s < 2 * N - 1; s++) {
+      for (let i = 0; i < N; i++) {
+        const j = s - i;
+        if (j < 0 || j >= N) continue;
+        const p = iso(i, j);
+        const mat = i < 4 || j < 4;
+        const rug = i >= 14 && i < 18 && j >= 11 && j < 15;
+        const v = (i * 7 + j * 13) % 4;
+        const name = def.cave ? (mat ? `floor_cmat_${(i + j) % 2 * 2}` : `floor_cave_${v}`)
+          : rug ? 'floor_rug_0' : mat ? `floor_mat_${(i + j) % 2 * 2}` : `floor_wood_${v}`;
+        c.drawImage(G.img[name], ORIGIN.x + p.x - 16, ORIGIN.y + p.y);
+      }
+    }
+    // dark edge below the floor slab
+    for (let k = 0; k < N * 16; k++) {
+      c.fillStyle = def.cave ? '#34305a' : '#5a3040';
+      c.fillRect(ORIGIN.x - N * 16 + k, ORIGIN.y + N * 8 + Math.floor(k / 2), 1, 7);
+      c.fillStyle = def.cave ? '#221f40' : '#3c2036';
+      c.fillRect(ORIGIN.x + k, ORIGIN.y + N * 16 - Math.floor(k / 2), 1, 7);
+    }
+    // soft shadow where mats meet the walls
+    c.fillStyle = 'rgba(18,8,44,.28)';
+    for (let k = 0; k < N * 16; k++) {
+      c.fillRect(ORIGIN.x + k, ORIGIN.y + Math.floor(k / 2), 1, 7);
+      c.fillRect(ORIGIN.x - k - 1, ORIGIN.y + Math.floor(k / 2), 1, 7);
+    }
+
+    // walls: shear flat panels column by column
+    const flats = SECTIONS.map((s, k) => {
+      const r = def.first + k;
+      const flat = G.canvas(WALL_W, WALL_H), f = flat.getContext('2d');
+      const wall = G.meta.walls[r], route = window.ROUTES[r];
+      f.drawImage(G.img[`iso_${wall.name}`], 0, 0);
+      route.holds.forEach(({ x, y }, h) => {
+        const im = G.img[`mini_${r}_${h}`];
+        const px = Math.round(x * WALL_W / window.Climb.WALL_W - im.width / 2);
+        const py = Math.round(WALL_H - y * WALL_H / route.height - im.height / 2);
+        f.globalAlpha = 0.35; f.fillStyle = '#1a0c30'; f.fillRect(px + 2, py + 3, im.width - 2, im.height - 2); f.globalAlpha = 1;
+        f.drawImage(im, px, py);
+      });
+      return flat;
+    });
+
+    const slab = (side, from, to, draw) => {
+      // columns of one wall from tile `from` to tile `to`
+      const len = Math.round((to - from) * 16);
+      for (let x = 0; x < len; x++) {
+        if (side === 'north') {
+          const p = iso(from, 0);
+          draw(ORIGIN.x + p.x + x, ORIGIN.y + p.y + Math.floor(x / 2), x);
+        } else {
+          const p = iso(0, to);
+          draw(ORIGIN.x + p.x + x, ORIGIN.y + p.y - Math.floor((x + 1) / 2), x);
+        }
+      }
+    };
+    for (const side of ['west', 'north']) {
+      const dir = side === 'west' ? -1 : 1;
+      slab(side, 0, N, (x, y) => {
+        c.fillStyle = def.cave ? (side === 'west' ? '#1e1a36' : '#2a2448') : side === 'west' ? '#3e2c62' : '#4c3876';
+        c.fillRect(x, y - WALL_H - 6, 1, WALL_H + 6);
+        c.fillStyle = '#c9a6e0'; c.fillRect(x, y - WALL_H - 6, 1, 1);
+      });
+      SECTIONS.forEach((s, k) => {
+        if (s.side !== side) return;
+        const r = def.first + k;
+        slab(side, s.at, s.at + 7, (x, y, col) => {
+          c.drawImage(flats[k], col, 0, 1, WALL_H, x, y - WALL_H, 1, WALL_H);
+          if (side === 'west') { c.fillStyle = 'rgba(30,14,70,.24)'; c.fillRect(x, y - WALL_H, 1, WALL_H); }
+          const wall = G.meta.walls[r];
+          c.fillStyle = `rgb(${wall.base.map(v => Math.min(255, v + 50))})`;
+          c.fillRect(x, y - WALL_H - 2, 1, 2);
+          c.fillStyle = '#1c1230';
+          c.fillRect(x, y - WALL_H - 3, 1, 1);
+          if (col === 0 || col === WALL_W - 1) c.fillRect(x, y - WALL_H - 3, 1, WALL_H + 3);
+        });
+      });
+      // thickness along the top of the wall
+      slab(side, 0, N, (x, y) => {
+        for (let k = 0; k < CAP; k++) {
+          c.fillStyle = k === CAP - 1 ? '#e8d0f4' : side === 'west' ? '#7a5c9c' : '#9674b8';
+          c.fillRect(x + dir * k, y - WALL_H - 7 - Math.floor(k / 2), 1, 1);
+        }
+      });
+    }
+    c.fillStyle = '#1c1230';
+    c.fillRect(ORIGIN.x - 1, ORIGIN.y - WALL_H - 8, 2, WALL_H + 8);
+    return room;
+  }
+
+  // top corners of any walking view: where you are, what you have done there, the keys
+  window.drawAreaHud = function (ctx, name, theme, save) {
+    const ids = window.ROUTES.map((_, r) => r).filter(r => window.ROUTES[r].theme === theme);
+    G.panel(ctx, 4, 4, 150, 30);
+    G.text(ctx, name, 10, 11, '#ffcf4a');
+    G.text(ctx, `${theme === 'gym' ? 'PROBLEMS' : 'CLIMBS'} SENT ${ids.filter(r => save.sent[r]).length}/${ids.length}`, 10, 22, '#fff');
+    if (window.TOUCH) return;
+    G.panel(ctx, 466, 4, 170, 30, '#24ceca');
+    G.text(ctx, 'WASD: WALK  SHIFT: RUN', 472, 11);
+    G.text(ctx, 'E: CLIMB    ESC: MENU', 472, 22);
+  };
+
+  // the description of the wall you are standing at
+  window.drawRouteCard = function (ctx, r, save, t) {
+    const route = window.ROUTES[r];
+    const steepest = route.profile.reduce((a, [, g]) => (Math.abs(g) > Math.abs(a) ? g : a), 0);
+    const shape = steepest < -2 ? 'SLAB' : steepest < 5 ? 'VERTICAL' : `${steepest} DEG OVERHANG`;
+    const angle = `${shape}  ${(route.height / window.Climb.PPM).toFixed(1)}M${route.rope ? '  ROPED' : ''}`;
+    const x = 160, y = 282;
+    G.panel(ctx, x, y, 320, 74, G.HOLD[route.color]);
+    G.text(ctx, route.grade, x + 12, y + 12, G.HOLD[route.color], { scale: route.grade.length > 3 ? 2 : 3 });
+    G.text(ctx, route.name, x + 80, y + 10, '#fff');
+    G.text(ctx, angle, x + 80, y + 21, '#24ceca');
+    G.wrap(route.style, 49).forEach((l, k) => G.text(ctx, l, x + 12, y + 38 + k * 9, '#c8b8ee'));
+    const best = save.sent[r];
+    G.text(ctx, best ? `BEST ${best.toFixed(1)}S` : 'NOT SENT YET', x + 12, y + 61, best ? '#7ee06a' : '#ff9a6a');
+    G.text(ctx, window.TOUCH ? 'TAP CLIMB' : 'PRESS E TO CLIMB', x + 308, y + 61, Math.sin(t * 6) > -0.3 ? '#ffcf4a' : '#8a78b0', { align: 'right' });
+  };
+
+  window.makeGym = function (save, climb, travel) {
+    const rooms = ROOMS.map(buildRoom);
+    let here = 0, atDoor = false;
+    const player = { i: 8, j: 8, dir: 0, moving: false, t: 0 };
+    const cam = { x: 0, y: 0, ready: false };
+    let near = -1, t = 0, cheer = 0;
+
+    const blocked = (i, j) => i < 0.8 || j < 0.8 || i > N - 0.4 || j > N - 0.4
+      || ROOMS[here].props.some(([, pi, pj, r]) => (i - pi) ** 2 + (j - pj) ** 2 < r * r)
+      || ROOMS[here].npcs.some(n => (i - n.i) ** 2 + (j - n.j) ** 2 < 0.2);
+
+    function update(dt, keys) {
+      t += dt;
+      cheer = Math.max(0, cheer - dt);
+      const down = (...c) => c.some(k => keys.has(k));
+      const rx = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+      const uy = (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0);
+      let di = rx - uy, dj = -rx - uy;
+      const len = Math.hypot(di, dj);
+      player.moving = len > 0;
+      if (player.moving) {
+        const speed = (down('ShiftLeft', 'ShiftRight') ? 7 : 4.6) * dt;
+        di /= len; dj /= len;
+        if (!blocked(player.i + di * speed, player.j)) player.i += di * speed;
+        if (!blocked(player.i, player.j + dj * speed)) player.j += dj * speed;
+        player.dir = ((Math.round(Math.atan2(di, dj) / (Math.PI / 4)) % 8) + 8) % 8;
+        player.t += dt * (speed / dt > 5 ? 1.5 : 1);
+      }
+      near = -1;
+      let best = 3.2;
+      SECTIONS.forEach((s, k) => {
+        const p = spot(s);
+        const d = Math.hypot(player.i - p.i, player.j - p.j);
+        if (d < best) { best = d; near = ROOMS[here].first + k; }
+      });
+      const door = Math.hypot(player.i - DOOR.i, player.j - DOOR.j);
+      atDoor = door < 2.4 && door < best;
+      if (atDoor) near = -1;
+      const p = iso(player.i, player.j);
+      const tx = clamp(ORIGIN.x + p.x - 320, 400 - N * 16 - 20, 400 + N * 16 - 620);
+      const ty = clamp(ORIGIN.y + p.y - 214, 0, ORIGIN.y + N * 16 + 20 - 360);
+      const k = cam.ready ? Math.min(1, dt * 6) : 1;
+      cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.ready = true;
+    }
+
+    function shadow(ctx, x, y, w) {
+      ctx.fillStyle = 'rgba(20,8,48,.32)';
+      for (let k = -3; k <= 3; k++) {
+        const half = Math.round(w * Math.sqrt(1 - (k / 3.6) ** 2));
+        ctx.fillRect(x - half, y + k, half * 2, 1);
+      }
+    }
+
+    function draw(ctx) {
+      ctx.fillStyle = '#21163a'; ctx.fillRect(0, 0, 640, 360);
+      const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+      const room = ROOMS[here];
+      ctx.drawImage(rooms[here], ox, oy);
+      const screen = (i, j) => { const p = iso(i, j); return { x: Math.round(ORIGIN.x + p.x + ox), y: Math.round(ORIGIN.y + p.y + oy) }; };
+
+      // marker on the floor in front of the wall you are looking at
+      if (near >= 0) {
+        const p = spot(SECTIONS[near - room.first]), s = screen(p.i, p.j);
+        ctx.fillStyle = G.HOLD[window.ROUTES[near].color];
+        const pulse = 15 + Math.sin(t * 4) * 2;
+        for (let k = 0; k < 40; k++) {
+          const a = k / 40 * Math.PI * 2 + t;
+          ctx.fillRect(Math.round(s.x + Math.cos(a) * pulse), Math.round(s.y + Math.sin(a) * pulse / 2), 2, 1);
+        }
+      }
+
+      const things = [];
+      for (const [name, i, j] of room.props) things.push({ d: i + j, draw: () => { const s = screen(i, j); G.sprite(ctx, `prop_${name}`, s.x, s.y); } });
+      room.npcs.forEach((n, k) => things.push({
+        d: n.i + n.j,
+        draw: () => {
+          const s = screen(n.i, n.j), name = `${n.who}_${n.pose}`;
+          shadow(ctx, s.x, s.y, 9);
+          const rate = n.pose === 'cheer' ? 7 : n.pose === 'chalk' ? 4 : 1.4;
+          G.sprite(ctx, name, s.x, s.y, Math.floor(t * rate + k * 0.7) % G.meta[name].n);
+        },
+      }));
+      things.push({
+        d: player.i + player.j,
+        draw: () => {
+          const s = screen(player.i, player.j);
+          shadow(ctx, s.x, s.y, 9);
+          if (cheer > 0) G.sprite(ctx, 'hero_cheer', s.x, s.y, Math.floor(t * 9) % 4, 0);
+          else if (player.moving) G.sprite(ctx, 'hero_walk', s.x, s.y, Math.floor(player.t * 12) % 8, player.dir);
+          else G.sprite(ctx, 'hero_idle', s.x, s.y, Math.floor(t * 1.6) % 2, player.dir);
+        },
+      });
+      things.sort((a, b) => a.d - b.d).forEach(o => o.draw());
+
+      // floating dust in the light
+      for (let k = 0; k < 28; k++) {
+        const x = (k * 97 + t * (4 + (k % 5)) + ox * 0.3) % 660, y = (k * 53 + Math.sin(t * 0.6 + k) * 14 + oy * 0.3) % 360;
+        ctx.fillStyle = 'rgba(255,230,180,.45)';
+        ctx.fillRect(Math.round((x + 660) % 660), Math.round((y + 360) % 360), 1, 1);
+      }
+
+      // route signs
+      SECTIONS.forEach((s, k) => {
+        const r = room.first + k;
+        const p = s.side === 'west' ? screen(0, s.at + 3.5) : screen(s.at + 3.5, 0);
+        const route = window.ROUTES[r], x = p.x, y = Math.max(38, p.y - WALL_H - 30);
+        G.panel(ctx, x - 17, y, 34, 15, G.HOLD[route.color]);
+        G.text(ctx, route.grade + (save.sent[r] ? ' *' : ''), x, y + 5, save.sent[r] ? '#7ee06a' : '#fff', { align: 'center' });
+      });
+
+      const npc = room.npcs.find(n => Math.hypot(player.i - n.i, player.j - n.j) < 1.9);
+      if (npc) {
+        const s = screen(npc.i, npc.j), lines = G.wrap(npc.tip, 26);
+        const w = Math.max(...lines.map(l => G.textWidth(l))) + 12, h = lines.length * 10 + 8;
+        const x = clamp(s.x - w / 2, 4, 636 - w) | 0, y = clamp(s.y - 54 - h, 4, 300) | 0;
+        G.panel(ctx, x, y, w, h, '#24ceca');
+        lines.forEach((l, k) => G.text(ctx, l, x + 6, y + 6 + k * 10));
+      }
+
+      window.drawAreaHud(ctx, room.name, 'gym', save);
+
+      // door sign, and the prompt to go through
+      const sign = screen(DOOR.i, DOOR.j), sw = G.textWidth(room.door) + 12;
+      G.panel(ctx, Math.round(sign.x - sw / 2), sign.y - 82, sw, 15, '#f45caa');
+      G.text(ctx, room.door, sign.x, sign.y - 77, '#fff', { align: 'center' });
+      if (atDoor) {
+        G.panel(ctx, 220, 322, 200, 30, '#f45caa');
+        G.text(ctx, `${window.TOUCH ? 'TAP CLIMB' : 'PRESS E'}: ${here ? 'MAIN GYM' : 'THE CAVE'}`, 320, 333, '#ffcf4a', { align: 'center' });
+      }
+
+      if (near >= 0) window.drawRouteCard(ctx, near, save, t);
+    }
+
+    return {
+      theme: 'gym',
+      get canUse() { return near >= 0 || atDoor; },
+      player,
+      update,
+      draw,
+      keydown(code) {
+        if (code !== 'KeyE' && code !== 'Enter') return;
+        if (near >= 0) climb(near);
+        else if (atDoor) {
+          travel(() => {
+            here = 1 - here; atDoor = false;
+            Object.assign(player, { i: 5, j: 5, dir: 0 });
+            cam.ready = false;
+          });
+        }
+      },
+      celebrate() { cheer = 2; },
+      goTo(r) {
+        here = r >= 6 ? 1 : 0;
+        const p = spot(SECTIONS[r % 6]);
+        Object.assign(player, { i: p.i + 0.6, j: p.j + 0.6 });
+        cam.ready = false; atDoor = false;
+      },
+    };
+  };
+})();
+
+</script>
+  <script>
+// The two outdoor places you walk around in: a few city blocks and a mountain base camp.
+(function () {
+  const G = window.Gfx;
+  const N = 24, ORIGIN = { x: 400, y: 190 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const iso = (i, j) => ({ x: (i - j) * 16, y: (i + j) * 8 });
+  const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const tint = (c, f) => `rgb(${c.map(v => Math.round(clamp(v * f, 0, 255)))})`;
+
+  // blocks: [i, j, width, depth, height, style, colour, route]  (route: the problem on its front face)
+  const PLACES = {
+    city: {
+      name: 'OLD TOWN', sky: '#2c2452', start: { i: 11.5, j: 11.5 },
+      tile(i, j) {
+        const road = k => k === 11 || k === 12, kerb = k => k === 10 || k === 13;
+        if (road(i) && road(j)) return 'road';
+        if (road(j)) return j === 11 ? 'roadi' : 'road';
+        if (road(i)) return i === 11 ? 'roadj' : 'road';
+        if (kerb(i) || kerb(j)) return 'walk';
+        return i > 13 && j > 13 && !(i > 15 && j < 20) ? 'park' : 'walk';
+      },
+      blocks: [
+        [0, 0, 5, 3, 66, 'brick', [150, 104, 128]], [6, 0, 4, 3, 104, 'stone', [128, 118, 150]],
+        [14, 0, 5, 3, 78, 'brick', [168, 112, 84]], [20, 0, 4, 3, 112, 'glass', [70, 100, 148]],
+        [0, 4, 2, 5, 90, 'stone', [150, 132, 126]], [0, 14, 2, 6, 58, 'brick', [120, 110, 148]],
+        [3, 5, 6, 4, 78, 'brick', [188, 90, 76], 12], [15, 4, 5, 5, 118, 'brick', [122, 80, 100], 13],
+        [4, 14, 4, 4, 156, 'stone', [166, 150, 144], 14], [16, 15, 5, 4, 140, 'glass', [64, 116, 164], 15],
+      ],
+      props: [
+        ['lamp', 10.3, 10.3, 0.3], ['lamp', 13.6, 10.3, 0.3], ['lamp', 10.3, 13.6, 0.3], ['lamp', 13.6, 13.6, 0.3],
+        ['lamp', 10.3, 3, 0.3], ['lamp', 3, 13.6, 0.3], ['car_red', 5, 11.4, 1.2], ['car_teal', 19, 12.6, 1.2],
+        ['car_yellow', 11.5, 4, 1.2], ['cart', 9.2, 9.4, 0.9], ['bench', 15, 14.6, 0.9], ['tree', 14.6, 18, 0.6],
+        ['tree_pink', 14.8, 22, 0.6], ['tree', 19, 21.6, 0.6], ['tree_pink', 22.4, 21, 0.6], ['tree', 22.4, 14.4, 0.6],
+        ['plant', 9.4, 14.6, 0.5], ['plant', 14.2, 9.4, 0.5],
+      ],
+      people: [
+        { who: 'npc3', pose: 'idle', i: 9.6, j: 7.4, tip: 'DRAINPIPES TAKE A HAND OR A FOOT ANYWHERE ALONG THEM.' },
+        { who: 'npc2', pose: 'cheer', i: 9.8, j: 18.6, tip: 'ROOFS COUNT WHEN YOU STAND ON THEM. PRESS DOWN ON THE LEDGE TO MANTLE.' },
+        { who: 'npc1', pose: 'sit', i: 16.2, j: 13.8, tip: 'THAT OLD AIR CON UNIT RATTLES. KNOCK (B) BEFORE YOU HANG ON IT.' },
+      ],
+    },
+    mountain: {
+      name: 'BASE CAMP', sky: '#4f7cbc', start: { i: 12, j: 17 },
+      tile(i, j) {
+        const trail = (Math.abs(j - 10) < 1 && i > 2 && i < 20) || (Math.abs(i - 11) < 1 && j >= 10)
+          || (Math.abs(i - 3) < 1 && j >= 10 && j < 21);
+        return trail ? 'dirt' : (i * 5 + j * 3) % 7 < 3 ? 'snow2' : 'snow';
+      },
+      blocks: [
+        [0, 0, 4, 3, 96, 'rock', [112, 110, 136]], [5, 0, 3, 2, 140, 'rock', [128, 120, 144]],
+        [11, 0, 3, 3, 120, 'rock', [110, 108, 134]], [21, 0, 3, 5, 100, 'rock', [122, 112, 136]],
+        [0, 5, 2, 6, 84, 'rock', [128, 116, 132]], [3, 4, 7, 3, 134, 'rock', [172, 136, 118], 16],
+        [14, 3, 7, 3, 152, 'ice', [118, 116, 148], 17], [2, 14, 5, 4, 184, 'rock', [118, 112, 132], 18],
+      ],
+      props: [
+        ['tent_orange', 15, 13.5, 1.3], ['tent_purple', 18.5, 14.5, 1.3], ['tent_orange', 19, 19, 1.3], ['fire', 15.5, 17, 0.8],
+        ['bench', 17.5, 17.5, 0.9], ['bench', 14.5, 19.5, 0.9], ['flag', 12.6, 12, 0.3], ['boulder', 9, 13, 1],
+        ['boulder', 21.5, 9, 1], ['boulder', 8, 20, 1], ['pine', 22, 12, 0.7], ['pine', 23, 16, 0.7], ['pine', 21, 22, 0.7],
+        ['pine', 17, 22.5, 0.7], ['pine', 13, 22.5, 0.7], ['pine', 4, 22, 0.7], ['pine', 1, 20, 0.7], ['pine', 22.5, 20, 0.7],
+        ['pine', 8, 17, 0.7], ['pads', 8.5, 8.6, 0.9],
+      ],
+      people: [
+        { who: 'npc4', pose: 'sit', i: 17.2, j: 16.4, tip: 'CLIP EARLY. BELOW THE FIRST PIECE THE ROPE DOES NOTHING.' },
+        { who: 'npc1', pose: 'chalk', i: 9.6, j: 11.4, tip: 'WHEN THE FINGERS GO NUMB, FREE A HAND AND LET IT WARM.' },
+        { who: 'npc2', pose: 'idle', i: 18, j: 8, tip: 'BLUE ICE HOLDS. THE WHITE BLOBS SNAP OFF AT THE WORST MOMENT.' },
+        { who: 'npc3', pose: 'cheer', i: 8, j: 18.4, tip: 'THE RIDGE: WATCH THE WIND METER AND MOVE BETWEEN GUSTS.' },
+      ],
+    },
+  };
+  const spotFor = b => ({ i: b[0] + b[2] / 2, j: b[1] + b[3] + 1.1 });
+
+  // one building or crag, painted column by column into its own canvas
+  function buildBlock(b, theme) {
+    const [i, j, w, d, h, style, color, route] = b;
+    const L = iso(i, j + d), F = iso(i + w, j + d), R = iso(i + w, j), K = iso(i, j);
+    const rock = style === 'rock' || style === 'ice';
+    const left = L.x, top = K.y - h - 18, width = R.x - L.x, height = F.y - top + 2;
+    const cv = G.canvas(width, height), c = cv.getContext('2d');
+    const px = (x, y, col, tall = 1) => { c.fillStyle = col; c.fillRect(x - left, y - top, 1, tall); };
+    const seed = i * 31 + j * 7;
+    // rock gets a broken skyline
+    const rise = x => (rock ? Math.round(Math.sin((x + seed) / 11) * 6 + Math.sin((x + seed) / 4.3) * 3) : 0);
+
+    function wall(x0, columns, baseY, light, front) {
+      for (let n = 0; n < columns; n++) {
+        const x = x0 + n, base = baseY(n), tall = h + rise(x);
+        px(x, base - tall, tint(color, light), tall);
+        for (let v = 0; v < tall; v++) {
+          const y = base - v;
+          let col = null;
+          if (rock) {
+            const k = hash(Math.floor((n + v * 0.6 + seed) / 7) * 13 + Math.floor((v - n * 0.3) / 11));
+            if (k < 0.3) col = tint(color, light * 0.86);
+            else if (k > 0.78) col = tint(color, light * 1.14);
+            if (v > tall - 4) col = '#eef4ff';
+            else if ((v + Math.floor(hash(x) * 5)) % 47 === 0 && hash(x >> 3) > 0.4) col = '#dfe8fa';
+          } else if (style === 'glass') {
+            const lit = hash((Math.floor(n / 12) + 3) * 17 + Math.floor(v / 18) * 31 + seed) > 0.78;
+            if (n % 12 < 2 || v % 18 < 2) col = tint([196, 206, 230], light);
+            else col = lit ? '#fad682' : tint(color, light * (0.85 + ((n % 12) + (v % 18)) / 60));
+          } else {
+            const course = style === 'stone' ? 9 : 5;
+            if (v % course === 0 || (n + Math.floor(v / course) * 7) % (course * 2) === 0) col = tint(color, light * 0.78);
+            const wx = n % 22, wy = v % 28;
+            const edge = n < 6 || n > columns - 8 || v > h - 16 || v < 6;
+            if (!edge && wx > 6 && wx < 17 && wy > 7 && wy < 23) {
+              const lit = hash((Math.floor(n / 22) + 2) * 41 + Math.floor(v / 28) * 13 + seed) > 0.6;
+              col = wx === 11 || wy === 15 ? '#e2d6c8' : lit ? '#facd7a' : '#353c62';
+            } else if (!edge && wx > 5 && wx < 18 && (wy === 7 || wy === 23)) col = '#e2d6c8';
+          }
+          if (col) px(x, y, col);
+        }
+        px(x, base - tall - 1, '#1c1230');
+        if (!rock) px(x, base - tall, tint(color, light * 1.35), 3);
+        px(x, base - 1, tint(color, light * 0.55), 2);
+        if (front) feature(x, n, base, tall, columns >> 1);
+      }
+    }
+
+    // what makes each problem recognisable from the street
+    function feature(x, n, base, tall, mid) {
+      if (style === 'ice' && Math.abs(n - mid + Math.sin(n / 3) * 2) < 17) {
+        const k = hash(n * 3 + seed);
+        px(x, base - tall + 2, k > 0.6 ? '#d6f2ff' : k > 0.3 ? '#8cc8ec' : '#6aaede', tall - 2);
+        if (k > 0.5) px(x, base - tall - 2, '#e8f8ff', 6 + Math.round(k * 12));
+      }
+      if (route === 16 && Math.abs(n - mid - Math.round(Math.sin(n / 5) + 2)) < 2) px(x, base - h + 8, '#241830', h - 20);
+      if (route === 18 && Math.abs(n - mid) < 18) for (const at of [44, 100]) px(x, base - at - 4, '#eef4ff', 4);
+      if (route === 12 && n >= mid + 16 && n < mid + 20) px(x, base - h + 4, n === mid + 17 ? '#a8cccc' : '#587c82', h - 6);
+      if (route === 13 && Math.abs(n - mid) < 22) {
+        for (const at of [30, 62, 94]) {
+          px(x, base - at, '#2a2440', 2);
+          px(x, base - at - 9, '#4a4464');
+          if (n % 6 === 0) px(x, base - at - 9, '#4a4464', 9);
+        }
+      }
+      const dx = n - mid;
+      if (route === 14 && Math.abs(dx) < 15) {
+        const half = Math.round(Math.sqrt(225 - dx * dx)), cy = base - h + 34;
+        px(x, cy - half, '#dcb460', half * 2);
+        px(x, cy - half + 3, '#f6eed6', Math.max(0, half * 2 - 6));
+        if (dx === 0) px(x, cy - 9, '#281e30', 10);
+        if (dx > 0 && dx < 8) px(x, cy, '#281e30', 2);
+      }
+      if (route === 15 && n % 22 === 11) px(x, base - h + 10, '#ff5ca8', h - 40);
+      if (route !== undefined && Math.abs(dx) < 9) px(x, base - 7, '#fccf3a', 3);
+    }
+
+    wall(L.x, w * 16, n => L.y + Math.floor(n / 2), 1.04, true);
+    wall(F.x, d * 16, n => F.y - Math.floor((n + 1) / 2), 0.68, false);
+
+    // roof or summit
+    for (let x = L.x; x < R.x; x++) {
+      const up = x < K.x ? L.y - (x - L.x) / 2 : K.y + (x - K.x) / 2;
+      const down = x < F.x ? L.y + (x - L.x) / 2 : F.y - (x - F.x) / 2;
+      const a = Math.round(up) - h - rise(x), z = Math.round(down) - h - rise(x);
+      if (z <= a) continue;
+      px(x, a, rock ? '#eef4ff' : tint(color, 0.52), z - a);
+      if (rock && (x + a) % 23 < 6) px(x, a + 3, '#d8e4f8', Math.max(0, z - a - 8));
+      px(x, a - 1, '#1c1230');
+      if (!rock) px(x, a, tint(color, 1.2), 2);
+    }
+    if (theme === 'city' && hash(seed) > 0.35) { // a bit of rooftop clutter
+      const x = K.x - left - 8, y = K.y - h - top - 4;
+      c.fillStyle = '#1c1230'; c.fillRect(x, y, 14, 13);
+      c.fillStyle = '#8890ac'; c.fillRect(x + 1, y + 1, 12, 11);
+      c.fillStyle = '#c6cce0'; c.fillRect(x + 1, y + 1, 12, 3);
+    }
+    return { cv, x: ORIGIN.x + left, y: ORIGIN.y + top, i, j, w, d, route, spot: spotFor(b) };
+  }
+
+  window.makeWorld = function (theme, save, climb) {
+    const place = PLACES[theme];
+    const ground = G.canvas(800, 620), g = ground.getContext('2d');
+    for (let s = 0; s < 2 * N - 1; s++) {
+      for (let i = 0; i < N; i++) {
+        const j = s - i;
+        if (j < 0 || j >= N) continue;
+        const p = iso(i, j);
+        g.drawImage(G.img[`tile_${place.tile(i, j)}`], ORIGIN.x + p.x - 16, ORIGIN.y + p.y);
+      }
+    }
+    for (let k = 0; k < N * 16; k++) { // the edge of the slab
+      g.fillStyle = theme === 'city' ? '#5a4668' : '#8898c0';
+      g.fillRect(ORIGIN.x - N * 16 + k, ORIGIN.y + N * 8 + Math.floor(k / 2), 1, 7);
+      g.fillStyle = theme === 'city' ? '#3a2c4c' : '#647098';
+      g.fillRect(ORIGIN.x + k, ORIGIN.y + N * 16 - Math.floor(k / 2), 1, 7);
+    }
+    const blocks = place.blocks.map(b => buildBlock(b, theme))
+      .sort((a, b) => (a.i + a.w / 2 + a.j + a.d / 2) - (b.i + b.w / 2 + b.j + b.d / 2));
+    const walls = blocks.filter(b => b.route !== undefined);
+
+    const player = { ...place.start, dir: 0, moving: false, t: 0 };
+    const cam = { x: 0, y: 0, ready: false };
+    let near = null, t = 0, cheer = 0;
+
+    const blocked = (i, j) => i < 0.6 || j < 0.6 || i > N - 0.4 || j > N - 0.4
+      || blocks.some(b => i > b.i - 0.3 && i < b.i + b.w + 0.3 && j > b.j - 0.3 && j < b.j + b.d + 0.3)
+      || place.props.some(([, pi, pj, r]) => (i - pi) ** 2 + (j - pj) ** 2 < r * r * 0.8)
+      || place.people.some(n => (i - n.i) ** 2 + (j - n.j) ** 2 < 0.2);
+
+    function update(dt, keys) {
+      t += dt;
+      cheer = Math.max(0, cheer - dt);
+      const down = (...c) => c.some(k => keys.has(k));
+      const rx = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+      const uy = (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0);
+      let di = rx - uy, dj = -rx - uy;
+      const len = Math.hypot(di, dj);
+      player.moving = len > 0;
+      if (player.moving) {
+        const speed = (down('ShiftLeft', 'ShiftRight') ? 7 : 4.6) * dt;
+        di /= len; dj /= len;
+        if (!blocked(player.i + di * speed, player.j)) player.i += di * speed;
+        if (!blocked(player.i, player.j + dj * speed)) player.j += dj * speed;
+        player.dir = ((Math.round(Math.atan2(di, dj) / (Math.PI / 4)) % 8) + 8) % 8;
+        player.t += dt * (speed / dt > 5 ? 1.5 : 1);
+      }
+      near = null;
+      let best = 2.6;
+      for (const b of walls) {
+        const d = Math.hypot(player.i - b.spot.i, player.j - b.spot.j);
+        if (d < best) { best = d; near = b; }
+      }
+      const p = iso(player.i, player.j);
+      const tx = clamp(ORIGIN.x + p.x - 320, 0, 800 - 640);
+      const ty = clamp(ORIGIN.y + p.y - 230, 0, 600 - 360);
+      const k = cam.ready ? Math.min(1, dt * 6) : 1;
+      cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.ready = true;
+    }
+
+    function shadow(ctx, x, y, w) {
+      ctx.fillStyle = 'rgba(20,8,48,.3)';
+      for (let k = -3; k <= 3; k++) {
+        const half = Math.round(w * Math.sqrt(1 - (k / 3.6) ** 2));
+        ctx.fillRect(x - half, y + k, half * 2, 1);
+      }
+    }
+
+    function draw(ctx) {
+      ctx.fillStyle = place.sky; ctx.fillRect(0, 0, 640, 360);
+      const ox = -Math.round(cam.x), oy = -Math.round(cam.y);
+      ctx.drawImage(G.img[`sky_${theme}`], 0, Math.round(-250 - cam.y * 0.3));
+      ctx.drawImage(ground, ox, oy);
+      const screen = (i, j) => { const p = iso(i, j); return { x: Math.round(ORIGIN.x + p.x + ox), y: Math.round(ORIGIN.y + p.y + oy) }; };
+
+      for (const b of walls) { // a ring where you step up to each wall
+        const s = screen(b.spot.i, b.spot.j), lit = b === near;
+        ctx.fillStyle = lit ? G.HOLD[window.ROUTES[b.route].color] : '#fccf3a';
+        const r = lit ? 15 + Math.sin(t * 4) * 2 : 11;
+        for (let k = 0; k < 40; k += lit ? 1 : 2) {
+          const a = k / 40 * Math.PI * 2 + t * (lit ? 1 : 0.3);
+          ctx.fillRect(Math.round(s.x + Math.cos(a) * r), Math.round(s.y + Math.sin(a) * r / 2), 2, 1);
+        }
+      }
+
+      const things = [];
+      for (const [name, i, j] of place.props) {
+        const prop = name === 'fire' ? `prop_fire${Math.floor(t * 6) % 2}` : `prop_${name}`;
+        things.push({ i, j, draw: () => { const s = screen(i, j); G.sprite(ctx, prop, s.x, s.y); } });
+      }
+      place.people.forEach((n, k) => things.push({
+        i: n.i, j: n.j,
+        draw: () => {
+          const s = screen(n.i, n.j), name = `${n.who}_${n.pose}`;
+          shadow(ctx, s.x, s.y, 9);
+          const rate = n.pose === 'cheer' ? 7 : n.pose === 'chalk' ? 4 : 1.4;
+          G.sprite(ctx, name, s.x, s.y, Math.floor(t * rate + k * 0.7) % G.meta[name].n);
+        },
+      }));
+      things.push({
+        i: player.i, j: player.j,
+        draw: () => {
+          const s = screen(player.i, player.j);
+          shadow(ctx, s.x, s.y, 9);
+          if (cheer > 0) G.sprite(ctx, 'hero_cheer', s.x, s.y, Math.floor(t * 9) % 4, 0);
+          else if (player.moving) G.sprite(ctx, 'hero_walk', s.x, s.y, Math.floor(player.t * 12) % 8, player.dir);
+          else G.sprite(ctx, 'hero_idle', s.x, s.y, Math.floor(t * 1.6) % 2, player.dir);
+        },
+      });
+      // each thing is drawn right after the last block it stands in front of
+      const layers = blocks.map(() => []), first = [];
+      for (const o of things.sort((a, b) => a.i + a.j - b.i - b.j)) {
+        let k = -1;
+        blocks.forEach((b, n) => { if (o.i >= b.i + b.w || o.j >= b.j + b.d) k = n; });
+        (k < 0 ? first : layers[k]).push(o);
+      }
+      const me = screen(player.i, player.j);
+      first.forEach(o => o.draw());
+      blocks.forEach((b, n) => {
+        const x = b.x + ox, y = b.y + oy;
+        // see through a building that would hide you
+        const behind = player.i < b.i + b.w && player.j < b.j + b.d;
+        const hiding = behind && me.x > x - 6 && me.x < x + b.cv.width + 6 && me.y > y && me.y - 36 < y + b.cv.height;
+        ctx.globalAlpha = hiding ? 0.4 : 1;
+        ctx.drawImage(b.cv, x, y);
+        ctx.globalAlpha = 1;
+        layers[n].forEach(o => o.draw());
+      });
+
+      if (theme === 'mountain') { // falling snow
+        ctx.fillStyle = '#fff';
+        for (let k = 0; k < 90; k++) {
+          const x = (k * 97 + t * (8 + (k % 7) * 3) + Math.sin(t + k) * 6) % 660;
+          const y = (k * 53 + t * (14 + (k % 5) * 5)) % 372;
+          ctx.fillRect(Math.round(x - 10), Math.round(y - 6), k % 9 ? 1 : 2, k % 9 ? 1 : 2);
+        }
+      }
+
+      for (const b of walls) { // signs
+        const route = window.ROUTES[b.route], s = screen(b.spot.i, b.spot.j);
+        const label = route.grade + (save.sent[b.route] ? ' *' : '');
+        const w = G.textWidth(label) + 12;
+        const x = clamp(s.x - w / 2, 2, 638 - w) | 0, y = clamp(s.y - 52, 38, 340) | 0;
+        G.panel(ctx, x, y, w, 15, G.HOLD[route.color]);
+        G.text(ctx, label, x + w / 2, y + 5, save.sent[b.route] ? '#7ee06a' : '#fff', { align: 'center' });
+      }
+
+      const npc = place.people.find(n => Math.hypot(player.i - n.i, player.j - n.j) < 1.9);
+      if (npc) {
+        const s = screen(npc.i, npc.j), lines = G.wrap(npc.tip, 26);
+        const w = Math.max(...lines.map(l => G.textWidth(l))) + 12, h = lines.length * 10 + 8;
+        const x = clamp(s.x - w / 2, 4, 636 - w) | 0, y = clamp(s.y - 54 - h, 38, 300) | 0;
+        G.panel(ctx, x, y, w, h, '#24ceca');
+        lines.forEach((l, k) => G.text(ctx, l, x + 6, y + 6 + k * 10));
+      }
+
+      window.drawAreaHud(ctx, place.name, theme, save);
+      if (near) window.drawRouteCard(ctx, near.route, save, t);
+    }
+
+    return {
+      theme,
+      get canUse() { return !!near; },
+      player,
+      update,
+      draw,
+      keydown(code) { if ((code === 'KeyE' || code === 'Enter') && near) climb(near.route); },
+      celebrate() { cheer = 2; },
+      // stand in front of a given problem (used when you start it from the log)
+      goTo(r) {
+        const b = walls.find(w => w.route === r);
+        if (b) { Object.assign(player, { i: b.spot.i, j: b.spot.j }); cam.ready = false; }
+      },
+    };
+  };
+})();
+
+</script>
+  <script>
+// Title screen, pause menu, climbing log and how-to-play, all drawn on the game canvas.
+(function () {
+  const G = window.Gfx;
+  const PLACES = [
+    ['gym', 'THE GYM', 'TWELVE BOULDER PROBLEMS, V0 TO V11, OVER CRASH MATS.'],
+    ['city', 'THE CITY', 'BUILDERING. DRAINPIPES, LEDGES TO MANTLE, FITTINGS THAT BREAK. FINISH ON THE ROOF.'],
+    ['mountain', 'THE MOUNTAIN', 'LONG ROPED ROUTES. CLIP GEAR, JAM CRACKS, SWING AXES INTO ICE, SIT OUT THE WIND.'],
+  ];
+  const PAGES = [
+    ['THE BASICS', [['MOUSE', 'PICK A HAND OR FOOT, THEN WHERE IT GOES'], ['SHIFT+CLICK', 'LUNGE'], ['WASD', 'SHIFT YOUR HIPS'],
+      ['1 2 3 R', 'TURN A HIP IN, PULL HIPS CLOSE'], ['V', 'HOOK A HEEL OR TOE'], ['X', 'SHAKE OUT'], ['SPACE', 'JUMP FOR A HOLD'],
+      ['TAB', 'READ THE WALL FIRST'], ['H', 'ALL THE CONTROLS, ON THE WALL']]],
+    ['THE CITY', [['PIPES', 'HOLD ANYWHERE ALONG THEM'], ['LEDGES', 'REST ON THEM, THEN PRESS DOWN AND MANTLE'],
+      ['B', 'KNOCK TO TEST A HOLD'], ['FITTINGS', 'LOOSE ONES RIP OUT UNDER A HARD PULL'], ['ROOFS', 'A SEND IS STANDING ON TOP']]],
+    ['THE MOUNTAIN', [['P', 'CLIP A BOLT OR PLACE A CAM'], ['FALLS', 'THE ROPE HOLDS YOU ON YOUR LAST PIECE'],
+      ['W S', 'MOVE ON THE ROPE WHEN HANGING'], ['ICE', 'AXES ONLY PULL DOWN. AVOID WHITE ICE'], ['COLD', 'FREE A HAND TO WARM IT'],
+      ['WIND', 'THE LOWER BAR SHOWS WHAT IS COMING']]],
+  ];
+
+  if (window.TOUCH) {
+    PAGES[0][1] = [['TAP', 'PICK A HAND OR FOOT, THEN WHERE IT GOES'], ['LUNGE', 'REACH FURTHER'], ['THUMB PAD', 'SHIFT YOUR HIPS'],
+      ['L IN  R IN', 'TURN A HIP IN'], ['HOOK', 'HOOK A HEEL OR TOE'], ['SHAKE', 'SHAKE OUT'], ['JUMP', 'TAP A HOLD, THEN HOLD IT'],
+      ['READ', 'READ THE WALL FIRST'], ['HELP', 'ALL THE BUTTONS, ON THE WALL']];
+    PAGES[1][1][2][0] = 'KNOCK';
+    PAGES[2][1][0][0] = 'CLIP';
+    PAGES[2][1][2][0] = 'THUMB PAD';
+  }
+
+  window.makeMenu = function (save, api) {
+    let screen = 'title', from = 'title', sel = 0, page = 0, tab = 0, t = 0, buttons = [];
+
+    const ids = theme => window.ROUTES.map((_, r) => r).filter(r => window.ROUTES[r].theme === theme);
+    const sent = theme => `${ids(theme).filter(r => save.sent[r]).length}/${ids(theme).length} SENT`;
+
+    function open(name) {
+      if (name === 'log' || name === 'howto') from = screen;
+      screen = name; sel = 0;
+      if (name === 'log') sel = tab = Math.max(0, PLACES.findIndex(p => p[0] === api.place()));
+      if (name === 'howto') page = 0;
+      buttons = layout();
+    }
+    function back() {
+      if (screen === 'log' || screen === 'howto') { screen = from; sel = 0; buttons = layout(); }
+      else if (screen === 'pause') api.resume();
+    }
+
+    // each screen is a list of buttons; the same list is drawn, clicked and walked with the keys
+    function layout() {
+      const list = [];
+      const add = (label, go, x, y, w, extra) => list.push({ label, go, x, y, w, h: 20, ...extra });
+      if (screen === 'title') {
+        PLACES.forEach(([id, label, note], k) => add(label, () => api.travel(id), 70, 132 + k * 26, 170, { note, count: sent(id) }));
+        add('CLIMBING LOG', () => open('log'), 70, 220, 170, { note: 'EVERY CLIMB, YOUR BEST TIMES, AND A SHORTCUT TO EACH ONE.' });
+        add('HOW TO PLAY', () => open('howto'), 70, 246, 170, { note: 'CONTROLS AND THE RULES OF EACH PLACE.' });
+      } else if (screen === 'pause') {
+        const items = [['RESUME', api.resume]];
+        if (api.climbing()) items.push(['START AGAIN', api.restart], ['SHOW CONTROLS', api.help], ['LEAVE THE WALL', api.leave]);
+        else items.push(['HOW TO PLAY', () => open('howto')]);
+        items.push(['CLIMBING LOG', () => open('log')], ['MAIN MENU', api.title]);
+        items.forEach(([label, go], k) => add(label, go, 235, 112 + k * 26, 170));
+      } else if (screen === 'log') {
+        PLACES.forEach(([, label], k) => add(label, () => { tab = k; sel = k; buttons = layout(); }, 74 + k * 168, 58, 156, { tab: k }));
+        ids(PLACES[tab][0]).forEach((r, k) => add('', () => api.climb(r), 74, 98 + k * 17, 492, { route: r, h: 16 }));
+        add('BACK', back, 270, 308, 100);
+      } else {
+        add('NEXT PAGE', () => { page = (page + 1) % PAGES.length; }, 190, 300, 120);
+        add('BACK', back, 330, 300, 120);
+      }
+      return list;
+    }
+
+    function draw(ctx) {
+      buttons = layout();
+      sel = Math.min(sel, buttons.length - 1);
+      const sub = screen === 'log' || screen === 'howto';
+      if (screen === 'title' || (sub && from === 'title')) {
+        ctx.drawImage(G.img.sky_mountain, 0, -280);
+        ctx.drawImage(G.img.sky_city, 0, 520, 640, 120, 0, 280, 640, 120); // the city in front of the peaks
+        ctx.drawImage(G.img.ground_city, 0, 328);
+      } else {
+        ctx.fillStyle = 'rgba(18,10,34,.72)'; ctx.fillRect(0, 0, 640, 360);
+      }
+
+      if (screen === 'title') {
+        G.text(ctx, 'CHALK + AWE', 320, 40, '#ffcf4a', { scale: 5, align: 'center' });
+        G.panel(ctx, 160, 80, 320, 26, '#24ceca');
+        G.text(ctx, 'GYM  -  CITY  -  MOUNTAIN', 320, 87, '#fff', { scale: 2, align: 'center' });
+        G.sprite(ctx, 'hero_cheer', 590, 330, Math.floor(t * 7) % 4, 0);
+        const on = buttons[sel];
+        if (on && on.note) {
+          G.panel(ctx, 262, 132, 300, 84, '#24ceca');
+          G.wrap(on.note, 44).forEach((l, k) => G.text(ctx, l, 274, 146 + k * 11, '#fff'));
+          if (on.count) G.text(ctx, on.count, 550, 198, '#7ee06a', { align: 'right' });
+        }
+        G.text(ctx, window.TOUCH ? 'TAP TO CHOOSE' : 'ARROWS + ENTER, OR CLICK', 155, 276, '#fff', { align: 'center' });
+      } else if (screen === 'pause') {
+        G.panel(ctx, 205, 68, 230, buttons.length * 26 + 58, '#ffcf4a');
+        G.text(ctx, 'PAUSED', 320, 80, '#ffcf4a', { scale: 3, align: 'center' });
+      } else if (screen === 'log') {
+        G.panel(ctx, 60, 20, 520, 320, '#24ceca');
+        G.text(ctx, 'CLIMBING LOG', 320, 32, '#ffcf4a', { scale: 2, align: 'center' });
+        G.text(ctx, 'CLIMB', 82, 86, '#8a78b0');
+        G.text(ctx, 'HEIGHT', 330, 86, '#8a78b0');
+        G.text(ctx, 'TRIES', 410, 86, '#8a78b0');
+        G.text(ctx, 'BEST', 558, 86, '#8a78b0', { align: 'right' });
+      } else {
+        const [title, rows] = PAGES[page];
+        G.panel(ctx, 110, 36, 420, 292, '#24ceca');
+        G.text(ctx, title, 320, 50, '#ffcf4a', { scale: 3, align: 'center' });
+        rows.forEach(([k, v], i) => { G.text(ctx, k, 128, 90 + i * 22, '#ffcf4a'); G.text(ctx, v, 206, 90 + i * 22, '#fff'); });
+        G.text(ctx, `${page + 1}/${PAGES.length}`, 320, 288, '#8a78b0', { align: 'center' });
+      }
+
+      buttons.forEach((b, k) => {
+        const on = k === sel;
+        if (b.route !== undefined) {
+          const r = b.route, route = window.ROUTES[r], y = b.y + 5;
+          ctx.fillStyle = on ? '#6a4c98' : k % 2 ? '#33244f' : '#412f66';
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+          G.text(ctx, route.grade, b.x + 8, y, G.HOLD[route.color]);
+          G.text(ctx, route.name, b.x + 52, y, '#fff');
+          G.text(ctx, `${(route.height / window.Climb.PPM).toFixed(1)}M`, 330, y, '#c8b8ee');
+          G.text(ctx, save.tries[r] || 0, 410, y, '#c8b8ee');
+          G.text(ctx, save.sent[r] ? `${save.sent[r].toFixed(1)}S` : '-', 558, y, save.sent[r] ? '#7ee06a' : '#8a78b0', { align: 'right' });
+          return;
+        }
+        const current = b.tab === tab;
+        G.panel(ctx, b.x, b.y, b.w, b.h, on ? '#fff' : current ? '#ffcf4a' : '#574084');
+        if (on) { ctx.fillStyle = '#6a4c98'; ctx.fillRect(b.x + 3, b.y + 4, b.w - 6, b.h - 7); }
+        G.text(ctx, b.label, b.x + b.w / 2, b.y + 7, on || current ? '#ffcf4a' : '#fff', { align: 'center' });
+      });
+    }
+
+    const at = (x, y) => buttons.findIndex(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+
+    return {
+      open,
+      get screen() { return screen; },
+      update(dt) { t += dt; },
+      draw,
+      mousemove(x, y) { const k = at(x, y); if (k >= 0) sel = k; },
+      mousedown(x, y) { const k = at(x, y); if (k >= 0) { sel = k; buttons[k].go(); } },
+      keydown(code) {
+        if (code === 'Escape') return back();
+        const n = buttons.length;
+        if (!n) return;
+        const left = code === 'ArrowLeft' || code === 'KeyA', right = code === 'ArrowRight' || code === 'KeyD';
+        if (code === 'ArrowDown' || code === 'KeyS') sel = (sel + 1) % n;
+        else if (code === 'ArrowUp' || code === 'KeyW') sel = (sel + n - 1) % n;
+        else if (left || right) {
+          const step = left ? -1 : 1;
+          if (screen === 'log') { tab = (tab + step + 3) % 3; sel = tab; buttons = layout(); }
+          else if (screen === 'howto') page = (page + step + PAGES.length) % PAGES.length;
+        } else if (code === 'Enter' || code === 'KeyE' || code === 'Space') buttons[sel].go();
+      },
+    };
+  };
+})();
+
+</script>
+  <script>
+// On-screen controls for phones and tablets. They press the same keys the keyboard does,
+// and sit in the margins either side of the game so they never cover the wall.
+(function () {
+  // [key code, label, extra class, when to show it]
+  const LEFT = [
+    ['Escape', 'MENU'], ['KeyH', 'HELP', '', 'climb'], ['KeyT', 'AGAIN', '', 'climb'], ['Tab', 'READ', '', 'climb'],
+    ['Digit1', 'L IN', '', 'climb'], ['Digit3', 'R IN', '', 'climb'], ['KeyR', 'HIPS', '', 'climb'], ['KeyG', 'FORCE', '', 'climb'],
+  ];
+  const RIGHT = [
+    ['lunge', 'LUNGE', '', 'climb'], ['Space', 'JUMP', '', 'climb'], ['KeyX', 'SHAKE', '', 'climb'], ['KeyF', 'OFF', '', 'climb'],
+    ['KeyV', 'HOOK', '', 'climb'], ['KeyL', 'DOWN', '', 'climb'], ['KeyP', 'CLIP', '', 'rope'], ['KeyB', 'KNOCK', '', 'outside'],
+    ['KeyE', 'CLIMB', 'big', 'world'],
+  ];
+
+  window.makeTouch = function (api) {
+    const el = (tag, cls, parent, text = '') => {
+      const e = parent.appendChild(document.createElement(tag));
+      e.className = cls; e.textContent = text;
+      return e;
+    };
+    const left = el('div', 'pad left', document.body), right = el('div', 'pad right', document.body);
+    const held = new Set(), buttons = [];
+
+    const down = code => { if (!held.has(code)) { held.add(code); api.press(code); } };
+    const up = code => { if (held.delete(code)) api.release(code); };
+
+    function button(parent, [code, label, cls = '', when = 'always']) {
+      const b = el('button', cls, parent, label);
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        b.classList.add('on');
+        const view = api.view();
+        if (code === 'lunge') view.lunge = !view.lunge;
+        // tapping the hip you already turned in squares you up again
+        else if (view && ((code === 'Digit1' && view.sim.turn < 0) || (code === 'Digit3' && view.sim.turn > 0))) api.press('Digit2');
+        else down(code);
+      });
+      const lift = () => { b.classList.remove('on'); up(code); };
+      b.addEventListener('pointerup', lift);
+      b.addEventListener('pointercancel', lift);
+      buttons.push({ b, code, when });
+    }
+    addEventListener('contextmenu', e => e.preventDefault()); // a long press is just a long press
+    LEFT.forEach(d => button(left, d));
+    RIGHT.forEach(d => button(right, d));
+
+    // a thumb pad: walk, shift your hips, move along the rope, or scroll while reading
+    const stick = el('div', 'stick', left), knob = el('div', 'knob', stick);
+    let finger = null;
+    function steer(e) {
+      const r = stick.getBoundingClientRect();
+      let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+      const len = Math.hypot(x, y);
+      if (len > 1) { x /= len; y /= len; }
+      knob.style.transform = `translate(${x * r.width * 0.28}px, ${y * r.height * 0.28}px)`;
+      const want = { KeyA: x < -0.38, KeyD: x > 0.38, KeyW: y < -0.38, KeyS: y > 0.38, ShiftLeft: len > 1.15 && !api.view() };
+      for (const [code, on] of Object.entries(want)) (on ? down : up)(code);
+    }
+    function rest() {
+      finger = null;
+      knob.style.transform = '';
+      ['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ShiftLeft'].forEach(up);
+    }
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); finger = e.pointerId; stick.setPointerCapture(finger); steer(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === finger) steer(e); });
+    stick.addEventListener('pointerup', rest);
+    stick.addEventListener('pointercancel', rest);
+
+    // some phone browsers can hide their own bars
+    const root = document.documentElement;
+    const full = el('button', 'full', document.body, 'FULL SCREEN');
+    full.addEventListener('click', () => {
+      root.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(() => { /* not offered here */ });
+    });
+
+    let mode = '';
+    return {
+      // show what makes sense right now
+      sync(now) {
+        if (now !== mode) {
+          mode = now;
+          rest();
+          [...held].forEach(up);
+          left.hidden = right.hidden = mode === 'menu';
+        }
+        full.hidden = !api.title() || !root.requestFullscreen || !!document.fullscreenElement;
+        const view = api.view(), world = api.world();
+        for (const { b, code, when } of buttons) {
+          const show = when === 'always' || (when === 'world' ? mode === 'world' : mode === 'climb'
+            && (when === 'climb' || (when === 'rope' ? !!view.sim.route.rope : view.sim.route.theme !== 'gym')));
+          b.style.display = show ? '' : 'none';
+          if (code === 'lunge') b.classList.toggle('armed', !!(view && view.lunge));
+          if (code === 'KeyE') b.disabled = !world.canUse;
+        }
+      },
+    };
+  };
+})();
+
+</script>
+  <script>
+(function () {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false; // otherwise enlarged text and sprites are drawn blurred
+
+  const save = { sent: {}, tries: {} };
+  try { Object.assign(save, JSON.parse(localStorage.getItem('boulder-gym-2') || '{}')); } catch (e) { /* storage blocked */ }
+  Object.defineProperty(save, 'write', {
+    value: () => { try { localStorage.setItem('boulder-gym-2', JSON.stringify(save)); } catch (e) { /* storage blocked */ } },
+  });
+
+  const keys = new Set();
+  const worlds = {};
+  let world, view = null, menu, touch = null, gutter = 0, overlay = true, fade = 0, pending = null;
+
+  function fit() {
+    const dpr = window.devicePixelRatio || 1; // Windows display scaling makes a CSS pixel 1.25 or 1.5 screen pixels
+    const s = Math.min((innerWidth - gutter * 2) / 640, innerHeight / 360) * dpr;
+    // whole screen pixels keep the pixel art even; on a phone every bit of size matters more
+    const k = s / dpr; /* store copy: fill the game frame instead of whole-pixel steps */
+    canvas.style.width = `${640 * k}px`;
+    canvas.style.height = `${360 * k}px`;
+  }
+
+  function go(next) {
+    if (pending) return;
+    pending = next; fade = 0.001;
+    keys.clear();
+  }
+
+  function setView(v) { view = v; window.game.view = v; }
+  function setWorld(theme) {
+    if (!worlds[theme]) {
+      worlds[theme] = theme === 'gym' ? window.makeGym(save, enter, go) : window.makeWorld(theme, save, enter);
+    }
+    world = worlds[theme]; window.game.world = world;
+  }
+  function pause() { overlay = true; menu.open('pause'); keys.clear(); if (view) view.blur(); }
+  function resume() { overlay = false; keys.clear(); }
+
+  function enter(i) {
+    go(() => {
+      overlay = false;
+      setWorld(window.ROUTES[i].theme);
+      world.goTo(i);
+      setView(window.makeClimbView(i, save, pause));
+    });
+  }
+  function leave() {
+    if (view.sim.sent && view.sim.validStart) world.celebrate();
+    setView(null);
+  }
+
+  const point = e => {
+    const r = canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * 640 / r.width, (e.clientY - r.top) * 360 / r.height];
+  };
+
+  function press(code, repeat = false) {
+    if (pending) return;
+    if (overlay) { if (!repeat) menu.keydown(code); return; }
+    keys.add(code);
+    if (view) view.keydown(code, repeat);
+    else if (code === 'Escape') pause();
+    else if (!repeat) world.keydown(code);
+  }
+  function release(code) { keys.delete(code); if (view && !overlay) view.keyup(code); }
+
+  addEventListener('keydown', e => {
+    if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    press(e.code, e.repeat);
+  });
+  addEventListener('keyup', e => release(e.code));
+  addEventListener('blur', () => { keys.clear(); if (view) view.blur(); });
+  addEventListener('resize', fit);
+  canvas.addEventListener('pointermove', e => {
+    if (overlay) menu.mousemove(...point(e));
+    else if (view) view.mousemove(...point(e));
+  });
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (e.button !== 0 || pending) return;
+    canvas.setPointerCapture(e.pointerId);
+    if (overlay) menu.mousedown(...point(e));
+    else if (view) view.mousedown(...point(e), e.shiftKey);
+  });
+  addEventListener('pointerup', e => view && !overlay && e.button === 0 && view.mouseup(...point(e), e.shiftKey));
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (view && !overlay) view.wheel(e.deltaY); }, { passive: false });
+
+  let last = null;
+  function frame(now) {
+    const dt = Math.min(0.05, last === null ? 0.016 : (now - last) / 1000);
+    last = now;
+    tick(dt);
+    requestAnimationFrame(frame);
+  }
+
+  function tick(dt) {
+    if (touch) {
+      touch.sync(overlay ? 'menu' : view ? 'climb' : 'world');
+      const want = overlay ? 0 : Math.round(Math.max(76, Math.min(108, innerWidth * 0.12)));
+      if (want !== gutter) { gutter = want; document.body.style.setProperty('--gutter', `${want}px`); fit(); }
+      if (innerHeight > innerWidth) return; // held upright: wait, so nobody tires while turning the phone
+    }
+    if (overlay) menu.update(dt);
+    else (view || world).update(dt, keys); // a paused climb does not tire
+    (view || world).draw(ctx);
+    if (overlay) menu.draw(ctx);
+    if (fade > 0) { // blocky iris wipe between views
+      fade += dt * 2.6;
+      if (pending && fade >= 1) { pending(); pending = null; }
+      const cover = Math.max(0, fade < 1 ? fade : 2 - fade);
+      ctx.fillStyle = '#1c1230';
+      for (let y = 0; y < 360; y += 20) {
+        for (let x = 0; x < 640; x += 20) {
+          const s = Math.ceil(Math.max(0, Math.min(1, cover * 2 - (x + y) / 1000)) * 20);
+          if (s > 0) ctx.fillRect(x + (20 - s) / 2, y + (20 - s) / 2, s, s);
+        }
+      }
+      if (fade >= 2) fade = 0;
+    }
+  }
+
+  window.Gfx.load().then(() => {
+    window.game = { world: null, view: null, enter, tick };
+    setWorld('gym');
+    menu = window.makeMenu(save, {
+      climbing: () => !!view,
+      place: () => world.theme,
+      travel: theme => go(() => { setView(null); setWorld(theme); overlay = false; }),
+      climb: enter,
+      resume,
+      restart: () => { view.restart(); resume(); },
+      help: () => { view.help(); resume(); },
+      leave: () => go(() => { leave(); resume(); }),
+      title: () => go(() => { setView(null); menu.open('title'); overlay = true; }),
+    });
+    menu.open('title');
+    window.game.menu = menu;
+    document.getElementById('loading').remove();
+    if (window.TOUCH) {
+      document.body.classList.add('touch');
+      touch = window.makeTouch({ press, release, view: () => view, world: () => world, title: () => overlay && menu.screen === 'title' });
+    }
+    fit();
+    requestAnimationFrame(frame);
+  }).catch(err => { document.body.textContent = 'Could not start: ' + err.message; });
+})();
+
+</script>
+</body>
+</html>

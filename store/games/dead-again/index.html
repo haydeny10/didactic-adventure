@@ -1,0 +1,5493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!-- Dead Again by sanojian & repsej (js13kGames 2022), MIT licence, https://github.com/sanojian/js13k_2022
+     Built on LittleJS by Frank Force (MIT). Store copy: readable source files joined in build order (unminified),
+     tile sheet inlined, commented-out code removed from the engine, saves kept in memory. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dead Again</title>
+</head>
+<body>
+<script>
+/*
+    LittleJS - Release Build
+    MIT License - Copyright 2021 Frank Force
+    
+    - This file is used for release builds in place of engineDebug.js
+    - Debug functionality will be disabled to lower size and increase performance
+*/
+
+'use strict';
+
+const showWatermark = 0;
+const godMode = 0;
+const debug = 0;
+
+/**
+ * LittleJS Utility Classes and Functions
+ * <br> - General purpose math library
+ * <br> - Vector2 - fast, simple, easy 2D vector class
+ * <br> - Color - holds a rgba color with some math functions
+ * <br> - Timer - tracks time automatically
+ * @namespace Utilities
+ */
+
+'use strict';
+
+/** A shortcut to get Math.PI
+ *  @const
+ *  @memberof Utilities */
+const PI = Math.PI;
+
+/** Returns absoulte value of value passed in
+ *  @param {Number} value
+ *  @return {Number}
+ *  @memberof Utilities */
+const abs = (a)=> a < 0 ? -a : a;
+
+/** Returns lowest of two values passed in
+ *  @param {Number} valueA
+ *  @param {Number} valueB
+ *  @return {Number}
+ *  @memberof Utilities */
+const min = (a, b)=> a < b ?  a : b;
+
+/** Returns highest of two values passed in
+ *  @param {Number} valueA
+ *  @param {Number} valueB
+ *  @return {Number}
+ *  @memberof Utilities */
+const max = (a, b)=> a > b ?  a : b;
+
+/** Returns the sign of value passed in (also returns 1 if 0)
+ *  @param {Number} value
+ *  @return {Number}
+ *  @memberof Utilities */
+const sign = (a)=> a < 0 ? -1 : 1;
+
+/** Returns first parm modulo the second param, but adjusted so negative numbers work as expected
+ *  @param {Number} dividend
+ *  @param {Number} [divisor=1]
+ *  @return {Number}
+ *  @memberof Utilities */
+const mod = (a, b=1)=> ((a % b) + b) % b;
+
+/** Clamps the value beween max and min
+ *  @param {Number} value
+ *  @param {Number} [min=0]
+ *  @param {Number} [max=1]
+ *  @return {Number}
+ *  @memberof Utilities */
+const clamp = (v, min=0, max=1)=> v < min ? min : v > max ? max : v;
+
+/** Returns what percentage the value is between max and min
+ *  @param {Number} value
+ *  @param {Number} [min=0]
+ *  @param {Number} [max=1]
+ *  @return {Number}
+ *  @memberof Utilities */
+const percent = (v, min=0, max=1)=> max-min ? clamp((v-min) / (max-min)) : 0;
+
+/** Linearly interpolates the percent value between max and min
+ *  @param {Number} percent
+ *  @param {Number} [min=0]
+ *  @param {Number} [max=1]
+ *  @return {Number}
+ *  @memberof Utilities */
+const lerp = (p, min=0, max=1)=> min + clamp(p) * (max-min);
+
+/** Applies smoothstep function to the percentage value
+ *  @param {Number} value
+ *  @return {Number}
+ *  @memberof Utilities */
+const smoothStep = (p)=> p * p * (3 - 2 * p);
+
+/** Returns the nearest power of two not less then the value
+ *  @param {Number} value
+ *  @return {Number}
+ *  @memberof Utilities */
+const nearestPowerOfTwo = (v)=> 2**Math.ceil(Math.log2(v));
+
+/** Returns true if two axis aligned bounding boxes are overlapping 
+ *  @param {Vector2} pointA  - Center of box A
+ *  @param {Vector2} sizeA   - Size of box A
+ *  @param {Vector2} pointB  - Center of box B
+ *  @param {Vector2} [sizeB] - Size of box B
+ *  @return {Boolean}        - True if overlapping
+ *  @memberof Utilities */
+const isOverlapping = (pA, sA, pB, sB)=> abs(pA.x - pB.x)*2 < sA.x + sB.x & abs(pA.y - pB.y)*2 < sA.y + sB.y;
+
+/** Returns an oscillating wave between 0 and amplitude with frequency of 1 Hz by default
+ *  @param {Number} [frequency=1] - Frequency of the wave in Hz
+ *  @param {Number} [amplitude=1] - Amplitude (max height) of the wave
+ *  @param {Number} [t=time]      - Value to use for time of the wave
+ *  @return {Number}              - Value waving between 0 and amplitude
+ *  @memberof Utilities */
+const wave = (frequency=1, amplitude=1, t=time)=> amplitude/2 * (1 - Math.cos(t*frequency*2*PI));
+
+/** Formats seconds to mm:ss style for display purposes 
+ *  @param {Number} t - time in seconds
+ *  @return {String}
+ *  @memberof Utilities */
+
+
+/** Random global functions
+ *  @namespace Random */
+
+/** Returns a random value between the two values passed in
+ *  @param {Number} [valueA=1]
+ *  @param {Number} [valueB=0]
+ *  @return {Number}
+ *  @memberof Random */
+const rand = (a=1, b=0)=> b + (a-b)*Math.random();
+
+/** Returns a floored random value the two values passed in
+ *  @param {Number} [valueA=1]
+ *  @param {Number} [valueB=0]
+ *  @return {Number}
+ *  @memberof Random */
+const randInt = (a=1, b=0)=> rand(a,b)|0;
+
+/** Randomly returns either -1 or 1
+ *  @return {Number}
+ *  @memberof Random */
+const randSign = ()=> (rand(2)|0) * 2 - 1;
+
+/** Returns a random Vector2 within a circular shape
+ *  @param {Number} [radius=1]
+ *  @param {Number} [minRadius=0]
+ *  @return {Vector2}
+ *  @memberof Random */
+const randInCircle = (radius=1, minRadius=0)=> radius > 0 ? randVector(radius * rand(minRadius / radius, 1)**.5) : new Vector2;
+
+/** Returns a random Vector2 with the passed in length
+ *  @param {Number} [length=1]
+ *  @return {Vector2}
+ *  @memberof Random */
+const randVector = (length=1)=> new Vector2().setAngle(rand(2*PI), length);
+
+/** Returns a random color between the two passed in colors, combine components if linear
+ *  @param {Color}   [colorA=new Color(1,1,1,1)]
+ *  @param {Color}   [colorB=new Color(0,0,0,1)]
+ *  @param {Boolean} [linear]
+ *  @return {Color}
+ *  @memberof Random */
+const randColor = (cA = new Color, cB = new Color(0,0,0,1), linear)=>
+    linear ? cA.lerp(cB, rand()) : new Color(rand(cA.r,cB.r),rand(cA.g,cB.g),rand(cA.b,cB.b),rand(cA.a,cB.a));
+
+/** The seed used by the randSeeded function, should not be 0
+ *  @memberof Random */
+let randSeed = 1;
+
+/** Returns a seeded random value between the two values passed in using randSeed
+ *  @param {Number} [valueA=1]
+ *  @param {Number} [valueB=0]
+ *  @return {Number}
+ *  @memberof Random */
+
+
+/** 
+ * Create a 2d vector, can take another Vector2 to copy, 2 scalars, or 1 scalar
+ * @param {Number} [x=0]
+ * @param {Number} [y=0]
+ * @return {Vector2}
+ * @example
+ * let a = vec2(0, 1); // vector with coordinates (0, 1)
+ * let b = vec2(a);    // copy a into b
+ * a = vec2(5);        // set a to (5, 5)
+ * b = vec2();         // set b to (0, 0)
+ * @memberof Utilities
+ */
+const vec2 = (x=0, y)=> x.x == undefined ? new Vector2(x, y == undefined? x : y) : new Vector2(x.x, x.y);
+
+/** 
+ * 2D Vector object with vector math library
+ * <br> - Functions do not change this so they can be chained together
+ * @example
+ * let a = new Vector2(2, 3); // vector with coordinates (2, 3)
+ * let b = new Vector2;       // vector with coordinates (0, 0)
+ * let c = vec2(4, 2);        // use the vec2 function to make a Vector2
+ * let d = a.add(b).scale(5); // operators can be chained
+ */
+class Vector2
+{
+    /** Create a 2D vector with the x and y passed in, can also be created with vec2()
+     *  @param {Number} [x=0] - X axis location
+     *  @param {Number} [y=0] - Y axis location */
+    constructor(x=0, y=0)
+    {
+        /** @property {Number} - X axis location */
+        this.x = x;
+        /** @property {Number} - Y axis location */
+        this.y = y;
+    }
+
+    /** Returns a new vector that is a copy of this
+     *  @return {Vector2} */
+    copy() { return new Vector2(this.x, this.y); }
+
+    /** Returns a copy of this vector plus the vector passed in
+     *  @param {Vector2} vector
+     *  @return {Vector2} */
+    add(v) { return new Vector2(this.x + v.x, this.y + v.y); }
+
+    /** Returns a copy of this vector minus the vector passed in
+     *  @param {Vector2} vector
+     *  @return {Vector2} */
+    subtract(v) {  return new Vector2(this.x - v.x, this.y - v.y); }
+
+    /** Returns a copy of this vector times the vector passed in
+     *  @param {Vector2} vector
+     *  @return {Vector2} */
+    multiply(v) {  return new Vector2(this.x * v.x, this.y * v.y); }
+
+    /** Returns a copy of this vector divided by the vector passed in
+     *  @param {Vector2} vector
+     *  @return {Vector2} */
+    divide(v) {  return new Vector2(this.x / v.x, this.y / v.y); }
+
+    /** Returns a copy of this vector scaled by the vector passed in
+     *  @param {Number} scale
+     *  @return {Vector2} */
+    scale(s) {  return new Vector2(this.x * s, this.y * s); }
+
+    /** Returns the length of this vector
+     * @return {Number} */
+    length() { return this.lengthSquared()**.5; }
+
+    /** Returns the length of this vector squared
+     * @return {Number} */
+    lengthSquared() { return this.x**2 + this.y**2; }
+
+    /** Returns the distance from this vector to vector passed in
+     * @param {Vector2} vector
+     * @return {Number} */
+    distance(v) { return this.distanceSquared(v)**.5; }
+
+    /** Returns the distance squared from this vector to vector passed in
+     * @param {Vector2} vector
+     * @return {Number} */
+    distanceSquared(v) { return (this.x - v.x)**2 + (this.y - v.y)**2; }
+
+    /** Returns a new vector in same direction as this one with the length passed in
+     * @param {Number} [length=1]
+     * @return {Vector2} */
+    normalize(length=1) { const l = this.length(); return l ? this.scale(length/l) : new Vector2(0, length); }
+
+    /** Returns a new vector clamped to length passed in
+     * @param {Number} [length=1]
+     * @return {Vector2} */
+    clampLength(length=1) { const l = this.length(); return l > length ? this.scale(length/l) : this; }
+
+    /** Returns the dot product of this and the vector passed in
+     * @param {Vector2} vector
+     * @return {Number} */
+    dot(v) {  return this.x*v.x + this.y*v.y; }
+
+    /** Returns the cross product of this and the vector passed in
+     * @param {Vector2} vector
+     * @return {Number} */
+
+    /** Returns the angle of this vector, up is angle 0
+     * @return {Number} */
+    angle() { return Math.atan2(this.x, this.y); }
+
+    /** Sets this vector with angle and length passed in
+     * @param {Number} [angle=0]
+     * @param {Number} [length=1] */
+    setAngle(a=0, length=1) { this.x = length*Math.sin(a); this.y = length*Math.cos(a); return this; }
+
+    /** Returns copy of this vector rotated by the angle passed in
+     * @param {Number} angle
+     * @return {Vector2} */
+    rotate(a) { const c = Math.cos(a), s = Math.sin(a); return new Vector2(this.x*c-this.y*s, this.x*s+this.y*c); }
+
+    /** Returns the integer direction of this vector, corrosponding to multiples of 90 degree rotation (0-3)
+     * @return {Number} */
+    direction() { return abs(this.x) > abs(this.y) ? this.x < 0 ? 3 : 1 : this.y < 0 ? 2 : 0; }
+
+    /** Returns a copy of this vector that has been inverted
+     * @return {Vector2} */
+    invert() { return new Vector2(this.y, -this.x); }
+
+    /** Returns a copy of this vector with each axis floored
+     * @return {Vector2} */
+    floor() { return new Vector2(Math.floor(this.x), Math.floor(this.y)); }
+
+    /** Returns the area this vector covers as a rectangle
+     * @return {Number} */
+    area() { return abs(this.x * this.y); }
+
+    /** Returns a new vector that is p percent between this and the vector passed in
+     * @param {Vector2} vector
+     * @param {Number}  percent
+     * @return {Vector2} */
+    lerp(v, p) {  return this.add(v.subtract(this).scale(clamp(p))); }
+
+    /** Returns true if this vector is within the bounds of an array size passed in
+     * @param {Vector2} arraySize
+     * @return {Boolean} */
+    arrayCheck(arraySize) { return this.x >= 0 && this.y >= 0 && this.x < arraySize.x && this.y < arraySize.y; }
+
+    /** Returns this vector expressed as a string
+     * @param {float} digits - precision to display
+     * @return {String} */
+}
+
+
+/** 
+ * Color object (red, green, blue, alpha) with some helpful functions
+ * @example
+ * let a = new Color;             // white
+ * let b = new Color(1, 0, 0);    // red
+ * let c = new Color(0, 0, 0, 0); // transparent black
+ */
+class Color
+{
+    /** Create a color with the components passed in, white by default
+     *  @param {Number} [red=1]
+     *  @param {Number} [green=1]
+     *  @param {Number} [blue=1]
+     *  @param {Number} [alpha=1] */
+    constructor(r=1, g=1, b=1, a=1)
+    {
+        /** @property {Number} - Red */
+        this.r = r;
+        /** @property {Number} - Green */
+        this.g = g;
+        /** @property {Number} - Blue */
+        this.b = b;
+        /** @property {Number} - Alpha */
+        this.a = a;
+    }
+
+    /** Returns a new color that is a copy of this
+     * @return {Color} */
+    copy() { return new Color(this.r, this.g, this.b, this.a); }
+
+    /** Returns a copy of this color plus the color passed in
+     * @param {Color} color
+     * @return {Color} */
+    add(c) { return new Color(this.r+c.r, this.g+c.g, this.b+c.b, this.a+c.a); }
+
+    /** Returns a copy of this color minus the color passed in
+     * @param {Color} color
+     * @return {Color} */
+    subtract(c) { return new Color(this.r-c.r, this.g-c.g, this.b-c.b, this.a-c.a); }
+
+    /** Returns a copy of this color times the color passed in
+     * @param {Color} color
+     * @return {Color} */
+
+    /** Returns a copy of this color divided by the color passed in
+     * @param {Color} color
+     * @return {Color} */
+
+    /** Returns a copy of this color scaled by the value passed in, alpha can be scaled separately
+     * @param {Number} scale
+     * @param {Number} [alphaScale=scale]
+     * @return {Color} */
+    scale(s, a=s) { return new Color(this.r*s, this.g*s, this.b*s, this.a*a); }
+
+    /** Returns a copy of this color clamped to the valid range between 0 and 1
+     * @return {Color} */
+
+    /** Returns a new color that is p percent between this and the color passed in
+     * @param {Color}  color
+     * @param {Number} percent
+     * @return {Color} */
+    lerp(c, p) { return this.add(c.subtract(this).scale(clamp(p))); }
+
+    /** Sets this color given a hue, saturation, lightness, and alpha
+     * @param {Number} [hue=0]
+     * @param {Number} [saturation=0]
+     * @param {Number} [lightness=1]
+     * @param {Number} [alpha=1]
+     * @return {Color} */
+                
+
+    /** Returns this color expressed in hsla format
+     * @return {Array} */
+        
+
+
+    /** Returns a new color that has each component randomly adjusted
+     * @param {Number} [amount=.05]
+     * @param {Number} [alphaAmount=0]
+     * @return {Color} */
+
+    /** Returns this color expressed as an CSS color value
+     * @return {String} */
+    toString()      
+    { 
+        return `rgb(${this.r*255|0},${this.g*255|0},${this.b*255|0},${this.a})`; 
+    }
+    
+    /** Returns this color expressed as 32 bit integer RGBA value
+     * @return {Number} */
+    rgbaInt()  
+    {
+        return (this.r*255|0) + (this.g*255<<8) + (this.b*255<<16) + (this.a*255<<24); 
+    }
+
+    /** Set this color from a hex code
+     * @param {String} hex - html hex code
+     * @return {Color} */
+
+    /** Returns this color expressed as a hex code
+     * @return {String} */
+    getHex()
+    {
+        const toHex = (c)=> ((c=c*255|0)<16 ? '0' : '') + c.toString(16);
+        return '#' + toHex(this.r) + toHex(this.g) + toHex(this.b);
+    }
+}
+
+
+/**
+ * Timer object tracks how long has passed since it was set
+ * @example
+ * let a = new Timer;    // creates a timer that is not set
+ * a.set(3);             // sets the timer to 3 seconds
+ *
+ * let b = new Timer(1); // creates a timer with 1 second left
+ * b.unset();            // unsets the timer
+ */
+class Timer
+{
+    /** Create a timer object set time passed in
+     *  @param {Number} [timeLeft] - How much time left before the timer elapses in seconds */
+    constructor(timeLeft) { this.time = timeLeft == undefined ? undefined : time + timeLeft; this.setTime = timeLeft; }
+
+    /** Set the timer with seconds passed in
+     *  @param {Number} [timeLeft=0] - How much time left before the timer is elapsed in seconds */
+    set(timeLeft=0) { this.time = time + timeLeft; this.setTime = timeLeft; }
+
+    /** Unset the timer */
+    unset() { this.time = undefined; }
+
+    /** Returns true if set
+     * @return {Boolean} */
+    isSet() { return this.time != undefined; }
+
+    /** Returns true if set and has not elapsed
+     * @return {Boolean} */
+    active() { return time <= this.time; }
+
+    /** Returns true if set and elapsed
+     * @return {Boolean} */
+    elapsed() { return time > this.time; }
+
+    /** Get how long since elapsed, returns 0 if not set (returns negative if currently active)
+     * @return {Number} */
+    get() { return this.isSet()? time - this.time : 0; }
+
+    /** Get percentage elapsed based on time it was set to, returns 0 if not set
+     * @return {Number} */
+    
+    /** Returns this timer expressed as a string
+     * @return {String} */
+}
+/**
+ * LittleJS Engine Settings
+ * @namespace Settings
+ */
+
+'use strict';
+
+
+/** The max size of the canvas, centered if window is larger
+ *  @type {Vector2} 
+ *  @default
+ *  @memberof Settings */
+let canvasMaxSize = vec2(1920, 1200);
+
+/** Fixed size of the canvas, if enabled canvas size never changes
+ * - you may also need to set mainCanvasSize if using screen space coords in startup
+ *  @type {Vector2} 
+ *  @default
+ *  @memberof Settings */
+let canvasFixedSize = vec2();
+
+/** Disables anti aliasing for pixel art if true
+ *  @default
+ *  @memberof Settings */
+const cavasPixelated = 1;
+
+/** Default font used for text rendering
+ *  @default
+ *  @memberof Settings */
+let fontDefault = 'arial';
+
+
+/** Default size of tiles in pixels
+ *  @type {Vector2} 
+ *  @default
+ *  @memberof Settings */
+let tileSizeDefault = vec2(16);
+
+/** Prevent tile bleeding from neighbors in pixels
+ *  @default
+ *  @memberof Settings */
+let tileFixBleedScale = .3;
+
+
+/** Default size of objects
+ *  @type {Vector2} 
+ *  @default
+ *  @memberof Settings */
+let objectDefaultSize = vec2(1);
+
+/** Enable physics solver for collisions between objects
+ *  @default
+ *  @memberof Settings */
+let enablePhysicsSolver = 1;
+
+/** Default object mass for collison calcuations (how heavy objects are)
+ *  @default
+ *  @memberof Settings */
+let objectDefaultMass = 1;
+
+/** How much to slow velocity by each frame (0-1)
+ *  @default
+ *  @memberof Settings */
+let objectDefaultDamping = .99;
+
+/** How much to slow angular velocity each frame (0-1)
+ *  @default
+ *  @memberof Settings */
+let objectDefaultAngleDamping = .99;
+
+/** How much to bounce when a collision occurs (0-1)
+ *  @default
+ *  @memberof Settings */
+let objectDefaultElasticity = 0;
+
+/** How much to slow when touching (0-1)
+ *  @default
+ *  @memberof Settings */
+let objectDefaultFriction = .8;
+
+/** Clamp max speed to avoid fast objects missing collisions
+ *  @default
+ *  @memberof Settings */
+let objectMaxSpeed = 1;
+
+/** How much gravity to apply to objects along the Y axis, negative is down
+ *  @default
+ *  @memberof Settings */
+let gravity = 0;
+
+/** Scales emit rate of particles, useful for low graphics mode (0 disables particle emitters)
+ *  @default
+ *  @memberof Settings */
+let particleEmitRateScale = 1;
+
+
+/** Position of camera in world space
+ *  @type {Vector2}
+ *  @default
+ *  @memberof Settings */
+let cameraPos = vec2();
+
+/** Scale of camera in world space
+ *  @default
+ *  @memberof Settings */
+let cameraScale = max(tileSizeDefault.x, tileSizeDefault.y);
+
+
+/** Enable webgl rendering, webgl can be disabled and removed from build (with some features disabled)
+ *  @default
+ *  @memberof Settings */
+const glEnable = 0;
+
+/** Fixes slow rendering in some browsers by not compositing the WebGL canvas
+ *  @default
+ *  @memberof Settings */
+const glOverlay = 0;
+
+
+/** Should gamepads be allowed
+ *  @default
+ *  @memberof Settings */
+const gamepadsEnable = 0;
+
+/** If true, the dpad input is also routed to the left analog stick (for better accessability)
+ *  @default
+ *  @memberof Settings */
+const gamepadDirectionEmulateStick = 0;
+
+/** If true the WASD keys are also routed to the direction keys (for better accessability)
+ *  @default
+ *  @memberof Settings */
+let inputWASDEmulateDirection = 1;
+
+/** True if touch gamepad should appear on mobile devices
+ *  <br> - Supports left analog stick, 4 face buttons and start button (button 9)
+ *  <br> - Must be set by end of gameInit to be activated
+ *  @default
+ *  @memberof Settings */
+let touchGamepadEnable = 0;
+
+/** True if touch gamepad should be analog stick or false to use if 8 way dpad
+ *  @default
+ *  @memberof Settings */
+let touchGamepadAnalog = 0;
+
+/** Size of virutal gamepad for touch devices in pixels
+ *  @default
+ *  @memberof Settings */
+let touchGamepadSize = 80;
+
+/** Transparency of touch gamepad overlay
+ *  @default
+ *  @memberof Settings */
+let touchGamepadAlpha = .3;
+
+/** Allow vibration hardware if it exists
+ *  @default
+ *  @memberof Settings */
+const vibrateEnable = 0;
+
+
+/** Volume scale to apply to all sound, music and speech
+ *  @default
+ *  @memberof Settings */
+let soundVolume = .5;
+
+/** All audio code can be disabled and removed from build
+ *  @default
+ *  @memberof Settings */
+const soundEnable = 1;
+
+/** Default range where sound no longer plays
+ *  @default
+ *  @memberof Settings */
+const soundDefaultRange = 30;
+
+/** Default range percent to start tapering off sound (0-1)
+ *  @default
+ *  @memberof Settings */
+let soundDefaultTaper = .7;
+
+
+
+
+
+
+/*
+    LittleJS - The Tiny JavaScript Game Engine That Can!
+    MIT License - Copyright 2021 Frank Force
+
+    Engine Features
+    - Object oriented system with base class engine object
+    - Base class object handles update, physics, collision, rendering, etc
+    - Engine helper classes and functions like Vector2, Color, and Timer
+    - Super fast rendering system for tile sheets
+    - Sound effects audio with zzfx and music with zzfxm
+    - Input processing system with gamepad and touchscreen support
+    - Tile layer rendering and collision system
+    - Particle effect system
+    - Medal system tracks and displays achievements
+    - Debug tools and debug rendering system
+    - Call engineInit() to start it up!
+*/
+
+'use strict';
+
+/** Name of engine */
+const engineName = 'LittleJS';
+
+/** Version of engine */
+const engineVersion = '1.3.8';
+
+/** Frames per second to update objects
+ *  @default */
+const frameRate = 60;
+
+/** How many seconds each frame lasts, engine uses a fixed time step
+ *  @default 1/60 */
+const timeDelta = 1/frameRate;
+
+/** Array containing all engine objects */
+let engineObjects = [];
+
+/** Array containing only objects that are set to collide with other objects this frame (for optimization) */
+let engineObjectsCollide = [];
+
+/** Current update frame, used to calculate time */
+let frame = 0;
+
+/** Current engine time since start in seconds, derived from frame */
+let time = 0;
+
+/** Actual clock time since start in seconds (not affected by pause or frame rate clamping) */
+let timeReal = 0;
+
+/** Is the game paused? Causes time and objects to not be updated. */
+const paused = 0;
+
+let frameTimeLastMS = 0, frameTimeBufferMS = 0, tileImageSize, tileImageFixBleed;
+
+let averageFPS, drawCount;
+
+const styleBody = 'margin:0;overflow:hidden;background:#000' +
+    ';touch-action:none;user-select:none;-webkit-user-select:none;-moz-user-select:none';
+const styleCanvas = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)';
+
+
+/** Start up LittleJS engine with your callback functions
+ *  @param {Function} gameInit        - Called once after the engine starts up, setup the game
+ *  @param {Function} gameUpdate      - Called every frame at 60 frames per second, handle input and update the game state
+ *  @param {Function} gameUpdatePost  - Called after physics and objects are updated, setup camera and prepare for render
+ *  @param {Function} gameRender      - Called before objects are rendered, draw any background effects that appear behind objects
+ *  @param {Function} gameRenderPost  - Called after objects are rendered, draw effects or hud that appear above all objects
+ *  @param {String} [tileImageSource] - Tile image to use, everything starts when the image is finished loading
+ */
+function engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost, tileImageSource)
+{
+    tileImage.onerror = tileImage.onload = ()=>
+    {
+        tileImageFixBleed = vec2(tileFixBleedScale).divide(tileImageSize = vec2(tileImage.width, tileImage.height));
+
+        document.body.style = styleBody;
+        document.body.appendChild(mainCanvas = document.createElement('canvas'));
+        mainContext = mainCanvas.getContext('2d');
+        mainCanvas.style = styleCanvas;
+
+
+        document.body.appendChild(overlayCanvas = document.createElement('canvas'));
+        overlayContext = overlayCanvas.getContext('2d');
+        overlayCanvas.style = styleCanvas;
+        
+        gameInit();
+        touchGamepadCreate();
+        engineUpdate();
+    };
+
+    const engineUpdate = (frameTimeMS=0)=>
+    {
+        let frameTimeDeltaMS = frameTimeMS - frameTimeLastMS;
+        frameTimeLastMS = frameTimeMS;
+        frameTimeBufferMS = min(frameTimeBufferMS + !paused * frameTimeDeltaMS, 50); // clamp incase of slow framerate
+
+            
+             overlayCanvas.width  = mainCanvas.width  = min(innerWidth,  canvasMaxSize.x);
+             overlayCanvas.height = mainCanvas.height = min(innerHeight, canvasMaxSize.y);
+        
+        mainCanvasSize = vec2(mainCanvas.width, mainCanvas.height);
+
+            let deltaSmooth = 0;
+            if (frameTimeBufferMS < 0 && frameTimeBufferMS > -9)
+            {
+                deltaSmooth = frameTimeBufferMS;
+                frameTimeBufferMS = 0;
+            }
+            
+            for (;frameTimeBufferMS >= 0; frameTimeBufferMS -= 1e3 / frameRate)
+            {
+                inputUpdate();
+                gameUpdate();
+                engineObjectsUpdate();
+
+                gameUpdatePost();
+                inputUpdatePost();
+            }
+
+            frameTimeBufferMS += deltaSmooth;
+        
+        enginePreRender();
+        gameRender();
+        engineObjects.sort((a,b)=> a.renderOrder - b.renderOrder);
+        for (const o of engineObjects)
+            o.destroyed || o.render();
+        gameRenderPost();
+        touchGamepadRender();
+
+
+        requestAnimationFrame(engineUpdate);
+    }
+
+    tileImageSource ? tileImage.src = tileImageSource : tileImage.onload();
+}
+
+function enginePreRender()
+{
+    mainCanvasSize = vec2(mainCanvas.width, mainCanvas.height);
+
+    mainContext.imageSmoothingEnabled = !cavasPixelated;
+
+}
+
+
+/** Calls update on each engine object (recursively if child), removes destroyed objects, and updated time */
+function engineObjectsUpdate()
+{
+    engineObjectsCollide = engineObjects.filter(o=>o.collideSolidObjects);
+
+    const updateObject = (o)=>
+    {
+        if (!o.destroyed)
+        {
+            o.update();
+            for (const child of o.children)
+                updateObject(child);
+        }
+    }
+    for (const o of engineObjects)
+        o.parent || updateObject(o);
+
+    engineObjects = engineObjects.filter(o=>!o.destroyed);
+
+    time = ++frame / frameRate;
+}
+
+/** Destroy and remove all objects */
+function engineObjectsDestroy()
+{
+    for (const o of engineObjects)
+        o.parent || o.destroy();
+    engineObjects = engineObjects.filter(o=>!o.destroyed);
+}
+
+/** Triggers a callback for each object within a given area
+ *  @param {Vector2} [pos]                 - Center of test area
+ *  @param {Number} [size]                 - Radius of circle if float, rectangle size if Vector2
+ *  @param {Function} [callbackFunction]   - Calls this function on every object that passes the test
+ *  @param {Array} [objects=engineObjects] - List of objects to check */
+function engineObjectsCallback(pos, size, callbackFunction, objects=engineObjects)
+{
+    if (!pos) // all objects
+    {
+        for (const o of objects)
+            callbackFunction(o);
+    }
+    else if (size.x != undefined)  // bounding box test
+    {
+        for (const o of objects)
+            isOverlapping(pos, size, o.pos, o.size) && callbackFunction(o);
+    }
+    else  // circle test
+    {
+        const sizeSquared = size*size;
+        for (const o of objects)
+            pos.distanceSquared(o.pos) < sizeSquared && callbackFunction(o);
+    }
+}
+/*
+    LittleJS Object System
+*/
+
+'use strict';
+
+/** 
+ * LittleJS Object Base Object Class
+ * <br> - Base object class used by the engine
+ * <br> - Automatically adds self to object list
+ * <br> - Will be updated and rendered each frame
+ * <br> - Renders as a sprite from a tilesheet by default
+ * <br> - Can have color and addtive color applied
+ * <br> - 2d Physics and collision system
+ * <br> - Sorted by renderOrder
+ * <br> - Objects can have children attached
+ * <br> - Parents are updated before children, and set child transform
+ * <br> - Call destroy() to get rid of objects
+ * <br>
+ * <br>The physics system used by objects is simple and fast with some caveats...
+ * <br> - Collision uses the axis aligned size, the object's rotation angle is only for rendering
+ * <br> - Objects are guaranteed to not intersect tile collision from physics
+ * <br> - If an object starts or is moved inside tile collision, it will not collide with that tile
+ * <br> - Collision for objects can be set to be solid to block other objects
+ * <br> - Objects may get pushed into overlapping other solid objects, if so they will push away
+ * <br> - Solid objects are more performance intensive and should be used sparingly
+ * @example
+ * // create an engine object, normally you would first extend the class with your own
+ * const pos = vec2(2,3);
+ * const object = new EngineObject(pos); 
+ */
+class EngineObject
+{
+    /** Create an engine object and adds it to the list of objects
+     *  @param {Vector2} [position=new Vector2()]    - World space position of the object
+     *  @param {Vector2} [size=objectDefaultSize]    - World space size of the object
+     *  @param {Number}  [tileIndex=-1]              - Tile to use to render object (-1 is untextured)
+     *  @param {Vector2} [tileSize=tileSizeDefault]  - Size of tile in source pixels
+     *  @param {Number}  [angle=0]                   - Angle the object is rotated by
+     *  @param {Color}   [color]                     - Color to apply to tile when rendered
+     *  @param {Number}  [renderOrder=0]             - Objects sorted by renderOrder before being rendered
+     */
+    constructor(pos=vec2(), size=objectDefaultSize, tileIndex=-1, tileSize=tileSizeDefault, angle=0, color, renderOrder=0)
+    {
+
+        /** @property {Vector2} - World space position of the object */
+        this.pos = pos.copy();
+        /** @property {Vector2} - World space width and height of the object */
+        this.size = size;
+        /** @property {Vector2} - Size of object used for drawing, uses size if not set */
+        this.drawSize;
+        /** @property {Number}  - Tile to use to render object (-1 is untextured) */
+        this.tileIndex = tileIndex;
+        /** @property {Vector2} - Size of tile in source pixels */
+        this.tileSize = tileSize;
+        /** @property {Number}  - Angle to rotate the object */
+        this.angle = angle;
+        /** @property {Color}   - Color to apply when rendered */
+        this.color = color;
+        /** @property {Color}   - Additive color to apply when rendered */
+        this.additiveColor;
+
+        /** @property {Number} [mass=objectDefaultMass]                 - How heavy the object is, static if 0 */
+        this.mass         = objectDefaultMass;
+        /** @property {Number} [damping=objectDefaultDamping]           - How much to slow down velocity each frame (0-1) */
+        this.damping      = objectDefaultDamping;
+        /** @property {Number} [angleDamping=objectDefaultAngleDamping] - How much to slow down rotation each frame (0-1) */
+        this.angleDamping = objectDefaultAngleDamping;
+        /** @property {Number} [elasticity=objectDefaultElasticity]     - How bouncy the object is when colliding (0-1) */
+        this.elasticity   = objectDefaultElasticity;
+        /** @property {Number} [friction=objectDefaultFriction]         - How much friction to apply when sliding (0-1) */
+        this.friction     = objectDefaultFriction;
+        /** @property {Number} [gravityScale=1]                         - How much to scale gravity by for this object */
+        this.gravityScale = 1;
+        /** @property {Number} [renderOrder=0]                          - Objects are sorted by render order */
+        this.renderOrder = renderOrder;
+        /** @property {Vector2} [velocity=new Vector2()]                - Velocity of the object */
+        this.velocity = new Vector2();
+        /** @property {Number} [angleVelocity=0]                        - Angular velocity of the object */
+        this.angleVelocity = 0;
+
+        this.spawnTime = time;
+        this.children = [];
+        this.collideTiles = 1;
+
+        engineObjects.push(this);
+    }
+    
+    /** Update the object transform and physics, called automatically by engine once each frame */
+    update()
+    {
+        const parent = this.parent;
+        if (parent)
+        {
+            this.pos = this.localPos.multiply(vec2(parent.getMirrorSign(),1)).rotate(-parent.angle).add(parent.pos);
+            this.angle = parent.getMirrorSign()*this.localAngle + parent.angle;
+            return;
+        }
+
+        this.velocity.x = clamp(this.velocity.x, -objectMaxSpeed, objectMaxSpeed);
+        this.velocity.y = clamp(this.velocity.y, -objectMaxSpeed, objectMaxSpeed);
+
+        const oldPos = this.pos.copy();
+        this.pos.x += this.velocity.x = this.damping * this.velocity.x;
+        this.pos.y += this.velocity.y = this.damping * this.velocity.y + gravity * this.gravityScale;
+        this.angle += this.angleVelocity *= this.angleDamping;
+
+
+        if (!enablePhysicsSolver || !this.mass) // do not update collision for fixed objects
+            return;
+
+        const wasMovingDown = this.velocity.y < 0;
+        if (this.groundObject)
+        {
+            const groundSpeed = this.groundObject.velocity ? this.groundObject.velocity.x : 0;
+            this.velocity.x = groundSpeed + (this.velocity.x - groundSpeed) * this.friction;
+            this.groundObject = 0;
+        }
+
+        if (this.collideSolidObjects)
+        {
+            const epsilon = 1e-3; // necessary to push slightly outside of the collision
+            for (const o of engineObjectsCollide)
+            {
+                if (!this.isSolid & !o.isSolid || o.destroyed || o.parent || o == this)
+                    continue;
+
+                if (!isOverlapping(this.pos, this.size, o.pos, o.size))
+                    continue;
+
+                if (!this.collideWithObject(o) | !o.collideWithObject(this))
+                    continue;
+
+                if (isOverlapping(oldPos, this.size, o.pos, o.size))
+                {
+                    const deltaPos = oldPos.subtract(o.pos);
+                    const length = deltaPos.length();
+                    const pushAwayAccel = .001; // push away if already overlapping
+                    const velocity = length < .01 ? randVector(pushAwayAccel) : deltaPos.scale(pushAwayAccel/length);
+                    this.velocity = this.velocity.add(velocity);
+                    if (o.mass) // push away if not fixed
+                        o.velocity = o.velocity.subtract(velocity);
+                        
+                    continue;
+                }
+
+                const sizeBoth = this.size.add(o.size);
+                const smallStepUp = (oldPos.y - o.pos.y)*2 > sizeBoth.y + gravity; // prefer to push up if small delta
+                const isBlockedX = abs(oldPos.y - o.pos.y)*2 < sizeBoth.y;
+                const isBlockedY = abs(oldPos.x - o.pos.x)*2 < sizeBoth.x;
+                
+                if (smallStepUp || isBlockedY || !isBlockedX) // resolve y collision
+                {
+                    this.pos.y = o.pos.y + (sizeBoth.y/2 + epsilon) * sign(oldPos.y - o.pos.y);
+                    if (o.groundObject && wasMovingDown || !o.mass)
+                    {
+                        if (wasMovingDown)
+                            this.groundObject = o;
+
+                        this.velocity.y *= -this.elasticity;
+                    }
+                    else if (o.mass)
+                    {
+                        const inelastic = (this.mass * this.velocity.y + o.mass * o.velocity.y) / (this.mass + o.mass);
+
+                        const elastic0 = this.velocity.y * (this.mass - o.mass) / (this.mass + o.mass)
+                            + o.velocity.y * 2 * o.mass / (this.mass + o.mass);
+                        const elastic1 = o.velocity.y * (o.mass - this.mass) / (this.mass + o.mass)
+                            + this.velocity.y * 2 * this.mass / (this.mass + o.mass);
+
+                        const elasticity = max(this.elasticity, o.elasticity);
+                        this.velocity.y = lerp(elasticity, inelastic, elastic0);
+                        o.velocity.y = lerp(elasticity, inelastic, elastic1);
+                    }
+                }
+                if (!smallStepUp && (isBlockedX || !isBlockedY)) // resolve x collision
+                {
+                    this.pos.x = o.pos.x + (sizeBoth.x/2 + epsilon) * sign(oldPos.x - o.pos.x);
+                    if (o.mass)
+                    {
+                        const inelastic = (this.mass * this.velocity.x + o.mass * o.velocity.x) / (this.mass + o.mass);
+
+                        const elastic0 = this.velocity.x * (this.mass - o.mass) / (this.mass + o.mass)
+                            + o.velocity.x * 2 * o.mass / (this.mass + o.mass);
+                        const elastic1 = o.velocity.x * (o.mass - this.mass) / (this.mass + o.mass)
+                            + this.velocity.x * 2 * this.mass / (this.mass + o.mass);
+
+                        const elasticity = max(this.elasticity, o.elasticity);
+                        this.velocity.x = lerp(elasticity, inelastic, elastic0);
+                        o.velocity.x = lerp(elasticity, inelastic, elastic1);
+                    }
+                    else // bounce if other object is fixed
+                        this.velocity.x *= -this.elasticity;
+                }
+            }
+        }
+        if (this.collideTiles)
+        {
+            if (tileCollisionTest(this.pos, this.size, this))
+            {
+                if (!tileCollisionTest(oldPos, this.size, this))
+                {
+                    const isBlockedY = tileCollisionTest(new Vector2(oldPos.x, this.pos.y), this.size, this);
+                    const isBlockedX = tileCollisionTest(new Vector2(this.pos.x, oldPos.y), this.size, this);
+                    if (isBlockedY || !isBlockedX)
+                    {
+                        this.groundObject = wasMovingDown;
+
+                        this.velocity.y *= -this.elasticity;
+
+                        const o = (oldPos.y - this.size.y/2|0) - (oldPos.y - this.size.y/2);
+                        if (o < 0 && o > this.damping * this.velocity.y + gravity * this.gravityScale) 
+                            this.velocity.y = this.damping ? (o - gravity * this.gravityScale) / this.damping : 0;
+
+                        this.pos.y = oldPos.y;
+                    }
+                    if (isBlockedX)
+                    {
+                        this.pos.x = oldPos.x;
+                        this.velocity.x *= -this.elasticity;
+                    }
+                }
+            }
+        }
+    }
+       
+    /** Render the object, draws a tile by default, automatically called each frame, sorted by renderOrder */
+    render()
+    {
+        drawTile(this.pos, this.drawSize || this.size, this.tileIndex, this.tileSize, this.color, this.angle, this.mirror, this.additiveColor);
+    }
+    
+    /** Destroy this object, destroy it's children, detach it's parent, and mark it for removal */
+    destroy()             
+    { 
+        if (this.destroyed)
+            return;
+        
+        this.destroyed = 1;
+        this.parent && this.parent.removeChild(this);
+        for (const child of this.children)
+            child.destroy(child.parent = 0);
+    }
+    
+    /** Called to check if a tile collision should be resolved
+     *  @param {Number}  tileData - the value of the tile at the position
+     *  @param {Vector2} pos      - tile where the collision occured
+     *  @return {Boolean}         - true if the collision should be resolved */
+    collideWithTile(tileData, pos)        { return tileData > 0; }
+    
+    /** Called to check if a tile raycast hit
+     *  @param {Number}  tileData - the value of the tile at the position
+     *  @param {Vector2} pos      - tile where the raycast is
+     *  @return {Boolean}         - true if the raycast should hit */
+    collideWithTileRaycast(tileData, pos) { return tileData > 0; }
+
+    /** Called to check if a tile raycast hit
+     *  @param {EngineObject} object - the object to test against
+     *  @return {Boolean}            - true if the collision should be resolved
+     */
+    collideWithObject(o)              { return 1; }
+
+    /** How long since the object was created
+     *  @return {Number} */
+    getAliveTime()                    { return time - this.spawnTime; }
+
+    /** Apply acceleration to this object (adjust velocity, not affected by mass)
+     *  @param {Vector2} acceleration */
+    applyAcceleration(a)              { if (this.mass) this.velocity = this.velocity.add(a); }
+
+    /** Apply force to this object (adjust velocity, affected by mass)
+     *  @param {Vector2} force */
+    applyForce(force)	              { this.applyAcceleration(force.scale(1/this.mass)); }
+    
+    /** Get the direction of the mirror
+     *  @return {Number} -1 if this.mirror is true, or 1 if not mirrored */
+    getMirrorSign() { return this.mirror ? -1 : 1; }
+
+    /** Attaches a child to this with a given local transform
+     *  @param {EngineObject} child
+     *  @param {Vector2}      [localPos=new Vector2]
+     *  @param {Number}       [localAngle=0] */
+
+
+    /** Set how this object collides
+     *  @param {boolean} [collideSolidObjects=0] - Does it collide with solid objects
+     *  @param {boolean} [isSolid=0]             - Does it collide with and block other objects (expensive in large numbers)
+     *  @param {boolean} [collideTiles=1]        - Does it collide with the tile collision */
+    setCollision(collideSolidObjects=0, isSolid=0, collideTiles=1)
+    {
+
+        this.collideSolidObjects = collideSolidObjects;
+        this.isSolid = isSolid;
+        this.collideTiles = collideTiles;
+    }
+
+}
+/** 
+ * LittleJS Drawing System
+ * <br> - Hybrid with both Canvas2D and WebGL available
+ * <br> - Super fast tile sheet rendering with WebGL
+ * <br> - Can apply rotation, mirror, color and additive color
+ * <br> - Many useful utility functions
+ * <br>
+ * <br>LittleJS uses a hybrid rendering solution with the best of both Canvas2D and WebGL.
+ * <br>There are 3 canvas/contexts available to draw to...
+ * <br> - mainCanvas - 2D background canvas, non WebGL stuff like tile layers are drawn here.
+ * <br> - glCanvas - Used by the accelerated WebGL batch rendering system.
+ * <br> - overlayCanvas - Another 2D canvas that appears on top of the other 2 canvases.
+ * <br>
+ * <br>The WebGL rendering system is very fast with some caveats...
+ * <br> - The default setup supports only 1 tile sheet, to support more call glCreateTexture and glSetTexture
+ * <br> - Switching blend modes (additive) or textures causes another draw call which is expensive in excess
+ * <br> - Group additive rendering together using renderOrder to mitigate this issue
+ * <br>
+ * <br>The LittleJS rendering solution is intentionally simple, feel free to adjust it for your needs!
+ * @namespace Draw
+ */
+
+'use strict';
+
+/** Tile sheet for batch rendering system
+ *  @type {Image}
+ *  @memberof Draw */
+const tileImage = new Image();
+
+/** The primary 2D canvas visible to the user
+ *  @type {HTMLCanvasElement}
+ *  @memberof Draw */
+let mainCanvas;
+
+/** 2d context for mainCanvas
+ *  @type {CanvasRenderingContext2D}
+ *  @memberof Draw */
+let mainContext;
+
+/** A canvas that appears on top of everything the same size as mainCanvas
+ *  @type {HTMLCanvasElement}
+ *  @memberof Draw */
+let overlayCanvas;
+
+/** 2d context for overlayCanvas
+ *  @type {CanvasRenderingContext2D}
+ *  @memberof Draw */
+let overlayContext;
+
+/** The size of the main canvas (and other secondary canvases) 
+ *  @type {Vector2}
+ *  @memberof Draw */
+let mainCanvasSize = vec2();
+
+/** Convert from screen to world space coordinates
+ *  - if calling outside of render, you may need to manually set mainCanvasSize
+ *  @param {Vector2} screenPos
+ *  @return {Vector2}
+ *  @memberof Draw */
+const screenToWorld = (screenPos)=>
+{
+    return screenPos.add(vec2(.5)).subtract(mainCanvasSize.scale(.5)).multiply(vec2(1/cameraScale,-1/cameraScale)).add(cameraPos);
+}
+
+/** Convert from world to screen space coordinates
+ *  - if calling outside of render, you may need to manually set mainCanvasSize
+ *  @param {Vector2} worldPos
+ *  @return {Vector2}
+ *  @memberof Draw */
+const worldToScreen = (worldPos)=>
+{
+    return worldPos.subtract(cameraPos).multiply(vec2(cameraScale,-cameraScale)).add(mainCanvasSize.scale(.5)).subtract(vec2(.5));
+}
+
+/** Draw textured tile centered in world space, with color applied if using WebGL
+ *  @param {Vector2} pos                                - Center of the tile in world space
+ *  @param {Vector2} [size=new Vector2(1,1)]            - Size of the tile in world space, width and height
+ *  @param {Number}  [tileIndex=-1]                     - Tile index to use, negative is untextured
+ *  @param {Vector2} [tileSize=tileSizeDefault]         - Tile size in source pixels
+ *  @param {Color}   [color=new Color(1,1,1)]           - Color to modulate with
+ *  @param {Number}  [angle=0]                          - Angle to rotate by
+ *  @param {Boolean} [mirror=0]                         - If true image is flipped along the Y axis
+ *  @param {Color}   [additiveColor=new Color(0,0,0,0)] - Additive color to be applied
+ *  @param {Boolean} [useWebGL=glEnable]                - Use accelerated WebGL rendering
+ *  @memberof Draw */
+function drawTile(pos, size=vec2(1), tileIndex=-1, tileSize=tileSizeDefault, color=new Color, angle=0, mirror, 
+    additiveColor=new Color(0,0,0,0), useWebGL=glEnable)
+{
+            
+    {
+        drawCanvas2D(pos, size, angle, mirror, (context)=>
+        {
+            if (tileIndex < 0)
+            {
+                context.fillStyle = color;
+                context.fillRect(-.5, -.5, 1, 1);
+            }
+            else
+            {
+                const cols = tileImageSize.x / tileSize.x |0;
+                const sX = (tileIndex%cols)*tileSize.x   + tileFixBleedScale;
+                const sY = (tileIndex/cols|0)*tileSize.y + tileFixBleedScale;
+                const sWidth  = tileSize.x - 2*tileFixBleedScale;
+                const sHeight = tileSize.y - 2*tileFixBleedScale;
+                context.globalAlpha = color.a; // only alpha is supported
+                context.drawImage(tileImage, sX, sY, sWidth, sHeight, -.5, -.5, 1, 1);
+            }
+        });
+    }
+}
+
+/** Draw colored rect centered on pos
+ *  @param {Vector2} pos
+ *  @param {Vector2} [size=new Vector2(1,1)]
+ *  @param {Color}   [color=new Color(1,1,1)]
+ *  @param {Number}  [angle=0]
+ *  @param {Boolean} [useWebGL=glEnable]
+ *  @memberof Draw */
+function drawRect(pos, size, color, angle, useWebGL)
+{
+    drawTile(pos, size, -1, tileSizeDefault, color, angle, 0, 0, useWebGL);
+}
+
+/** Draw textured tile centered on pos in screen space
+ *  @param {Vector2} pos                        - Center of the tile
+ *  @param {Vector2} [size=new Vector2(1,1)]    - Size of the tile
+ *  @param {Number}  [tileIndex=-1]             - Tile index to use, negative is untextured
+ *  @param {Vector2} [tileSize=tileSizeDefault] - Tile size in source pixels
+ *  @param {Color}   [color=new Color]
+ *  @param {Number}  [angle=0]
+ *  @param {Boolean} [mirror=0]
+ *  @param {Color}   [additiveColor=new Color(0,0,0,0)]
+ *  @param {Boolean} [useWebGL=glEnable]
+ *  @memberof Draw */
+
+
+/** Draw colored line between two points
+ *  @param {Vector2} posA
+ *  @param {Vector2} posB
+ *  @param {Number}  [thickness=.1]
+ *  @param {Color}   [color=new Color(1,1,1)]
+ *  @param {Boolean} [useWebGL=glEnable]
+ *  @memberof Draw */
+function drawLine(posA, posB, thickness=.1, color, useWebGL=glEnable)
+{
+    const halfDelta = vec2((posB.x - posA.x)/2, (posB.y - posA.y)/2);
+    const size = vec2(thickness, halfDelta.length()*2);
+    drawRect(posA.add(halfDelta), size, color, halfDelta.angle(), useWebGL);
+}
+
+/** Draw directly to a 2d canvas context in world space
+ *  @param {Vector2}  pos
+ *  @param {Vector2}  size
+ *  @param {Number}   angle
+ *  @param {Boolean}  mirror
+ *  @param {Function} drawFunction
+ *  @param {CanvasRenderingContext2D} [context=mainContext]
+ *  @memberof Draw */
+function drawCanvas2D(pos, size, angle, mirror, drawFunction, context = mainContext)
+{
+    pos = worldToScreen(pos);
+    size = size.scale(cameraScale);
+    context.save();
+    context.translate(pos.x+.5|0, pos.y+.5|0);
+    context.rotate(angle);
+    context.scale(mirror ? -size.x : size.x, size.y);
+    drawFunction(context);
+    context.restore();
+}
+
+/** Enable normal or additive blend mode
+ *  @param {Boolean} [additive=0]
+ *  @param {Boolean} [useWebGL=glEnable]
+ *  @memberof Draw */
+function setBlendMode(additive, useWebGL=glEnable)
+{
+        mainContext.globalCompositeOperation = additive ? 'lighter' : 'source-over';
+}
+
+/** Draw text on overlay canvas in screen space
+ *  Automatically splits new lines into rows
+ *  @param {String}  text
+ *  @param {Vector2} pos
+ *  @param {Number}  [size=1]
+ *  @param {Color}   [color=new Color(1,1,1)]
+ *  @param {Number}  [lineWidth=0]
+ *  @param {Color}   [lineColor=new Color(0,0,0)]
+ *  @param {String}  [textAlign='center']
+ *  @memberof Draw */
+function drawTextScreen(text, pos, size=1, color=new Color, lineWidth=0, lineColor=new Color(0,0,0), textAlign='center', font=fontDefault)
+{
+    overlayContext.fillStyle = color;
+    overlayContext.lineWidth = lineWidth;
+    overlayContext.strokeStyle = lineColor;
+    overlayContext.textAlign = textAlign;
+    overlayContext.font = size + 'px '+ font;
+    overlayContext.textBaseline = 'middle';
+    overlayContext.lineJoin = 'round';
+
+    pos = pos.copy();
+    (text+'').split('\n').forEach(line=>
+    {
+        lineWidth && overlayContext.strokeText(line, pos.x, pos.y);
+        overlayContext.fillText(line, pos.x, pos.y);
+        pos.y += size;
+    });
+}
+
+/** Draw text on overlay canvas in world space
+ *  Automatically splits new lines into rows
+ *  @param {String}  text
+ *  @param {Vector2} pos
+ *  @param {Number}  [size=1]
+ *  @param {Color}   [color=new Color(1,1,1)]
+ *  @param {Number}  [lineWidth=0]
+ *  @param {Color}   [lineColor=new Color(0,0,0)]
+ *  @param {String}  [textAlign='center']
+ *  @memberof Draw */
+function drawText(text, pos, size=1, color, lineWidth, lineColor, textAlign, font)
+{
+    drawTextScreen(text, worldToScreen(pos), size*cameraScale, color, lineWidth*cameraScale, lineColor, textAlign, font);
+}
+
+
+/** 
+ * Font Image Object - Draw text on a 2D canvas by using characters in an image
+ * <br> - 96 characters (from space to tilde) are stored in an image
+ * <br> - Uses a default 8x8 font if none is supplied
+ * <br> - You can also use fonts from the main tile sheet
+ * @example
+ * // use built in font
+ * const font = new ImageFont;
+ * 
+ * // draw text
+ * font.drawTextScreen("LittleJS\nHello World!", vec2(200, 50));
+ */
+
+
+
+
+
+
+
+
+
+
+/** Returns true if fullscreen mode is active
+ *  @return {Boolean}
+ *  @memberof Draw */
+const isFullscreen =()=> document.fullscreenElement;
+
+/** Toggle fullsceen mode
+ *  @memberof Draw */
+function toggleFullscreen()
+{
+    if (isFullscreen())
+    {
+        if (document.exitFullscreen)
+            document.exitFullscreen();
+        else if (document.mozCancelFullScreen)
+            document.mozCancelFullScreen();
+    }
+    else
+    {
+        if (document.body.webkitRequestFullScreen)
+            document.body.webkitRequestFullScreen();
+        else if (document.body.mozRequestFullScreen)
+            document.body.mozRequestFullScreen();
+    }
+}
+/** 
+ * LittleJS Input System
+ * <br> - Tracks key down, pressed, and released
+ * <br> - Also tracks mouse buttons, position, and wheel
+ * <br> - Supports multiple gamepads
+ * <br> - Virtual gamepad for touch devices with touchGamepadSize
+ * @namespace Input
+ */
+
+'use strict';
+
+/** Returns true if device key is down
+ *  @param {Number} key
+ *  @param {Number} [device=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+const keyIsDown = (key, device=0)=> inputData[device] && inputData[device][key] & 1 ? 1 : 0;
+
+/** Returns true if device key was pressed this frame
+ *  @param {Number} key
+ *  @param {Number} [device=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+const keyWasPressed = (key, device=0)=> inputData[device] && inputData[device][key] & 2 ? 1 : 0;
+
+/** Returns true if device key was released this frame
+ *  @param {Number} key
+ *  @param {Number} [device=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+const keyWasReleased = (key, device=0)=> inputData[device] && inputData[device][key] & 4 ? 1 : 0;
+
+/** Clears all input
+ *  @memberof Input */
+const clearInput = ()=> inputData = [[]];
+
+/** Returns true if mouse button is down
+ *  @param {Number} button
+ *  @return {Boolean}
+ *  @memberof Input */
+const mouseIsDown = keyIsDown;
+
+/** Returns true if mouse button was pressed
+ *  @param {Number} button
+ *  @return {Boolean}
+ *  @memberof Input */
+const mouseWasPressed = keyWasPressed;
+
+/** Returns true if mouse button was released
+ *  @param {Number} button
+ *  @return {Boolean}
+ *  @memberof Input */
+const mouseWasReleased = keyWasReleased;
+
+/** Mouse pos in world space
+ *  @type {Vector2}
+ *  @memberof Input */
+let mousePos = vec2();
+
+/** Mouse pos in screen space
+ *  @type {Vector2}
+ *  @memberof Input */
+let mousePosScreen = vec2();
+
+/** Mouse wheel delta this frame
+ *  @memberof Input */
+let mouseWheel = 0;
+
+/** Returns true if user is using gamepad (has more recently pressed a gamepad button)
+ *  @memberof Input */
+let isUsingGamepad = 0;
+
+/** Prevents input continuing to the default browser handling (false by default)
+ *  @memberof Input */
+let preventDefaultInput = 0;
+
+/** Returns true if gamepad button is down
+ *  @param {Number} button
+ *  @param {Number} [gamepad=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+let gamepadIsDown = (button, gamepad=0)=> keyIsDown(button, gamepad+1);
+
+/** Returns true if gamepad button was pressed
+ *  @param {Number} button
+ *  @param {Number} [gamepad=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+let gamepadWasPressed = (button, gamepad=0)=> keyWasPressed(button, gamepad+1);
+
+/** Returns true if gamepad button was released
+ *  @param {Number} button
+ *  @param {Number} [gamepad=0]
+ *  @return {Boolean}
+ *  @memberof Input */
+let gamepadWasReleased = (button, gamepad=0)=> keyWasReleased(button, gamepad+1);
+
+/** Returns gamepad stick value
+ *  @param {Number} stick
+ *  @param {Number} [gamepad=0]
+ *  @return {Vector2}
+ *  @memberof Input */
+const gamepadStick = (stick,  gamepad=0)=> stickData[gamepad] ? stickData[gamepad][stick] || vec2() : vec2();
+
+
+let inputData = [[]];
+
+function inputUpdate()
+{
+    document.hasFocus() || clearInput();
+
+    mousePos = screenToWorld(mousePosScreen);
+
+    gamepadsUpdate();
+}
+
+function inputUpdatePost()
+{
+    for (const deviceInputData of inputData)
+    for (const i in deviceInputData)
+        deviceInputData[i] &= 1;
+    mouseWheel = 0;
+}
+
+
+onkeydown = (e)=>
+{
+    e.repeat || (inputData[isUsingGamepad = 0][remapKeyCode(e.keyCode)] = 3);
+    preventDefaultInput && e.preventDefault();
+}
+onkeyup = (e)=>
+{
+    inputData[0][remapKeyCode(e.keyCode)] = 4;
+}
+const remapKeyCode = (c)=> inputWASDEmulateDirection ? c==87?38 : c==83?40 : c==65?37 : c==68?39 : c : c;
+
+
+onmousedown = (e)=> {inputData[isUsingGamepad = 0][e.button] = 3; onmousemove(e); e.button && e.preventDefault();}
+onmouseup   = (e)=> inputData[0][e.button] = inputData[0][e.button] & 2 | 4;
+onmousemove = (e)=> mousePosScreen = mouseToScreen(e);
+onwheel = (e)=> e.ctrlKey || (mouseWheel = sign(e.deltaY));
+oncontextmenu = (e)=> !1; // prevent right click menu
+
+const mouseToScreen = (mousePos)=>
+{
+    if (!mainCanvas)
+        return vec2(); // fix bug that can occur if user clicks before page loads
+
+    const rect = mainCanvas.getBoundingClientRect();
+    return vec2(mainCanvas.width, mainCanvas.height).multiply(
+        vec2(percent(mousePos.x, rect.left, rect.right), percent(mousePos.y, rect.top, rect.bottom)));
+}
+
+
+const stickData = [];
+function gamepadsUpdate()
+{
+    if (touchGamepadEnable && touchGamepadTimer.isSet())
+    {
+        const sticks = stickData[0] || (stickData[0] = []);
+        sticks[0] = vec2(touchGamepadStickLeft.x, -touchGamepadStickLeft.y); // flip vertical
+        sticks[1] = vec2(touchGamepadStickRight.x, -touchGamepadStickRight.y); // flip vertical
+
+        const data = inputData[1] || (inputData[1] = []);
+        for (let i=10; i--;)
+        {
+            const j = i == 3 ? 2 : i == 2 ? 3 : i; // fix button locations
+            data[j] = touchGamepadButtons[i] ? 1 + 2*!gamepadIsDown(j,0) : 4*gamepadIsDown(j,0);
+        }
+    }
+
+    if (!gamepadsEnable || !navigator.getGamepads || !document.hasFocus() && !debug)
+        return;
+
+    const gamepads = navigator.getGamepads();
+    for (let i = gamepads.length; i--;)
+    {
+        const gamepad = gamepads[i];
+        const data = inputData[i+1] || (inputData[i+1] = []);
+        const sticks = stickData[i] || (stickData[i] = []);
+
+        if (gamepad)
+        {
+            const deadZone = .3, deadZoneMax = .8;
+            const applyDeadZone = (v)=> 
+                v >  deadZone ?  percent( v, deadZone, deadZoneMax) : 
+                v < -deadZone ? -percent(-v, deadZone, deadZoneMax) : 0;
+
+            for (let j = 0; j < gamepad.axes.length-1; j+=2)
+                sticks[j>>1] = vec2(applyDeadZone(gamepad.axes[j]), applyDeadZone(-gamepad.axes[j+1])).clampLength();
+            
+            for (let j = gamepad.buttons.length; j--;)
+            {
+                const button = gamepad.buttons[j];
+                data[j] = button.pressed ? 1 + 2*!gamepadIsDown(j,i) : 4*gamepadIsDown(j,i);
+                isUsingGamepad |= !i && button.pressed;
+                touchGamepadEnable && touchGamepadTimer.unset(); // disable touch gamepad if using real gamepad
+            }
+
+            if (gamepadDirectionEmulateStick)
+            {
+                const dpad = vec2(gamepadIsDown(15,i) - gamepadIsDown(14,i), gamepadIsDown(12,i) - gamepadIsDown(13,i));
+                if (dpad.lengthSquared())
+                    sticks[0] = dpad.clampLength();
+            }
+        }
+    }
+}
+
+
+/** Pulse the vibration hardware if it exists
+ *  @param {Number} [pattern=100] - a single value in miliseconds or vibration interval array
+ *  @memberof Input */
+
+
+
+/** True if a touch device has been detected
+ *  @const {boolean}
+ *  @memberof Input */
+const isTouchDevice = window.ontouchstart !== undefined;
+
+if (isTouchDevice)
+{
+    let wasTouching, hadTouchInput;
+    ontouchstart = ontouchmove = ontouchend = (e)=>
+    {
+        e.button = 0; // all touches are left click
+
+        const touching = e.touches.length;
+        if (touching)
+        {
+            hadTouchInput || zzfx(0, hadTouchInput=1) ; // fix mobile audio, force it to play a sound the first time
+
+            e.x = e.touches[0].clientX;
+            e.y = e.touches[0].clientY;
+            wasTouching ? onmousemove(e) : onmousedown(e);
+        }
+        else if (wasTouching)
+            onmouseup(e);
+
+        wasTouching = touching;
+
+        return !e.cancelable;
+    }
+}
+
+
+let touchGamepadTimer = new Timer,
+    touchGamepadButtons = [],
+    touchGamepadStickLeft = vec2(),
+    touchGamepadStickRight = vec2();
+
+function touchGamepadCreate()
+{
+    if (!touchGamepadEnable || !isTouchDevice)
+        return;
+
+    ontouchstart = ontouchmove = ontouchend = (e)=> 
+    {
+        if (!touchGamepadEnable)
+            return;
+
+        touchGamepadStickLeft = vec2();
+        touchGamepadStickRight = vec2();
+        touchGamepadButtons = [];
+            
+        const touching = e.touches.length;
+        if (touching)
+        {
+            touchGamepadTimer.isSet() || zzfx(0) ; // fix mobile audio, force it to play a sound the first time
+
+            isUsingGamepad = 1;
+            touchGamepadTimer.set();
+
+        }
+
+        const stickCenterLeft = vec2(touchGamepadSize, mainCanvasSize.y-touchGamepadSize);
+        const stickCenterRight = mainCanvasSize.subtract(vec2(touchGamepadSize, touchGamepadSize));
+
+        for (const touch of e.touches)
+        {
+            const touchPos = mouseToScreen(vec2(touch.clientX, touch.clientY));
+            if (touchPos.distance(stickCenterLeft) < touchGamepadSize)
+            {
+                touchGamepadStickLeft = touchPos.subtract(stickCenterLeft).scale(2 / touchGamepadSize).clampLength();
+                touchGamepadButtons[0] = 1;
+            }
+            if (touchPos.distance(stickCenterRight) < touchGamepadSize) {
+                touchGamepadStickRight = touchPos.subtract(stickCenterRight).scale(2 / touchGamepadSize).clampLength();
+                touchGamepadButtons[1] = 1;
+            }
+        }
+    }
+}
+
+function touchGamepadRender()
+{
+    if (!touchGamepadEnable || !touchGamepadTimer.isSet())
+        return;
+    
+    const alpha = percent(touchGamepadTimer.get(), 4, 3);
+    if (!alpha || paused)
+        return;
+
+    overlayContext.save();
+    overlayContext.globalAlpha = alpha*touchGamepadAlpha;
+    overlayContext.strokeStyle = '#fff';
+    overlayContext.lineWidth = 3;
+
+    overlayContext.fillStyle = touchGamepadStickLeft.lengthSquared() > 0 ? '#fff' : '#000';
+    overlayContext.beginPath();
+
+    const leftCenter = vec2(touchGamepadSize, mainCanvasSize.y-touchGamepadSize);
+    overlayContext.arc(leftCenter.x, leftCenter.y, touchGamepadSize/2, 0, 9);
+    overlayContext.fill();
+    overlayContext.stroke();
+    
+    const rightCenter = vec2(mainCanvasSize.x-touchGamepadSize, mainCanvasSize.y-touchGamepadSize);
+    overlayContext.fillStyle = touchGamepadStickRight.lengthSquared() > 0 ? '#fff' : '#000';
+    overlayContext.beginPath();
+    overlayContext.arc(rightCenter.x, rightCenter.y, touchGamepadSize/2, 0, 9);
+    overlayContext.fill();
+    overlayContext.stroke();
+/*for (let i=2; i--;)
+    {
+        const pos = rightCenter.add((new Vector2).setAngle(i*PI - PI/2, touchGamepadSize/2));
+        overlayContext.fillStyle = touchGamepadButtons[i] ? '#fff' : '#000';
+        overlayContext.beginPath();
+        overlayContext.arc(pos.x, pos.y, touchGamepadSize/4, 0,9);
+        overlayContext.fill();
+        overlayContext.stroke();
+    }*/
+
+    overlayContext.restore();
+}
+/** 
+ * LittleJS Audio System
+ * <br> - <a href=https://killedbyapixel.github.io/ZzFX/>ZzFX Sound Effects</a>
+ * <br> - <a href=https://keithclark.github.io/ZzFXM/>ZzFXM Music</a>
+ * <br> - Caches sounds and music for fast playback
+ * <br> - Can attenuate and apply stereo panning to sounds
+ * <br> - Ability to play mp3, ogg, and wave files
+ * <br> - Speech synthesis wrapper functions
+ */
+
+'use strict';
+
+/** 
+ * Sound Object - Stores a zzfx sound for later use and can be played positionally
+ * <br>
+ * <br><b><a href=https://killedbyapixel.github.io/ZzFX/>Create sounds using the ZzFX Sound Designer.</a></b>
+ * @example
+ * // create a sound
+ * const sound_example = new Sound([.5,.5]);
+ * 
+ * // play the sound
+ * sound_example.play();
+ */
+class Sound
+{
+    /** Create a sound object and cache the zzfx samples for later use
+     *  @param {Array}  zzfxSound - Array of zzfx parameters, ex. [.5,.5]
+     *  @param {Number} [range=soundDefaultRange] - World space max range of sound, will not play if camera is farther away
+     *  @param {Number} [taper=soundDefaultTaper] - At what percentage of range should it start tapering off
+     */
+    constructor(zzfxSound, range=soundDefaultRange, taper=soundDefaultTaper)
+    {
+        if (!soundEnable) return;
+
+        /** @property {Number} - World space max range of sound, will not play if camera is farther away */
+        this.range = range;
+
+        /** @property {Number} - At what percentage of range should it start tapering off */
+        this.taper = taper;
+
+        this.randomness = zzfxSound[1] || 0;
+        zzfxSound[1] = 0;
+
+        this.cachedSamples = zzfxG(...zzfxSound);
+    }
+
+    /** Play the sound
+     *  @param {Vector2} [pos] - World space position to play the sound, sound is not attenuated if null
+     *  @param {Number}  [volume=1] - How much to scale volume by (in addition to range fade)
+     *  @param {Number}  [pitch=1] - How much to scale pitch by (also adjusted by this.randomness)
+     *  @param {Number}  [randomnessScale=1] - How much to scale randomness
+     *  @return {AudioBufferSourceNode} - The audio, can be used to stop sound later
+     */
+    play(pos, volume=1, pitch=1, randomnessScale=1)
+    {
+        if (!soundEnable) return;
+
+        let pan = 0;
+        if (pos)
+        {
+            const range = this.range;
+            if (range)
+            {
+                const lengthSquared = cameraPos.distanceSquared(pos);
+                if (lengthSquared > range*range)
+                    return; // out of range
+
+                volume *= percent(lengthSquared**.5, range, range*this.taper);
+            }
+
+            pan = worldToScreen(pos).x * 2/mainCanvas.width - 1;
+        }
+
+        const playbackRate = pitch + pitch * this.randomness*randomnessScale*rand(-1,1);
+        return playSamples([this.cachedSamples], volume, playbackRate, pan);
+    }
+
+    /** Play the sound as a note with a semitone offset
+     *  @param {Number}  semitoneOffset - How many semitones to offset pitch
+     *  @param {Vector2} [pos] - World space position to play the sound, sound is not attenuated if null
+     *  @param {Number}  [volume=1] - How much to scale volume by (in addition to range fade)
+     *  @return {AudioBufferSourceNode} - The audio, can be used to stop sound later
+     */
+    playNote(semitoneOffset, pos, volume=1)
+    {
+        if (!soundEnable) return;
+
+        return this.play(pos, volume, 2**(semitoneOffset/12), 0);
+    }
+}
+
+/**
+ * Music Object - Stores a zzfx music track for later use
+ * <br>
+ * <br><b><a href=https://keithclark.github.io/ZzFXM/>Create music with the ZzFXM tracker.</a></b>
+ * @example
+ * // create some music
+ * const music_example = new Music(
+ * [
+ *     [                         // instruments
+ *       [,0,400]                // simple note
+ *     ], 
+ *     [                         // patterns
+ *         [                     // pattern 1
+ *             [                 // channel 0
+ *                 0, -1,        // instrument 0, left speaker
+ *                 1, 0, 9, 1    // channel notes
+ *             ], 
+ *             [                 // channel 1
+ *                 0, 1,         // instrument 1, right speaker
+ *                 0, 12, 17, -1 // channel notes
+ *             ]
+ *         ],
+ *     ],
+ *     [0, 0, 0, 0], // sequence, play pattern 0 four times
+ *     90            // BPM
+ * ]);
+ * 
+ * // play the music
+ * music_example.play();
+ */
+class Music
+{
+    /** Create a music object and cache the zzfx music samples for later use
+     *  @param {Array} zzfxMusic - Array of zzfx music parameters
+     */
+    constructor(zzfxMusic)
+    {
+        if (!soundEnable) return;
+
+        this.cachedSamples = zzfxM(...zzfxMusic);
+    }
+
+    /** Play the music
+     *  @param {Number}  [volume=1] - How much to scale volume by
+     *  @param {Boolean} [loop=1] - True if the music should loop when it reaches the end
+     *  @return {AudioBufferSourceNode} - The audio node, can be used to stop sound later
+     */
+    play(volume = 1, loop = 1)
+    {
+        if (!soundEnable) return;
+
+        return playSamples(this.cachedSamples, volume, 1, 0, loop);
+    }
+}
+
+/** Play an mp3 or wav audio from a local file or url
+ *  @param {String}  url - Location of sound file to play
+ *  @param {Number}  [volume=1] - How much to scale volume by
+ *  @param {Boolean} [loop=1] - True if the music should loop when it reaches the end
+ *  @return {HTMLAudioElement} - The audio element for this sound
+ *  @memberof Audio */
+
+
+/** Speak text with passed in settings
+ *  @param {String} text - The text to speak
+ *  @param {String} [language] - The language/accent to use (examples: en, it, ru, ja, zh)
+ *  @param {Number} [volume=1] - How much to scale volume by
+ *  @param {Number} [rate=1] - How quickly to speak
+ *  @param {Number} [pitch=1] - How much to change the pitch by
+ *  @return {SpeechSynthesisUtterance} - The utterance that was spoken
+ *  @memberof Audio */
+
+
+
+/** Stop all queued speech
+ *  @memberof Audio */
+
+/** Get frequency of a note on a musical scale
+ *  @param {Number} semitoneOffset - How many semitones away from the root note
+ *  @param {Number} [rootNoteFrequency=220] - Frequency at semitone offset 0
+ *  @return {Number} - The frequency of the note
+ *  @memberof Audio */
+const getNoteFrequency = (semitoneOffset, rootFrequency=220)=> rootFrequency * 2**(semitoneOffset/12); 
+
+
+/** Audio context used by the engine
+ *  @memberof Audio */
+let audioContext;
+
+/** Play cached audio samples with given settings
+ *  @param {Array}   sampleChannels - Array of arrays of samples to play (for stereo playback)
+ *  @param {Number}  [volume=1] - How much to scale volume by
+ *  @param {Number}  [rate=1] - The playback rate to use
+ *  @param {Number}  [pan=0] - How much to apply stereo panning
+ *  @param {Boolean} [loop=0] - True if the sound should loop when it reaches the end
+ *  @return {AudioBufferSourceNode} - The audio node of the sound played
+ *  @memberof Audio */
+function playSamples(sampleChannels, volume=1, rate=1, pan=0, loop=0) 
+{
+    if (!soundEnable) return;
+
+    if (!audioContext)
+        audioContext = new (window.AudioContext||webkitAudioContext);
+
+    audioContext.resume();
+
+    if (audioContext.state != 'running')
+        return;
+
+    const buffer = audioContext.createBuffer(sampleChannels.length, sampleChannels[0].length, zzfxR), 
+        source = audioContext.createBufferSource();
+
+    sampleChannels.forEach((c,i)=> buffer.getChannelData(i).set(c));
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.loop = loop;
+
+    const gainNode = audioContext.createGain();
+    gainNode.gain.value = soundVolume*volume;
+    gainNode.connect(audioContext.destination);
+
+    (
+        window.StereoPannerNode ? // create pan node if possible
+        source.connect(new StereoPannerNode(audioContext, {'pan':clamp(pan, -1, 1)}))
+        : source
+    )
+    .connect(gainNode);
+
+    source.start();
+    return source;
+}
+
+
+/** Generate and play a ZzFX sound
+ *  <br>
+ *  <br><b><a href=https://killedbyapixel.github.io/ZzFX/>Create sounds using the ZzFX Sound Designer.</a></b>
+ *  @param {Array} zzfxSound - Array of ZzFX parameters, ex. [.5,.5]
+ *  @return {Array} - Array of audio samples
+ *  @memberof Audio */
+const zzfx = (...zzfxSound) => playSamples([zzfxG(...zzfxSound)]);
+
+/** Sample rate used for all ZzFX sounds
+ *  @default 44100
+ *  @memberof Audio */
+const zzfxR = 44100; 
+
+/** Generate samples for a ZzFX sound
+ *  @memberof Audio */
+function zzfxG
+(
+    volume = 1, randomness = .05, frequency = 220, attack = 0, sustain = 0,
+    release = .1, shape = 0, shapeCurve = 1, slide = 0, deltaSlide = 0,
+    pitchJump = 0, pitchJumpTime = 0, repeatTime = 0, noise = 0, modulation = 0,
+    bitCrush = 0, delay = 0, sustainVolume = 1, decay = 0, tremolo = 0
+)
+{
+    let PI2 = PI*2, startSlide = slide *= 500 * PI2 / zzfxR / zzfxR, b=[],
+        startFrequency = frequency *= (1 + randomness*rand(-1,1)) * PI2 / zzfxR,
+        t=0, tm=0, i=0, j=1, r=0, c=0, s=0, f, length;
+        
+    attack = attack * zzfxR + 9; // minimum attack to prevent pop
+    decay *= zzfxR;
+    sustain *= zzfxR;
+    release *= zzfxR;
+    delay *= zzfxR;
+    deltaSlide *= 500 * PI2 / zzfxR**3;
+    modulation *= PI2 / zzfxR;
+    pitchJump *= PI2 / zzfxR;
+    pitchJumpTime *= zzfxR;
+    repeatTime = repeatTime * zzfxR | 0;
+
+    for (length = attack + decay + sustain + release + delay | 0;
+        i < length; b[i++] = s)
+    {
+        if (!(++c%(bitCrush*100|0)))                      // bit crush
+        {
+            s = shape? shape>1? shape>2? shape>3?         // wave shape
+                Math.sin((t%PI2)**3) :                    // 4 noise
+                max(min(Math.tan(t),1),-1):               // 3 tan
+                1-(2*t/PI2%2+2)%2:                        // 2 saw
+                1-4*abs(Math.round(t/PI2)-t/PI2):         // 1 triangle
+                Math.sin(t);                              // 0 sin
+                
+            s = (repeatTime ?
+                    1 - tremolo + tremolo*Math.sin(PI2*i/repeatTime) // tremolo
+                    : 1) *
+                sign(s)*(abs(s)**shapeCurve) *            // curve 0=square, 2=pointy
+                volume * soundVolume * (                  // envelope
+                i < attack ? i/attack :                   // attack
+                i < attack + decay ?                      // decay
+                1-((i-attack)/decay)*(1-sustainVolume) :  // decay falloff
+                i < attack  + decay + sustain ?           // sustain
+                sustainVolume :                           // sustain volume
+                i < length - delay ?                      // release
+                (length - i - delay)/release *            // release falloff
+                sustainVolume :                           // release volume
+                0);                                       // post release
+ 
+            s = delay ? s/2 + (delay > i ? 0 :            // delay
+                (i<length-delay? 1 : (length-i)/delay) *  // release delay 
+                b[i-delay|0]/2) : s;                      // sample delay
+        }
+
+        f = (frequency += slide += deltaSlide) *          // frequency
+            Math.cos(modulation*tm++);                    // modulation
+        t += f - f*noise*(1 - (Math.sin(i)+1)*1e9%2);     // noise
+
+        if (j && ++j > pitchJumpTime)       // pitch jump
+        {
+            frequency += pitchJump;         // apply pitch jump
+            startFrequency += pitchJump;    // also apply to start
+            j = 0;                          // reset pitch jump time
+        }
+
+        if (repeatTime && !(++r % repeatTime)) // repeat
+        {
+            frequency = startFrequency;     // reset frequency
+            slide = startSlide;             // reset slide
+            j = j || 1;                     // reset pitch jump time
+        }
+    }
+    
+    return b;
+}
+
+
+/** Generate samples for a ZzFM song with given parameters
+ *  @param {Array} instruments - Array of ZzFX sound paramaters
+ *  @param {Array} patterns - Array of pattern data
+ *  @param {Array} sequence - Array of pattern indexes
+ *  @param {Number} [BPM=125] - Playback speed of the song in BPM
+ *  @returns {Array} - Left and right channel sample data
+ *  @memberof Audio */
+function zzfxM(instruments, patterns, sequence, BPM = 125) 
+{
+  let instrumentParameters;
+  let i;
+  let j;
+  let k;
+  let note;
+  let sample;
+  let patternChannel;
+  let notFirstBeat;
+  let stop;
+  let instrument;
+  let attenuation;
+  let outSampleOffset;
+  let isSequenceEnd;
+  let sampleOffset = 0;
+  let nextSampleOffset;
+  let sampleBuffer = [];
+  let leftChannelBuffer = [];
+  let rightChannelBuffer = [];
+  let channelIndex = 0;
+  let panning = 0;
+  let hasMore = 1;
+  let sampleCache = {};
+  let beatLength = zzfxR / BPM * 60 >> 2;
+
+  for (; hasMore; channelIndex++) {
+
+    sampleBuffer = [hasMore = notFirstBeat = outSampleOffset = 0];
+
+    sequence.forEach((patternIndex, sequenceIndex) => {
+      patternChannel = patterns[patternIndex][channelIndex] || [0, 0, 0];
+
+      hasMore |= !!patterns[patternIndex][channelIndex];
+
+      nextSampleOffset = outSampleOffset + (patterns[patternIndex][0].length - 2 - !notFirstBeat) * beatLength;
+      isSequenceEnd = sequenceIndex == sequence.length - 1;
+      for (i = 2, k = outSampleOffset; i < patternChannel.length + isSequenceEnd; notFirstBeat = ++i) {
+
+        note = patternChannel[i];
+
+        stop = i == patternChannel.length + isSequenceEnd - 1 && isSequenceEnd ||
+            instrument != (patternChannel[0] || 0) | note | 0;
+
+        for (j = 0; j < beatLength && notFirstBeat;
+
+            j++ > beatLength - 99 && stop ? attenuation += (attenuation < 1) / 99 : 0
+        ) {
+          sample = (1 - attenuation) * sampleBuffer[sampleOffset++] / 2 || 0;
+          leftChannelBuffer[k] = (leftChannelBuffer[k] || 0) - sample * panning + sample;
+          rightChannelBuffer[k] = (rightChannelBuffer[k++] || 0) + sample * panning + sample;
+        }
+
+        if (note) {
+          attenuation = note % 1;
+          panning = patternChannel[1] || 0;
+          if (note |= 0) {
+            sampleBuffer = sampleCache[
+              [
+                instrument = patternChannel[sampleOffset = 0] || 0,
+                note
+              ]
+            ] = sampleCache[[instrument, note]] || (
+                instrumentParameters = [...instruments[instrument]],
+                instrumentParameters[2] *= 2 ** ((note - 12) / 12),
+
+                note > 0 ? zzfxG(...instrumentParameters) : []
+            );
+          }
+        }
+      }
+
+      outSampleOffset = nextSampleOffset;
+    });
+  }
+
+  return [leftChannelBuffer, rightChannelBuffer];
+}
+/** 
+ * LittleJS Tile Layer System
+ * <br> - Caches arrays of tiles to off screen canvas for fast rendering
+ * <br> - Unlimted numbers of layers, allocates canvases as needed
+ * <br> - Interfaces with EngineObject for collision
+ * <br> - Collision layer is separate from visible layers
+ * <br> - It is recommended to have a visible layer that matches the collision
+ * <br> - Tile layers can be drawn to using their context with canvas2d
+ * <br> - Drawn directly to the main canvas without using WebGL
+ * @namespace TileCollision
+ */
+
+'use strict';
+
+/** The tile collision layer array, use setTileCollisionData and getTileCollisionData to access
+ *  @memberof TileCollision */
+let tileCollision = [];
+
+/** Size of the tile collision layer
+ *  @type {Vector2} 
+ *  @memberof TileCollision */
+let tileCollisionSize = vec2();
+
+/** Clear and initialize tile collision
+ *  @param {Vector2} size
+ *  @memberof TileCollision */
+function initTileCollision(size)
+{
+    tileCollisionSize = size;
+    tileCollision = [];
+    for (let i=tileCollision.length = tileCollisionSize.area(); i--;)
+        tileCollision[i] = 0;
+}
+
+/** Set tile collision data
+ *  @param {Vector2} pos
+ *  @param {Number}  [data=0]
+ *  @memberof TileCollision */
+const setTileCollisionData = (pos, data=0)=>
+    pos.arrayCheck(tileCollisionSize) && (tileCollision[(pos.y|0)*tileCollisionSize.x+pos.x|0] = data);
+
+/** Get tile collision data
+ *  @param {Vector2} pos
+ *  @return {Number}
+ *  @memberof TileCollision */
+const getTileCollisionData = (pos)=>
+    pos.arrayCheck(tileCollisionSize) ? tileCollision[(pos.y|0)*tileCollisionSize.x+pos.x|0] : 0;
+
+/** Check if collision with another object should occur
+ *  @param {Vector2}      pos
+ *  @param {Vector2}      [size=new Vector2(1,1)]
+ *  @param {EngineObject} [object]
+ *  @return {Boolean}
+ *  @memberof TileCollision */
+function tileCollisionTest(pos, size=vec2(), object)
+{
+    const minX = max(pos.x - size.x/2|0, 0);
+    const minY = max(pos.y - size.y/2|0, 0);
+    const maxX = min(pos.x + size.x/2, tileCollisionSize.x);
+    const maxY = min(pos.y + size.y/2, tileCollisionSize.y);
+    for (let y = minY; y < maxY; ++y)
+    for (let x = minX; x < maxX; ++x)
+    {
+        const tileData = tileCollision[y*tileCollisionSize.x+x];
+        if (tileData && (!object || object.collideWithTile(tileData, new Vector2(x, y))))
+            return 1;
+    }
+}
+
+/** Return the center of tile if any that is hit (this does not return the exact hit point)
+ *  @param {Vector2}      posStart
+ *  @param {Vector2}      posEnd
+ *  @param {EngineObject} [object]
+ *  @return {Vector2}
+ *  @memberof TileCollision */
+function tileCollisionRaycast(posStart, posEnd, object)
+{
+    posStart = posStart.floor();
+    posEnd = posEnd.floor();
+    const posDelta = posEnd.subtract(posStart);
+    const dx = abs(posDelta.x),  dy = -abs(posDelta.y);
+    const sx = sign(posDelta.x), sy = sign(posDelta.y);
+    let e = dx + dy;
+
+    for (let x = posStart.x, y = posStart.y;;)
+    {
+        const tileData = getTileCollisionData(vec2(x,y));
+        if (tileData && (object ? object.collideWithTileRaycast(tileData, new Vector2(x, y)) : tileData > 0))
+        {
+            return new Vector2(x+.5, y+.5);
+        }
+
+        if (x == posEnd.x & y == posEnd.y) break;
+        const e2 = 2*e;
+        if (e2 >= dy) e += dy, x += sx;
+        if (e2 <= dx) e += dx, y += sy;
+    }
+}
+
+
+/**
+ * Tile layer data object stores info about how to render a tile
+ * @example
+ * // create tile layer data with tile index 0 and random orientation and color
+ * const tileIndex = 0;
+ * const direction = randInt(4)
+ * const mirror = randInt(2);
+ * const color = randColor();
+ * const data = new TileLayerData(tileIndex, direction, mirror, color);
+ */
+class TileLayerData
+{
+    /** Create a tile layer data object, one for each tile in a TileLayer
+     *  @param {Number}  [tile]                   - The tile to use, untextured if undefined
+     *  @param {Number}  [direction=0]            - Integer direction of tile, in 90 degree increments
+     *  @param {Boolean} [mirror=0]               - If the tile should be mirrored along the x axis
+     *  @param {Color}   [color=new Color(1,1,1)] - Color of the tile */
+    constructor(tile, direction=0, mirror=0, color=new Color)
+    {
+        /** @property {Number}  - The tile to use, untextured if undefined */
+        this.tile      = tile;
+        /** @property {Number}  - Integer direction of tile, in 90 degree increments */
+        this.direction = direction;
+        /** @property {Boolean} - If the tile should be mirrored along the x axis */
+        this.mirror    = mirror;
+        /** @property {Color}   - Color of the tile */
+        this.color     = color;
+    }
+
+    /** Set this tile to clear, it will not be rendered */
+    clear() { this.tile = this.direction = this.mirror = 0; color = new Color; }
+}
+
+/**
+ * Tile layer object - cached rendering system for tile layers
+ * <br> - Each Tile layer is rendered to an off screen canvas
+ * <br> - To allow dynamic modifications, layers are rendered using canvas 2d
+ * <br> - Some devices like mobile phones are limited to 4k texture resolution
+ * <br> - So with 16x16 tiles this limits layers to 256x256 on mobile devices
+ * @extends EngineObject
+ * @example
+ * // create tile collision and visible tile layer
+ * initTileCollision(vec2(200,100));
+ * const tileLayer = new TileLayer();
+ */
+class TileLayer extends EngineObject
+{
+	/** Create a tile layer object
+    *  @param {Vector2} [position=new Vector2()]   - World space position
+    *  @param {Vector2} [size=tileCollisionSize]   - World space size
+    *  @param {Vector2} [tileSize=tileSizeDefault] - Size of tiles in source pixels
+    *  @param {Vector2} [scale=new Vector2(1,1)]   - How much to scale this layer when rendered
+    *  @param {Number}  [renderOrder=0]            - Objects sorted by renderOrder before being rendered
+    */
+	constructor(pos, size=tileCollisionSize, tileSize=tileSizeDefault, scale=vec2(1), renderOrder=0)
+    {
+        super(pos, size, -1, tileSize, 0, undefined, renderOrder);
+
+        /** @property {HTMLCanvasElement}        - The canvas used by this tile layer */
+        this.canvas = document.createElement('canvas');
+        /** @property {CanvasRenderingContext2D} - The 2D canvas context used by this tile layer */
+        this.context = this.canvas.getContext('2d');
+        /** @property {Vector2}                  - How much to scale this layer when rendered */
+        this.scale = scale;
+        /** @property {Boolean} [isOverlay=0]    - If true this layer will render to overlay canvas and appear above all objects */
+        this.isOverlay;
+
+        this.data = [];
+        for (let j = this.size.area(); j--;)
+            this.data.push(new TileLayerData());
+    }
+    
+    /** Set data at a given position in the array 
+     *  @param {Vector2}       position   - Local position in array
+     *  @param {TileLayerData} data       - Data to set
+     *  @param {Boolean}       [redraw=0] - Force the tile to redraw if true */
+    setData(layerPos, data, redraw)
+    {
+        if (layerPos.arrayCheck(this.size))
+        {
+            this.data[(layerPos.y|0)*this.size.x+layerPos.x|0] = data;
+            redraw && this.drawTileData(layerPos);
+        }
+    }
+    
+    /** Get data at a given position in the array 
+     *  @param {Vector2} layerPos - Local position in array
+     *  @return {TileLayerData} */
+    getData(layerPos)
+    { return layerPos.arrayCheck(this.size) && this.data[(layerPos.y|0)*this.size.x+layerPos.x|0]; }
+    
+    update() {}
+
+	render() { }
+
+    renderNow()
+    {
+
+        
+        const pos = worldToScreen(this.pos.add(vec2(0,this.size.y*this.scale.y)));
+        (this.isOverlay ? overlayContext : mainContext).drawImage
+        (
+            this.canvas, pos.x, pos.y,
+            cameraScale*this.size.x*this.scale.x, cameraScale*this.size.y*this.scale.y
+        );
+    }
+
+    /** Draw all the tile data to an offscreen canvas 
+     *  - This may be slow in some browsers
+    */
+    redraw()
+    {
+        this.redrawStart(1);
+        this.drawAllTileData();
+        this.redrawEnd();
+    }
+
+    /** Call to start the redraw process
+     *  @param {Boolean} [clear=0] - Should it clear the canvas before drawing */
+    redrawStart(clear = 0)
+    {
+        if (clear)
+        {
+            this.canvas.width  = this.size.x * this.tileSize.x;
+            this.canvas.height = this.size.y * this.tileSize.y;
+        }
+
+        this.savedRenderSettings = [mainCanvas, mainContext, cameraPos, cameraScale];
+
+        mainCanvas = this.canvas;
+        mainContext = this.context;
+        cameraPos = this.size.scale(.5);
+        cameraScale = this.tileSize.x;
+        enginePreRender();
+    }
+
+    /** Call to end the redraw process */
+    redrawEnd()
+    {
+
+        [mainCanvas, mainContext, cameraPos, cameraScale] = this.savedRenderSettings;
+    }
+
+    /** Draw the tile at a given position
+     *  @param {Vector2} layerPos */
+    drawTileData(layerPos)
+    {
+        const pos = layerPos.floor().add(this.pos).add(vec2(.5));
+        this.drawCanvas2D(pos, vec2(1), 0, 0, (context)=>context.clearRect(-.5, -.5, 1, 1));
+
+        const d = this.getData(layerPos);
+        if (d.tile != undefined)
+        {
+            drawTile(pos, vec2(1), d.tile, this.tileSize, d.color, d.direction*PI/2, d.mirror);
+        }
+    }
+
+    /** Draw all the tiles in this layer */
+    drawAllTileData()
+    {
+        for (let x = this.size.x; x--;)
+        for (let y = this.size.y; y--;)
+             this.drawTileData(vec2(x,y));
+    }
+
+    /** Draw directly to the 2D canvas in world space (bipass webgl)
+     *  @param {Vector2}  pos
+     *  @param {Vector2}  size
+     *  @param {Number}   [angle=0]
+     *  @param {Boolean}  [mirror=0]
+     *  @param {Function} drawFunction */
+    drawCanvas2D(pos, size, angle=0, mirror, drawFunction)
+    {
+        const context = this.context;
+        context.save();
+        pos = pos.subtract(this.pos).multiply(this.tileSize);
+        size = size.multiply(this.tileSize);
+        context.translate(pos.x, this.canvas.height - pos.y);
+        context.rotate(angle);
+        context.scale(mirror ? -size.x : size.x, size.y);
+        drawFunction(context);
+        context.restore();
+    }
+
+    /** Draw a tile directly onto the layer canvas
+     *  @param {Vector2} pos
+     *  @param {Vector2} [size=new Vector2(1,1)]
+     *  @param {Number}  [tileIndex=-1]
+     *  @param {Vector2} [tileSize=tileSizeDefault]
+     *  @param {Color}   [color=new Color(1,1,1)]
+     *  @param {Number}  [angle=0]
+     *  @param {Boolean} [mirror=0] */
+    drawTile(pos, size=vec2(1), tileIndex=-1, tileSize=tileSizeDefault, color=new Color, angle, mirror)
+    {
+        this.drawCanvas2D(pos, size, angle, mirror, (context)=>
+        {
+            if (tileIndex < 0)
+            {
+                context.fillStyle = color;
+                context.fillRect(-.5, -.5, 1, 1);
+            }
+            else
+            {
+                const cols = tileImage.width/tileSize.x;
+                context.globalAlpha = color.a; // only alpha, no color, is supported in this mode
+                context.drawImage(tileImage, 
+					(tileIndex % cols) * tileSize.x, (tileIndex / cols | 0) * tileSize.y, 
+                    tileSize.x, tileSize.y, -.5, -.5, 1, 1);
+            }
+        });
+    }
+
+    /** Draw a rectangle directly onto the layer canvas
+     *  @param {Vector2} pos
+     *  @param {Vector2} [size=new Vector2(1,1)]
+     *  @param {Color}   [color=new Color(1,1,1)]
+     *  @param {Number}  [angle=0] */
+    drawRect(pos, size, color, angle) 
+    { this.drawTile(pos, size, -1, 0, color, angle); }
+}
+/*
+    LittleJS Particle System
+    - Spawns particles with randomness from parameters
+    - Updates particle physics
+    - Fast particle rendering
+*/
+
+'use strict';
+
+/**
+ * Particle Emitter - Spawns particles with the given settings
+ * @extends EngineObject
+ * @example
+ * // create a particle emitter
+ * let pos = vec2(2,3);
+ * let particleEmiter = new ParticleEmitter
+ * (
+ *     pos, 0, 1, 0, 500, PI,  // pos, angle, emitSize, emitTime, emitRate, emiteCone
+ *     0, vec2(16),                            // tileIndex, tileSize
+ *     new Color(1,1,1),   new Color(0,0,0),   // colorStartA, colorStartB
+ *     new Color(1,1,1,0), new Color(0,0,0,0), // colorEndA, colorEndB
+ *     2, .2, .2, .1, .05,  // particleTime, sizeStart, sizeEnd, particleSpeed, particleAngleSpeed
+ *     .99, 1, 1, PI, .05,  // damping, angleDamping, gravityScale, particleCone, fadeRate, 
+ *     .5, 1                // randomness, collide, additive, randomColorLinear, renderOrder
+ * );
+ */
+class ParticleEmitter extends EngineObject
+{
+    /** Create a particle system with the given settings
+     *  @param {Vector2} position           - World space position of the emitter
+     *  @param {Number}  [angle=0]          - Angle to emit the particles
+     *  @param {Number}  [emitSize=0]       - World space size of the emitter (float for circle diameter, vec2 for rect)
+     *  @param {Number}  [emitTime=0]       - How long to stay alive (0 is forever)
+     *  @param {Number}  [emitRate=100]     - How many particles per second to spawn, does not emit if 0
+     *  @param {Number}  [emitConeAngle=PI] - Local angle to apply velocity to particles from emitter
+     *  @param {Number}  [tileIndex=-1]     - Index into tile sheet, if <0 no texture is applied
+     *  @param {Number}  [tileSize=tileSizeDefault]     - Tile size for particles
+     *  @param {Color}   [colorStartA=new Color(1,1,1)] - Color at start of life 1, randomized between start colors
+     *  @param {Color}   [colorStartB=new Color(1,1,1)] - Color at start of life 2, randomized between start colors
+     *  @param {Color}   [colorEndA=new Color(1,1,1,0)] - Color at end of life 1, randomized between end colors
+     *  @param {Color}   [colorEndB=new Color(1,1,1,0)] - Color at end of life 2, randomized between end colors
+     *  @param {Number}  [particleTime=.5]      - How long particles live
+     *  @param {Number}  [sizeStart=.1]         - How big are particles at start
+     *  @param {Number}  [sizeEnd=1]            - How big are particles at end
+     *  @param {Number}  [speed=.1]             - How fast are particles when spawned
+     *  @param {Number}  [angleSpeed=.05]       - How fast are particles rotating
+     *  @param {Number}  [damping=1]            - How much to dampen particle speed
+     *  @param {Number}  [angleDamping=1]       - How much to dampen particle angular speed
+     *  @param {Number}  [gravityScale=0]       - How much does gravity effect particles
+     *  @param {Number}  [particleConeAngle=PI] - Cone for start particle angle
+     *  @param {Number}  [fadeRate=.1]          - How quick to fade in particles at start/end in percent of life
+     *  @param {Number}  [randomness=.2]        - Apply extra randomness percent
+     *  @param {Boolean} [collideTiles=0]       - Do particles collide against tiles
+     *  @param {Boolean} [additive=0]           - Should particles use addtive blend
+     *  @param {Boolean} [randomColorLinear=1]  - Should color be randomized linearly or across each component
+     *  @param {Number}  [renderOrder=0]        - Render order for particles (additive is above other stuff by default)
+     */
+    constructor
+    ( 
+        pos,
+        angle,
+        emitSize = 0,
+        emitTime = 0,
+        emitRate = 100,
+        emitConeAngle = PI,
+        tileIndex = -1,
+        tileSize = tileSizeDefault,
+        colorStartA = new Color,
+        colorStartB = new Color,
+        colorEndA = new Color(1,1,1,0),
+        colorEndB = new Color(1,1,1,0),
+        particleTime = .5,
+        sizeStart = .1,
+        sizeEnd = 1,
+        speed = .1,
+        angleSpeed = .05,
+        damping = 1,
+        angleDamping = 1,
+        gravityScale = 0,
+        particleConeAngle = PI,
+        fadeRate = .1,
+        randomness = .2, 
+        collideTiles,
+        additive,
+        randomColorLinear = 1,
+        renderOrder = additive ? 1e9 : 0
+    )
+    {
+        super(pos, new Vector2, tileIndex, tileSize, angle, undefined, renderOrder);
+
+        /** @property {Number} - World space size of the emitter (float for circle diameter, vec2 for rect) */
+        this.emitSize = emitSize
+        /** @property {Number} - How long to stay alive (0 is forever) */
+        this.emitTime = emitTime;
+        /** @property {Number} - How many particles per second to spawn, does not emit if 0 */
+        this.emitRate = emitRate;
+        /** @property {Number} - Local angle to apply velocity to particles from emitter */
+        this.emitConeAngle = emitConeAngle;
+
+        /** @property {Color} - Color at start of life 1, randomized between start colors */
+        this.colorStartA = colorStartA;
+        /** @property {Color} - Color at start of life 2, randomized between start colors */
+        this.colorStartB = colorStartB;
+        /** @property {Color} - Color at end of life 1, randomized between end colors */
+        this.colorEndA   = colorEndA;
+        /** @property {Color} - Color at end of life 2, randomized between end colors */
+        this.colorEndB   = colorEndB;
+        /** @property {Boolean} - Should color be randomized linearly or across each component */
+        this.randomColorLinear = randomColorLinear;
+
+        /** @property {Number} - How long particles live */
+        this.particleTime      = particleTime;
+        /** @property {Number} - How big are particles at start */
+        this.sizeStart         = sizeStart;
+        /** @property {Number} - How big are particles at end */
+        this.sizeEnd           = sizeEnd;
+        /** @property {Number} - How fast are particles when spawned */
+        this.speed             = speed;
+        /** @property {Number} - How fast are particles rotating */
+        this.angleSpeed        = angleSpeed;
+        /** @property {Number} - How much to dampen particle speed */
+        this.damping           = damping;
+        /** @property {Number} - How much to dampen particle angular speed */
+        this.angleDamping      = angleDamping;
+        /** @property {Number} - How much does gravity effect particles */
+        this.gravityScale      = gravityScale;
+        /** @property {Number} - Cone for start particle angle */
+        this.particleConeAngle = particleConeAngle;
+        /** @property {Number} - How quick to fade in particles at start/end in percent of life */
+        this.fadeRate          = fadeRate;
+        /** @property {Number} - Apply extra randomness percent */
+        this.randomness        = randomness;
+        /** @property {Number} - Do particles collide against tiles */
+        this.collideTiles      = collideTiles;
+        /** @property {Number} - Should particles use addtive blend */
+        this.additive          = additive;
+        /** @property {Number} - If set the partile is drawn as a trail, stretched in the drection of velocity */
+
+        this.emitTimeBuffer    = 0;
+    }
+    
+    /** Update the emitter to spawn particles, called automatically by engine once each frame */
+    update()
+    {
+        this.parent && super.update();
+
+        if (!this.emitTime || this.getAliveTime() <= this.emitTime)
+        {
+            if (this.emitRate * particleEmitRateScale)
+            {
+                const rate = 1/this.emitRate/particleEmitRateScale;
+                for (this.emitTimeBuffer += timeDelta; this.emitTimeBuffer > 0; this.emitTimeBuffer -= rate)
+                    this.emitParticle();
+            }
+        }
+        else
+            this.destroy();
+
+    }
+
+    /** Spawn one particle
+     *  @return {Particle} */
+    emitParticle()
+    {
+        const pos = this.emitSize.x != undefined ? // check if vec2 was used for size
+            (new Vector2(rand(-.5,.5), rand(-.5,.5))).multiply(this.emitSize).rotate(this.angle) // box emitter
+            : randInCircle(this.emitSize * .5);                                                  // circle emitter
+        const particle = new Particle(this.pos.add(pos), this.tileIndex, this.tileSize, 
+            this.angle + rand(this.particleConeAngle, -this.particleConeAngle));
+
+        const randomness = this.randomness;
+        const randomizeScale = (v)=> v + v*rand(randomness, -randomness);
+
+        const particleTime = randomizeScale(this.particleTime);
+        const sizeStart    = randomizeScale(this.sizeStart);
+        const sizeEnd      = randomizeScale(this.sizeEnd);
+        const speed        = randomizeScale(this.speed);
+        const angleSpeed   = randomizeScale(this.angleSpeed) * randSign();
+        const coneAngle    = rand(this.emitConeAngle, -this.emitConeAngle);
+        const colorStart   = randColor(this.colorStartA, this.colorStartB, this.randomColorLinear);
+        const colorEnd     = randColor(this.colorEndA,   this.colorEndB, this.randomColorLinear);
+
+        particle.colorStart    = colorStart;
+        particle.colorEndDelta = colorEnd.subtract(colorStart);
+        particle.velocity      = (new Vector2).setAngle(this.angle + coneAngle, speed);
+        particle.angleVelocity = angleSpeed;
+        particle.lifeTime      = particleTime;
+        particle.sizeStart     = sizeStart;
+        particle.sizeEndDelta  = sizeEnd - sizeStart;
+        particle.fadeRate      = this.fadeRate;
+        particle.damping       = this.damping;
+        particle.angleDamping  = this.angleDamping;
+        particle.elasticity    = this.elasticity;
+        particle.friction      = this.friction;
+        particle.gravityScale  = this.gravityScale;
+        particle.collideTiles  = this.collideTiles;
+        particle.additive      = this.additive;
+        particle.renderOrder   = this.renderOrder;
+        particle.mirror        = rand()<.5;
+
+        particle.destroyCallback = this.particleDestroyCallback;
+        this.particleCreateCallback && this.particleCreateCallback(particle);
+
+        return particle;
+    }
+
+    render() {}
+}
+
+/**
+ * Particle Object - Created automatically by Particle Emitters
+ * @extends EngineObject
+ */
+class Particle extends EngineObject
+{
+    /**
+     * Create a particle with the given settings
+     * @param {Vector2} position                   - World space position of the particle
+     * @param {Number}  [tileIndex=-1]             - Tile to use to render, untextured if -1
+     * @param {Vector2} [tileSize=tileSizeDefault] - Size of tile in source pixels
+     * @param {Number}  [angle=0]                  - Angle to rotate the particle
+     */
+    constructor(pos, tileIndex, tileSize, angle) { super(pos, new Vector2, tileIndex, tileSize, angle); }
+
+    /** Render the particle, automatically called each frame, sorted by renderOrder */
+    render()
+    {
+        const p = min((time - this.spawnTime) / this.lifeTime, 1);
+        const radius = this.sizeStart + p * this.sizeEndDelta;
+        const size = new Vector2(radius, radius);
+        const fadeRate = this.fadeRate/2;
+        const color = new Color(
+            this.colorStart.r + p * this.colorEndDelta.r,
+            this.colorStart.g + p * this.colorEndDelta.g,
+            this.colorStart.b + p * this.colorEndDelta.b,
+            (this.colorStart.a + p * this.colorEndDelta.a) * 
+             (p < fadeRate ? p/fadeRate : p > 1-fadeRate ? (1-p)/fadeRate : 1)); // fade alpha
+
+        this.additive && setBlendMode(1);
+            drawTile(this.pos, size, this.tileIndex, this.tileSize, color, this.angle, this.mirror);
+        this.additive && setBlendMode();
+
+        if (p == 1)
+        {
+            this.color = color;
+            this.size = size;
+            this.destroyCallback && this.destroyCallback(this);
+            this.destroyed = 1;
+        }
+    }
+}
+/** 
+ * LittleJS Medal System
+ * <br> - Tracks and displays medals
+ * <br> - Saves medals to local storage
+ * <br> - Newgrounds and OS13k integration
+ * @namespace Medals
+ */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+    
+
+
+/** 
+ * Newgrounds API wrapper object
+ * @example
+ * // create a newgrounds object, replace the app id and cipher with your own
+ * const app_id = '53123:1ZuSTQ9l';
+ * const cipher = 'enF0vGH@Mj/FRASKL23Q==';
+ * newgrounds = new Newgrounds(app_id, cipher);
+ */
+
+
+
+
+
+    
+
+
+
+
+
+
+
+
+        
+
+
+/** 
+ * LittleJS WebGL Interface
+ * <br> - All webgl used by the engine is wrapped up here
+ * <br> - For normal stuff you won't need to see or call anything in this file
+ * <br> - For advanced stuff there are helper functions to create shaders, textures, etc
+ * <br> - Can be disabled with glEnable to revert to 2D canvas rendering
+ * <br> - Batches sprite rendering on GPU for incredibly fast performance
+ * <br> - Sprite transform math is done in the shader where possible
+ * @namespace WebGL
+ */
+
+'use strict';
+
+/** The WebGL canvas which appears above the main canvas and below the overlay canvas
+ *  @type {HTMLCanvasElement}
+ *  @memberof WebGL */
+
+/** 2d context for glCanvas 
+ *  @type {WebGLRenderingContext}
+ *  @memberof WebGL */
+
+/** Main tile sheet texture automatically loaded by engine
+ *  @type {WebGLTexture}
+ *  @memberof WebGL */
+
+
+
+
+
+
+
+
+
+        
+
+    
+
+
+
+
+
+
+
+
+
+
+
+        
+
+
+
+
+
+
+
+
+    
+    
+
+
+
+        
+
+    
+    
+    
+
+
+
+
+</script>
+<script>
+/** @format */
+
+var mapMan;
+
+function init() {
+	if (!document.body) {
+		// html document is not ready yet (safari mobile)
+		return setTimeout(init, 100);
+	}
+
+	// generate new maps
+	generateMapFromLevel(0);
+	generateMapFromLevel(1);
+
+	// startup LittleJS with your game functions after the tile image is loaded
+	engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAABMCAYAAAAx3tSzAAABhGlDQ1BJQ0MgcHJvZmlsZQAAKJF9kT1Iw0AcxV9TtVoqDnYQcchQnSyISnHUKhShQqgVWnUwufQLmjQkKS6OgmvBwY/FqoOLs64OroIg+AHi6OSk6CIl/i8ttIjx4Lgf7+497t4BQr3MNKtrAtB020wl4mImuyoGXtGHIHoQQ4/MLGNOkpLwHF/38PH1LsqzvM/9OfrVnMUAn0g8ywzTJt4gjm3aBud94jAryirxOfG4SRckfuS60uQ3zgWXBZ4ZNtOpeeIwsVjoYKWDWdHUiKeJI6qmU76QabLKeYuzVq6y1j35C0M5fWWZ6zRHkMAiliBBhIIqSijDRpRWnRQLKdqPe/iHXb9ELoVcJTByLKACDbLrB/+D391a+anJZlIoDnS/OM7HKBDYBRo1x/k+dpzGCeB/Bq70tr9SB2Y+Sa+1tcgRMLANXFy3NWUPuNwBhp4M2ZRdyU9TyOeB9zP6piwweAsE15q9tfZx+gCkqavkDXBwCIwVKHvd4929nb39e6bV3w9DtnKU+TaZlAAADwNJREFUeJztXH9QFNcd/yw/wgUEESGVBgE9EzEMUuGAEJlCGjHDkTrxR6SddEoyGbE4ysSaZsxvkiajY7TJqFOjmYw6bZqgUp384KaCDSSkgCAGKCJNgEMuOaOnXpAjR8ix/WP5vnu7t3s/TDUm9TOzs/ve++7u+7zvj/f2vXcngENZ7gKRrvc0nRSggZydFWLL2u2a5QDwYMWg+Ob2JK8yvvB6tYnVZ9XyItVnFabkMZna040+3xcUaCVydlaI/FkND1YMivz5+0BGXq6YkZcrKq9DeKF5M8PdiaZrWb0rx013X3YnTrsv2xubhNnJBhEA7JZx9JvbPLXfu69MpMPbS7xpl6ClXaqEv/m8WSvzX682icXl6eygPG/1EgCgt+QRJhS3Ngfnd7YwgblVbwgA0PrptyIAVP4pE7bUfMR2N6Dy9ycAAFm3hbDWe7BiUOwe3o/UqFLQGQDe3J4k8KT4FlfLV6s4+bEvUiRLdebrKADAoYwMzQesaG/3+RKqyCOvi+IbqwSBtKtLS8QbqwRW9sFLWbL7ogqWYLj+HVke3xBaQau4PF28f9FmTbJH6jbi/V0dqgEsiCelBJ+vFSXV8t/cniTwZNXIqEGLrFr6SN1Gj3cfqduII3UbAUiBii+jtOwGf7olLRnSrvJl7Y1Nqs/RMm+e4Jcdn+An6T8DnYlgcXm6CADv7+oQ8vMfY8+ZckctKF9JmOoii9KOrCPuRFOSWj0ZUZ44AA9t2i3jiE4I1XyGN23zZJX5q5YXCWSuPFkAGDlViIaGrQLgjtL95jZ2Brh+mPyOBgtaUXbgUoQmCcK8jLd9mm8gIC1rgUgC8kaoqm1G66ffilW1zUw2CJDMNKL1fkS03u/z5bJ+TwPdw/sBSMQDBfnq0y88IaxaXiQQ0adfeMKjAafcUcvMWA0lhXdisCQbJYV3sryA/JSHP8NL3q+vNsivAbAIrdot0SCjpqab3Ww0psoeRmVGYyqKKtsR99hdAIDY7gafFekxSX5891OtcHadgS4tEQBAXdTMpAIAkrZ6TKEyV3jx2U0ebqXUdHF5upj0gIDBg25Ra1c44tNGwefTdRAR2h9+Lx6tasSjVY2oqelGnN6AOL1BVsY3CpHtMYWixxQK6hcfbgn2IDozqQAfvJQlIxudEIreziDUvfsh6t79EJ9/vRzzisbZ8198dpPYfboVykPZCNaucAweFGHtCkfSAwIjS/lKGeGVlQvFHcfHAEgDgZN7nwEAvFqSBwBQlulnZbGKPdwSjMcvur8/ntj2R2za8Awr7zFJpADA8pwd9xyOQlTBEgR9ZkJk8ELUvfshQiJboJ+Vhd7OIGRV3IdP9j0rEFkA6P3Cyp4/96fxAIDUlCym6eLydJEnSWcAHnnxaaMIMhpTYarMkJnNqyV5MBpTUbquFOuyw2T5/eY2gdfovKJxRnDThmeghpDIFtxzOAq5S6pl+Zbn7NDPkkw7q+I+3HpzNdPsmKMTvV9YMfen8ezo/cKK6NgZMk0TOeVZq4yZtKkyA/98ZAZeLclDz9Aotu1uxfm+NvQMjWJRvAtVBRaUritlD1OSm1c0jrjH7mL+3WMKZQ1BpJR4qH0JcpdUI3dJNW69uRojpwpBmjV/Fcfkxhyd7Lql8yQAoP3EGx7Pi08b9ZkXUlPTDaMxFXF6A873tbkJTH4qzpsZjp6hUUhy8oftzXExXwWAeXAHMSK76Jc/R1RBlEdFEtLXydLRoe9gBDuk69gZwKR2ieyYoxM58xczwmER8wF8JiPGa5cgNTxn0lRAZEvXlTKyFKQ2rM6C0ZjK0hRJban5Hi8AJN+m4AWAfTGxxsh4Gz3tvwLg7rN5tHSeZP4qEZPOdttZZto8UQD45oNIjzwCX+Yx47F/x37kvdTAInbeSw2y6KwFPsLuzXF5lGculFwgNaoUlo4dskEJTzo6dobqtS9ciHVhuk1qZJ6gXqfDhVipPtaucISsP/CxAEDkNThYko2Syei7JWYCmHOz7OGHMjLEFe1tArZC5Iny5r23aBw9plDMTALrjuicALk5Zy58Bs6uMwAAu+0syyfzBeKAryStkuapMdTMmDDdFszI0rVMw/yAw5STDlNOuubDCEqz3hIzIUvP+c3L0gvfehm/K3ChaFcmno7sxa3/rmJkT3z8R1g6dmBosJ5VbszRKYvQdBBRvmHslnFGyG4ZZ3lK4tNtwdKcFq9lAEiqOo7b50jmMfyZC0NPyUmpfT/z2t0SM4G9XNn0t17Gof4DeHjfz/D4xSBUPfQLHHrzSaD/AFb8eyWmuobdDdh5DrOmOTDQNwPmWLdWbZ3ncCHWhbmebS4jHp0QigtwQW/Toc/pRDRC2RlQTOIBkpZrnspHozJvMpqvP/Axy+83S2Z9HlIXRIGKone/uU2I3n+XuKD0X1jxFtBt2gggiA3mV8xeiQu//gPw1z9gaLAe/eY2QZ+SJ9IXGfmkzSY1AmwRiHQNYPqlCNhs5xhJvU6H2tONmJ1sQHtjEwpT8tDndKLf3IaMhFz0m9swGwbYMQ6PcSngHovyoAH57GSDaKrMwNrNp2TlfU4n9Dqdu5Hmi9hxfAz95jYEgmXFczCW6P4E5cfDYWccGEuMYHlhZxy43DeDvX9LzASOhonsE3bWNAcWjwnYPRrOZEJ4ovQCQBp4Nz/rDlbF5eni+7s6hHXZYVi7+RR2brwDazefkloeQJ81WDLFSxGM7KJ4F/aYgcKUPBmp2tONHnmUT4QAYPCgiLPbRoDJBqCGGDwoTpKOwGrrKI6GicClCGTmnwMapuBxpxMAsHpMQGb+CGAKx6xpDqweE+RBi15ED41PG2UHRcMdx8dgnC+ipqYbOzfegTprMOqskunVWYNhnC+y0RnlU+v2TVZEmafMJ6JJDwiyBuDPpPW0CgMWjwnoczpxz+Eo2dj+8YtBuOdwFPqcTiweE5BWYYBA2qWH8K3Lh3wycQpONMY2GlOZeRNZIg9A8p9kg4yQWh7lF5enM9PloZbH18dfBAHyz6fBg6KMrN0yjjtf+BrWrnDZw+krijStRlaNEPk0XfMHAKZVnigAmaYpj7fIe43ZmiT5MoH3XyIPqI9N7ZZxLIp3YeBSBDNDXtPbdreizhoskyFtEiFf/kxTSEkPCDi7bUQzgBEShYXs+h81xxm5ls6TsFvGZWT/UXMcbFpV7UvD2hUOu0X6/CPt8mT0Oqmv40lX1tjY/S3Hz8iiNHUXBOpOKF+v0+Gmuy97EFMjSnlXZNJ2yzisXeEys+0xhTK/1Rq+GeeLWBTvkpl3pTEWts5zMjnSoDI41Z5uhBrObhuRpfluCYCsW8rJloar9xqzkZOdKEsD8ChnIc1uGWfDMSJI5Cmfn29alx3GfBbw9OnIoQGfxKgxqCH6nE5ZcOJ9FJD8OOyMQ6ZtGmq2dJ5EdOwMlibzVpZ7rDwoA86k2ckWvniySnnevIsq29FvbmMaptEQgcqIMEVpIqucgCPw6SsyaUBaSR+4FIFF8S4sindBr9OxkRO/yr4uO4xps84azOTooLK1m0/BVJnh4bdKeCsjE1aaNN99khlHJ4QiOiGUpcmUqYzSMg3zxHgoNawcVKiBbxiCP8NMfmipNG/yWz5yW7vCZR8Xyk/C2Pm3sJhyIdalPhF/NaC14A34XlWke/1dvuHXkpQIeI/Hd8GWmAkcWzqMLTET0Ot0Ht/OapidbBDb/lKGY0uHvTYaL19V26wpe00JBwoi+9XftwKQ3MQf0t5w3RImYtPyVrE86hm87ROpqm3Ga/XByF1SrSrHCPMLT4FAbf3nf4UtMRMw/34uTjRMwYmGKRi4FOGXG3gDm/HIui1E0NrHobXdAZAWt/zZ/3ElSKswYKregExIJj2rWcTQzHBAEf0DgccUT+vWJ5FYuJKllat1r6xcKAJsHgyvrFwojlS9CEfKfVdciWsJGeHWrU+ya7UFaB5EnPwqMcX3PdcDPDQM+FdxIsoWzJtOehMHAGTmjyDh+WjgOTtWN0hpHPZchrmakBH2tqGU4EHUD/jqSrQGCl3b25CZX48TDVMAAAOj4Vg8Ngpvnctr9cFwdp2BpWOHannA3dKeppNCIGQJx5YOI+H5aIREtuCb9AIAQJnpFhxbOqx5T1qFAVOXPYbM/BFk5o9g1jQHhhSrIEr8rsAFXVqix2Id4Zr4nD+DBaWGfd2jZhFq9yjlrvsg4wvcOBsD62/HiYYpbB6a5qVXtLezz1LVoPVDwrGlwzjRMAVH4xcAcKjKFKbkMfLX7dDySvBNegEy80fYXPdimojnIDPp8jVrPHxg15//fF2bfe++MvGmjnpsao7wuktwdfgoMvNHPH2Yxsbe+mLl1K4WaD3qasoH7MO9+8rEuQ/tkY2Hv+z4RHN/9KrlRUKPKdTrxlFAvj57NeUD9eGQmppulOUuEEeqXmQCEQBGTr8HwD1m5hGdEIrkqecRezESG1a7d+g8cfCf7NqMOMAsl69+71NUZ2bKnvW3+GFV+d17P1Kt/KZHUzzkCd+kFyAT9eg7LIUmfjGNEEIjp/UHPhbK16wRA/XZmzrq2fW224Ow4T/an2/fXs7x+7mv1avPmU27/1MAgHm/tD2KSB5tjphc47oF+slV292jYGQpgIXwo6YrCVBHPnfvp/rI8aVXWctzdhwN8739GADb86HExNn1snRRZTuAKJ8+3JdsAA5Hfbd+2BZzGR85fG8nJmz4zwQQ45+8kpgWAvZhfyvLo72xSWj3KeXeNHZ15D3hjw9f132sPwi0H76BG7iBHxF+vXLZ9/bz12sFFqXL16wRb42dqSr0Q5iN9Beyfvhz2xBut3XIBNTG0j8avLJyoUhm/f9g3lD+nvD/gvQN3MAPHGW5C0Q6AOlHlHQE8pxlxXNk8jQvRT9cVpar/aD5Slb3lXFHK48Q5Mg6gs1bytmPpRt/2yw70/8D8OfZyQaR0suK54hEhv4vo7g8XQw742Ak1c7JU8/LGoFfX1IS5xUCSMGUdhyp/Xi7LVjHJ8H/nwd695WJFz/aw/7Korg8XczZWSFqzRzOTjaIdJD8suI5Iq8xIs4TpIaga56s2nYpNW0rSWuVqaVloLVeZYsA0laIQxkZIr8lQlkZNfPkNc9fA1Ij0T3fdZMKQUlQqQC6/i9isaNknJgESwAAAABJRU5ErkJggg=="); /* store copy: tile sheet src/gfx/tiles.png inlined */
+}
+
+function gameInit() {
+	scaleCameraToScreenSize();
+	document.body.style.cursor = "crosshair";
+
+	touchGamepadEnable = 1;
+	touchGamepadAnalog = 1;
+	//vibrateEnable = 1;
+	startNewGame();
+}
+
+function scaleCameraToScreenSize() {
+	// try to fit same tiles on a screen
+	let tiles = TILES_PER_SCREEN;
+
+	// smaller on mobile
+	//if (isTouchDevice) tiles = tiles - 3;
+
+	cameraScale = min(window.innerWidth, window.innerHeight) / tiles;
+
+	touchGamepadSize = (80 * cameraScale) / 32;
+}
+
+function startNewGame() {
+	g_score = 0;
+	g_level = 0;
+	g_player = null;
+}
+
+function startNextLevel() {
+	// save gun and ammo
+	let ammoPistol = g_player ? g_player.ammoBullets : 12;
+	let ammoShotgun = g_player ? g_player.ammoShells : 0;
+	let ammoRifle = g_player ? g_player.ammoRifle : 0;
+	let currentGun = g_player ? g_player.gun.tileIndex : tileNumbers_pistol; // default
+	let gunAmmo = g_player ? g_player.gun.ammo : 6;
+
+	///////////////////
+	// Clean up
+
+	clearPushers();
+
+	g_player = undefined;
+
+	g_moss = [];
+	g_shadows = {};
+	g_enemies = [];
+
+	g_splatter = [];
+	g_holes = [];
+	// g_sparks = [];
+	g_corpses = [];
+	g_shells = [];
+
+	enemiesSpawned = 0;
+
+	engineObjectsDestroy(); // destroy all objects handled by the engine
+
+	/////////////////////
+	// Setup new level
+
+	g_levelDef = levelDefs[g_level % levelDefs.length];
+
+	mapMan = new MapManager();
+
+	g_player = new MobPlayer(playerSpawn);
+	cameraPos = playerSpawn.copy();
+
+	if (g_level >= 5 && g_level % 5 == 0) {
+		new MachinePistol(g_player.pos.add(vec2(1, 1)));
+	}
+
+	// give player saved equipment
+	g_player.ammoBullets = ammoPistol;
+	g_player.ammoShells = ammoShotgun;
+	g_player.ammoRifle = ammoRifle;
+	let theGun;
+	if (currentGun == tileNumbers_smg) {
+		theGun = new MachinePistol(g_player.pos);
+	} else if (currentGun == tileNumbers_rifle) {
+		theGun = new Rifle(g_player.pos);
+	} else if (currentGun == tileNumbers_shotgun) {
+		theGun = new Shotgun(g_player.pos);
+	} else {
+		theGun = new Pistol(g_player.pos);
+	}
+	theGun.ammo = gunAmmo;
+
+	levelCleared = false;
+
+	musicStart();
+}
+
+function findFreePos(minDistToPlayer) {
+	let pos, dist2player, inTileCol;
+
+	do {
+		pos = vec2(rand(mapData[g_levelDef.map].w), rand(mapData[g_levelDef.map].h));
+		pos.x = Math.floor(pos.x) + 0.5;
+		pos.y = Math.floor(pos.y) + 0.5;
+
+		dist2player = pos.distance(g_player.pos);
+		inTileCol = tileCollisionTest(pos, vec2(1));
+	} while (dist2player < minDistToPlayer || inTileCol);
+
+	return pos;
+}
+
+var enemiesSpawned = 0;
+function spawnEnemy() {
+	var p = findFreePos(5);
+	let enemyClass = getNextEnemySpawnClass();
+
+	let enemy;
+	if (enemyClass == "v") {
+		enemy = new Vampire(p);
+	} else if (enemyClass == "g") {
+		enemy = new Ghost(p);
+	} else {
+		enemy = new Zombie(p);
+	}
+	g_enemies.push(enemy);
+	enemiesSpawned++;
+}
+
+function gameUpdate() {
+	uiFading();
+
+	if (g_state == STATE_CLICK_TO_START) {
+		updateStateClickToStart();
+	} else if (g_state == STATE_PLAYING) {
+		updateStatePlaying();
+	} else if (g_state == STATE_DEAD) {
+		updateStateDead();
+	} else if (g_state == STATE_CLEARED) {
+		updateStateCleared();
+	}
+
+	// CAN BE REMOVED
+	//mouseWasPressed(2) && toggleFullscreen();
+}
+
+function uiSound(f = 5) {
+	for (let i = 0; i < f; i++) {
+		soundRifle.play(cameraPos.add(vec2(10, 0)), 1, 0.5 + i / 10);
+		setTimeout(() => soundEnemyGroan.play(cameraPos.add(vec2(-10, 0)), 0.5, 2 + i / 5, 0.5), 300 + i * 50);
+	}
+}
+
+function updateStateClickToStart() {
+	drawTile(
+		cameraPos,
+		vec2(4),
+		tileNumbers_faceZombie,
+		TILE_SIZE,
+		new Color(1, 1, 1, max(0, 0.2 * Math.sin((frame * PI) / 1000)))
+	);
+
+	textTitle = "DEAD AGAIN";
+
+	if (g_score) {
+		textMiddle = "Score: " + g_score + "  Top: " + localStorage.da_t;
+	}
+
+	textBottom = "Click to start";
+
+	if (mouseWasReleased(0) || gamepadWasPressed(0)) {
+		uiSound();
+		/* store copy: full screen is blocked in the store frame */ try { if (isTouchDevice && !isFullscreen()) toggleFullscreen(); } catch (e) {}
+		uiFadeOutAndCall(() => {
+			startNewGame();
+			startNextLevel();
+			changeState(STATE_PLAYING);
+		});
+	}
+}
+
+function updateStateDead() {
+	textMiddle = "YOU DIED";
+
+	if (getMsSinceStateChange() > 4000) {
+		changeState(STATE_CLICK_TO_START);
+	}
+}
+
+function updateStateCleared() {
+	textMiddle = "Level " + (g_level + 1) + " cleared";
+
+	if (getMsSinceStateChange() > 2000) {
+		textBottom = "Click to continue";
+
+		if (mouseWasPressed(0) || gamepadWasPressed(0)) {
+			uiSound(3);
+			uiFadeOutAndCall(() => {
+				g_level++;
+				startNextLevel();
+				changeState(STATE_PLAYING);
+			});
+		}
+	}
+}
+
+var stateChangedTime = new Date().getTime();
+function changeState(newState) {
+	textsClear();
+	stateChangedTime = new Date().getTime();
+	g_state = newState;
+}
+
+function getMsSinceStateChange() {
+	return new Date().getTime() - stateChangedTime;
+}
+
+var ticsToSpawn = 0;
+var ammoSpawned;
+
+var levelCleared = false;
+
+function updateStatePlaying() {
+	// game gets more difficult as you play
+	g_difficulty = 1 + ((g_level / levelDefs.length) | 0);
+
+	// enemies are a tiny bit repulsed by each other ... and thus try to spread out
+	for (const e of g_enemies) {
+		pushers.push(new Pusher(e.pos, 0.002, 1, 3, 2 / 60, PushTo.ENEMIES));
+	}
+
+	// player leaves foot prints that attracts monsters
+	if (rand() < 0.1) pushers.push(new Pusher(g_player.pos, -0.001, 0, 5, rand(5), PushTo.ENEMIES));
+
+	updatePushers();
+
+	textMiddle = getMsSinceStateChange() > 3000 ? "" : "Level " + (g_level + 1);
+
+	ticsToSpawn--;
+
+	let enemiesToSpawn = (g_levelDef.enemiesToSpawn * (1 + g_difficulty)) / 2;
+	let enemiesMaxAlive = g_levelDef.enemiesMaxAlive * g_difficulty;
+
+	let enemiesLeft = enemiesToSpawn - enemiesSpawned + g_enemies.length;
+	//console.log("enemiesLeft", enemiesLeft);
+
+	if (enemiesLeft <= 3) textBottom = enemiesLeft + " left";
+
+	if (enemiesLeft <= 0) levelCleared = true;
+
+	if (levelCleared) {
+		changeState(STATE_CLEARED);
+		g_player.gun.reload();
+		//g_level++;
+		soundPlayExtra(soundLevelCleared, cameraPos, 2, 0.8, 0, 1000);
+		return;
+	}
+
+	if (!levelCleared && g_enemies.length < enemiesMaxAlive && enemiesSpawned < enemiesToSpawn && ticsToSpawn <= 0) {
+		spawnEnemy();
+		ticsToSpawn = rand(120);
+	}
+
+	if (g_player.hp <= 0) {
+		changeState(STATE_DEAD);
+		localStorage.da_t = max(g_score, localStorage.da_t || 0);
+		return;
+	}
+
+	if (g_player.gun && frame % 150 == 0) {
+		if (!ammoSpawned && g_player.getAmmoForCurrentGun() == 0) {
+			// spawn more ammo
+			if (AmmoBox.getCount() < 4) {
+				let newAmmo = new AmmoBox(findFreePos(7), g_player.gun.tileIndex);
+				soundLevelCleared.play(newAmmo.pos, 0.5, 3);
+				ammoSpawned = true;
+			}
+		} else if (g_player.getAmmoForCurrentGun() != 0) {
+			// allow ammo to spawn again when player is empty
+			ammoSpawned = false;
+		}
+	}
+
+	let newPoint = mousePos;
+	if (isTouchDevice && g_player.gun) {
+		// halfway from player to screen
+		newPoint = g_player.pos.add(
+			vec2(0)
+				.setAngle(g_player.gun.angle + PI / 2)
+				.normalize(TILES_PER_SCREEN - 7)
+		);
+	}
+	// camera goes halfway between player and mouse
+	cameraPos = cameraPos.lerp(g_player.pos.add(newPoint.subtract(g_player.pos).scale(0.5)), 0.03);
+
+	fx_updateScreenShake();
+
+	cameraPos = cameraPos.add(g_screenShake);
+
+	if (g_CHEATMODE && mouseWasPressed(1)) {
+		g_level++;
+		startNextLevel();
+		changeState(STATE_PLAYING);
+		soundPlayExtra(soundLevelCleared, cameraPos, 2, 0.8, 0, 1000);
+	}
+}
+
+function gameUpdatePost() {
+	// called after physics and objects are updated
+	// setup camera and prepare for render
+}
+
+var textTitle;
+var textMiddle;
+var textBottom;
+
+function textsClear() {
+	textTitle = undefined;
+	textMiddle = undefined;
+	textBottom = undefined;
+}
+
+function drawTextWithOutline(text, pos, size, textColor, outlineColor = colorBlack) {
+	drawTextScreen(text, pos, size, textColor, size / 15, outlineColor);
+}
+
+function testForMiscount() {
+	let e = 0;
+	for (const o of engineObjects) {
+		if (o instanceof Enemy) e++;
+	}
+
+	if (e != g_enemies.length) {
+		debugger;
+	}
+}
+
+function textsDraw() {
+	debug && testForMiscount();
+
+	if (g_CHEATMODE) {
+		drawTextScreen("CHEAT MODE ON ", vec2(100, 25), 20, colorWhite, 0, undefined, "left");
+		drawTextScreen("enemies: " + g_enemies.length, vec2(100, 50), 20, colorWhite, 0, undefined, "left");
+	}
+
+	if (textTitle) {
+		let flicker = (1.5 + Math.sin(frame / 50)) * 0.007;
+
+		for (let i = 0; i < 10; i++) {
+			drawTextScreen(
+				textTitle,
+				vec2(
+					(rand(1 - flicker, 1 + flicker) * mainCanvas.width) / 2,
+					(rand(1 - flicker, 1 + flicker) * mainCanvas.height) / 3
+				),
+				mainCanvas.width / 10,
+				colorBlack.lerp(colorBlood, i / 10)
+			);
+		}
+	}
+
+	if (textMiddle) {
+		drawTextWithOutline(
+			textMiddle,
+			vec2(mainCanvas.width / 2, mainCanvas.height / 2),
+			mainCanvas.width / 20,
+			colorBlood
+		);
+	}
+
+	if (textBottom) {
+		let amt = 0.5 + Math.sin(frame / 10) / 2;
+
+		if (g_state == STATE_PLAYING) amt = 1;
+
+		//let col = new Color((amt * 172) / 255, (amt * 50) / 255, (amt * 50) / 255);
+
+		let col = colorBlood.scale(amt);
+
+		drawTextWithOutline(
+			textBottom,
+			vec2(mainCanvas.width / 2, (4 * mainCanvas.height) / 5),
+			mainCanvas.width / 30,
+			col
+		);
+	}
+}
+
+function gameRender() {
+	mapMan?.render();
+
+	// called before objects are rendered
+	// draw any background effects that appear behind objects
+
+	for (let i = 0; i < g_corpses.length; i++) {
+		g_corpses[i].renderNow();
+	}
+
+	// if (g_shells.length > 32) {
+	// 	// clean up old casings
+	// 	g_shells.splice(0, 1);
+	// }
+	for (let i = 0; i < g_shells.length; i++) {
+		let shell = g_shells[i];
+		drawRect(shell.pos, vec2(1 / 12, 2 / 12), shell.color, shell.angle);
+		if (shell.life > 0) {
+			shell.pos = shell.pos.add(shell.velocity);
+			shell.velocity.y -= 1 / 144;
+			shell.angle += shell.angularVelocity;
+			shell.life--;
+		}
+	}
+
+	// if (g_splatter.length > 1024) {
+	// 	// clean up old splatter
+	// 	g_splatter.splice(0, 1);
+	// }
+	for (let i = 0; i < g_splatter.length; i++) {
+		for (let j = 0; j < g_splatter[i].pattern.length; j++) {
+			if (g_splatter[i].pattern[j]) {
+				let x = g_splatter[i].pos.x - (2 + (j % 4)) / 12;
+				let y = g_splatter[i].pos.y - (2 + Math.floor(j / 4)) / 12;
+				drawRect(vec2(x, y), vec2(1.1 / 12), g_splatter[i].color);
+			}
+		}
+	}
+
+	// moss
+	for (let i = 0; i < g_moss.length; i++) {
+		let moss = g_moss[i];
+		drawTile(moss.pos, vec2(1 / 3), moss.tileIndex, MINI_TILE_SIZE, colorWhite, moss.angle);
+	}
+
+	// bullet holes
+	for (let i = 0; i < g_holes.length; i++) {
+		let hole = g_holes[i];
+		drawRect(hole.pos, vec2(hole.size / 12), hole.color);
+	}
+
+	// // sparks
+	// for (let i = 0; i < g_sparks.length; i++) {
+	// 	let spark = g_sparks[i];
+	// 	spark.pos.x += Math.cos(spark.angle) / 32;
+	// 	spark.pos.y += Math.sin(spark.angle) / 32;
+	// 	drawRect(spark.pos, vec2(1 / 24), colorSpark);
+	// 	if (--spark.life <= 0) {
+	// 		g_sparks.splice(i, 1);
+	// 	}
+	// }
+
+	//textsDraw();
+}
+
+/** @format */
+
+const STATE_CLICK_TO_START = 0;
+const STATE_PLAYING = 1;
+const STATE_DEAD = 2;
+const STATE_CLEARED = 3;
+
+const TILE_SIZE = vec2(12);
+const MINI_TILE_SIZE = vec2(4);
+const MOB_SIZE = vec2(0.6, 0.8);
+const TILES_PER_SCREEN = 13;
+
+fontDefault = "Courier New";
+
+// "Courier";
+// "American Typewriter";
+// "Courier New";
+// "Luminari"
+
+const g_CHEATMODE = 0;
+let g_score = 0;
+let g_level = 0;
+let g_levelDef = undefined;
+
+let g_screenShake = vec2(0);
+
+const tileNumbers_player = 0;
+const tileNumbers_zombie = 1;
+const tileNumbers_vampire = 2;
+const tileNumbers_bat = 3;
+const tileNumbers_ghost = 4;
+const tileNumbers_beefyZombie = 5;
+const tileNumbers_bossPlaceholder = 4;
+const tileNumbers_facePlayer = 5;
+const tileNumbers_faceZombie = 6;
+const tileNumbers_faceVampire = 7;
+const tileNumbers_pistol = 15;
+const tileNumbers_shotgun = 16;
+const tileNumbers_shellIcon = 17;
+const tileNumbers_bulletIcon = 18;
+const tileNumbers_rifleAmmoIcon = 19;
+const tileNumbers_rifle = 20;
+const tileNumbers_smg = 25;
+const tileNumbers_boxBullets = 21;
+const tileNumbers_boxShells = 22;
+const tileNumbers_boxRifleAmmo = 23;
+const tileNumbers_floorStone = 12;
+const tileNumbers_door = 11;
+
+let g_player = null;
+
+var g_difficulty = 0;
+
+var g_enemies = [];
+var g_doors = {};
+var g_splatter = [];
+var g_holes = [];
+//var g_sparks = [];
+var g_corpses = [];
+var g_shells = [];
+var g_moss = [];
+var g_shadows = {};
+var g_transforms = [];
+
+var colorBlack = new Color(0, 0, 0);
+var colorWhite = new Color();
+var colorGrey = colorWhite.scale(0.5);
+
+var colorBlood = new Color(172 / 255, 50 / 255, 50 / 255);
+var colorBullet = new Color(217 / 255, 160 / 255, 102 / 255);
+//var colorScoreText = new Color(106 / 255, 190 / 255, 48 / 255);
+var colorShell = new Color(217 / 255, 87 / 255, 99 / 255);
+var colorRifleRound = new Color(99 / 255, 155 / 255, 255 / 255);
+
+var colorSpark = new Color(251 / 255, 242 / 255, 54 / 255);
+
+var colorEarth = colorBullet; // new Color(143 / 255, 86 / 255, 59 / 255);
+
+var colorZombie = new Color(55 / 255, 148 / 255, 110 / 255);
+
+var g_state = STATE_CLICK_TO_START;
+
+const miniTileNumbers_miniFacePlayer = 18 * 15 + 0;
+const miniTileNumbers_miniFaceZombie = 18 * 15 + 1;
+const miniTileNumbers_miniFaceVampire = 18 * 15 + 2;
+const miniTileNumbers_miniFaceGhost = 18 * 15 + 3;
+const miniTileNumbers_miniFaceBoss = 9;
+const miniTileNumbers_miniFaceBossAngry = 19;
+const miniTileNumbers_moss = 18 * 15 + 4;
+
+const mobDefs = {
+	Zombie: {
+		hp: 2,
+		hpGainPerlevel: 0,
+		maxSpeed: 0.06,
+	},
+	BossZombie: {
+		hp: 22,
+		hpGainPerlevel: 5,
+		maxSpeed: 0.5,
+	},
+	Vampire: {
+		hp: 1,
+		hpGainPerlevel: 0,
+		maxSpeed: 0.2,
+		addTransformHp: 5,
+	},
+	Ghost: {
+		hp: 1,
+		hpGainPerlevel: 0,
+		maxSpeed: 0.05,
+	},
+};
+
+const levelDefs = [
+	{
+		// start
+		map: 0,
+		enemiesToSpawn: 10,
+		enemiesMaxAlive: 3,
+		spawns: [{ chance: 1 }],
+	},
+	{
+		// graveyard
+		map: 1,
+		enemiesToSpawn: 12,
+		enemiesMaxAlive: 3,
+		spawns: [{ chance: 1 }],
+	},
+	{
+		// intro to vampires
+		map: 3,
+		enemiesToSpawn: 15,
+		enemiesMaxAlive: 4,
+		spawns: [{ chance: 0.5 }, { type: "v", chance: 0.5 }],
+	},
+	{
+		// intro to ghosts
+		map: 4,
+		enemiesToSpawn: 15,
+		enemiesMaxAlive: 4,
+		spawns: [{ chance: 0.5 }, { type: "g", chance: 0.5 }],
+	},
+	{
+		// final boss
+		map: 2,
+		enemiesToSpawn: Infinity,
+		enemiesMaxAlive: 5,
+		spawns: [{ chance: 0.4 }, { type: "v", chance: 0.3 }, { type: "g", chance: 0.3 }],
+	},
+];
+
+/** @format */
+
+class AmmoBox extends EngineObject {
+	static getCount() {
+		var c = 0;
+		for (const o of engineObjects) {
+			if (o instanceof AmmoBox) c++;
+		}
+
+		return c;
+	}
+
+	constructor(pos, gunType) {
+		super(pos, vec2(1), getAmmoForGunType(gunType), TILE_SIZE);
+
+		this._hitbox = vec2(0.5);
+	}
+
+	update() {
+		if (isOverlapping(this.pos, this._hitbox, g_player.pos, g_player._hitbox)) {
+			if (this.tileIndex == tileNumbers_boxShells) {
+				g_player.ammoShells += 12;
+			} else if (this.tileIndex == tileNumbers_boxRifleAmmo) {
+				g_player.ammoRifle += 6;
+			} else {
+				g_player.ammoBullets += 24;
+			}
+
+			soundPickup.play(this.pos);
+			this.destroy();
+		}
+	}
+}
+
+/** @format */
+
+function makeParticles(pos, time, color, size) {
+	let emitter = new ParticleEmitter(
+		pos, // pos
+		0, // angle
+		0, // emitSize
+		time, // emitTime
+		rand(10, 20), // emitRate
+		PI, // emiteConeAngle
+		-1, // tileIndex
+		undefined, // tileSize
+		color || colorBlood, // colorStartA
+		color || colorBlood, // colorStartB
+		colorBlack, // colorEndA
+		colorBlack, // colorEndB
+		time * 2, // particleTime
+		size || 0.12, // sizeStart
+		size || 0.1, // sizeEnd
+		rand(0.1, 0.4), // particleSpeed
+		2 / 12, // particleAngleSpeed
+		0.5, // damping
+		1, // angleDamping
+		0, // gravityScale
+		PI, // particleCone
+		0.1, //fadeRate,
+		0.5, // randomness
+		false, // collide
+		false, // additive
+		false, // randomColorLinear
+		1e8 // renderOrder
+	);
+
+	return emitter;
+}
+
+/** @format */
+
+class Boulder extends EngineObject {
+	static destroyAllBoulders() {
+		var c = 0;
+		for (const o of engineObjects) {
+			if (o instanceof Boulder) o.collideWithTile();
+		}
+	}
+
+	constructor(pos, tileIndex) {
+		super(pos, vec2(1), tileIndex, TILE_SIZE, rand(-PI / 8, PI / 8), colorWhite);
+
+		//vibrate(100);
+		this.setCollision(true, true);
+		this.isThrown = false;
+		this.damping = 1;
+	}
+
+	collideWithTile() {
+		fx_shakeScreen(0.5);
+		//vibrate(200);
+
+		soundBoulderDestroy.play();
+		makeParticles(this.pos, rand(0.4, 0.8), colorGrey);
+		this.destroy();
+		return false;
+	}
+}
+
+/** @format */
+
+class Bullet extends EngineObject {
+	constructor(pos, angle, color, lifetime, penetration) {
+		let size = vec2(0.15);
+		super(pos, size, -1, TILE_SIZE, angle, color);
+
+		this._lifetime = lifetime;
+		this._hitbox = vec2(0.25);
+
+		this.penetration = penetration || 1;
+		this.timeAlive = 0;
+		this.setCollision(true, true, true);
+
+		this.hitSound = soundBulletHit;
+	}
+
+	update() {
+		this.timeAlive++;
+		if (this.timeAlive > this._lifetime) {
+			this.destroy();
+			return;
+		}
+		super.update();
+	}
+
+	hitWall(big) {
+		// bullet holes
+		let pos = this.pos.add(this.velocity.normalize(rand(0.2, 0.6)));
+		g_holes.push({ pos: pos, color: colorBlack });
+		for (let i = 0; i < 4; i++) {
+			g_holes.push({
+				size: big ? 3 : 1,
+				pos: pos.add(randInCircle(1 / 12)),
+				color: new Color(0, 0, 0, rand(0.1, 0.5)),
+			});
+		}
+
+		fx_addSpark(pos.copy());
+	}
+
+	collideWithTile(tileData, pos) {
+		if (tileData == tileNumbers_door) {
+			let idx = pos.x + "_" + pos.y;
+			g_doors[idx].hp--;
+			this.hitWall(true);
+			soundBoulderDestroy.play(pos, 1.5);
+			makeParticles(pos.add(vec2(0.5)), 0.1, colorWhite, 0.25);
+			if (g_doors[idx].hp <= 0) {
+				let floorTile = new TileLayerData(
+					tileNumbers_floorStone,
+					randInt(4),
+					false,
+					new Color(1, 1, 1, rand(0.2, 0.5))
+				);
+				tileLayer.setData(pos, floorTile, true);
+				tileLayer.redraw(); // TODO: Could be SLOW ... find better solution !
+				soundBoulderDestroy.play(pos, 3);
+				makeParticles(pos.add(vec2(0.5)), 0.3, colorWhite, 0.5);
+				setTileCollisionData(pos, 0);
+			}
+		}
+		this.hitWall();
+		this.destroy();
+		this.hitSound.play();
+		return false; // no more col resolve
+	}
+
+	collideWithObject(o) {
+		//console.log("bullet hit : ", o);
+		if (this.penetration <= 0) return false;
+
+		if (o instanceof Enemy) {
+			if (o.hp <= 0) return false;
+
+			var damage = min(o.hp, this.penetration);
+
+			o.hit(this.velocity.copy(), this.pos.copy(), damage);
+			this.hitSound.play(this.pos);
+
+			this.penetration -= damage;
+
+			if (this.penetration <= 0) {
+				this.destroy();
+				return;
+			}
+		}
+
+		return false; // no auto resolve of collision
+	}
+}
+
+/** @format */
+class Corpse extends EngineObject {
+	constructor(pos, size, tileIndex, tileSize) {
+		super(pos, size, tileIndex, tileSize, 0, new Color(1, 1, 1, 0.7));
+		// your object init code here
+
+		this._animLifetime = 10;
+
+		this.timeAlive = 0;
+		this.fallDirection = 1;
+		this.finalAngle = PI;
+		this.setCollision(false, false, true);
+
+		this.bloodEmitter = makeParticles(this.pos, rand(0.5, 1));
+		this.splatterTime = 90;
+	}
+
+	update() {
+		this.timeAlive++;
+
+		this.angle = (this.fallDirection * min(1, this.timeAlive / this._animLifetime) * this.finalAngle) / 2;
+
+		this.velocity.x = this.velocity.x * 0.9;
+		this.velocity.y = this.velocity.y * 0.9;
+
+		this.bloodEmitter.pos = this.pos;
+		if (this.splatterTime) {
+			if (rand() < 0.1) fx_splatter(this.pos);
+			this.splatterTime--;
+		}
+		super.update(); // update object physics and position
+	}
+
+	// skip render so it stays in background
+	render() {}
+
+	renderNow() {
+		super.render(); // draw object as a sprite
+	}
+
+	// postRender() {
+	// 	// draw score
+	// 	if (this.scoreObj && this.scoreObj.life) {
+	// 		drawText(
+	// 			"+" + this.scoreObj.score,
+	// 			this.pos.add(vec2(0, this.scoreObj.y)),
+	// 			0.5,
+	// 			colorScoreText,
+	// 			1 / 6,
+	// 			undefined,
+	// 			"center"
+	// 		);
+	// 		this.scoreObj.y += (1 - (3 * this.scoreObj.y) / 4) / 12;
+	// 		this.scoreObj.life--;
+	// 	}
+	// }
+
+	pushCorpse(velocity /*, score*/) {
+		this.velocity.x = velocity.x / 3;
+		this.velocity.y = velocity.y / 3;
+		this.fallDirection = velocity.x > 0 ? 1 : -1;
+		this.finalAngle = -PI / 2 + rand(PI) + PI;
+
+		// if (score) {
+		// 	this.scoreObj = {
+		// 		score: score,
+		// 		y: 0,
+		// 		life: 60,
+		// 	};
+		// }
+	}
+}
+
+
+
+function fx_addSpark (pos) {
+	makeParticles(pos, .1, colorSpark, 0.06)
+
+	// for (let i = 0; i < 4; i++) {
+	// 	g_sparks.push({
+	// 		pos: pos.copy(),
+	// 		angle: rand(PI * 2),
+	// 		life: 6,
+	// 	});
+	// }
+	
+}
+
+function fx_shakeScreen (amt) {
+	g_screenShake = vec2(rand(-amt, amt), rand(-amt, amt));
+}
+
+function fx_updateScreenShake () {
+
+	if (g_screenShake.length() > 0.01) {
+		g_screenShake = g_screenShake.multiply(vec2(-0.7));
+	}
+
+}
+
+function fx_splatter(pos) {
+	// splatter on floor
+	let splatterPattern = {
+		pos: pos.add(randInCircle(0.2)),
+		color: colorBlood.scale(rand()),
+		pattern: [],
+	};
+	for (let i = 0; i < 16; i++) {
+		splatterPattern.pattern.push(rand() > 0.5 ? 1 : 0);
+	}
+	g_splatter.push(splatterPattern);
+}
+
+
+
+
+
+/** @format */
+
+class Gun extends EngineObject {
+	constructor(pos, tileIndex) {
+		super(pos, vec2(1), tileIndex, TILE_SIZE);
+		// your object init code here
+		this._distance = 0.7;
+		this._mysize = this.size.y;
+		this._speed = 0.4;
+
+		this._maxAmmo = 6;
+		this._ammoIconTile = tileNumbers_bulletIcon;
+		this._hitbox = vec2(0.4);
+
+		this.ammo = this._maxAmmo;
+		this.reloading = false;
+		this.reloadTimer = undefined;
+		this.reloadTimePerBullet = 0.25;
+
+		this._soundFire = undefined;
+		this.noExtraAmmo = false;
+
+		this.soundReload = soundGunReload;
+		this.soundEmpty = soundGunEmpty;
+
+		this.autoFire = false;
+
+		this.spread = 0;
+	}
+
+	update() {
+		if (this.spread > 0) this.spread /= 1.1;
+
+		if (this.owner && this.owner.hp > 0) {
+			// key r or space
+			if (isTouchDevice && gamepadWasPressed(0)) {
+				this.reload();
+				return;
+			} else if (keyWasReleased(82) || keyWasReleased(32)) {
+				this.reload();
+				return;
+			}
+
+			let angle = -this.angle;
+
+			if (isUsingGamepad) {
+				if (gamepadStick(1).length() > 0.1) {
+					angle = Math.atan2(gamepadStick(1).y, gamepadStick(1).x);
+				}
+			} else if (!isTouchDevice) {
+				// use mouse position
+				angle = Math.atan2(mousePos.y - this.owner.pos.y, mousePos.x - this.owner.pos.x);
+			}
+
+			this.pos.x = this.owner.pos.x + this._distance * Math.cos(angle);
+			this.pos.y = this.owner.pos.y + this._distance * Math.sin(angle);
+
+			this.angle = -angle;
+			this.size.y = abs(this.angle) > PI / 2 ? -this._mysize : this._mysize;
+
+			if (g_state == STATE_PLAYING) {
+				var triggerPulled = isTouchDevice ? gamepadWasReleased(1) || keyWasPressed(13) : mouseWasPressed(0);
+
+				var triggerIsHeld = isTouchDevice ? gamepadIsDown(1) || keyIsDown(13) : mouseIsDown(0);
+
+				this.angle += (Math.random() - 0.5) * this.spread;
+
+				if (this.autoFire) {
+					if (triggerIsHeld) this.fire();
+				} else {
+					if (triggerPulled) this.fire();
+				}
+			}
+
+			if (this.reloading) {
+				if (this.reloadTimer.elapsed()) {
+					this.noExtraAmmo = false;
+
+					if (this.tileIndex == tileNumbers_rifle) {
+						this.noExtraAmmo = g_player.ammoRifle <= 0;
+						g_player.ammoRifle = max(0, g_player.ammoRifle - 1);
+					} else if (this.tileIndex == tileNumbers_shotgun) {
+						this.noExtraAmmo = g_player.ammoShells <= 0;
+						g_player.ammoShells = max(0, g_player.ammoShells - 1);
+					} else {
+						// pistol
+						this.noExtraAmmo = g_player.ammoBullets <= 0;
+						g_player.ammoBullets = max(0, g_player.ammoBullets - 1);
+					}
+
+					if (!this.noExtraAmmo) {
+						this.soundReload.play();
+						this.ammo = min(this._maxAmmo, this.ammo + 1);
+						this.reloadTimer.set(this.reloadTimePerBullet);
+					}
+					if (this.ammo == this._maxAmmo || this.noExtraAmmo) {
+						this.reloadTimer.unset();
+						this.reloading = false;
+					}
+				}
+			}
+
+			if (this.ammo <= 0 && !this.reloading) {
+				//this.soundEmpty.play();
+				this.reload();
+			}
+		} else if (!this.owner) {
+			// look for owner
+
+			let playerTouch = isOverlapping(this.pos, this._hitbox, g_player.pos, g_player._hitbox);
+
+			if (g_player.hp > 0 && playerTouch && !this.playerTouchLastFrame) {
+				this.setOwner(g_player);
+			}
+
+			this.playerTouchLastFrame = playerTouch;
+		}
+
+		super.update(); // update object physics and position
+	}
+
+	render() {
+		// draw laser
+		if (this.owner && (isTouchDevice || this.tileIndex == tileNumbers_rifle) && !this.reloading && rand() > 0.4) {
+			const laserLength = 100;
+			var laserEndPoint = vec2();
+
+			laserEndPoint = g_player.pos.add(vec2(laserLength * Math.cos(-this.angle), laserLength * Math.sin(-this.angle)));
+
+			let hitPoint = tileCollisionRaycast(g_player.pos, laserEndPoint);
+			let distToHit = hitPoint.subtract(g_player.pos).length() - rand(1, 1.2);
+
+			laserEndPoint = this.pos.add(vec2(distToHit * Math.cos(-this.angle), distToHit * Math.sin(-this.angle)));
+
+			drawLine(this.pos, laserEndPoint, 0.02, colorBlood);
+		}
+
+		super.render();
+	}
+
+	setOwner(player) {
+		if (player.gun) {
+			// throw current gun
+			player.gun.size.y = this._mysize;
+			player.gun.angle = 0;
+			player.gun.owner = null;
+			player.gun.pos = this.pos.copy();
+			soundPickup.play(this.pos);
+		}
+		this.owner = player;
+		player.gun = this;
+	}
+
+	fire(color) {
+		musicResume();
+		if (this.reloading || this.ammo <= 0) {
+			this.soundEmpty.play(this.pos);
+			return false;
+		}
+
+		this.spread += 0.35;
+
+		!isTouchDevice && uiflashScreen("#fff", 1);
+
+		//fx.shakeScreen(0.1);
+		fx_addSpark(this.pos.add(this.pos.subtract(this.owner.pos).normalize(1 - this._distance)));
+
+		this.ammo--;
+
+		const shotVol = 3;
+
+		// playing the sound multiple times to make it "bigger" and louder
+		this._soundFire.play(this.pos, shotVol, 0.5);
+		this._soundFire.play(this.pos, shotVol, 1);
+		this._soundFire.play(this.pos, shotVol, 1.02);
+
+		// eject shell
+		g_shells.push({
+			pos: this.pos.copy(),
+			velocity: vec2(rand(-1 / 30, 1 / 30), 1.1 / 12),
+			angularVelocity: 0.3,
+			angle: 0,
+			color: color,
+			life: randInt(20, 40),
+		});
+
+		return true;
+	}
+
+	reload() {
+		// if (g_CHEATMODE) this.reloadTimePerBullet = 0.1;
+
+		if (this.reloading || this.ammo == this._maxAmmo) {
+			return;
+		}
+
+		this.reloadTimer = new Timer(this.reloadTimePerBullet);
+		this.reloading = true;
+	}
+}
+
+/** @format */
+
+class MachinePistol extends Gun {
+	constructor(pos) {
+		super(pos, tileNumbers_smg);
+		// your object init code here
+		this._distance = 0.7;
+		this._speed = 0.4;
+
+		this._maxAmmo = 20;
+		this.ammo = this._maxAmmo;
+		this._ammoIconTile = tileNumbers_bulletIcon;
+
+		this.reloadTimePerBullet = 0.02;
+
+		this._soundFire = soundPistol;
+		this.autoFire = true;
+
+		this.fireDelay = 100; // ms between shots
+		this.lastFireTime = 0;
+	}
+
+	fire() {
+		var now = new Date().getTime();
+
+		if (now - this.lastFireTime < this.fireDelay) return;
+
+		this.lastFireTime = now;
+
+		if (super.fire(colorBullet)) {
+			let bullet = new Bullet(this.pos.copy(), 0, colorBullet, 28);
+			bullet.velocity.x = Math.cos(-this.angle) * this._speed;
+			bullet.velocity.y = Math.sin(-this.angle) * this._speed;
+		}
+		return true;
+	}
+}
+
+/** @format */
+
+class Pistol extends Gun {
+	constructor(pos) {
+		super(pos, tileNumbers_pistol);
+		// your object init code here
+		this._distance = 0.7;
+		this._speed = 0.4;
+
+		this._maxAmmo = 6;
+		this.ammo = this._maxAmmo;
+		this._ammoIconTile = tileNumbers_bulletIcon;
+
+		this.reloadTimePerBullet = 0.25;
+
+		this._soundFire = soundPistol;
+	}
+
+	fire() {
+		if (super.fire(colorBullet)) {
+			let bullet = new Bullet(this.pos.copy(), 0, colorBullet, 28);
+			bullet.velocity.x = Math.cos(-this.angle) * this._speed;
+			bullet.velocity.y = Math.sin(-this.angle) * this._speed;
+		}
+		return true;
+	}
+}
+
+/** @format */
+
+class Rifle extends Gun {
+	constructor(pos) {
+		super(pos, tileNumbers_rifle);
+		// your object init code here
+		this._distance = 0.3;
+		this._speed = 0.5;
+
+		this._maxAmmo = 1;
+		this._ammoIconTile = tileNumbers_rifleAmmoIcon;
+
+		this.ammo = this._maxAmmo;
+		this.reloadTimePerBullet = 2;
+
+		this._soundFire = soundRifle;
+	}
+
+	fire() {
+		if (super.fire(colorRifleRound)) {
+			const penetration = 12;
+
+			let bullet = new Bullet(this.pos.copy(), 0, colorRifleRound, 40, penetration);
+			bullet.velocity.x = Math.cos(-this.angle) * this._speed;
+			bullet.velocity.y = Math.sin(-this.angle) * this._speed;
+		}
+		return true;
+	}
+}
+
+/** @format */
+class Shotgun extends Gun {
+	constructor(pos) {
+		super(pos, tileNumbers_shotgun);
+		this._distance = 0.3;
+		this._speed = 0.3;
+		this._maxAmmo = 2;
+		this._ammoIconTile = tileNumbers_shellIcon;
+
+		this.ammo = this._maxAmmo;
+		this.reloadTimePerBullet = 0.6;
+
+		this._soundFire = soundShotgun;
+	}
+
+	fire() {
+		if (super.fire(colorShell)) {
+			var bulletColor = colorShell;
+			var bulletLife = 22;
+
+			const bullets = 4;
+			const spread = PI / 6;
+			let angle = -this.angle - spread / 2;
+			for (let i = 0; i < bullets; i++) {
+				let bullet = new Bullet(this.pos.copy(), 0, bulletColor, bulletLife);
+				bullet.velocity.x = Math.cos(angle) * this._speed;
+				bullet.velocity.y = Math.sin(angle) * this._speed;
+				angle += spread / bullets;
+			}
+		}
+		return true;
+	}
+}
+
+/** @format */
+
+var tileLayer;
+var playerSpawn;
+
+class MapManager {
+	constructor() {
+		this.createMap();
+	}
+
+	createMap() {
+		let theMap = mapData[g_levelDef.map];
+		let w = theMap.w;
+		let h = theMap.h;
+
+		g_doors = {};
+
+		// TileLayer is an EngineObject and will render with the other engineObjects (and respect renderOrder if given)
+		tileLayer = new TileLayer(vec2(0), vec2(w, h), TILE_SIZE);
+		initTileCollision(vec2(w, h));
+
+		for (let y = 0; y < h; y++) {
+			for (let x = 0; x < w; x++) {
+				// floor
+				let floorTile = new TileLayerData(
+					tileNumbers_floorStone,
+					randInt(4),
+					false,
+					new Color(1, 1, 1, rand(0.2, 0.5))
+				);
+				tileLayer.setData(vec2(x, h - 1 - y), floorTile);
+
+				let t = theMap.data[x + y * w];
+				if (t) {
+					t -= 1;
+
+					let offsetVec = vec2(x + 0.5, h - 1 - y + 0.5);
+
+					if (t == tileNumbers_player) {
+						playerSpawn = offsetVec;
+						continue;
+					} else if (t == tileNumbers_pistol) {
+						new Pistol(offsetVec);
+						continue;
+					} else if (t == tileNumbers_shotgun) {
+						new Shotgun(offsetVec);
+						continue;
+					} else if (t == tileNumbers_rifle) {
+						new Rifle(offsetVec);
+						continue;
+					} else if (t == tileNumbers_smg) {
+						new MachinePistol(offsetVec);
+						continue;
+					} else if (t == tileNumbers_bossPlaceholder) {
+						g_enemies.push(new BossZombie(offsetVec));
+						continue;
+					} else if (t == tileNumbers_boxBullets) {
+						new AmmoBox(offsetVec, tileNumbers_pistol);
+						continue;
+					} else if (t == tileNumbers_boxShells) {
+						new AmmoBox(offsetVec, tileNumbers_shotgun);
+						continue;
+					} else if (t == tileNumbers_boxRifleAmmo) {
+						new AmmoBox(offsetVec, tileNumbers_rifle);
+						continue;
+					}
+
+					if (t == tileNumbers_door) {
+						g_doors[x + "_" + (h - 1 - y)] = { hp: 3 };
+					} else {
+						// pushers on all collision stuff except doors
+						pushers.push(new Pusher(offsetVec, 0.01, 0.5, 1.5, 0, PushTo.ALL));
+
+						// moss (not on doors)
+						g_moss.push({
+							pos: offsetVec.add(randInCircle(5 / 12)),
+							tileIndex: miniTileNumbers_moss + randInt(11),
+							angle: rand(PI * 2),
+						});
+					}
+
+					setTileCollisionData(vec2(x, h - 1 - y), t);
+					/*let tint = new Color(rand(0.8, 1), rand(0.8, 1), rand(0.8, 1));
+					if (g_level % 2 == 0) {
+						// brown houses
+						tint = tint.add(new Color(217 / 255, 160 / 255, 102 / 255));
+					}
+					if (g_level % mapData.length == 2 || g_level % mapData.length == 3) {
+						// swap wall and roof tiles
+						if (t == 9) t = 13;
+						else if (t == 13) t = 9;
+						else if (t == 14) t = 24;
+						else if (t == 24) t = 14;
+					}*/
+					// roofs and hedgdetops
+					try {
+						if ((t == 14 || t == 9) && t == theMap.data[x + (y + 1) * w] - 1) {
+							t = t == 14 ? 24 : 13;
+						}
+					} catch (ex) {} // off edge of map
+
+					let tld = new TileLayerData(t, 0, t == 24 ? false : rand() < 0.5);
+					tileLayer.setData(vec2(x, h - 1 - y), tld);
+				}
+			}
+		}
+
+		// Draw the whole tilemap to the offscreen buffer
+		tileLayer.redraw();
+	}
+
+	render() {
+		tileLayer.renderNow();
+	}
+
+	// STUPID FOG OF WAR / LINE OF SIGHT
+	renderFOW() {
+		let theMap = mapData[g_levelDef.map];
+
+		let pos = vec2(0);
+		for (let x = 0; x < theMap.w; x++) {
+			for (let y = 0; y < theMap.h; y++) {
+				let cx = x + 0.5;
+				let cy = y + 0.5;
+				// check if this tile is onscreen
+				if (
+					abs(cx - cameraPos.x) - 1 > overlayCanvas.width / (cameraScale * 2) ||
+					abs(cy - cameraPos.y) - 1 > overlayCanvas.height / (cameraScale * 2)
+				) {
+					continue;
+				}
+
+				let dVec = vec2(g_player.pos.x - cx, g_player.pos.y - cy);
+				dVec = dVec.clampLength(min(1.5, dVec.length()));
+				pos.x = cx + dVec.x;
+				pos.y = cy + dVec.y;
+				let pos2 = tileCollisionRaycast(g_player.pos, pos);
+				// if collision and the collision is not this tile
+				if (pos2 && !(pos2.x == cx && pos2.y == cy)) {
+					let shadow = g_shadows[x + "_" + y] || {
+						x: cx,
+						y: cy,
+						alpha: 1,
+					};
+					shadow.alpha = min(1, shadow.alpha + 0.1);
+
+					g_shadows[x + "_" + y] = shadow;
+					//drawRect(pos, vec2(0.1), new Color(1, 0, 0));
+				} else {
+					//drawRect(pos, vec2(0.1), new Color(0, 1, 0));
+				}
+			}
+		}
+
+		const shadowSize = vec2(1.01);
+		let color = colorBlack.copy();
+		for (let key in g_shadows) {
+			let shadow = g_shadows[key];
+			// fade
+			shadow.alpha -= (0.01 * 60) / frameRate;
+			if (shadow.alpha <= 0) {
+				delete g_shadows[key];
+			} else {
+				pos.x = shadow.x;
+				pos.y = shadow.y;
+				color.a = shadow.alpha;
+				drawRect(pos, shadowSize, color);
+			}
+		}
+	}
+}
+
+/** @format */
+class Mob extends EngineObject {
+	constructor(pos, size, tileIndex) {
+		super(pos, size, tileIndex, vec2(9, 12));
+
+		this.walkCyclePlace = 0;
+		this._walkCycleFrames = 60;
+		this._hitbox = vec2(0.5);
+
+		this.miniFace = undefined;
+		this.setCollision(true, true);
+		this.mass = 1;
+		this.elasticity = 0.1;
+		this.damping = 1;
+
+		// this._maxSpeed = 0.4;
+
+		this.bumpWalk = 0;
+		this.mirror = false;
+		this.hp = 3;
+
+		this.blood = [];
+
+		// for arms
+		this.pointingAngle = rand(2 * PI);
+		this._armColor = undefined;
+
+		this.enemyToTarget = undefined;
+		this.soundGroan = undefined;
+		this.bloodEmitter = undefined;
+	}
+
+	applyDrag(dragConst) {
+		let speed = this.velocity.length();
+
+		let drag = speed * speed * dragConst;
+
+		if (drag > speed) drag = speed;
+
+		let dragForce = this.velocity.normalize(drag);
+
+		this.velocity = this.velocity.subtract(dragForce);
+	}
+
+	groan(chance, strength, pitch = 1, repeat = 1) {
+		if (rand() > chance) return;
+
+		const MAX_VOL = 0.5;
+
+		let vol = MAX_VOL;
+
+		if (this.enemyToTarget) {
+			let d = this.enemyToTarget.length() / 10;
+			vol = d < 1 ? MAX_VOL : MAX_VOL / (d * d);
+		}
+
+		soundPlayExtra(this.soundGroan, this.pos, strength * vol, pitch, 1, 50, repeat, 100);
+
+		//		this.soundGroan.play(this.pos, strength * vol, strength * rand(1, 2), 0.5);
+	}
+
+	update() {
+		if (this.velocity.length() > 0.01) {
+			this.walkCyclePlace = (this.walkCyclePlace + 1) % this._walkCycleFrames;
+			this.mirror = this.walkCyclePlace > this._walkCycleFrames / 2 ? true : false;
+			this.bumpWalk = this.walkCyclePlace > this._walkCycleFrames / 2 ? 0 : 1 / 12;
+		} else {
+			this.walkCyclePlace = 0;
+			this.mirror = false;
+		}
+
+		if (this.bloodEmitter) this.bloodEmitter.pos = this.pos;
+
+		super.update(); // update object physics and position
+	}
+
+	render() {
+		drawTile(
+			vec2(this.pos.x, this.pos.y + this.bumpWalk),
+			this.size,
+			this.tileIndex,
+			this.tileSize,
+			this.color,
+			this.angle,
+			this.mirror
+		);
+		this.postRender();
+	}
+
+	postRender() {
+		// draw face
+		if (this.miniFace && this.enemyToTarget && this.enemyToTarget.y <= 0) {
+			drawTile(
+				this.pos.add(vec2((this.enemyToTarget.x > 0 ? 1 : 0) / 12, 3 / 12 + this.bumpWalk)),
+				vec2(1 / 4),
+				this.miniFace,
+				MINI_TILE_SIZE
+			);
+		}
+		this.drawBlood();
+	}
+
+	drawBlood() {
+		// blood
+		for (let i = 0; i < this.blood.length; i++) {
+			let blood = this.blood[i];
+			for (let j = 0; j < blood.pattern.length; j++) {
+				if (blood.pattern[j]) {
+					let x = this.pos.x + blood.pos.x - (j % 2) / 12;
+					let y = this.pos.y + blood.pos.y - Math.floor(j / 2) / 12;
+					drawRect(vec2(x, y), vec2(1 / 12), colorBlood);
+				}
+			}
+		}
+	}
+}
+
+/** @format */
+
+class Enemy extends Mob {
+	constructor(pos, size, tileIndex, mobDef) {
+		super(pos, size, tileIndex);
+
+		this._maxSpeed = mobDef.maxSpeed + mobDef.maxSpeed * 0.1 * g_difficulty;
+		this.hp = mobDef.hp + Math.floor(g_difficulty * mobDef.hpGainPerlevel);
+
+		//this.enemyThinkPause = 0;
+		this.enemyThinkMin = 20;
+		this.enemyThinkMax = 100;
+		this.enemyThinkPause = rand(this.enemyThinkMin, this.enemyThinkMax);
+		this.enemyAccel = 0.1;
+		this.enemyJitterForce = 0.01;
+		this.enemyDrag = 1.5;
+		this.enemyToTarget = undefined;
+		this.lastTilePos = undefined;
+
+		this.soundGroan = soundEnemyGroan;
+	}
+
+	update() {
+		// think and look
+		if (this.enemyThinkPause-- <= 0) {
+			this.enemyToTarget = g_player.pos.subtract(this.pos);
+			this.enemyThinkPause = rand(this.enemyThinkMin, this.enemyThinkMax);
+			this.groan(0.3, rand(0.9, 1.2));
+		}
+
+		// take a step
+		if (rand() < 0.1) {
+			let force = vec2(0);
+			if (this.enemyToTarget) force = this.enemyToTarget.normalize(this.enemyAccel);
+
+			let jitter = randInCircle(this.enemyJitterForce);
+			force = force.add(jitter);
+
+			this.applyForce(force);
+		}
+
+		this.applyDrag(this.enemyDrag);
+		this.velocity = this.velocity.clampLength(this._maxSpeed);
+
+		super.update();
+	}
+
+	collideWithTile(tileData, tilePos) {
+		if (this.lastTilePos && tilePos.distanceSquared(this.lastTilePos) < 0.01) {
+			if (rand() < 0.1) {
+				let colPos = tilePos.add(vec2(0.5));
+				colPos = colPos.lerp(this.pos, 0.5);
+				pushers.push(new Pusher(colPos, 0.02, 0, rand(1, 2), rand(1, 2), PushTo.ENEMIES));
+			}
+		}
+
+		this.lastTilePos = tilePos.copy();
+		return true;
+	}
+
+	collideWithObject(o) {
+		if (o instanceof Enemy) {
+			const TOO_CLOSE = 0.7;
+
+			let toOther = o.pos.subtract(this.pos);
+			if (toOther.length() < TOO_CLOSE) {
+				let pushForce = toOther.normalize(rand(0.1) / (toOther.length() + 0.001));
+				o.applyForce(pushForce);
+				this.groan(0.1, 0.9, 1);
+			}
+		}
+
+		if (o instanceof MobPlayer) {
+			// eating the corpse
+			this.groan(0.1, 0.3, rand(2, 3));
+			//vibrate(200);
+		}
+
+		if (o instanceof Boulder) {
+			if (o.isThrown) this.hit(o.velocity, o.pos, 1);
+		}
+
+		return false;
+	}
+
+	hit(velocity, pos, dam) {
+		if (this.hp <= 0) return;
+
+		this.hp -= dam;
+		this.groan(1, 2, rand(1, 1.5));
+
+		this.applyForce(velocity.scale(1 + dam));
+
+		this.bloodEmitter = makeParticles(this.pos, rand(dam / 4, dam / 2));
+
+		for (let i = dam; i--; ) fx_splatter(pos);
+
+		if (this.hp <= 0) {
+			this.groan(1, 3, rand(2, 2.5), 2 + rand(3));
+
+			let corpse = new Corpse(this.pos.copy(), this.size.copy(), this.tileIndex, this.tileSize);
+			corpse.pushCorpse(velocity /* 1 + g_difficulty */);
+			g_corpses.push(corpse);
+
+			let i = g_enemies.indexOf(this);
+			g_enemies.splice(i, 1);
+
+			if (this instanceof BossZombie) {
+				// kill all enemies and complete level
+
+				while (g_enemies.length > 0) {
+					g_enemies[0].hp = 1;
+					g_enemies[0].hit(velocity, g_enemies[0].pos, 1);
+				}
+
+				Boulder.destroyAllBoulders();
+
+				g_score += 10;
+				levelCleared = true;
+			}
+
+			this.destroy();
+
+			g_score++;
+			return true;
+		}
+
+		// splatter on mob
+		for (let d = dam; d--; ) {
+			let wound = { pos: pos.subtract(this.pos).scale(0.33), pattern: [] };
+			wound.pos = wound.pos.add(randInCircle(0.2));
+
+			for (let i = 4; i--; ) wound.pattern.push(rand(2) | 0);
+			this.blood.push(wound);
+		}
+		return false;
+	}
+
+	drawReachingArms() {
+		const armLenght = 4 / 12;
+
+		let toPlayer = this.enemyToTarget || g_player.pos.subtract(this.pos);
+		let toPlayerAngle = toPlayer.angle();
+
+		this.pointingAngle += turnTowards(toPlayerAngle - this.pointingAngle, (2 * PI) / 100); //turnTowards(this.pointingAngle, toPlayerAngle, rand(2 * PI) / 100);
+		let pointing = vec2(1).setAngle(this.pointingAngle, armLenght);
+
+		// draw arms
+		const chestWidth = 3 / 12;
+		const chestHeight = 1.5 / 12;
+
+		let pos = this.pos.add(vec2(chestWidth, chestHeight));
+		drawLine(pos, pos.add(pointing), 1.2 / 12, this._armColor, !!glEnable);
+		pos = this.pos.add(vec2(-chestWidth, chestHeight));
+		drawLine(pos, pos.add(pointing), 1.2 / 12, this._armColor, !!glEnable);
+	}
+}
+
+/** @format */
+
+class BossZombie extends Enemy {
+	constructor(pos) {
+		super(pos, vec2(1.5, 2), tileNumbers_beefyZombie, mobDefs.BossZombie);
+
+		this.mass = 12;
+
+		this.oldMirror = false;
+		this.throwing = false;
+		this.tearing = false;
+		this.boulder = undefined;
+
+		this.soundStep = soundBossStep;
+		this.soundThrow = soundBossThrow;
+		this.soundTearing = soundBossTearing;
+
+		this.miniFace = miniTileNumbers_miniFaceBoss;
+	}
+
+	update() {
+		if (g_state == STATE_DEAD) return;
+
+		if (this.tearing) {
+			this.miniFace = miniTileNumbers_miniFaceBossAngry;
+			this.boulder.pos = this.pos.copy();
+			if (!this.tearingTimer.elapsed()) return;
+
+			// throw chunk
+			this.tearing = false;
+			this.throwing = true;
+			this.throwingTimer = new Timer(1);
+			this.boulder.velocity = g_player.pos.subtract(this.pos).normalize(0.2);
+			this.boulder.angleVelocity = rand(0.1, 0.2);
+			this.boulder.isThrown = true;
+			this.soundThrow.play(this.pos);
+		}
+
+		if (this.throwing) {
+			if (!this.throwingTimer.elapsed()) return;
+			this.thowing = false;
+			this.miniFace = miniTileNumbers_miniFaceBoss;
+		}
+
+		super.update();
+
+		if (this.mirror != this.oldMirror) {
+			fx_shakeScreen(0.5);
+			//vibrate(200);
+			this.soundStep.play(this.pos);
+			this.oldMirror = this.mirror;
+		}
+	}
+
+	postRender() {
+		// draw face
+		drawTile(
+			this.pos.add(vec2((g_player.pos.subtract(this.pos).x > -1 ? 1 : 0) / 12, 7 / 12 + this.bumpWalk)),
+			vec2(1 / 2),
+			this.miniFace,
+			vec2(6)
+		);
+		this.drawBlood();
+	}
+
+	collideWithObject(o) {
+		return true;
+	}
+
+	collideWithTile(tileData, pos) {
+		if (this.tearing) return;
+
+		if (pos.x > 0 && pos.y > 0 && pos.x < tileLayer.size.x - 1 && pos.y < tileLayer.size.y - 1) {
+			tileLayer.setData(pos, 0, true);
+			setTileCollisionData(pos, 0);
+		}
+
+		this.tearing = true;
+		this.soundTearing.play(this.pos);
+
+		// tear out chunk
+		this.boulder = new Boulder(this.pos.copy(), tileData);
+
+		this.tearingTimer = new Timer(1);
+
+		return true;
+	}
+}
+
+/** @format */
+
+class Ghost extends Enemy {
+	constructor(pos) {
+		super(pos, MOB_SIZE, tileNumbers_ghost, mobDefs.Ghost);
+
+		this.miniFace = miniTileNumbers_miniFaceGhost;
+		this.mass = 2;
+
+		this._armColor = colorGrey.copy();
+		this.color = this._armColor;
+		this.transformCount = rand(30, 120);
+		this.solid = false;
+
+		this.soundGroan = soundGhostGroan;
+	}
+
+	update() {
+		this.transformCount--;
+
+		// transform
+		if (this.transformCount < 0) {
+			this.transformCount = rand(30, 120);
+			this.solid = !this.solid;
+			this.color.a = this.solid ? 1 : 0.3;
+			this._armColor.a = this.color.a;
+		}
+
+		this.setCollision(this.solid, this.solid, this.solid);
+
+		super.update();
+	}
+
+	postRender() {
+		this.drawReachingArms();
+
+		super.postRender();
+	}
+}
+
+/** @format */
+class MobPlayer extends Mob {
+	constructor(pos) {
+		super(pos, MOB_SIZE, tileNumbers_player);
+
+		this.miniFace = miniTileNumbers_miniFacePlayer;
+
+		this._walkCycleFrames = 20;
+
+		this.setCollision(true, true);
+		this.mass = 1;
+		this.damping = 0.95;
+		this.mirror = false;
+		this.gun = undefined;
+
+		this.ammoBullets = 3;
+		this.ammoShells = 0;
+		this.ammoRifle = 0;
+
+		this.hp = 1;
+
+		this.soundScream = soundPlayerScream;
+	}
+
+	getAmmoForCurrentGun() {
+		if (this.gun.tileIndex == tileNumbers_shotgun) {
+			return this.gun.ammo + this.ammoShells;
+		} else if (this.gun.tileIndex == tileNumbers_rifle) {
+			return this.gun.ammo + this.ammoRifle;
+		}
+		return this.gun.ammo + this.ammoBullets;
+	}
+
+	update() {
+		const speed = 0.01;
+
+		super.update(); // update object physics and position
+
+		if (this.hp > 0) {
+			let dx = 0;
+			let dy = 0;
+
+			if (g_state == STATE_PLAYING) {
+				if (isUsingGamepad) {
+					dx = gamepadStick(0).x * speed;
+					dy = gamepadStick(0).y * speed;
+				} else {
+					if (keyIsDown(38)) {
+						// key w
+						dy = speed;
+					}
+					if (keyIsDown(37)) {
+						// key a
+						dx = -speed;
+					}
+					if (keyIsDown(40)) {
+						// key s
+						dy = -speed;
+					}
+					if (keyIsDown(39)) {
+						// key d
+						dx = speed;
+					}
+				}
+			}
+
+			this.applyForce(new Vector2(dx, dy));
+
+			this.applyDrag(1.1);
+		} else {
+			if (this.gun) {
+				this.gun.owner = null;
+				this.gun = null;
+			}
+			this.damping = 0.1;
+		}
+	}
+
+	collideWithObject(o) {
+		if (
+			(o instanceof Vampire && o.transformed) ||
+			o instanceof Zombie ||
+			o instanceof Ghost ||
+			o instanceof BossZombie ||
+			o instanceof Boulder
+		) {
+			let v = this.pos.subtract(o.pos);
+			let d = v.length();
+			if (d < 0.5) {
+				if (!g_CHEATMODE) this.hp--;
+				v.normalize(0.001);
+				this.applyForce(v);
+				//vibrate(200);
+
+				makeParticles(this.pos, 0.05);
+				if (rand() < 0.3) {
+					fx_splatter(this.pos.copy());
+				}
+
+				if (this.hp == 0) {
+					// WE DIE !
+					for (let i = 0; i < 10; i++) {
+						fx_splatter(this.pos);
+						makeParticles(this.pos, rand());
+					}
+
+					this.angle = PI / 2;
+					this.soundScream.play(this.pos);
+				}
+			}
+		}
+
+		return false; // no auto resolve of collision
+	}
+
+	render() {
+		super.render(); // draw object as a sprite
+
+		if (this.hp > 0) {
+			// arms
+			drawLine(this.pos.add(vec2(3 / 12, 2 / 16 + this.bumpWalk)), this.gun.pos, 1 / 12, colorBlood, !!glEnable);
+			drawLine(this.pos.add(vec2(-3 / 12, 2 / 16 + this.bumpWalk)), this.gun.pos, 1 / 12, colorBlood, !!glEnable);
+			// draw face
+			let toCursor = this.gun.pos.subtract(this.pos);
+			if (toCursor.y <= 0) {
+				drawTile(
+					this.pos.add(vec2((toCursor.x > 0 ? 1 : 0) / 12, 3 / 12 + this.bumpWalk)),
+					vec2(1 / 4),
+					this.miniFace,
+					MINI_TILE_SIZE
+				);
+			}
+		}
+	}
+}
+
+/** @format */
+
+class Vampire extends Enemy {
+	constructor(pos) {
+		super(pos, MOB_SIZE, tileNumbers_bat, mobDefs.Vampire);
+
+		this.mass = 2;
+
+		// before transform! ... BAT STATS
+
+		this.enemyToTarget = undefined;
+		this.enemyAccel = rand(0.3, 0.5);
+		this.enemyJitterForce = 0.5;
+		this._walkCycleFrames = 20;
+
+		this.transformTimer = undefined;
+		this.transforming = false;
+		this.transformed = false;
+
+		//this.pos.y -= 0.5; //
+
+		this.soundGroan = soundVampireGroan;
+	}
+
+	update() {
+		if (!this.transformed) {
+			// flap wings
+			this.angle = this.walkCyclePlace > this._walkCycleFrames / 2 ? 0 : PI;
+
+			if (this.transforming) {
+				if (this.transformTimer.elapsed()) {
+					// transform! ... VAMPIRE STATS
+					this.angle = 0;
+					this.miniFace = miniTileNumbers_miniFaceVampire;
+					this._walkCycleFrames = 15;
+					makeParticles(this.pos, rand(), colorRifleRound);
+					this.tileIndex = tileNumbers_vampire;
+					this.hp += mobDefs.Vampire.addTransformHp + g_difficulty;
+					this.mass = 2;
+					this.enemyAccel = rand(0.4, 0.5);
+					this.enemyThinkMin = 20;
+					this.enemyThinkMax = 50;
+					this.enemyJitterForce = 0;
+					this.transformed = true;
+					this.soundGroan = soundEnemyGroan;
+					this.damping = 0.95; // on ground
+				}
+			} else {
+				if (isOverlapping(this.pos, this._hitbox, g_player.pos, g_player._hitbox)) {
+					// scary foreboding hint at what is coming
+					g_transforms.push({ pos: this.pos.copy(), life: 60, tileIndex: tileNumbers_faceVampire });
+					this.transformTimer = new Timer(2);
+					this.transforming = true;
+					this.enemyAccel = -this.enemyAccel; // run from player while transforming !
+				}
+			}
+		}
+
+		super.update(); // update object physics and position
+	}
+
+	render() {
+		super.render();
+	}
+
+	hit(velocity, pos, dam) {
+		this.enemyToTarget = undefined;
+		this.groan(1, this.transformed ? 1 : 0.3);
+		return super.hit(velocity, pos, dam);
+	}
+}
+
+/** @format */
+
+const JIT = 0.01;
+const RISE_FRAMES = 240;
+
+class Zombie extends Enemy {
+	constructor(pos) {
+		super(pos, MOB_SIZE, tileNumbers_zombie, mobDefs.Zombie);
+
+		this.miniFace = miniTileNumbers_miniFaceZombie;
+
+		this.mass = 2;
+		this._armColor = colorZombie;
+
+		this.riseFrames = RISE_FRAMES;
+		this.pos.y -= 0.5; // for the rising to look good-ish
+
+		this.enemyJitterForce = 0.01;
+		this.enemyAccel = rand(0.2, 0.3);
+
+		//this.pointingAngle = rand(2 * PI);
+		this.damping = 0; // stand still until first move
+
+		this.groan(1, rand(0.9, 1.1), 1);
+	}
+
+	update() {
+		if (this.riseFrames > 0) {
+			// dirt particles when rising
+			if (this.riseFrames % 20 == 0) makeParticles(this.pos.subtract(vec2(0, this.size.y / 2)), 0.4, colorEarth);
+
+			this.riseFrames--;
+			let frac = 1 - this.riseFrames / RISE_FRAMES;
+			this.tileSize = vec2(9, 12 * frac);
+			this.size = vec2(this.size.x, 0.8 * frac);
+			this.pos.y += 0.5 / RISE_FRAMES;
+
+			if (this.riseFrames == 0) {
+				this.groan(1, 1, 1.5);
+				this.velocity = vec2(0);
+			}
+			return;
+		}
+
+		if (this.enemyToTarget) this.damping = 0.95; // now you can move
+
+		super.update();
+	}
+
+	hit(velocity, pos, dam) {
+		//this.moveSpeed = rand(0.05, 0.2);
+		this.enemyThinkPause += rand(10, 30);
+		this.enemyToTarget = undefined;
+		this.groan(1, 2, rand(2, 3));
+		return super.hit(velocity, pos, dam);
+	}
+
+	postRender() {
+		if (this.riseFrames <= 0) {
+			super.postRender(); // render face (and blood)
+		}
+
+		if (!this.enemyToTarget) this.pointingAngle = PI;
+
+		this.drawReachingArms();
+	}
+}
+
+function angleNormalize(angleRad) {
+	return (angleRad + 100 * PI) % (2 * PI);
+}
+
+function turnTowards(toRad, maxTurnRad) {
+	toRad = angleNormalize(toRad);
+
+	if (abs(toRad) < maxTurnRad) return toRad;
+
+	if (toRad > 0 && abs(toRad) < PI) {
+		return maxTurnRad;
+	} else {
+		return -maxTurnRad;
+	}
+}
+
+/** @format */
+
+var songData = [
+	[
+		[, 0, 43, 0.01, , 0.3, 2, , , , , , , , , 0.02, 0.01], // 0 bass
+		[20, 0, 170, 0.003, , 0.008, , 0.97, -35, 53, , , , , , 0.1], // 1 base drum
+		[0.8, 0, 270, , , 0.12, 3, 1.65, -2, , , , , 4.5, , 0.02], // 2 snare
+
+		// [, 0, 86, , , , , 0.7, , , , 0.5, , 6.7, 1, 0.05], // 3 hh
+		// [, 0, 77, , , 0.7, 2, 0.41, , , , , , , , 0.06], // 4 bass
+		// [, 0, 41, , 0.05, 0.4, 2, 0, , , 9, 0.01, , , , 0.08, 0.02], // 5 bass
+		// [, 0, 2200, , , 0.04, 3, 2, , , 800, 0.02, , 4.8, , 0.01, 0.1], // 6 hh / click
+		// [0.3, 0, 16, , , 0.3, 3], // 7 bass
+	],
+	[[], []],
+	[0, 1], // patterns
+	50,
+];
+
+function unfoldPattern(instrument, pan, startnode, pattern, starts) {
+	var nodes = [];
+	nodes.push(instrument);
+	nodes.push(pan);
+
+	for (const s of starts) {
+		for (const b of pattern) {
+			nodes.push(startnode + b + s);
+		}
+	}
+
+	return nodes;
+}
+
+function createMinorIssues() {
+	// prettier-ignore
+	let chordStarts = [
+		undefined, undefined, undefined, undefined,
+		2, 2, 2, 2,
+		0, 0, 0, 0,
+		2, 2, 2, 2,
+		0, 0, 0, 0,
+		7, 7, 7, 7,
+		5, 5, 5, 5,
+		9, 9, 11, 11,
+		13, 15, 17, 19,
+	];
+
+	let bassPattern = [0, 12, 14, 15, 0, 12, 15, 14];
+
+	let bassNodes = unfoldPattern(0, -0.1, 7, bassPattern, chordStarts);
+	songData[1][1].push(bassNodes);
+
+	let bassNodes2 = unfoldPattern(0, 0.1, 7 + 7, bassPattern, chordStarts);
+	songData[1][1].push(bassNodes2);
+
+	// let drumStarts = Array(chordStarts.length / 2).fill(0);
+	// let bdPattern = [0, , , , 0, 0, , , 0, , , , 0, 0, , ,];
+	// songData[1][0].push(unfoldPattern(1, 0, 8, bdPattern, drumStarts));
+
+	// let snarePattern = [, , 0, , , , 0, , , , 0, , , , 0, 0];
+	// songData[1][0].push(unfoldPattern(2, 0.1, 7, snarePattern, drumStarts));
+
+	let bdStarts = Array(chordStarts.length).fill(0);
+	let snareStarts = Array(chordStarts.length / 2).fill(0);
+	let bdPattern = [0, 0, undefined, undefined, 0, 0, undefined, undefined];
+	let snarePattern = [
+		undefined,
+		undefined,
+		0,
+		undefined,
+		undefined,
+		undefined,
+		0,
+		undefined,
+		undefined,
+		undefined,
+		0,
+		undefined,
+		undefined,
+		undefined,
+		0,
+		0,
+	];
+
+	songData[1][0].push(unfoldPattern(1, 0, 7, bdPattern, [0, 0, 0, 0]));
+
+	songData[1][1].push(unfoldPattern(1, 0, 7, bdPattern, bdStarts));
+	songData[1][1].push(unfoldPattern(2, 0.1, 7, snarePattern, snareStarts));
+}
+
+var vol = 0.6; //0.5; //.7;
+
+var music;
+var source;
+
+function musicStart() {
+	//createBlues();
+	createMinorIssues();
+
+	if (music) return;
+
+	music = new Music(songData);
+	source = music.play(vol);
+}
+
+function musicResume() {
+	if (!music) return;
+
+	if (!source) {
+		source = music.play(vol);
+	}
+}
+
+/** @format */
+
+const enableDrawPushers = false;
+
+const PushTo = {
+	PLAYER: 1,
+	ENEMIES: 2,
+	ALL: 3,
+};
+
+class Pusher {
+	/**
+	 * At minDist the strenght of the push is pushStrength at maxDist it is zero.
+	 *
+	 * @param {Vector2} pos
+	 * @param {number} pushStrength
+	 * @param {number} minDist
+	 * @param {number} maxDist
+	 * @param {number} secs Seconds to live. If 0 or negative, live for ever.
+	 * @param {number} whoIsAffected (Affects)
+	 */
+	constructor(pos, pushStrength, minDist, maxDist, secs = 0, whoIsAffected = PushTo.ALL) {
+		this.pos = pos;
+		this.minDist = minDist;
+		this.maxDist = maxDist;
+		this.pushStrength = pushStrength;
+		this.tics = Math.round(secs * 60);
+		this.affects = whoIsAffected;
+	}
+
+	affectMob(e) {
+		if (!e.collideWithTile) return;
+
+		let toMob = e.pos.subtract(this.pos);
+
+		let dist = toMob.length();
+
+		if (dist > this.maxDist) return;
+
+		let strenght = this.pushStrength;
+
+		if (dist > this.minDist) {
+			let p = 1 - percent(dist, this.minDist, this.maxDist);
+			//strenght *= p; // lineary falloff
+			//strenght *= 1 + Math.cos(p * PI); // sigmoidal falloff
+			strenght *= 2 * p * p; // squared falloff
+		}
+
+		// console.log("strenght", strenght);
+
+		let force = toMob.normalize(rand(strenght));
+
+		e.applyForce(force);
+	}
+
+	update() {
+		this.tics = this.tics - 1;
+
+		if (this.affects & PushTo.ENEMIES) {
+			for (const e of g_enemies) {
+				this.affectMob(e);
+			}
+		}
+
+		if (this.affects & PushTo.PLAYER) {
+			this.affectMob(g_player);
+		}
+	}
+
+	// draw() {
+	// 	debugCircle(this.pos, this.minDist, "#f00", 1 / 60, false);
+	// 	debugCircle(this.pos, this.maxDist, "#0f0", 1 / 60, false);
+	// }
+}
+
+var pushers = [];
+
+function updatePushers() {
+	for (let i = 0; i < pushers.length; i++) {
+		let p = pushers[i];
+		p.update();
+		if (p.tics === 0) {
+			pushers.splice(i, 1);
+			i--;
+		}
+	}
+}
+
+function drawPushers() {
+	if (!enableDrawPushers) return;
+	for (const p of pushers) {
+		p.draw();
+	}
+}
+
+function clearPushers() {
+	pushers = [];
+}
+
+
+function soundPlayExtra(sound, pos, vol, pitch, rand = 0, delay = 0, repeat = 1, initDelay=0) {
+	for (let i = 0; i < repeat; i++) { 
+		setTimeout( () => sound.play(pos, vol, pitch, rand), initDelay + delay * (i+1) )
+	}
+ }
+
+
+
+
+/// Player
+
+var soundPlayerScream = new Sound([1,,440,,.1,1,3,1,-.2,,50,,,.4,,.05,.05,.9,.5,]);
+
+
+var soundPickup = new Sound([1,.1,200,,,,4,,,1.2,50,.57,,,,.2,.2,,.2,]);
+
+
+
+var soundLevelCleared = new Sound([2,0,685,0,.57,.3,0,3,.6,0,174,.08,.04,0,0,0,.15,.7,.1,.32])
+	
+	
+//	[1.29, .05, 685, .04, .13, .23, 2, 1.91, .6, 0, 174, .08, .04, 0, 0, 0, .06, .98, .28, .14]);
+
+
+/// Weapons
+
+var soundRifle = new Sound([3,,164.8138,,,,4,,,,,,,,,-.3]);
+var soundPistol = new Sound([1,,164.8138,,,,4,,,,,,,,,-.3]);
+var soundShotgun = new Sound([3,,352,.07,.01,.2,4,3,,.4,,,.15,1.5,,.7,.12,.2]);
+
+var soundBulletHit =new Sound([1,.1,137,.02,.02,.04,4,2.98,-0.9,-3.5,0,0,0,1.6,-2.3,.1,0,.87,0,0]);
+	
+var soundGunReload = new Sound([,.3,,.01,,.01,4,,20,6,600,.07,.3,3.6,12,,,,,.12]);
+var soundGunEmpty = new Sound([1,,65,,,.02,4,,,,,,,2,,,,1,,0]);
+
+
+
+/// Monsters
+
+var soundEnemyGroan = new Sound([ 1,.5,329.6276,.16,.62,.33,,.5,,,-50,.14,.13,2.5,28,,,.9,.07,.12,]);
+var soundBossStep = new Sound([3.5,,15,.02,.1,.05,,3.67,,.6,,,.13,1.8,,.3,,.35,.01]);
+var soundBossThrow = new Sound([,,1650,.01,.09,.02,4,.5,1,,,.06,,,13,,,.9,.1]);
+var soundBossTearing = new Sound([1.08,,50,,.18,.45,4,,,,,,.01,.3,,1.2,,.3,.11]);
+var soundVampireGroan = new Sound([,.1,3665.40639,.12,.05,.09,3,.7,7.4,2.5,,.19,,.9,12,,.04,-.57,.13,]);
+var soundGhostGroan = new Sound([2, .1, 130, .06, .2, .5, 0, 1, 0, -2, 0, .3, .3, .1, 0, .1, .01, .8, .07, 0]);
+	
+	
+	//.5, .1, 523.2511, .06, .2, .5, 0, 1, 0, -2, -100, .3, .3, .1, 100, .1, .01, .8, .07, 0]);
+	
+	//1.01, 0, 523.2511, .06, .2, .15, 0, .07, 0, -1, 0, 0, .3, 1, 0, 0, .1, .49, .07, .33]);
+
+
+var soundBoulderDestroy = new Sound([1.08,,50,,.18,.45,4,,,,,,.01,.3,,1.7,,.3,.11]);
+/** @format */
+
+// this draws the ui on top of everything (in theory)
+
+var ui_fadeTarget = 0;
+var ui_fade = 1;
+var ui_onFaded = undefined;
+
+const ui_clearColors = [
+	[0.5, 0, 0, 0.25],
+	[0.25, 0.25, 0, 0.25],
+	[0.5, 0.5, 0, 0.25],
+	[0, 0, 0.5, 0.25],
+	[0, 0.5, 0.5, 0.25],
+];
+
+const ui_fadeCol = new Color(0.2, 0, 0); // when screen is all faded out !
+
+function uiFadeOutAndCall(fadeFunc) {
+	if (!ui_onFaded) {
+		ui_onFaded = fadeFunc;
+		ui_fadeTarget = 1;
+	}
+}
+
+function uiFading() {
+	// fade
+	const FADE_TIME = 0.5;
+	const fadeSpeed = 1 / (FADE_TIME * 60);
+	let dFade = ui_fadeTarget == 0 ? -fadeSpeed / 1.5 : fadeSpeed; // fading in looks slower somehow ... strange but true
+
+	ui_fade = clamp(ui_fade + dFade, 0, 1);
+
+	if (ui_fade == 1) {
+		ui_fadeTarget = 0;
+		if (ui_onFaded) {
+			ui_onFaded();
+			ui_onFaded = undefined;
+		}
+	}
+}
+
+var ui_flashColor = undefined;
+var ui_flashFrames = 0;
+
+function uiflashScreen(colorString, frames) {
+	ui_flashColor = colorString;
+	ui_flashFrames = frames;
+}
+
+function gameRenderPost() {
+	// called after objects are rendered
+	// draw effects or hud that appear above all objects
+	scaleCameraToScreenSize();
+
+	if (g_player) {
+		let pos = vec2(0);
+
+		mapMan.renderFOW();
+
+		// scary transforms
+		for (let i = 0; i < g_transforms.length; i++) {
+			let trans = g_transforms[i];
+			drawTile(trans.pos, vec2((60 - trans.life) / 6), trans.tileIndex, TILE_SIZE, colorWhite.scale(0.15));
+			trans.life--;
+			if (trans.life <= 0) {
+				g_transforms.splice(i, 1);
+				i--;
+			}
+		}
+
+		// score texts
+		// for (let i = 0; i < g_corpses.length; i++) {
+		// 	g_corpses[i].postRender();
+		// }
+
+		// make sure UI can fit onto screen
+		let scaleUI = min(1, overlayCanvas.width / (12 * cameraScale));
+
+		pos = vec2(
+			cameraPos.x - overlayCanvas.width / (cameraScale * 2) + 6 * scaleUI,
+			cameraPos.y + overlayCanvas.height / (cameraScale * 2) - scaleUI
+		);
+
+		// UI background
+		drawRect(pos, vec2(8, 2).scale(scaleUI), colorWhite.scale(0.4));
+
+		// portrait
+		let scaleX = frame % 240 > 200 ? -2 : 2;
+		drawTile(
+			vec2(pos.x - 5 * scaleUI, pos.y),
+			vec2(scaleX, 2).scale(scaleUI),
+			tileNumbers_facePlayer,
+			TILE_SIZE,
+			colorWhite.scale(0.7)
+		);
+
+		// total ammo
+		const rectCol = colorWhite.scale(0.2, 1); //  new Color(0.2, 0.2, 0.2);
+		const boxSize = vec2(1.5, 0.5).scale(scaleUI);
+		drawRect(pos.subtract(vec2(3 * scaleUI, -0.6 * scaleUI)), boxSize, rectCol);
+		drawRect(pos.subtract(vec2(3 * scaleUI, 0)), boxSize, rectCol);
+		drawRect(pos.subtract(vec2(3 * scaleUI, 0.6 * scaleUI)), boxSize, rectCol);
+
+		const iconSize = vec2(0.45).scale(scaleUI);
+		drawTile(pos.subtract(vec2(3.5 * scaleUI, -0.6 * scaleUI)), iconSize, tileNumbers_bulletIcon, TILE_SIZE);
+		drawTile(pos.subtract(vec2(3.5 * scaleUI, 0)), iconSize, tileNumbers_rifleAmmoIcon, TILE_SIZE);
+		drawTile(pos.subtract(vec2(3.5 * scaleUI, 0.6 * scaleUI)), iconSize, tileNumbers_shellIcon, TILE_SIZE);
+
+		const txtSize = 0.4 * scaleUI;
+		const txtCol = colorWhite.scale(0.9); // new Color(0.9, 0.9, 0.9);
+		const txtDx = 2.5 * scaleUI;
+		let y = pos.y - 0.025;
+
+		drawText(g_player.ammoBullets, vec2(pos.x - txtDx, y + 0.6 * scaleUI), txtSize, txtCol, -1, undefined, "right");
+		drawText(g_player.ammoRifle, vec2(pos.x - txtDx, y), txtSize, txtCol, -1, undefined, "right");
+		drawText(g_player.ammoShells, vec2(pos.x - txtDx, y - 0.6 * scaleUI), txtSize, txtCol, -1, undefined, "right");
+
+		// ammo
+		if (g_player.gun) {
+			for (let i = 0; i < g_player.gun._maxAmmo; i++) {
+				drawTile(
+					vec2(pos.x - 1.4 * scaleUI + i * 0.95 * scaleUI, pos.y),
+					vec2(scaleUI),
+					g_player.gun._ammoIconTile,
+					TILE_SIZE,
+					i + 1 > g_player.gun.ammo ? colorWhite.scale(0.2) : colorWhite
+				);
+			}
+		}
+
+		// score
+		drawTextWithOutline(
+			g_score.toString(),
+			vec2(overlayCanvas.width - 2 * cameraScale * scaleUI, cameraScale * scaleUI),
+			cameraScale * 2,
+			colorBlood
+		);
+	}
+
+	textsDraw();
+
+	// FADE THE SCREEN
+
+	let ui_clearCol = new Color(...ui_clearColors[g_level % levelDefs.length]);
+
+	let col = ui_clearCol.lerp(ui_fadeCol, ui_fade);
+
+	let color = col.getHex();
+	let alpha = col.a;
+
+	if (ui_flashFrames > 0) {
+		ui_flashFrames--;
+		alpha = 0.5;
+		color = ui_flashColor;
+	}
+
+	overlayContext.rect(0, 0, mainCanvasSize.x, mainCanvasSize.y);
+	overlayContext.globalAlpha = alpha;
+	overlayContext.fillStyle = color;
+	overlayContext.fill();
+
+	//overlayContext.globalAlpha = 0.5;
+
+	drawPushers();
+}
+
+
+function getNextEnemySpawnClass() {
+	let chance = 0;
+	let rando = rand();
+	let type;
+	for (let i = 0; i < g_levelDef.spawns.length; i++) {
+		chance += g_levelDef.spawns[i].chance;
+		if (rando <= chance) {
+			type = g_levelDef.spawns[i].type;
+			break;
+		}
+	}
+	return type;
+}
+
+function generateMapFromLevel(level) {
+
+	let mapToCopy = mapData[level];
+
+	let newMap = {
+		w: mapToCopy.h,
+		h: mapToCopy.w,
+		data: []
+	};
+
+	for (let y = 0; y < newMap.h; y++) {
+		for (let x = 0; x < newMap.w; x++) {
+			newMap.data[(newMap.w - 1 - x) + newMap.w * (newMap.h - 1 - y)] = mapToCopy.data[y + mapToCopy.w * x];
+		}
+	}
+
+	mapData.push(newMap);
+
+}
+
+function getAmmoForGunType(gunType) {
+	
+	if (gunType == tileNumbers_rifle) {
+		return tileNumbers_boxRifleAmmo;
+	} else if (gunType == tileNumbers_shotgun) {
+		return tileNumbers_boxShells;
+	}
+	
+	return tileNumbers_boxBullets;
+}
+// THIS FILE IS GENERATED BY THE BUILD SCRIPT
+let mapData = [];
+mapData[0] = { w: 32, h: 20, data: [14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,14,15,15,15,14,14,14,14,14,14,14,14,14,14,14,14,11,11,11,11,11,11,,,,,,11,11,,,,11,,,,11,,,11,11,,,,11,11,11,11,11,11,11,11,,,,,,,,,,,,,,,1,,,,,,,,,,,,11,11,11,11,11,11,,,,10,10,10,,,,,,,,,,,,,,,,,,,,,11,11,11,11,,,,,,,,,,,,11,,,11,,,,11,,,,,,,11,,,11,11,11,11,,,,11,,,,,,,,,,,,,,,,,,11,,,,,,,,11,11,11,,,,,,,15,15,15,15,,,,,,,,,,,,,,,,,,,,11,11,11,,,,,,,15,,,,,,,,11,,,,11,,,,,,,,,,11,11,11,,,,,,,,15,22,,15,,,,,,,,,,,,,,11,,,,,,11,11,,,,,,,,15,15,15,15,,,,,,,,,,,,,,,,,11,,,11,11,,,11,,,,,,,,,,,,,11,,,,11,,,,,,,,,,,11,11,,,,,,,,,,,,,11,,,,,,,,,,11,,,,,,,,11,11,,,,,,,11,,,,,,,,,,,,,,,,,,,,,,,11,11,11,,,,,,,,,,,,,,,,11,,,,11,,,,,,11,,,,11,11,10,,,,10,10,10,10,10,,,11,,,,,,,,,,,,,,,,,,,11,11,10,,,,10,,,,10,,,,,,,,,,,,,,,,,,,11,15,12,15,11,10,,,,10,,14,9,10,,,,,,,,11,,,,11,,,,,,,11,15,22,15,11,10,,,,10,,10,10,10,,,,,,,,,,,,,,,11,,,11,11,15,15,15,11,10,9,16,9,10,,,,,,,,,11,,,,,,,,,11,11,11,11,11,11,11,11,11,11,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,14,14,14,10,10,10,10,10,10,10,10,10,10,10,10] }; 
+mapData[1] = { w: 20, h: 32, data: [15,15,15,15,11,11,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,11,,,,,,,,,,,11,15,,,9,,23,15,15,,,,1,,,,,,,,,15,,,,,,15,15,,,9,,,9,,,9,,,,15,,,,,,15,15,,,,,,,,,,,,,12,,,9,,,15,15,,,,,,17,,,,,,,15,15,15,15,15,15,15,15,,,,,,,,,,,,,,,,,,11,15,15,,,,,,,,,,,11,,,,,,,,15,15,,,9,,,9,,,9,,,,,,,,,,15,15,,,11,,,,,,,,,,,,,,,,15,15,,,,,,,,,,,,11,,,,,,,15,15,,,,,,,,,,,,,,,15,,,,15,15,,,,,10,10,10,10,10,,,,,,15,,,,15,15,11,,,,10,,,23,10,,,,,,15,,,,15,15,,,,,10,,10,9,10,,,,,,,,,11,15,15,,,,,10,,10,10,10,,,,,,,,,,15,15,,,,,10,,,,,,,,,,,,,,15,15,,,,,10,10,10,10,10,,,,,,,,,,15,15,,,,,,,,,,,,,9,,,9,,,15,15,,,,,,,,,,,,,,,,,,,15,15,,,11,,,,11,,,,,,,,,,,,15,15,,,,,,,,,,,,,,,,,,11,15,15,,,,,,,,,,,,,,,,11,11,15,15,15,15,15,15,15,15,15,12,15,,,,11,11,11,11,15,15,15,15,15,,,,,,,,15,,,,,,,11,11,15,15,15,15,,,9,,,,,15,,,,,,,,,11,11,15,15,,,9,,,,,15,,,,,,,,,,,15,15,,,,,,,,15,,,11,15,15,11,,,,,15,15,,,9,,,,,15,,,,,,,,,,,15,15,,23,9,,,,,12,,,,,,,,,,11,15,15,,,,,,,,15,,,,,,,,,11,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,11,11,15,15,15,15,15] }; 
+mapData[2] = { w: 32, h: 20, data: [15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,,,,,,11,,,,,,,,,11,,,,,11,,,,,,,,,,,15,15,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,15,15,,,,,,,,11,,,,,,,,,,11,,,,9,,,9,,,24,,,15,15,,,,11,,,,,,,,11,,,,,,,,,,,,,9,,,9,,,15,15,,,,,,,,,,15,15,15,15,15,,,,,,,,,,,,,,11,,,15,15,,,,,,,,,11,15,24,,21,15,,15,15,,,15,,,,,,,,11,,,15,15,,,,,,,,,,15,,,,15,,,,,,15,,,,,9,,,,,,15,15,,,,,,,11,,,15,15,12,15,15,,,,,,,,,,,9,,,,,,15,15,,,11,,,,,,,,,,,,,,,,,,,,,,9,,,9,,,15,15,,,,,,,,,,,,,,,,,,,,,11,,,,,,,,,,15,15,,,,,,,,,,,,,,,1,,11,,,,,,,,,,,,,,15,15,,,9,9,,,9,9,,,,,,,,,11,,,,,,,9,9,,,9,,,15,15,,,,,,,,,,,15,15,15,,,,11,,,,,,,,,,,9,,,15,15,,,,,,,,,,,15,,,,,,,,,,,,,,,,,,,,15,15,,,,,,,,,,,15,,,,,,,,11,,5,,,,11,11,,,,,15,15,,,9,,,,9,9,,,15,15,15,15,,,,,,,,,,,,,,,,9,15,15,,24,,,,,,,,,,,,,,,,,,,,,,,,,,,,,15,15,,,,,11,,,,,,,,,,,11,,,,,,11,,,,,,,,,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15] }; 
+
+init();
+</script>
+</body>
+</html>

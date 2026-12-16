@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- Re-Wire by Jan Mankopf (js13k 2018), MIT licence: https://github.com/jmankopf/js13k-rewire -->
+    <meta charset="UTF-8">
+    <title>Re-Wire</title>
+    <style>
+
+        .btn {
+            box-shadow: inset 0px -3px 7px 0px #333333;
+            background: linear-gradient(to bottom, #2e2e2e 5%, #212121 100%);
+            background-color: #2e2e2e;
+            border: 1px solid #adadad;
+            display: inline-block;
+            cursor: pointer;
+            color: #fff;
+            font-family: sans-serif;
+            font-size: 14px;
+            padding: 12px 20px;
+            text-decoration: none;
+            text-shadow: 0 1px 0 #3d3d3d;
+            text-align: center;
+            margin: 6px;
+        }
+
+        .btn:hover {
+            background: linear-gradient(to bottom, #212121 5%, #2e2e2e 100%);
+            background-color: #212121;
+            color: #3e7ff9;
+        }
+
+        .btn:active {
+            position: relative;
+            top: 1px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: #222;
+        }
+
+        .blueFont {
+            font-family: sans-serif;
+            /*color: #4785ff;*/
+            /*color: #b4d4ff;*/
+            color: #fff;
+            text-shadow: 0 4px 3px rgba(0, 0, 0, 0.4),
+            0 8px 13px rgba(0, 0, 0, 0.8),
+            0 18px 23px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 100px;
+        }
+        h2 {
+            font-size: 20px;
+            font-weight: lighter;
+        }
+        h3 {
+            margin-top: 10px;
+            font-size: 15px;
+            font-weight: lighter;
+        }
+        .center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        #title {
+            top: 40%;
+        }
+
+        #game {
+            box-shadow: 11px 10px 34px 0px rgba(0,0,0,0.75);
+
+            background: #1c242e;
+            width: 1280px;
+            height: 720px;
+
+            border: 1px solid grey;
+
+        }
+
+        #loading {
+            top: 53.4%;
+        }
+
+        #menu {
+            top: 70%;
+        }
+
+        #menu .btn {
+            margin-top: 20px;
+            width: 200px;
+            display: block
+        }
+
+        .hidden {
+            visibility: hidden;
+        }
+
+        #levelDone {
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 34px -10px rgba(0,0,0,0.75);
+            width: 100%;
+            padding: 80px 0 80px 0;
+            border-top: 1px solid grey;
+            border-bottom: 1px solid grey;
+        }
+
+        #levelDone a {
+            margin-top: 20px;
+        }
+
+        #content {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        #content canvas {
+
+        }
+
+        #reset {
+            position: absolute;
+            left: 20px;
+            bottom: 15px;
+        }
+        #levelInfo {
+            font-size: 20px;
+            position: absolute;
+            left: 20px;
+            top: 15px;
+        }
+        #nodeInfo {
+            font-size: 20px;
+            position: absolute;
+            right: 20px;
+            top: 15px;
+        }
+        #description {
+            width: 550px;
+            text-align: center;
+            top: 53%;
+        }
+        .tutorial {
+            position: absolute;
+            right: 100px;
+            top: 50px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid #999;
+            box-shadow: 11px 10px 34px 0px rgba(0,0,0,0.75);
+        }
+        /* store copy: scale the 1280x720 board to fit the game frame */
+        html, body { height: 100%; overflow: hidden; }
+    </style>
+</head>
+<body>
+<div id='game' class='center'>
+    <div id='content'></div>
+    <div id='levelInfo' class='blueFont hidden'>Level 6</div>
+    <!--<div id='tutorial' class='blueFont'>Level 6</div>-->
+    <div id='nodeInfo' class='blueFont hidden'>3 / 10</div>
+    <div id='title' class='center hidden'><h1  class='blueFont'>Re-Wire</h1></div>
+    <div id='description' class='blueFont center hidden'><h2>Bring the System back online by rewiring the power nodes.</h2><h3>The game saves progress automatically, you can come back later and continue from the last played level.</h3> </div>
+    <div id='loading' class='center hidden'></canvas></div>
+    <div id='menu' class='center hidden'>
+        <a id='startBtn' class="btn">START NEW GAME</a>
+        <a id='continueBtn' class="btn">CONTINUE GAME</a>
+    </div>
+    <div id='levelDone' class='center hidden'>
+        <div><h1 id='nextMsg' class='blueFont'>Level completed!</h1></div>
+        <a id='nextBtn' class="btn">NEXT LEVEL</a>
+    </div>
+    <div id='reset' class='hidden'>
+        <a id='resetBtn' class='btn'>RESET</a>
+        <a id='backBtn' class='btn hidden'>BACK</a>
+        <a id='skipBtn' class='btn hidden'>NEXT</a>
+    </div>
+</div>
+<script>/* store copy: scale the board to the frame */
+(function(){var g=document.getElementById('game');function fit(){var s=Math.min(innerWidth/1284,innerHeight/724);g.style.transform='translate(-50%,-50%) scale('+s+')';}addEventListener('resize',fit);fit();})();</script>
+<script>
+var Side = /* @__PURE__ */ ((Side2) => {
+  Side2[Side2["left"] = -1] = "left";
+  Side2[Side2["right"] = 1] = "right";
+  return Side2;
+})(Side || {});
+var NodeType = /* @__PURE__ */ ((NodeType2) => {
+  NodeType2[NodeType2["spool"] = 0] = "spool";
+  NodeType2[NodeType2["start"] = 1] = "start";
+  NodeType2[NodeType2["end"] = 2] = "end";
+  NodeType2[NodeType2["block"] = 3] = "block";
+  NodeType2[NodeType2["finish"] = 4] = "finish";
+  NodeType2[NodeType2["isolator"] = 5] = "isolator";
+  return NodeType2;
+})(NodeType || {});
+const createCanvas = (width, height) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  return [canvas, context];
+};
+const fract = (n) => (n % 1 + 1) % 1;
+const subV = (v1, v2) => ({ x: v1.x - v2.x, y: v1.y - v2.y });
+const addV = (v1, v2) => ({ x: v1.x + v2.x, y: v1.y + v2.y });
+const mulVS = (v, s) => ({ x: v.x * s, y: v.y * s });
+const divVS = (v, s) => mulVS(v, 1 / s);
+const lenV = (v) => Math.sqrt(v.x * v.x + v.y * v.y);
+const distV = (v1, v2) => lenV(subV(v1, v2));
+const normalizeV = (v) => divVS(v, lenV(v) || 1);
+const perpLeftV = (v) => ({ x: -v.y, y: v.x });
+const perpRightV = (v) => ({ x: v.y, y: -v.x });
+const angleV = (v) => {
+  let angle = Math.atan2(v.y, v.x);
+  if (angle < 0) angle += 2 * Math.PI;
+  return angle;
+};
+const copyIntoV = (target, source) => {
+  target.x = source.x;
+  target.y = source.y;
+};
+const copyV = (source) => ({ x: source.x, y: source.y });
+const fractV = (v) => ({ x: fract(v.x), y: fract(v.y) });
+const floorV = (v) => ({ x: ~~v.x, y: ~~v.y });
+const clamp = (num, min, max) => num < min ? min : num > max ? max : num;
+const lineLineIntersect = (line1a, line1b, line2a, line2b) => {
+  const s1_x = line1b.x - line1a.x;
+  const s1_y = line1b.y - line1a.y;
+  const s2_x = line2b.x - line2a.x;
+  const s2_y = line2b.y - line2a.y;
+  const s = (-s1_y * (line1a.x - line2a.x) + s1_x * (line1a.y - line2a.y)) / (-s2_x * s1_y + s1_x * s2_y);
+  const t = (s2_x * (line1a.y - line2a.y) - s2_y * (line1a.x - line2a.x)) / (-s2_x * s1_y + s1_x * s2_y);
+  return s >= 0 && s <= 1 && t >= 0 && t <= 1;
+};
+const lineCircleIntersect = (lineA, lineB, circle, radius) => {
+  let dist;
+  const v1x = lineB.x - lineA.x;
+  const v1y = lineB.y - lineA.y;
+  const v2x = circle.x - lineA.x;
+  const v2y = circle.y - lineA.y;
+  const u = (v2x * v1x + v2y * v1y) / (v1y * v1y + v1x * v1x);
+  if (u >= 0 && u <= 1) {
+    dist = (lineA.x + v1x * u - circle.x) ** 2 + (lineA.y + v1y * u - circle.y) ** 2;
+  } else {
+    dist = u < 0 ? (lineA.x - circle.x) ** 2 + (lineA.y - circle.y) ** 2 : (lineB.x - circle.x) ** 2 + (lineB.y - circle.y) ** 2;
+  }
+  return dist < radius * radius;
+};
+const dist2 = (pt1, pt2) => Math.pow(pt1.x - pt2.x, 2) + Math.pow(pt1.y - pt2.y, 2);
+const getTangents = (p1, r1, p2, r2) => {
+  let d_sq = (p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y);
+  if (d_sq <= (r1 - r2) * (r1 - r2)) return [];
+  let d = Math.sqrt(d_sq);
+  let vx = (p2.x - p1.x) / d;
+  let vy = (p2.y - p1.y) / d;
+  let result = [];
+  let i = 0;
+  for (let sign1 = 1; sign1 >= -1; sign1 -= 2) {
+    let c = (r1 - sign1 * r2) / d;
+    if (c * c > 1) continue;
+    let h = Math.sqrt(Math.max(0, 1 - c * c));
+    for (let sign2 = 1; sign2 >= -1; sign2 -= 2) {
+      let nx = vx * c - sign2 * h * vy;
+      let ny = vy * c + sign2 * h * vx;
+      result[i] = [];
+      const a = result[i] = new Array(2);
+      a[0] = { x: p1.x + r1 * nx, y: p1.y + r1 * ny };
+      a[1] = { x: p2.x + sign1 * r2 * nx, y: p2.y + sign1 * r2 * ny };
+      i++;
+    }
+  }
+  return result;
+};
+const sideOfLine = (p1, p2, p) => (p2.x - p1.x) * (p.y - p1.y) - (p2.y - p1.y) * (p.x - p1.x) > 0 ? -1 /* left */ : 1 /* right */;
+const nextFrame = requestAnimationFrame;
+const startFrameLoop = (callback) => {
+  let requestId;
+  let stopLoop = false;
+  let lastTime = 0;
+  const update = (time) => {
+    callback(time * 1e-3);
+    if (!stopLoop) {
+      requestId = nextFrame(update);
+    }
+    lastTime = time;
+  };
+  requestId = nextFrame(update);
+  return () => {
+    stopLoop = true;
+  };
+};
+const tween = (from, to, duration, onUpdate, onComplete) => {
+  const startTime = performance.now();
+  const update = (time) => {
+    let t = 1 / duration * (time - startTime) * 1e-3;
+    if (t < 1) {
+      onUpdate(from + (to - from) * t);
+      nextFrame(update);
+    } else {
+      onUpdate(to);
+      nextFrame(onComplete);
+    }
+  };
+  update(startTime);
+};
+const createSpace = () => {
+  const systems = [];
+  const entities = [];
+  return {
+    registerSystem: (system) => {
+      systems.push(system);
+    },
+    addEntity: (entity) => {
+      entities.push(entity);
+      systems.forEach((system) => {
+        system.addEntity(entity);
+      });
+    },
+    shutdown: () => {
+      systems.forEach((system) => system.shutdown && system.shutdown());
+    },
+    entities
+  };
+};
+const elementById = (id) => document.getElementById(id);
+const titleElement = elementById("title");
+const gameElement = elementById("game");
+const loadingElement = elementById("loading");
+const menuElement = elementById("menu");
+const levelDoneElement = elementById("levelDone");
+const nextMsg = elementById("nextMsg");
+const nextBtn = elementById("nextBtn");
+const startBtn = elementById("startBtn");
+const continueBtn = elementById("continueBtn");
+const contentElement = elementById("content");
+const resetElement = elementById("reset");
+const resetBtn = elementById("resetBtn");
+const levelInfo = elementById("levelInfo");
+const nodeInfo = elementById("nodeInfo");
+const descriptionElement = elementById("description");
+const skipBtn = elementById("skipBtn");
+const backBtn = elementById("backBtn");
+const saveLevel = (level) => {
+  try {
+    localStorage.setItem("level", "" + level);
+  } catch (e) {
+  }
+};
+const loadLevel = () => {
+  try {
+    return parseInt(localStorage.getItem("level")) || 0;
+  } catch (e) {
+    return 0;
+  }
+};
+const removeElement = (element) => {
+  element.parentNode.removeChild(element);
+};
+const fadeTime = 0.4;
+const showElement = (element, onComplete) => {
+  let elements = Array.isArray(element) ? element : [element];
+  elements.forEach((e) => {
+    e.style.visibility = "visible";
+    e.style.opacity = "0";
+  });
+  tween(
+    0,
+    1,
+    fadeTime,
+    (t) => {
+      elements.forEach((e) => {
+        e.style.opacity = t.toString();
+      });
+    },
+    () => {
+      onComplete && onComplete();
+    }
+  );
+};
+const hideElement = (element, onComplete) => {
+  let elements = Array.isArray(element) ? element : [element];
+  tween(
+    1,
+    0,
+    fadeTime,
+    (t) => {
+      elements.forEach((e) => {
+        e.style.opacity = t.toString();
+      });
+    },
+    () => {
+      elements.forEach((e) => {
+        e.style.visibility = "hidden";
+      });
+      onComplete && onComplete();
+    }
+  );
+};
+const mix = (a, b, m) => (1 - m) * a + m * b;
+const mixCol = (a, b, m) => ({
+  r: mix(a.r, b.r, m),
+  g: mix(a.g, b.g, m),
+  b: mix(a.b, b.b, m),
+  a: mix(a.a, b.a, m)
+});
+const halfV = { x: 0.5, y: 0.5 };
+const v10 = { x: 1, y: 0 };
+const v01 = { x: 0, y: 1 };
+const v11 = { x: 1, y: 1 };
+const n21 = (v) => (Math.sin(v.x * 100 + v.y * 6574) + 1) * 564 % 1;
+const noise = (v) => {
+  const lv = fractV(v);
+  const id = floorV(v);
+  const bl = n21(id);
+  const br = n21(addV(id, v10));
+  const b = mix(bl, br, lv.x);
+  const tl = n21(addV(id, v01));
+  const tr = n21(addV(id, v11));
+  const t = mix(tl, tr, lv.x);
+  return mix(b, t, lv.y);
+};
+const smoothstep = (min, max, value) => {
+  const x = clamp((value - min) / (max - min), 0, 1);
+  return x * x * (3 - 2 * x);
+};
+const newCol = (r = 1, g = 1, b = 1, a = 1) => ({ r, g, b, a });
+const mulCol = (color, v) => ({
+  r: color.r * v,
+  g: color.g * v,
+  b: color.b * v,
+  a: color.a
+});
+const addCol = (a, b) => {
+  return {
+    r: a.r + b.r * b.a,
+    g: a.g + b.g * b.a,
+    b: a.b + b.b * b.a,
+    a: a.a + b.a
+  };
+};
+const generateImage = (width, height, cb) => {
+  const [canvas, context] = createCanvas(width, height);
+  const imageData = context.getImageData(0, 0, width, height);
+  const buf = new ArrayBuffer(imageData.data.length);
+  const buf8 = new Uint8ClampedArray(buf);
+  const data32 = new Uint32Array(buf);
+  const v = {};
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      v.x = x / (width - 1);
+      v.y = y / (height - 1);
+      const c = cb(v);
+      data32[y * width + x] = clamp(c.a * 255, 0, 255) << 24 | // alpha
+      clamp(c.b * 255, 0, 255) << 16 | // blue
+      clamp(c.g * 255, 0, 255) << 8 | // green
+      clamp(c.r * 255, 0, 255);
+    }
+  }
+  imageData.data.set(buf8);
+  context.putImageData(imageData, 0, 0);
+  return canvas;
+};
+const createHexField = (v, scale) => {
+  let { x, y } = mulVS(v, scale);
+  x *= 0.57735 * 2;
+  y += Math.floor(x) % 2 * 0.5;
+  x = Math.abs(x % 1 - 0.5);
+  y = Math.abs(y % 1 - 0.5);
+  return Math.abs(Math.max(x * 1.5 + y, y * 2) - 1);
+};
+const createMetalPlate = (a, d) => {
+  const shading = smoothstep(0.91, 0.94, d) - smoothstep(0.41, 0.42, d);
+  a += shading;
+  return 0.9 + 0.1 * Math.sin(a * 6) * 0.9 + 0.1 * Math.sin(a * 4) - noise({ x: (a + 4 + d * 5) * 2, y: d * 80 }) * 0.1 + shading * 0.2;
+};
+const createCoilSprite = (size) => {
+  const sw = 4 / size;
+  const hexFieldScale = size / 4;
+  const hexFieldBrightness = 0.7;
+  const ringBrightness = 0.4;
+  const gridShadowBlur = 0.1;
+  const gridShadowStrength = 1;
+  const ringWidth = 0.2;
+  const buttonSize = 0.5;
+  const gridColor = newCol(0.615, 0.705, 1, 1);
+  const metalColor = newCol(1, 1, 1, 1);
+  const shadowBlur = 0.2;
+  const shadowDistance = 0.04;
+  const shadowScale = 1.1;
+  const shadowStrength = 0.5;
+  const image = generateImage(Math.round(size * 1.1), Math.round(size * 1.1), (v) => {
+    v = mulVS(v, 1.1);
+    const centerV = subV(v, halfV);
+    const a = Math.atan2(centerV.y, centerV.x);
+    const d = lenV(centerV) * 2;
+    let grid = hexFieldBrightness * smoothstep(0.3, 1, 1 - createHexField(v, hexFieldScale));
+    const gridShadow = 1 - (smoothstep(1 - ringWidth * 0.65, 1 - ringWidth - gridShadowBlur, d) - smoothstep(buttonSize + gridShadowBlur, buttonSize * 0.85, d));
+    grid -= gridShadow * gridShadowStrength;
+    const metalPlate = createMetalPlate(a, d) * ringBrightness;
+    const ringMask = smoothstep(1 - ringWidth, 1 - ringWidth + sw, d) + smoothstep(buttonSize, buttonSize - sw, d);
+    const spriteCol = mixCol(mulCol(gridColor, grid), mulCol(metalColor, metalPlate), ringMask);
+    const shadow = smoothstep(1, 1 - shadowBlur, lenV(subV(centerV, {
+      x: shadowDistance,
+      y: shadowDistance
+    })) * 2 / shadowScale) * shadowStrength;
+    const shadowCol = newCol(0, 0, 0, shadow);
+    return mixCol(spriteCol, shadowCol, smoothstep(1 - sw, 1, d));
+  });
+  return image;
+};
+const createIsolatorSprite = (size) => {
+  const sw = 4 / size;
+  const hexFieldScale = size / 8;
+  const hexFieldBrightness = 0.7;
+  const ringBrightness = 0.4;
+  const gridShadowBlur = 0.2;
+  const gridShadowStrength = 0.6;
+  const ringWidth = 0.15;
+  const buttonSize = 0.3;
+  const gridColor = newCol(0.815, 0.2705, 0.2, 1);
+  const metalColor = newCol(1, 1, 1, 1);
+  const shadowBlur = 0.2;
+  const shadowDistance = 0.04;
+  const shadowScale = 1.1;
+  const shadowStrength = 0.5;
+  const image = generateImage(Math.round(size * 1.1), Math.round(size * 1.1), (v) => {
+    v = mulVS(v, 1.1);
+    const centerV = subV(v, halfV);
+    const a = Math.atan2(centerV.y, centerV.x);
+    const d = lenV(centerV) * 2;
+    let grid = hexFieldBrightness * smoothstep(0.02, 0.41, 1 - createHexField(v, hexFieldScale));
+    const gridShadow = 1 - (smoothstep(1 - ringWidth * 0.65, 1 - ringWidth - gridShadowBlur, d) - smoothstep(buttonSize + gridShadowBlur, buttonSize * 0.85, d));
+    grid -= gridShadow * gridShadowStrength;
+    const metalPlate = createMetalPlate(a, d) * ringBrightness;
+    const ringMask = smoothstep(1 - ringWidth, 1 - ringWidth + sw, d) + smoothstep(buttonSize, buttonSize - sw, d);
+    const spriteCol = mixCol(mulCol(gridColor, grid), mulCol(metalColor, metalPlate), ringMask);
+    const shadow = smoothstep(1, 1 - shadowBlur, lenV(subV(centerV, {
+      x: shadowDistance,
+      y: shadowDistance
+    })) * 2 / shadowScale) * shadowStrength;
+    const shadowCol = newCol(0, 0, 0, shadow);
+    return mixCol(spriteCol, shadowCol, smoothstep(1 - sw, 1, d));
+  });
+  return image;
+};
+const createGear = (px, py, outerSize, innerSize, step) => {
+  const s = Math.min(fract(px), fract(1 - px)) * 2;
+  const spikes = smoothstep(0, step * 8, s - py);
+  const center = smoothstep(innerSize, innerSize + step, 1 - py);
+  const cut = smoothstep(outerSize + step, outerSize, 1 - py);
+  return clamp(spikes + center - cut, 0, 1);
+};
+const createBlockSprite = (size) => {
+  const image = generateImage(size, size, (v) => {
+    const cv = subV(v, halfV);
+    const d = lenV(cv) * 2;
+    const atan = Math.atan2(cv.y, cv.x);
+    const px = atan / (Math.PI * 2) + 0.5;
+    const twistedPx = atan / (Math.PI * 2) + 0.5 + d * 0.3;
+    const twistedMx = twistedPx * Math.round(8 + size / 50);
+    const mx = px * Math.round(5 + size / 200);
+    const m = Math.min(fract(twistedMx), fract(1 - twistedMx));
+    let bladeAlpha = smoothstep(0, 0.08, m * 0.5 - d + 0.7);
+    let shadow = 1 - smoothstep(0.9, 0.2, d);
+    let blade = 1.4 * d - bladeAlpha * 0.5;
+    let gear = createGear(mx, d, 0.45, 0.52, 0.02);
+    let gearCol = 0.5 + 0.5 * createMetalPlate(atan * 1, d);
+    blade = mix(mix(shadow, blade, bladeAlpha), gear * 0.3 * gearCol, gear);
+    return newCol(blade, blade, blade, bladeAlpha + (1 - shadow));
+  });
+  return image;
+};
+const createInnerShadow = (v) => {
+  const d = lenV(v) * 2;
+  const dm = lenV(subV(v, mulVS(v11, 0.05))) * 2;
+  const val = smoothstep(1, 0.5, dm * 0.8) * 0.2;
+  const a = smoothstep(1, 0.85, d);
+  return newCol(val, val, val, a);
+};
+const createLedGlass = (v) => {
+  const d = lenV(v) * 2 * 1.2;
+  const val = smoothstep(1, 0, d) * 0.25;
+  const a = smoothstep(0.99, 0.9, d);
+  return newCol(val, val, val, a);
+};
+const createLedGlassReflection = (v) => {
+  const d = lenV(v) * 2 * 1.5;
+  const dm = lenV(subV(v, mulVS(v11, 0.14))) * 1.01;
+  const val = smoothstep(1, 0.6, d) * smoothstep(0.2, 0.5, dm);
+  return newCol(val, val, val, val);
+};
+const createLedSprite = () => generateImage(21, 21, (v) => {
+  const cv = subV(v, halfV);
+  const innerShadow = createInnerShadow(cv);
+  const ledGlass = createLedGlass(cv);
+  const ledGlassReflection = createLedGlassReflection(cv);
+  return addCol(addCol(innerShadow, ledGlass), ledGlassReflection);
+});
+const white = newCol(1, 1, 1, 1);
+const createGlow = (color) => generateImage(80, 80, (v) => {
+  const cv = subV(v, halfV);
+  const d = 1 - lenV(cv) * 2;
+  const result = mixCol(color, white, smoothstep(0.6, 0.89, d));
+  const a = smoothstep(0, 1, d);
+  return newCol(result.r, result.g, result.b, a * a * a);
+});
+const createMetal = (a, d) => {
+  return 0.9 + 0.1 * Math.sin(a * 6) * 0.9 + 0.1 * Math.sin(a * 4) - noise({ x: (a + 4 + d * 5) * 2, y: d * 80 }) * 0.1;
+};
+const createRingGlow = (color) => generateImage(62, 62, (v) => {
+  const cv = subV(v, halfV);
+  const d = 1 - lenV(cv) * 2;
+  const result = mixCol(color, white, smoothstep(0.45, 0.5, d) * smoothstep(0.55, 0.5, d));
+  const a = smoothstep(0, 0.5, d) * smoothstep(1, 0.5, d);
+  return newCol(result.r, result.g, result.b, a * a * a);
+});
+const createConnectorButtons = (lightColor, size) => {
+  const shadowBlur = 0.2;
+  const shadowDistance = 0.04;
+  const shadowScale = 1.1;
+  const shadowStrength = 0.2;
+  const image = generateImage(size, size, (v) => {
+    v = mulVS(v, 1.1);
+    const cv = subV(v, halfV);
+    const atan = Math.atan2(cv.y, cv.x);
+    const py = lenV(cv) * 2;
+    const backAlpha = smoothstep(1, 0.96, py);
+    let shading = smoothstep(0.9, 0.8, py) * 0.3 + 0.3;
+    shading -= smoothstep(0.7, 0.6, py) * smoothstep(0.2, 0.3, py) * 0.4;
+    const backVal = createMetal(atan + shading * 3, py) * shading;
+    const backCol = newCol(backVal, backVal, backVal, backAlpha);
+    const lightAlpha = smoothstep(0.35, 0.45, py) * smoothstep(0.55, 0.45, py);
+    const col = mixCol(backCol, lightColor, lightAlpha);
+    const shadow = smoothstep(1, 1 - shadowBlur, lenV(subV(cv, {
+      x: shadowDistance,
+      y: shadowDistance
+    })) * 2 / shadowScale) * shadowStrength;
+    const shadowCol = newCol(0, 0, 0, shadow);
+    return mixCol(col, shadowCol, smoothstep(0.8, 1, py));
+  });
+  return image;
+};
+const createGameBackground = () => {
+  const [canvas, context] = createCanvas(1920, 1280);
+  const image = generateImage(64, 64, (v) => {
+    const m = mulVS(v, 4);
+    const col = 1 - smoothstep(0.7, 1, createHexField(m, 1)) * 0.7;
+    return newCol(col * 0.117, col * 0.149, col * 0.188, 1);
+  });
+  const highlight = generateImage(128 * 2, 72 * 2, (v) => {
+    const w = 0.01;
+    const c = smoothstep(0, w * 0.6, v.x) * smoothstep(1, 1 - w * 0.6, v.x) * smoothstep(0, w, v.y) * smoothstep(1, 1 - w, v.y);
+    return newCol(1, 1, 1, (1 - c) * 0.04);
+  });
+  for (let y = 0; y < 12; y++) {
+    for (let x = 0; x < 24; x++) {
+      context.drawImage(image, x * 54, y * 63);
+    }
+  }
+  context.drawImage(highlight, 0, 0, 1280, 720);
+  return canvas;
+};
+const generateResources = (onProgress, onDone) => {
+  const resCalls = [];
+  const coilSprites = {};
+  const blockSprites = {};
+  const isolatorSprites = {};
+  [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160].forEach((size) => {
+    resCalls.push(() => {
+      coilSprites[size] = createCoilSprite(size * 2 + 10);
+    });
+  });
+  [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160].forEach((size) => {
+    resCalls.push(() => {
+      blockSprites[size] = createBlockSprite(size * 2 + 6);
+    });
+  });
+  [30, 40, 50, 60, 70, 80].forEach((size) => {
+    resCalls.push(() => {
+      isolatorSprites[size] = createIsolatorSprite(size * 2 + 10);
+    });
+  });
+  const led = createLedSprite();
+  const greenGlow = createGlow(newCol(0, 1, 0));
+  const redGlow = createGlow(newCol(1, 0, 0));
+  const dragPoint = createConnectorButtons(newCol(0.2, 0.6, 0.2), 70);
+  const start = createConnectorButtons(newCol(0.2, 0.2, 0.2), 52);
+  const dragGlow = createRingGlow(newCol(0, 1, 0));
+  const finish = createConnectorButtons(newCol(1, 0.4, 0.4), 70);
+  const [tutorial1, tutCtx1] = createCanvas(450, 264);
+  tutorial1.className = "tutorial";
+  tutCtx1.font = "20px sans-serif";
+  tutCtx1.fillStyle = "#ccc";
+  tutCtx1.fillText("1. Drag the cable ...", 20, 50);
+  tutCtx1.drawImage(dragPoint, 358, 10);
+  tutCtx1.fillText("2. ...around the power nodes...", 20, 140);
+  tutCtx1.drawImage(createCoilSprite(80), 350, 90);
+  tutCtx1.fillText("3. ...and plug it into the socket!", 20, 230);
+  tutCtx1.drawImage(finish, 358, 190);
+  const [tutorial2, tutCtx2] = createCanvas(450, 100);
+  tutorial2.className = "tutorial";
+  tutCtx2.font = "20px sans-serif";
+  tutCtx2.fillStyle = "#ccc";
+  tutCtx2.fillText("Isolated cables can overlap others ", 20, 55);
+  tutCtx2.drawImage(createIsolatorSprite(80), 358, 10);
+  const numResources = resCalls.length;
+  let numGenerated = 0;
+  (function nextRes() {
+    const nextCall = resCalls.shift();
+    if (nextCall) {
+      nextCall();
+      onProgress(100 / numResources * ++numGenerated);
+      requestAnimationFrame(nextRes);
+    } else {
+      onDone({
+        coils: coilSprites,
+        blocks: blockSprites,
+        isolators: isolatorSprites,
+        greenGlow,
+        redGlow,
+        led,
+        drag: dragPoint,
+        dragGlow,
+        finish,
+        tutorial1,
+        tutorial2,
+        start
+      });
+    }
+  })();
+};
+const createInputControl = (canvas) => {
+  let mouseDown = false;
+  const mousePos = { x: 0, y: 0 };
+  const mouseOverTargets = [];
+  const mouseOutTargets = [];
+  const mouseDownTargets = [];
+  const mouseMoveListener = (e) => {
+    let rect = canvas.getBoundingClientRect();
+    mousePos.x = (e.clientX - rect.left) * canvas.width / rect.width;
+    mousePos.y = (e.clientY - rect.top) * canvas.height / rect.height;
+    e.preventDefault();
+  };
+  const mouseDownListener = (e) => {
+    mouseDown = true;
+    mouseOverTargets.forEach((watch) => {
+      const mouseDownCallback = watch[1].mouseDown;
+      mouseDownCallback && mouseDownCallback();
+      mouseDownTargets.push(watch);
+    });
+    e.preventDefault();
+  };
+  const mouseUpListener = (e) => {
+    mouseDown = false;
+    mouseDownTargets.forEach((watch) => {
+      const mouseUpCallback = watch[1].mouseUp;
+      mouseUpCallback && mouseUpCallback();
+    });
+    mouseDownTargets.length = 0;
+  };
+  document.addEventListener("mousemove", mouseMoveListener);
+  document.addEventListener("mousedown", mouseDownListener);
+  document.addEventListener("mouseup", mouseUpListener);
+  const dragControl = (target, callbacks) => {
+    mouseOutTargets.push([target, callbacks]);
+  };
+  const update = () => {
+    for (let i = mouseOutTargets.length - 1; i >= 0; --i) {
+      const watch = mouseOutTargets[i];
+      const callbacks = watch[1];
+      if (distV(mousePos, watch[0].pos) <= watch[0].mouseDrag.size) {
+        callbacks.mouseOver && callbacks.mouseOver();
+        mouseOutTargets.splice(i, 1);
+        mouseOverTargets.push(watch);
+      }
+    }
+    for (let i = mouseOverTargets.length - 1; i >= 0; --i) {
+      const watch = mouseOverTargets[i];
+      const callbacks = watch[1];
+      mouseDown && callbacks.mouseDownUpdate && callbacks.mouseDownUpdate();
+      if (distV(mousePos, watch[0].pos) > watch[0].mouseDrag.size) {
+        callbacks.mouseOut && callbacks.mouseOut();
+        mouseOverTargets.splice(i, 1);
+        mouseOutTargets.push(watch);
+      }
+    }
+  };
+  const shutdown = () => {
+    document.removeEventListener("mousemove", mouseMoveListener);
+    document.removeEventListener("mousedown", mouseDownListener);
+    document.removeEventListener("mouseup", mouseUpListener);
+  };
+  return {
+    update,
+    dragControl,
+    mousePos,
+    isMouseDown: () => mouseDown,
+    shutdown,
+    targets: mouseOverTargets
+  };
+};
+const createMouseDragSystem = (inputControl) => {
+  const sp = { x: 0, y: 0 };
+  const spools = [];
+  let dragEntity;
+  let finishEntity;
+  let isDragging = false;
+  let isOver = false;
+  return {
+    addEntity: (entity) => {
+      if (entity.spool && (entity.spool.type === 0 /* spool */ || entity.spool.type === 5 /* isolator */)) {
+        spools.push(entity);
+      }
+      if (entity.finish) {
+        finishEntity = entity;
+      }
+      if (entity.mouseDrag) {
+        inputControl.dragControl(entity, {
+          mouseOver: () => {
+            isOver = true;
+            if (inputControl.isMouseDown()) {
+              return;
+            }
+            document.body.style.cursor = "pointer";
+            dragEntity = entity;
+            entity.render.hover = true;
+          },
+          mouseOut: () => {
+            document.body.style.cursor = "default";
+            isOver = false;
+            if (!isDragging) {
+              entity.render.hover = false;
+            }
+          },
+          mouseDown: () => {
+            isDragging = true;
+            copyIntoV(sp, subV(inputControl.mousePos, entity.pos));
+          },
+          mouseUp: () => {
+            isDragging = false;
+            if (!isOver) {
+              entity.render.hover = false;
+            }
+          },
+          mouseDownUpdate: () => {
+          }
+        });
+      }
+    },
+    update: (time) => {
+      inputControl.update();
+      if (!dragEntity) {
+        return;
+      }
+      isDragging && copyIntoV(dragEntity.pos, subV(inputControl.mousePos, sp));
+      const v1 = dragEntity.pos;
+      v1.x = clamp(v1.x, 0, 1280);
+      v1.y = clamp(v1.y, 0, 720);
+      spools.forEach((spool) => {
+        if (spool === dragEntity) {
+          return;
+        }
+        const v2 = spool.pos;
+        const dist = 10 + spool.spool.size;
+        if (distV(v1, v2) < dist) {
+          const dir = normalizeV(subV(v1, v2));
+          if (dir.x == 0 && dir.y == 0) {
+            dir.x = 1;
+          }
+          const v = mulVS(dir, dist);
+          dragEntity.pos = addV(v2, v);
+        }
+      });
+      if (distV(v1, finishEntity.pos) < 30) {
+        finishEntity.finish.connected = true;
+        copyIntoV(dragEntity.pos, finishEntity.pos);
+      } else {
+        finishEntity.finish.connected = false;
+      }
+    }
+  };
+};
+const createSpoolRenderSystem = (resources) => {
+  const entities = [];
+  const { coils, blocks, isolators, drag, finish, start } = resources;
+  return {
+    addEntity: (entity) => {
+      if (entity.render) {
+        entities.push(entity);
+      }
+    },
+    render: (context, time) => {
+      entities.forEach((entity) => {
+        switch (entity.render.type) {
+          case 0 /* spool */:
+            context.drawImage(coils[entity.spool.size], entity.pos.x - entity.spool.size - 6, entity.pos.y - entity.spool.size - 6);
+            context.drawImage(resources.led, entity.pos.x - 11, entity.pos.y - 11);
+            if (entity.spool.overpowered) {
+              context.drawImage(resources.redGlow, entity.pos.x - 40, entity.pos.y - 40);
+            } else if (entity.spool.powered) {
+              context.drawImage(resources.greenGlow, entity.pos.x - 40, entity.pos.y - 40);
+            }
+            break;
+          case 5 /* isolator */:
+            context.drawImage(isolators[entity.spool.size], entity.pos.x - entity.spool.size - 6, entity.pos.y - entity.spool.size - 6);
+            break;
+          case 3 /* block */:
+            context.save();
+            context.translate(entity.pos.x, entity.pos.y);
+            context.rotate(time);
+            const sprite = blocks[entity.block.size];
+            context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+            context.restore();
+            break;
+          case 4 /* finish */:
+            context.drawImage(finish, entity.pos.x - 32, entity.pos.y - 32);
+            break;
+          case 1 /* start */:
+            context.drawImage(start, entity.pos.x - 24, entity.pos.y - 24);
+            break;
+          case 2 /* end */:
+            context.drawImage(drag, entity.pos.x - 32, entity.pos.y - 32);
+            if (entity.render.hover) {
+              context.globalAlpha = 0.8 + 0.2 * Math.sin(time * 6);
+              context.drawImage(resources.dragGlow, entity.pos.x - 31, entity.pos.y - 31);
+            } else {
+              context.globalAlpha = 0.2 + 0.2 * Math.sin(time * 3);
+              context.drawImage(resources.dragGlow, entity.pos.x - 31, entity.pos.y - 31);
+            }
+            context.globalAlpha = 1;
+            break;
+        }
+      });
+    }
+  };
+};
+const createCableRenderSystem = () => {
+  const entities = [];
+  return {
+    addEntity: (entity) => {
+      if (entity.cable) {
+        entities.push(entity);
+      }
+    },
+    render: (context) => {
+      entities.forEach((entity) => {
+        const attachments = entity.cable.attachments;
+        for (let i = 0; i < attachments.length - 1; i++) {
+          const a = attachments[i];
+          const b = attachments[i + 1];
+          context.save();
+          if (a.overlap) {
+            context.setLineDash([5, 10]);
+          }
+          if (a.isolated) {
+            context.strokeStyle = "#d04533";
+            context.lineWidth = 5;
+          } else {
+            context.strokeStyle = "white";
+            context.lineWidth = 3;
+          }
+          context.lineCap = "round";
+          context.beginPath();
+          context.moveTo(a.outPos.x, a.outPos.y);
+          context.lineTo(b.inPos.x, b.inPos.y);
+          context.stroke();
+          context.restore();
+        }
+      });
+    }
+  };
+};
+const calculateTangents = function(attachments) {
+  for (let i = 0; i < attachments.length - 1; i++) {
+    const a = attachments[i];
+    const b = attachments[i + 1];
+    const tangents = getTangents(a.entity.pos, a.entity.spool.size, b.entity.pos, b.entity.spool.size);
+    const idx = a.side == -1 /* left */ ? b.side == -1 /* left */ ? 1 : 3 : b.side == -1 /* left */ ? 2 : 0;
+    if (!tangents[idx]) {
+    }
+    a.outPos = tangents[idx][0];
+    b.inPos = tangents[idx][1];
+  }
+};
+const getIntersections = (a, b, spoolEntities, ignoreA, ignoreB) => {
+  return spoolEntities.filter(
+    (spoolEntity) => spoolEntity != ignoreA && spoolEntity != ignoreB && lineCircleIntersect(a, b, spoolEntity.pos, spoolEntity.spool.size)
+  ).sort((ca, cb) => dist2(ca.pos, a) > dist2(cb.pos, a) ? 1 : -1);
+};
+const resolveConnections = function(attachments, spools) {
+  let resolved;
+  do {
+    resolved = true;
+    for (let i = 0; i < attachments.length - 1; i++) {
+      const a = attachments[i];
+      const b = attachments[i + 1];
+      const entity = getIntersections(a.outPos, b.inPos, spools, a.entity, b.entity)[0];
+      if (entity) {
+        if (entity.spool.isAttached) {
+          a.overlap = true;
+        } else {
+          entity.spool.isAttached = true;
+          const side = sideOfLine(a.outPos, b.inPos, entity.pos);
+          const attachment = { entity, side };
+          attachments.splice(i + 1, 0, attachment);
+          resolved = false;
+          calculateTangents([a, attachment, b]);
+          break;
+        }
+      }
+    }
+  } while (!resolved);
+};
+const resolveDisconnections = function(attachments) {
+  let resolved;
+  do {
+    resolved = true;
+    for (let i = 1; i < attachments.length - 1; i++) {
+      const a = attachments[i - 1];
+      const b = attachments[i];
+      const c = attachments[i + 1];
+      const vAB = subV(a.outPos, b.inPos);
+      const vBC = subV(b.outPos, c.inPos);
+      let angle = Math.atan2(vBC.y, vBC.x) - Math.atan2(vAB.y, vAB.x);
+      if (angle < 0) angle += 2 * Math.PI;
+      if (b.side == -1 /* left */ && angle > Math.PI * 1.8 || b.side == 1 /* right */ && angle < Math.PI * 0.2) {
+        attachments.splice(i, 1);
+        b.entity.spool.isAttached = false;
+        resolved = false;
+        calculateTangents([a, c]);
+        break;
+      }
+    }
+  } while (!resolved);
+};
+const createSpoolSystem = (onLevelCompleted) => {
+  const spoolEntities = [];
+  const blockEntities = [];
+  const cables = [];
+  let finishEntity;
+  let lastPoweredSpools = 0;
+  let numSpools = 0;
+  return {
+    addEntity: (entity) => {
+      if (entity.spool) {
+        spoolEntities.push(entity);
+        if (entity.spool.type == 0 /* spool */) {
+          numSpools++;
+          nodeInfo.innerHTML = "0 / " + numSpools;
+        }
+      }
+      if (entity.cable) {
+        cables.push(entity);
+      }
+      if (entity.block) {
+        blockEntities.push(entity);
+      }
+      if (entity.finish) {
+        finishEntity = entity;
+      }
+    },
+    update: (time) => {
+      cables.forEach((cable) => {
+        const attachments = cable.cable.attachments;
+        cable.cable.overpowered = false;
+        attachments.forEach((attachment) => {
+          attachment.overlap = false;
+        });
+        spoolEntities.forEach((spool) => {
+          spool.spool.powered = spool.spool.overpowered = false;
+        });
+        let numPoweredSpools = 0;
+        calculateTangents(attachments);
+        resolveConnections(attachments, spoolEntities);
+        resolveDisconnections(attachments);
+        let isIsolated = false;
+        cable.cable.attachments.forEach((attachment) => {
+          const spool = attachment.entity.spool;
+          if (spool.type == 5 /* isolator */) {
+            isIsolated = !isIsolated;
+          }
+          attachment.isolated = isIsolated;
+        });
+        for (let i = 0; i < attachments.length - 1; i++) {
+          const a1 = attachments[i];
+          const b1 = attachments[i + 1];
+          if (a1.isolated) {
+            continue;
+          }
+          for (let j = 0; j < attachments.length - 1; j++) {
+            const a2 = attachments[j];
+            const b2 = attachments[j + 1];
+            if (a2.isolated) {
+              continue;
+            }
+            if (lineLineIntersect(a1.outPos, b1.inPos, a2.outPos, b2.inPos)) {
+              a1.overlap = a2.overlap = true;
+            }
+          }
+        }
+        for (let i = 0; i < attachments.length - 1; i++) {
+          const a1 = attachments[i];
+          const b1 = attachments[i + 1];
+          for (let j = 0; j < blockEntities.length; j++) {
+            if (lineCircleIntersect(a1.outPos, b1.inPos, blockEntities[j].pos, blockEntities[j].block.size)) {
+              a1.overlap = true;
+              cable.cable.overpowered = true;
+            }
+          }
+        }
+        let hasPower = true;
+        cable.cable.attachments.every((attachment) => {
+          if (!hasPower) {
+            return false;
+          }
+          if (attachment.isolated && !attachment.overlap) {
+            return true;
+          }
+          if (attachment.entity.spool.powered) {
+            attachment.entity.spool.overpowered = true;
+            cable.cable.overpowered = true;
+            return false;
+          }
+          attachment.entity.spool.powered = true;
+          if (attachment.overlap) {
+            hasPower = false;
+          } else if (attachment.entity.spool.type == 0 /* spool */) {
+            numPoweredSpools++;
+          }
+          return true;
+        });
+        if (hasPower && finishEntity.finish.connected && !cable.cable.overpowered && numPoweredSpools === numSpools) {
+          onLevelCompleted();
+        }
+        if (numPoweredSpools != lastPoweredSpools) {
+          nodeInfo.innerHTML = numPoweredSpools + " / " + numSpools;
+        }
+        lastPoweredSpools = numPoweredSpools;
+      });
+    }
+  };
+};
+const gameData = {
+  levels: [
+    // {  LEVEL TEMPLATE
+    //     'spools': [[864, 336, 150], [560, 378, 50]],
+    //     'isolators': [],
+    //     'blocks': [],
+    //     'start': [50, 360],
+    //     'finish': [1230, 360],
+    //     'end': [110, 360]
+    // }
+    // 1
+    {
+      "spools": [[460, 207, 70], [468, 516, 70]],
+      "isolators": [],
+      "blocks": [],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 2
+    {
+      "spools": [[440, 540, 60], [846, 556, 60], [645, 173, 90]],
+      "isolators": [],
+      "blocks": [[777, 369, 110], [249, 461, 70]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 3
+    {
+      "spools": [[871, 447, 50], [659, 590, 50], [629, 267, 40]],
+      "isolators": [[438, 561, 40], [497, 148, 40]],
+      "blocks": [[241, 435, 70], [675, 422, 90], [324, 215, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 4
+    {
+      "spools": [[872, 496, 130], [508, 234, 60], [508, 486, 60], [871, 190, 130]],
+      "isolators": [[234, 525, 40], [237, 182, 40]],
+      "blocks": [[667, 288, 60], [669, 427, 60], [593, 132, 60], [597, 588, 60]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 5
+    {
+      "spools": [[845, 156, 70], [595, 443, 60], [668, 609, 60], [396, 416, 50]],
+      "isolators": [[832, 396, 40], [556, 247, 40]],
+      "blocks": [[696, 204, 60], [721, 392, 60], [498, 345, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 6
+    {
+      "spools": [[664, 338, 70], [365, 171, 90], [929, 170, 90], [1011, 559, 80], [372, 558, 90]],
+      "isolators": [[729, 561, 40], [1149, 266, 40]],
+      "blocks": [[757, 203, 70], [846, 375, 70], [585, 549, 80], [1150, 429, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 7
+    {
+      "spools": [[502, 259, 60], [508, 458, 60], [979, 356, 50], [346, 573, 60], [319, 141, 60]],
+      "isolators": [[724, 361, 40], [720, 142, 40]],
+      "blocks": [[609, 353, 60], [379, 451, 50], [848, 360, 70]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 8
+    {
+      "spools": [[957, 156, 70], [378, 570, 70], [507, 109, 60]],
+      "isolators": [[568, 536, 40], [382, 198, 40], [659, 112, 40], [940, 348, 40]],
+      "blocks": [[756, 445, 100], [1122, 234, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 9
+    {
+      "spools": [[629, 130, 40], [811, 482, 50], [385, 491, 50], [386, 317, 50], [976, 569, 40], [844, 139, 60], [1161, 138, 50]],
+      "isolators": [[222, 230, 40], [216, 587, 30]],
+      "blocks": [[619, 367, 160], [1015, 255, 130]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 10
+    {
+      "spools": [[922, 509, 150], [257, 552, 60], [201, 200, 50], [509, 519, 50], [520, 134, 50], [937, 257, 50], [1111, 133, 50]],
+      "isolators": [[678, 465, 40], [679, 291, 40]],
+      "blocks": [[887, 113, 80], [392, 438, 70], [699, 573, 50], [1163, 468, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 11
+    {
+      "spools": [[228, 193, 150], [326, 563, 80], [557, 209, 70], [785, 199, 50], [1043, 593, 80], [1015, 188, 130], [791, 548, 50], [543, 544, 50], [511, 373, 30], [685, 333, 30]],
+      "isolators": [[687, 446, 30], [1205, 455, 30]],
+      "blocks": [[442, 116, 50], [982, 400, 50], [1203, 265, 50], [1185, 563, 50], [776, 382, 60], [408, 428, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 12
+    {
+      "spools": [[669, 355, 80], [668, 187, 50], [666, 70, 30], [668, 514, 50], [673, 653, 30], [473, 361, 50], [852, 353, 50], [986, 348, 30], [335, 361, 30]],
+      "isolators": [],
+      "blocks": [[804, 476, 50], [552, 244, 60], [857, 174, 90], [489, 541, 80]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 13
+    {
+      "spools": [[549, 114, 60], [213, 345, 30], [389, 186, 50], [834, 93, 70], [297, 272, 40], [389, 564, 50], [606, 542, 50], [815, 566, 50]],
+      "isolators": [],
+      "blocks": [[839, 300, 130], [1062, 343, 80], [483, 354, 50], [337, 419, 70], [485, 537, 30], [204, 507, 50]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 14
+    {
+      "spools": [[402, 380, 90], [758, 379, 90], [890, 195, 50], [324, 166, 50], [1036, 91, 40], [1038, 461, 50], [1055, 622, 40]],
+      "isolators": [[600, 100, 40], [595, 617, 40]],
+      "blocks": [[159, 251, 50], [733, 156, 70], [886, 553, 80], [988, 303, 80], [1167, 238, 50], [1082, 536, 30]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 15
+    {
+      "spools": [[647, 360, 160], [326, 233, 30], [462, 111, 30], [646, 71, 30], [819, 120, 30], [932, 277, 30], [930, 468, 30], [809, 602, 30], [626, 644, 30], [438, 579, 30], [334, 404, 30]],
+      "isolators": [[188, 119, 30], [192, 568, 30]],
+      "blocks": [[1069, 367, 90], [354, 134, 50], [561, 106, 40], [828, 232, 50], [855, 392, 50], [711, 577, 50], [447, 466, 50], [431, 258, 60]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    },
+    // 16
+    {
+      "spools": [[335, 304, 50], [655, 299, 60], [961, 191, 50], [318, 584, 50], [650, 580, 50], [1007, 591, 50], [346, 115, 40], [1139, 136, 50], [1198, 581, 30], [901, 497, 30]],
+      "isolators": [],
+      "blocks": [[1090, 294, 70], [985, 487, 40], [765, 482, 60], [846, 192, 50], [538, 149, 50], [1037, 134, 30], [1135, 530, 30]],
+      "start": [50, 360],
+      "finish": [1230, 360],
+      "end": [110, 360]
+    }
+  ]
+};
+const createGame = () => {
+  const background = createGameBackground();
+  const createLevel = (levelData, resources, onLevelFinish) => {
+    const [canvas, context] = createCanvas(1280, 720);
+    const space = createSpace();
+    let cancelFrameLoop;
+    const inputControl = createInputControl(canvas);
+    const spoolRenderSystem = createSpoolRenderSystem(resources);
+    const cableRenderSystem = createCableRenderSystem();
+    const shutdown = function() {
+      cancelFrameLoop();
+      inputControl.shutdown();
+      space.shutdown();
+      document.body.style.cursor = "default";
+    };
+    const spoolSystem = createSpoolSystem(() => {
+      shutdown();
+      onLevelFinish();
+    });
+    const mouseDragSystem = createMouseDragSystem(inputControl);
+    space.registerSystem(spoolRenderSystem);
+    space.registerSystem(spoolSystem);
+    space.registerSystem(cableRenderSystem);
+    space.registerSystem(mouseDragSystem);
+    levelData.spools.forEach((spoolData) => {
+      const spoolEntity = {
+        pos: { x: spoolData[0], y: spoolData[1] },
+        spool: { size: spoolData[2], type: 0 /* spool */ },
+        render: { type: 0 /* spool */ }
+      };
+      space.addEntity(spoolEntity);
+    });
+    levelData.blocks.forEach((block) => {
+      const blockEntity = {
+        pos: { x: block[0], y: block[1] },
+        block: { size: block[2] },
+        render: { type: 3 /* block */ }
+      };
+      space.addEntity(blockEntity);
+    });
+    levelData.isolators.forEach((isolator) => {
+      const blockEntity = {
+        pos: { x: isolator[0], y: isolator[1] },
+        spool: { size: isolator[2], type: 5 /* isolator */ },
+        render: { type: 5 /* isolator */ }
+      };
+      space.addEntity(blockEntity);
+    });
+    const start = {
+      pos: { x: levelData.start[0], y: levelData.start[1] },
+      spool: { size: 0, type: 1 /* start */ },
+      render: { type: 1 /* start */ }
+    };
+    const end = {
+      pos: { x: levelData.end[0], y: levelData.end[1] },
+      spool: { size: 0, type: 2 /* end */ },
+      render: { type: 2 /* end */ },
+      mouseDrag: { size: 30 }
+    };
+    const cable = {
+      cable: { attachments: [{ entity: start, side: -1 /* left */ }, { entity: end, side: -1 /* left */ }] }
+    };
+    const finish = {
+      finish: {},
+      render: { type: 4 /* finish */ },
+      pos: { x: levelData.finish[0], y: levelData.finish[1] }
+    };
+    space.addEntity(start);
+    space.addEntity(finish);
+    space.addEntity(end);
+    space.addEntity(cable);
+    const update = (time) => {
+      mouseDragSystem.update(time);
+      spoolSystem.update(time);
+    };
+    const render = (time) => {
+      context.drawImage(background, 0, 0);
+      cableRenderSystem.render(context, time);
+      spoolRenderSystem.render(context, time);
+    };
+    cancelFrameLoop = startFrameLoop((time) => {
+      update(time);
+      render(time);
+    });
+    return {
+      canvas,
+      shutdown
+    };
+  };
+  return {
+    createLevel
+  };
+};
+const showEndScreen = () => {
+  nextMsg.innerHTML = "Thanks for playing!";
+  nextBtn.innerHTML = "AGAIN";
+  showElement(levelDoneElement, () => {
+    nextBtn.addEventListener("click", (e) => {
+      location.reload();
+    });
+  });
+  saveLevel(0);
+};
+const startGame = (parent, resources, startLevel) => {
+  const game = createGame();
+  let currentLevel = startLevel;
+  const startNextLevel = () => {
+    console.log("start level " + currentLevel);
+    let tutorial;
+    if (currentLevel == 0) {
+      tutorial = resources.tutorial1;
+      gameElement.appendChild(tutorial);
+      showElement(tutorial);
+    }
+    if (currentLevel == 2) {
+      tutorial = resources.tutorial2;
+      gameElement.appendChild(tutorial);
+      showElement(tutorial);
+    }
+    const level = game.createLevel(gameData.levels[currentLevel], resources, () => {
+      if (tutorial) {
+        hideElement(tutorial, () => {
+          removeElement(tutorial);
+        });
+      }
+      if (currentLevel < gameData.levels.length - 1) {
+        currentLevel++;
+        saveLevel(currentLevel);
+        hideElement(resetElement);
+        showElement([levelDoneElement], () => {
+          nextBtn.onclick = () => {
+            nextBtn.onclick = null;
+            hideElement([levelDoneElement, level.canvas, levelInfo, nodeInfo], () => {
+              removeElement(level.canvas);
+              startNextLevel();
+            });
+          };
+        });
+      } else {
+        showEndScreen();
+      }
+    });
+    parent.appendChild(level.canvas);
+    levelInfo.innerHTML = "Level " + (currentLevel + 1);
+    showElement([level.canvas, resetElement, levelInfo, nodeInfo]);
+    const resetLevel = () => {
+      if (tutorial) {
+        hideElement(tutorial, () => {
+          removeElement(tutorial);
+        });
+      }
+      backBtn.onclick = skipBtn.onclick = resetBtn.onclick = null;
+      hideElement([level.canvas, resetElement, levelInfo, nodeInfo], () => {
+        level.shutdown();
+        removeElement(level.canvas);
+        startNextLevel();
+      });
+    };
+    resetBtn.onclick = resetLevel;
+    skipBtn.onclick = () => {
+      if (currentLevel > gameData.levels.length - 2) {
+        return;
+      }
+      currentLevel++;
+      resetLevel();
+    };
+    backBtn.onclick = () => {
+      if (currentLevel < 1) {
+        return;
+      }
+      currentLevel--;
+      resetLevel();
+    };
+  };
+  startNextLevel();
+};
+const prepareGame = () => {
+  const [loadingBar, context] = createCanvas(200, 7);
+  loadingBar.id = "loadingbar";
+  loadingElement.appendChild(loadingBar);
+  showElement(loadingBar);
+  context.strokeStyle = "grey";
+  context.fillStyle = "grey";
+  context.lineWidth = 1;
+  context.strokeRect(0.5, 0.5, 199, 4);
+  generateResources((p) => {
+    context.fillRect(0.5, 0.5, 199 / 100 * p, 4);
+  }, (resources) => {
+    hideElement(loadingBar, () => {
+      showElement([menuElement, descriptionElement]);
+      const savedLevel = loadLevel();
+      continueBtn.style.visibility = savedLevel ? "visible" : "hidden";
+      const hideUIandStartGame = (startLevel) => {
+        startBtn.onclick = continueBtn.onclick = null;
+        hideElement([titleElement, menuElement, descriptionElement], () => {
+          startGame(contentElement, resources, startLevel);
+        });
+      };
+      startBtn.onclick = () => {
+        saveLevel(0);
+        hideUIandStartGame(0);
+      };
+      continueBtn.onclick = () => {
+        hideUIandStartGame(savedLevel);
+      };
+    });
+  });
+};
+showElement(titleElement, prepareGame);
+
+</script>
+
+</body>
+</html>
+

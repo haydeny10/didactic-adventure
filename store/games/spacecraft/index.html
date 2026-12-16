@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- SPACECRAFT by Csaba Csecskedi (js13kGames 2018), MIT licence, https://github.com/tricsi/spacecraft.
+     Store copy: TypeScript bundled unminified with esbuild, stylesheet compiled from SCSS and inlined, Fullscreen button hidden, saves kept in memory. -->
+<title>SPACECRAFT</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" sizes="192x192">
+<link rel="icon" sizes="192x192">
+<style>
+@charset "UTF-8";
+body, html, canvas, ul, li {
+  width: 100%;
+  height: 100%;
+}
+
+body, html, canvas, table, tr, td, th, ul, li, h1, h2, h3, h4, #ctrl {
+  margin: 0;
+  padding: 0;
+}
+
+body, html {
+  overflow: hidden;
+  background-color: #000;
+  color: #fff;
+  font: normal 14px Arial, Helvetica, sans-serif;
+  text-align: center;
+}
+
+#hud, #game, #planet, #ctrl, #load {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+#load {
+  background-image: linear-gradient(#003, #033 50%, #000 50%);
+  opacity: 1;
+}
+#load.hide {
+  display: none;
+}
+
+#load,
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+#load div,
+#hud div {
+  width: 100%;
+}
+#load div:first-child,
+#hud div:first-child {
+  align-self: flex-start;
+}
+#load div:last-child,
+#hud div:last-child {
+  align-self: flex-end;
+}
+
+ul {
+  list-style: none;
+}
+ul > li {
+  position: absolute;
+  letter-spacing: 3px;
+  line-height: 60px;
+  font-size: 24px;
+  font-weight: bold;
+}
+ul > li.hide {
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+h1 {
+  font-size: 24px;
+  letter-spacing: 5px;
+  line-height: 80px;
+}
+
+h2 {
+  font-size: 18px;
+  line-height: 30px;
+}
+
+h3 {
+  height: 40px;
+  font-size: 18px;
+}
+
+h4 {
+  line-height: 20px;
+  font-size: 14px;
+}
+h4.title {
+  line-height: 25px;
+  font-size: 20px;
+}
+h4.done {
+  text-decoration: line-through;
+}
+
+p {
+  margin: 10px 0;
+  padding: 0;
+}
+
+table {
+  min-width: 250px;
+  margin: 5px auto 0;
+}
+
+th {
+  text-align: left;
+  font-weight: normal;
+}
+
+td {
+  text-align: right;
+}
+
+.total {
+  font-weight: bold;
+  font-size: 18px;
+  line-height: 25px;
+}
+
+#quest {
+  padding: 10px 0;
+  background: rgba(0, 0, 0, 0.7);
+  opacity: 1;
+  visibility: hidden;
+}
+
+#ctrl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+}
+#ctrl div {
+  flex: 1 0 100%;
+}
+
+#keys.hide,
+#touch.hide {
+  display: none;
+}
+
+i {
+  position: absolute;
+  display: block;
+  top: 12px;
+  width: 32px;
+  line-height: 32px;
+  font-size: 24px;
+  font-style: normal;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #999;
+}
+
+#sfx {
+  right: 10px;
+}
+#sfx::before {
+  content: "♫";
+}
+#sfx.no::before {
+  content: "♪";
+  text-decoration: line-through;
+}
+#sfx.sfx::before {
+  content: "♪";
+}
+
+#fs {
+  left: 10px;
+}
+#fs::before {
+  content: "☐";
+}
+
+a {
+  display: inline-block;
+  width: 50px;
+  line-height: 48px;
+  font-weight: bold;
+  color: #000;
+  text-shadow: 1px 1px 1px #fff;
+  background-image: linear-gradient(#fff, #ccc);
+  border: 2px solid #333;
+  border-radius: 25px;
+  padding: 0 20px;
+  margin: 20px 5px;
+  cursor: pointer;
+}
+a.disabled {
+  color: #999;
+}
+
+.cyan {
+  color: #2ff;
+}
+
+.pink {
+  color: #f2f;
+}
+
+.red {
+  color: #f22;
+}
+
+.end #ctrl,
+.play #ctrl,
+.play a {
+  visibility: hidden;
+}
+
+.end #quest,
+.play #quest {
+  visibility: visible;
+}
+
+.play #quest {
+  opacity: 0;
+  transition: opacity 1s;
+  transition-delay: 2.5s;
+}
+
+.play table {
+  display: none;
+}
+
+* {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+#fs{display:none}</style>
+</head>
+<body>
+<ul id="planet">
+    <li>SPACE</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #632, #964 30%, #c96 40%, #000 40%)">PLUTO</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #013, #025 48%, #046 58%, #013 59%, #000 61%)">NEPTUNE</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #133, #255 50%, #466 60%, #133 61%, #000 63%)">URANUS</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #320, #651 50%, #973 60%, #320 61%, #000 63%, #000 73%, #333 75%, #333 88%, #000 90%)">SATURN</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #420, #641 60%, #852 70%, #420 71%, #000 75%)">JUPITER</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #300, #510 35%, #630 45%, #310 46%, #000 48%)">MARS</li>
+    <li style="background-image:radial-gradient(circle at 50% 100%, #222, #555 30%, #666 40%, #000 40%)">MOON</li>
+</ul>
+<canvas id="game" width="192" height="192"></canvas>
+<div id="hud">
+    <div></div>
+    <div id="quest">
+        <h4 class="title"></h4>
+        <h4></h4>
+        <h4></h4>
+        <table>
+            <tr><th>Distance travelled</th><td></td></tr>
+            <tr><th>Tokens collected</th><td></td></tr>
+            <tr><th>Big tokens collected</th><td></td></tr>
+            <tr><th>Asteroids destroyed</th><td></td></tr>
+            <tr><th>Places visited</th><td></td></tr>
+            <tr><th>Mission completed</th><td></td></tr>
+            <tr><th class="total">TOTAL</th><td class="total"></td></tr>
+        </table>
+    </div>
+    <div><a id="ok">OK</a></div>
+</div>
+<div id="ctrl">
+    <h3></h3>
+    <div><h3></h3><a id="prev">&lt;</a><a id="play"></a><a id="next">&gt;</a></div>
+</div>
+<div>
+    <i id="fs" title="Fullscreen"></i>
+    <i id="sfx" title="Audio"></i>
+</div>
+<div id="load">
+    <div><h1>SPACECRAFT</h1></div>
+    <div>
+        <p id="keys">
+            <b>JUMP</b> - <b>UP</b> arrow key<br />
+            <b>SHRINK</b> - <b>DOWN</b> arrow key<br />
+            <b>MOVE</b> - <b>LEFT / RIGHT</b> arrow keys<br />
+            <b>BOOST</b> - <b>SPACE</b> key
+        </p>
+        <p id="touch">
+            <b>JUMP</b> - Swipe <b>UP</b><br />
+            <b>SHRINK</b> - Swipe <b>DOWN</b><br />
+            <b>MOVE</b> - Swipe <b>LEFT / RIGHT</b><br />
+            <b>BOOST</b> - <b>TAP</b>
+        </p>
+        <p>
+            <b class="pink">BIG TOKENS</b> help you collect small ones.<br />
+            Use <b>SHRINK</b> to go through <b class="red">SPACE JUNK</b>.<br />
+            Use <b>BOOST</b> to destroy <b class="cyan">ASTEROIDS</b>.
+        </p>
+    </div>
+    <div><a id="start">START</a></div>
+</div>
+<script>
+(() => {
+  // dl11/tricsi_spacecraft/src/Game/Event.ts
+  var _Event = class _Event {
+    static on(event, listener) {
+      const events = event.match(/[a-zA-Z]+/g);
+      if (!events) {
+        return;
+      }
+      events.forEach((event2) => {
+        if (!(event2 in _Event.listener)) {
+          _Event.listener[event2] = [];
+        }
+        _Event.listener[event2].push(listener);
+      });
+    }
+    static trigger(event, params) {
+      _Event.listener["all"].forEach((listener) => {
+        listener(event, params);
+      });
+      if (event in _Event.listener) {
+        _Event.listener[event].forEach((listener) => {
+          listener(event, params);
+        });
+      }
+    }
+  };
+  _Event.listener = { all: [] };
+  var Event = _Event;
+
+  // dl11/tricsi_spacecraft/src/Game/Task.ts
+  var LABEL = {
+    coin: "Collect $ token",
+    power: "Collect $ big token",
+    planet: "Travel to $",
+    fence: "Dodge junks $ time",
+    enemy: "Dodge asteroids $ time",
+    hit: "Destroy $ asteroid"
+  };
+  var PLANETS = ["Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto", "Space"];
+  var Task = class {
+    constructor(event, target, run = false) {
+      this.event = event;
+      this.target = target;
+      this.count = 0;
+      this.run = run || event == "planet";
+      this.done = false;
+    }
+    init() {
+      if (!this.done && this.run) {
+        this.count = 0;
+      }
+    }
+    on(event) {
+      if (!this.done && this.event == event) {
+        this.done = this.target <= ++this.count;
+      }
+    }
+    toString() {
+      let event = this.event, text = LABEL[event], param = this.target.toString();
+      if (event == "planet") {
+        param = PLANETS[this.target - 1];
+      } else {
+        if (this.target > 1) {
+          text += "s";
+        }
+        if (this.run) {
+          text += " on a mission";
+        }
+        if (!this.done && this.count) {
+          param += " / " + this.count;
+        }
+      }
+      return text.replace("$", param);
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/sfx.ts
+  window.AudioContext = window.AudioContext || window.webkitAudioContext;
+  window.OfflineAudioContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  var out = new AudioContext();
+  var gains = {};
+  var buffers = {};
+  var keys = { c: 0, db: 1, d: 2, eb: 3, e: 4, f: 5, gb: 6, g: 7, ab: 8, a: 9, bb: 10, b: 11 };
+  var freq = [];
+  var bitrate = 44100;
+  var noise;
+  var Sound = class {
+    constructor(type, curve, length) {
+      this.type = type;
+      this.length = length;
+      this.curve = Float32Array.from(curve);
+    }
+    getTime(max) {
+      return (max < this.length ? max : this.length) - 0.01;
+    }
+  };
+  var Channel = class {
+    constructor(inst, notes, tempo) {
+      this.inst = inst;
+      this.size = 0;
+      this.length = 0;
+      this.data = [];
+      let sheet = notes.split("|");
+      if (sheet.length > 1) {
+        notes = "";
+        for (let i = 0; i < sheet.length; i++) {
+          notes += i % 2 ? ("," + sheet[i - 1]).repeat(parseInt(sheet[i]) - 1) : (notes ? "," : "") + sheet[i];
+        }
+      }
+      notes.split(",").forEach((code) => {
+        let div = code.match(/^(\d+)/), freqs = code.match(/([a-z]+\d+)/g);
+        if (div) {
+          let time2 = tempo / parseInt(div[1]), row = [time2];
+          this.length += time2;
+          if (freqs) {
+            if (freqs.length > this.size) {
+              this.size = freqs.length;
+            }
+            for (let i = 0; i < freqs.length; i++) {
+              let note = freqs[i].match(/([a-z]+)(\d+)/);
+              if (note) {
+                row.push(freq[parseInt(note[2]) * 12 + keys[note[1]]]);
+              }
+            }
+          }
+          this.data.push(row);
+        }
+      });
+    }
+    play(ctx) {
+      let length = 0;
+      const inst = this.inst;
+      const vol = ctx.createGain();
+      const osc = [];
+      vol.connect(ctx.destination);
+      for (let i = 0; i < this.size; i++) {
+        osc[i] = ctx.createOscillator();
+        osc[i].type = inst.type;
+        osc[i].connect(vol);
+      }
+      this.data.forEach((note) => {
+        if (inst.curve) {
+          vol.gain.setValueCurveAtTime(inst.curve, length, inst.getTime(note[0]));
+        }
+        osc.forEach((o, i) => {
+          o.frequency.setValueAtTime(note[i + 1] || 0, length);
+        });
+        length += note[0];
+      });
+      osc.forEach((o) => {
+        o.start();
+        o.stop(length);
+      });
+    }
+  };
+  var sfx_default = {
+    async init() {
+      if (out.state === "suspended") {
+        await out.resume();
+      }
+      const a = Math.pow(2, 1 / 12);
+      for (let n = -57; n < 50; n++) {
+        freq.push(Math.pow(a, n) * 440);
+      }
+      noise = out.createBuffer(1, bitrate * 2, bitrate);
+      const output = noise.getChannelData(0);
+      for (let i = 0; i < bitrate * 2; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+    },
+    async sound(id, sound, freq2, time2) {
+      const ctx = new OfflineAudioContext(1, bitrate * time2, bitrate);
+      const vol = ctx.createGain();
+      const curve = Float32Array.from(freq2);
+      vol.connect(ctx.destination);
+      if (sound.curve) {
+        vol.gain.setValueCurveAtTime(sound.curve, 0, sound.getTime(time2));
+      }
+      ctx.addEventListener("complete", (e) => buffers[id] = e.renderedBuffer);
+      if (sound.type == "custom") {
+        const filter = ctx.createBiquadFilter();
+        filter.connect(vol);
+        filter.detune.setValueCurveAtTime(curve, 0, time2);
+        const src = ctx.createBufferSource();
+        src.buffer = noise;
+        src.loop = true;
+        src.connect(filter);
+        src.start();
+      } else {
+        const osc = ctx.createOscillator();
+        osc.type = sound.type;
+        osc.frequency.setValueCurveAtTime(curve, 0, time2);
+        osc.connect(vol);
+        osc.start();
+        osc.stop(time2);
+      }
+      await ctx.startRendering();
+    },
+    async music(id, channels) {
+      const length = channels.reduce((length2, channel) => channel.length > length2 ? channel.length : length2, 0);
+      const ctx = new OfflineAudioContext(1, bitrate * length, bitrate);
+      ctx.addEventListener("complete", (e) => buffers[id] = e.renderedBuffer);
+      channels.forEach((channel, i) => channel.play(ctx));
+      await ctx.startRendering();
+    },
+    mixer(id) {
+      if (!(id in gains)) {
+        gains[id] = out.createGain();
+        gains[id].connect(out.destination);
+      }
+      return gains[id];
+    },
+    play(id, loop = false, mixerId = "master") {
+      if (id in buffers) {
+        let src = out.createBufferSource();
+        src.loop = loop;
+        src.buffer = buffers[id];
+        src.connect(this.mixer(mixerId));
+        src.start();
+        return src;
+      }
+      return null;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Menu.ts
+  var STORE = "offliner_hi";
+  var Menu = class {
+    constructor() {
+      let data = JSON.parse(window.localStorage.getItem(STORE));
+      this.body = $("body");
+      this.btn = $("#play");
+      this.info = document.getElementsByTagName("H3");
+      this.shop = true;
+      this.active = true;
+      this.storage = data && typeof data === "object" && "shop" in data ? data : {
+        score: 0,
+        token: 0,
+        level: 0,
+        shop: [0]
+      };
+      this.selected = 0;
+      this.heroes = [
+        { name: "SPUTNIK", price: 0 },
+        { name: "VOYAGER", price: 500 },
+        { name: "PIONEER", price: 1e3 },
+        { name: "CASSINI", price: 2500 }
+      ];
+      this.tasklist = document.getElementsByTagName("H4");
+      this.scores = document.getElementsByTagName("TD");
+      this.stats = {};
+      this.sfxBtn = $("#sfx");
+      this.volume = 0.3;
+      this.hero();
+      this.bind();
+      this.init();
+    }
+    level() {
+      return this.storage.level + 1;
+    }
+    init() {
+      let level = this.level(), tasks = [], target = Math.ceil(level / 3);
+      switch (level % 3) {
+        case 1:
+          tasks.push(new Task("coin", target * 75));
+          break;
+        case 2:
+          tasks.push(new Task("power", target, target % 2 == 0));
+          break;
+        default:
+          tasks.push(new Task("coin", target * 50, true));
+          break;
+      }
+      target = Math.ceil(level / 4);
+      switch (level % 4) {
+        case 1:
+          tasks.push(
+            target < 8 ? new Task("planet", target) : new Task("hit", target, true)
+          );
+          break;
+        case 2:
+          tasks.push(
+            target % 2 == 1 ? new Task("fence", 5 * target) : new Task("fence", 3 * target, true)
+          );
+          break;
+        case 3:
+          tasks.push(
+            target % 2 == 1 ? new Task("enemy", 3 * target) : new Task("enemy", 2 * target, true)
+          );
+          break;
+        default:
+          tasks.push(new Task("hit", target));
+          break;
+      }
+      this.tasks = tasks;
+    }
+    bind() {
+      on($("#ok"), "click", () => {
+        Event.trigger("end");
+      });
+      on(this.btn, "click", () => {
+        this.play();
+      });
+      on($("#prev"), "click", () => {
+        this.prev();
+      });
+      on($("#next"), "click", () => {
+        this.next();
+      });
+      on($("#fs"), "click", () => {
+        if (!document.webkitFullscreenElement) document.documentElement.webkitRequestFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      });
+      on(this.sfxBtn, "click", () => {
+        let btn = this.sfxBtn, music2 = sfx_default.mixer("music"), sound = sfx_default.mixer("master"), time2 = sound.context.currentTime;
+        try {
+          switch (btn.className) {
+            case "no":
+              this.volume = 0.3;
+              music2.gain.setValueAtTime(this.volume, time2);
+              sound.gain.setValueAtTime(1, time2);
+              btn.className = "";
+              break;
+            case "sfx":
+              sound.gain.setValueAtTime(0, time2);
+              btn.className = "no";
+              break;
+            default:
+              this.volume = 0;
+              music2.gain.setValueAtTime(this.volume, time2);
+              btn.className = "sfx";
+          }
+        } catch (ex) {
+        }
+      });
+      Event.on("all", (event) => {
+        if (event in this.stats) {
+          this.stats[event] += 1;
+        } else {
+          this.stats[event] = 1;
+        }
+        this.tasks.forEach((task) => {
+          task.on(event);
+        });
+      });
+    }
+    input(key) {
+      if (!this.active) {
+        return;
+      }
+      switch (key) {
+        case 32:
+          if (this.shop) {
+            this.play();
+          } else {
+            Event.trigger("end");
+          }
+          break;
+        case 37:
+          this.prev();
+          break;
+        case 39:
+          this.next();
+          break;
+      }
+    }
+    play() {
+      if (this.btn.textContent == "PLAY") {
+        this.stats = {};
+        Event.trigger("start");
+      } else if (this.btn.className == "") {
+        this.storage.token -= this.heroes[this.selected].price;
+        this.storage.shop.push(this.selected);
+        this.store();
+        this.hero();
+      }
+    }
+    hero() {
+      let token = this.storage.token, data = this.heroes[this.selected], buy = this.storage.shop.indexOf(this.selected) < 0, can = token >= data.price;
+      this.info.item(0).textContent = data.name;
+      this.info.item(1).textContent = buy ? `\u20AE ${data.price} / ${token}` : "";
+      this.btn.textContent = buy ? "BUY" : "PLAY";
+      this.btn.className = !buy || can ? "" : "disabled";
+    }
+    prev() {
+      if (--this.selected < 0) {
+        this.selected = this.heroes.length - 1;
+      }
+      this.hero();
+    }
+    next() {
+      if (++this.selected >= this.heroes.length) {
+        this.selected = 0;
+      }
+      this.hero();
+    }
+    store() {
+      window.localStorage.setItem(STORE, JSON.stringify(this.storage));
+    }
+    mission(result = false) {
+      let complete = true;
+      this.tasks.forEach((task, i) => {
+        if (!result) {
+          task.init();
+        }
+        let item = this.tasklist.item(i + 1);
+        item.textContent = task.toString();
+        item.className = task.done ? "done" : "";
+        complete = complete && task.done;
+      });
+      if (complete) {
+        this.storage.level++;
+        this.store();
+        this.init();
+      }
+      return complete;
+    }
+    score(hero2) {
+      let high = this.storage.score || 0, element = this.tasklist.item(0), scores = this.scores, hit = this.stats.hit || 0, places = (this.stats.planet || 0) + 1, power = this.stats.power || 0, tokens = this.stats.coin || 0, total = Math.round(hero2.distance), mission = this.mission(true) ? 1 : 0;
+      scores.item(0).textContent = total + "";
+      scores.item(1).textContent = "\u20AE " + tokens + " x 10";
+      scores.item(2).textContent = power + " x 25";
+      scores.item(3).textContent = hit + " x 50";
+      scores.item(4).textContent = places + " x 100";
+      scores.item(5).textContent = mission + " x 500";
+      total += mission * 500 + places * 100 + hit * 50 + power * 25 + tokens * 10;
+      scores.item(6).textContent = total + "";
+      if (high < total) {
+        element.textContent = "NEW HIGH SCORE";
+        this.storage.score = total;
+      } else {
+        element.textContent = "SCORE";
+      }
+      this.storage.token += tokens;
+      this.store();
+      this.active = true;
+      this.body.className = "end";
+    }
+    show() {
+      this.shop = true;
+      this.body.className = "";
+    }
+    hide() {
+      this.shop = false;
+      this.active = false;
+      this.mission();
+      this.tasklist.item(0).textContent = "MISSION " + this.level();
+      this.scores.item(4).textContent = this.scores.item(5).textContent = "";
+      this.body.className = "play";
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Vec3.ts
+  var RAD_SCALE = Math.PI / 180;
+  var Vec3 = class _Vec3 {
+    constructor(x = 0, y = 0, z = 0) {
+      this.x = x;
+      this.y = y;
+      this.z = z;
+    }
+    set(xOrVec, y, z) {
+      if (xOrVec instanceof _Vec3) {
+        this.x = xOrVec.x;
+        this.y = xOrVec.y;
+        this.z = xOrVec.z;
+        return this;
+      }
+      if (typeof xOrVec == "number") {
+        this.x = xOrVec;
+      }
+      if (typeof y == "number") {
+        this.y = y;
+      }
+      if (typeof z == "number") {
+        this.z = z;
+      }
+      return this;
+    }
+    max() {
+      return Math.max(this.x, this.y, this.z);
+    }
+    add(vec) {
+      this.x += vec.x;
+      this.y += vec.y;
+      this.z += vec.z;
+      return this;
+    }
+    sub(vec) {
+      this.x -= vec.x;
+      this.y -= vec.y;
+      this.z -= vec.z;
+      return this;
+    }
+    distance(vec) {
+      return Math.sqrt(
+        (this.x - vec.x) * (this.x - vec.x) + (this.y - vec.y) * (this.y - vec.y) + (this.z - vec.z) * (this.z - vec.z)
+      );
+    }
+    dot(vec) {
+      return this.x * vec.x + this.y * vec.y + this.z * vec.z;
+    }
+    cross(vec) {
+      let x = this.x;
+      let y = this.y;
+      let z = this.z;
+      let vx = vec.x;
+      let vy = vec.y;
+      let vz = vec.z;
+      this.x = y * vz - z * vy;
+      this.y = z * vx - x * vz;
+      this.z = x * vy - y * vx;
+      return this;
+    }
+    length() {
+      return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
+    }
+    scale(value) {
+      this.x *= value instanceof _Vec3 ? value.x : value;
+      this.y *= value instanceof _Vec3 ? value.y : value;
+      this.z *= value instanceof _Vec3 ? value.z : value;
+      return this;
+    }
+    normalize() {
+      var length = this.length();
+      if (length > 0) {
+        this.scale(1 / length);
+      }
+      return this;
+    }
+    clone() {
+      return new _Vec3(this.x, this.y, this.z);
+    }
+    invert() {
+      this.x = -this.x;
+      this.y = -this.y;
+      this.z = -this.z;
+      return this;
+    }
+    toArray() {
+      return [this.x, this.y, this.z];
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Mat4.ts
+  var Mat4 = class _Mat4 {
+    constructor(data = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) {
+      this.data = data;
+    }
+    clone() {
+      return new _Mat4(this.data);
+    }
+    multiply(b) {
+      const a = this.data, a00 = a[0 * 4 + 0], a01 = a[0 * 4 + 1], a02 = a[0 * 4 + 2], a03 = a[0 * 4 + 3], a10 = a[1 * 4 + 0], a11 = a[1 * 4 + 1], a12 = a[1 * 4 + 2], a13 = a[1 * 4 + 3], a20 = a[2 * 4 + 0], a21 = a[2 * 4 + 1], a22 = a[2 * 4 + 2], a23 = a[2 * 4 + 3], a30 = a[3 * 4 + 0], a31 = a[3 * 4 + 1], a32 = a[3 * 4 + 2], a33 = a[3 * 4 + 3], b00 = b[0 * 4 + 0], b01 = b[0 * 4 + 1], b02 = b[0 * 4 + 2], b03 = b[0 * 4 + 3], b10 = b[1 * 4 + 0], b11 = b[1 * 4 + 1], b12 = b[1 * 4 + 2], b13 = b[1 * 4 + 3], b20 = b[2 * 4 + 0], b21 = b[2 * 4 + 1], b22 = b[2 * 4 + 2], b23 = b[2 * 4 + 3], b30 = b[3 * 4 + 0], b31 = b[3 * 4 + 1], b32 = b[3 * 4 + 2], b33 = b[3 * 4 + 3];
+      this.data = [
+        a00 * b00 + a01 * b10 + a02 * b20 + a03 * b30,
+        a00 * b01 + a01 * b11 + a02 * b21 + a03 * b31,
+        a00 * b02 + a01 * b12 + a02 * b22 + a03 * b32,
+        a00 * b03 + a01 * b13 + a02 * b23 + a03 * b33,
+        a10 * b00 + a11 * b10 + a12 * b20 + a13 * b30,
+        a10 * b01 + a11 * b11 + a12 * b21 + a13 * b31,
+        a10 * b02 + a11 * b12 + a12 * b22 + a13 * b32,
+        a10 * b03 + a11 * b13 + a12 * b23 + a13 * b33,
+        a20 * b00 + a21 * b10 + a22 * b20 + a23 * b30,
+        a20 * b01 + a21 * b11 + a22 * b21 + a23 * b31,
+        a20 * b02 + a21 * b12 + a22 * b22 + a23 * b32,
+        a20 * b03 + a21 * b13 + a22 * b23 + a23 * b33,
+        a30 * b00 + a31 * b10 + a32 * b20 + a33 * b30,
+        a30 * b01 + a31 * b11 + a32 * b21 + a33 * b31,
+        a30 * b02 + a31 * b12 + a32 * b22 + a33 * b32,
+        a30 * b03 + a31 * b13 + a32 * b23 + a33 * b33
+      ];
+      return this;
+    }
+    scale(vec) {
+      return this.multiply([
+        vec.x,
+        0,
+        0,
+        0,
+        0,
+        vec.y,
+        0,
+        0,
+        0,
+        0,
+        vec.z,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]);
+    }
+    translate(vec) {
+      return this.multiply([
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        vec.x,
+        vec.y,
+        vec.z,
+        1
+      ]);
+    }
+    rotateX(angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return this.multiply([
+        1,
+        0,
+        0,
+        0,
+        0,
+        c,
+        s,
+        0,
+        0,
+        -s,
+        c,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]);
+    }
+    rotateY(angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return this.multiply([
+        c,
+        0,
+        -s,
+        0,
+        0,
+        1,
+        0,
+        0,
+        s,
+        0,
+        c,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]);
+    }
+    rotateZ(angle) {
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      return this.multiply([
+        c,
+        s,
+        0,
+        0,
+        -s,
+        c,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]);
+    }
+    rotate(vec) {
+      return this.rotateX(vec.x).rotateY(vec.y).rotateZ(vec.z);
+    }
+    invert() {
+      let m4 = this.data, a00 = m4[0], a01 = m4[1], a02 = m4[2], a10 = m4[4], a11 = m4[5], a12 = m4[6], a20 = m4[8], a21 = m4[9], a22 = m4[10], b01 = a22 * a11 - a12 * a21, b11 = -a22 * a10 + a12 * a20, b21 = a21 * a10 - a11 * a20, d = a00 * b01 + a01 * b11 + a02 * b21;
+      if (!d) {
+        return null;
+      }
+      const id = 1 / d;
+      const m3 = [
+        b01 * id,
+        (-a22 * a01 + a02 * a21) * id,
+        (a12 * a01 - a02 * a11) * id,
+        b11 * id,
+        (a22 * a00 - a02 * a20) * id,
+        (-a12 * a00 + a02 * a10) * id,
+        b21 * id,
+        (-a21 * a00 + a01 * a20) * id,
+        (a11 * a00 - a01 * a10) * id
+      ];
+      a01 = m3[1], a02 = m3[2], a12 = m3[5];
+      m3[1] = m3[3];
+      m3[2] = m3[6];
+      m3[3] = a01;
+      m3[5] = m3[7];
+      m3[6] = a02;
+      m3[7] = a12;
+      return m3;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Camera.ts
+  var Camera = class {
+    constructor(aspect = 1, fov = 45, near = 0.1, far = 100) {
+      this.aspect = aspect;
+      this.fov = fov;
+      this.near = near;
+      this.far = far;
+      this.rotate = new Vec3();
+      this.position = new Vec3();
+      this.fov = fov;
+      this.aspect = aspect;
+      this.near = near;
+      this.far = far;
+    }
+    transform(transform) {
+      return transform.matrix().rotate(this.rotate.clone().invert()).translate(this.position.clone().invert());
+    }
+    perspective() {
+      const near = this.near;
+      const far = this.far;
+      const f = Math.tan(Math.PI * 0.5 - 0.5 * this.fov);
+      const rangeInv = 1 / (near - far);
+      return new Mat4().multiply([
+        f / this.aspect,
+        0,
+        0,
+        0,
+        0,
+        f,
+        0,
+        0,
+        0,
+        0,
+        (near + far) * rangeInv,
+        -1,
+        0,
+        0,
+        near * far * rangeInv * 2,
+        0
+      ]);
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Collider.ts
+  var Collider = class {
+    constructor(transform, scale = transform.scale) {
+      this.transform = transform;
+      this.scale = scale;
+    }
+    getTranslate() {
+      let translate = this.transform.translate.clone(), parent = this.transform.parent;
+      while (parent) {
+        translate.scale(parent.scale).add(parent.translate);
+        parent = parent.parent;
+      }
+      return translate;
+    }
+    getScale() {
+      let scale = this.scale.clone().scale(0.5), parent = this.transform.parent;
+      while (parent) {
+        scale.scale(parent.scale);
+        parent = parent.parent;
+      }
+      return scale;
+    }
+  };
+  var Sphere = class extends Collider {
+    intersect(other) {
+      let collide = null, translate = this.getTranslate(), otherTranslate = other.getTranslate(), distance = translate.distance(otherTranslate), minDistance = this.getScale().max() + other.getScale().max();
+      if (distance < minDistance) {
+        collide = otherTranslate.sub(translate).normalize().scale(minDistance - distance);
+      }
+      return collide;
+    }
+  };
+  var Box = class extends Collider {
+    intersect(other) {
+      let pos = this.getTranslate(), scale = this.getScale(), otherPos = other.getTranslate(), otherScale = other.getScale().max(), closest = new Vec3(
+        Math.max(pos.x - scale.x, Math.min(otherPos.x, pos.x + scale.x)),
+        Math.max(pos.y - scale.y, Math.min(otherPos.y, pos.y + scale.y)),
+        Math.max(pos.z - scale.z, Math.min(otherPos.z, pos.z + scale.z))
+      ), distance = closest.distance(otherPos), collide = null;
+      if (distance < otherScale) {
+        collide = otherPos.sub(closest).normalize().scale(otherScale - distance);
+      }
+      return collide;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Transform.ts
+  var Transform = class {
+    constructor(data = []) {
+      this.translate = new Vec3(data[0] || 0, data[1] || 0, data[2] || 0);
+      this.rotate = new Vec3(data[3] || 0, data[4] || 0, data[5] || 0);
+      this.scale = new Vec3(data[6] || 1, data[7] || 1, data[8] || 1);
+    }
+    matrix(matrix) {
+      matrix = matrix || new Mat4();
+      matrix.scale(this.scale).rotate(this.rotate.clone().scale(RAD_SCALE)).translate(this.translate);
+      return this.parent ? this.parent.matrix(matrix) : matrix;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Item.ts
+  var Item = class {
+    constructor(mesh2, color, transform) {
+      this.mesh = mesh2;
+      this.color = color;
+      this.childs = [];
+      this.active = true;
+      this.stroke = 0;
+      this.transform = new Transform(transform);
+    }
+    add(child) {
+      this.childs.push(child);
+      child.transform.parent = this.transform;
+      return this;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Mesh.ts
+  var Face = class {
+    constructor(v1, v2, v3) {
+      this.verts = [];
+      this.normals = [];
+      v1.addFace(this);
+      v2.addFace(this);
+      v3.addFace(this);
+      this.verts.push(v1, v2, v3);
+      this.normal = v2.clone().sub(v1).cross(v3.clone().sub(v1)).normalize();
+    }
+    calcNormals(angleCos) {
+      this.verts.forEach((vert, i) => {
+        let normal;
+        vert.faces.forEach((face) => {
+          if (this.normal.dot(face.normal) > angleCos) {
+            normal = normal ? normal.add(face.normal) : face.normal.clone();
+          }
+        });
+        this.normals.push(normal ? normal.normalize() : this.normal);
+      });
+      return this;
+    }
+    pushVerts(data) {
+      this.verts.forEach((vec) => {
+        data.push(...vec.toArray());
+      });
+      return this;
+    }
+    pushNormals(data) {
+      this.normals.forEach((vec) => {
+        data.push(...vec.toArray());
+      });
+      return this;
+    }
+  };
+  var Vert = class extends Vec3 {
+    constructor() {
+      super(...arguments);
+      this.faces = [];
+    }
+    addFace(face) {
+      this.faces.push(face);
+      return this;
+    }
+  };
+  var Mesh = class {
+    constructor(gl2, divide, path = [], smooth = 0, angle = 360) {
+      if (divide < 2) {
+        return;
+      }
+      if (path.length < 2) {
+        path = this.sphere(path.length > 0 ? path[0] + 2 : Math.ceil(divide / 2) + 1);
+      }
+      const verts = this.createVerts(divide, path, 0, angle);
+      const faces = this.createFaces(verts, divide, path.length / 2);
+      const cos = Math.cos(smooth * RAD_SCALE);
+      const vertData = [];
+      const normalData = [];
+      faces.forEach((face) => {
+        face.calcNormals(cos).pushVerts(vertData).pushNormals(normalData);
+      });
+      this.verts = gl2.createBuffer();
+      gl2.bindBuffer(gl2.ARRAY_BUFFER, this.verts);
+      gl2.bufferData(gl2.ARRAY_BUFFER, new Float32Array(vertData), gl2.STATIC_DRAW);
+      this.normals = gl2.createBuffer();
+      gl2.bindBuffer(gl2.ARRAY_BUFFER, this.normals);
+      gl2.bufferData(gl2.ARRAY_BUFFER, new Float32Array(normalData), gl2.STATIC_DRAW);
+      this.length = vertData.length / 3;
+    }
+    sphere(divide) {
+      const path = [];
+      if (divide < 3) {
+        return;
+      }
+      let angle = Math.PI / (divide - 1);
+      for (let i = 1; i < divide - 1; i++) {
+        let a = angle * i;
+        path.push(Math.sin(a) / 2);
+        path.push(Math.cos(a) / 2);
+      }
+      return path;
+    }
+    createVerts(divide, path, start, end) {
+      start *= RAD_SCALE;
+      end *= RAD_SCALE;
+      let verts = [];
+      let angle = (end - start) / divide;
+      verts.push(new Vert(0, 0.5, 0));
+      verts.push(new Vert(0, -0.5, 0));
+      for (let i = 0; i < divide; i++) {
+        let a = angle * i + start;
+        let x = Math.cos(a);
+        let z = Math.sin(a);
+        for (let j = 0; j < path.length; j += 2) {
+          let vert = new Vert(x, 0, z);
+          vert.scale(path[j]).y = path[j + 1];
+          verts.push(vert);
+        }
+      }
+      return verts;
+    }
+    createFaces(verts, divide, length) {
+      const faces = [];
+      let index;
+      for (let i = 1; i < divide; ++i) {
+        index = i * length + 2;
+        faces.push(new Face(verts[0], verts[index], verts[index - length]));
+        faces.push(new Face(verts[1], verts[index - 1], verts[index + length - 1]));
+        for (let j = 0; j < length - 1; j++) {
+          let add = index + j;
+          faces.push(new Face(verts[add + 1], verts[add - length], verts[add]));
+          faces.push(new Face(verts[add - length + 1], verts[add - length], verts[add + 1]));
+        }
+      }
+      faces.push(new Face(verts[0], verts[2], verts[index]));
+      faces.push(new Face(verts[1], verts[index + length - 1], verts[length + 1]));
+      for (let j = 0; j < length - 1; j++) {
+        let add = index + j;
+        faces.push(new Face(verts[j + 3], verts[add], verts[j + 2]));
+        faces.push(new Face(verts[add + 1], verts[add], verts[j + 3]));
+      }
+      return faces;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/T3D/Shader.ts
+  var Shader = class {
+    constructor(gl2, vertexShader, fragmentShader) {
+      this.gl = gl2;
+      this.attribs = {};
+      this.location = {};
+      this.gl = gl2;
+      this.program = gl2.createProgram();
+      this.indices = gl2.createBuffer();
+      const program = this.program;
+      gl2.attachShader(program, this.create(gl2.VERTEX_SHADER, vertexShader));
+      gl2.attachShader(program, this.create(gl2.FRAGMENT_SHADER, fragmentShader));
+      gl2.linkProgram(program);
+      if (!gl2.getProgramParameter(program, gl2.LINK_STATUS)) {
+        console.log(gl2.getProgramInfoLog(program));
+        gl2.deleteProgram(program);
+      }
+    }
+    create(type, source) {
+      const gl2 = this.gl;
+      const shader2 = gl2.createShader(type);
+      gl2.shaderSource(shader2, source);
+      gl2.compileShader(shader2);
+      if (!gl2.getShaderParameter(shader2, gl2.COMPILE_STATUS)) {
+        console.log(gl2.getShaderInfoLog(shader2));
+      }
+      return shader2;
+    }
+    attrib(name, values, size) {
+      const gl2 = this.gl;
+      if (!this.location[name]) {
+        this.location[name] = gl2.getAttribLocation(this.program, name);
+      }
+      const location = this.location[name];
+      gl2.bindBuffer(gl2.ARRAY_BUFFER, values);
+      gl2.enableVertexAttribArray(location);
+      gl2.vertexAttribPointer(location, size, gl2.FLOAT, false, 0, 0);
+      return this;
+    }
+    uniform(name, value) {
+      const gl2 = this.gl;
+      if (!this.location[name]) {
+        this.location[name] = gl2.getUniformLocation(this.program, name);
+      }
+      const location = this.location[name];
+      if (typeof value == "number") {
+        gl2.uniform1f(location, value);
+        return this;
+      }
+      switch (value.length) {
+        case 2:
+          gl2.uniform2fv(location, value);
+          break;
+        case 3:
+          gl2.uniform3fv(location, value);
+          break;
+        case 4:
+          gl2.uniform4fv(location, value);
+          break;
+        case 9:
+          gl2.uniformMatrix3fv(location, false, value);
+          break;
+        case 16:
+          gl2.uniformMatrix4fv(location, false, value);
+          break;
+      }
+      return this;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Hero.ts
+  var Hero = class extends Item {
+    init(reset = true) {
+      const transform = this.transform;
+      transform.translate.set(0, 0, 0);
+      transform.rotate.set(0, 0, 90);
+      transform.scale.set(1, 1, 1);
+      this.color = COLOR.WHITE;
+      this.active = true;
+      this.transform = transform;
+      this.collider = new Sphere(transform);
+      this.tokenCollider = new Sphere(transform);
+      this.x = 0;
+      this.rad = 0.4;
+      this.acc = -0.015;
+      this.speed = new Vec3(0, 0, 0.1);
+      this.speedTime = 0;
+      this.scale = 0.8;
+      this.scaleTime = 0;
+      this.magnet = new Vec3(5, 5, 5);
+      this.magnetTime = 0;
+      this.explode = 0;
+      this.stroke = 0;
+      if (reset) {
+        this.distance = 0;
+      }
+    }
+    left() {
+      if (this.x >= 0) {
+        this.x--;
+        Event.trigger("move", this);
+      }
+    }
+    right() {
+      if (this.x <= 0) {
+        this.x++;
+        Event.trigger("move", this);
+      }
+    }
+    jump() {
+      if (this.collide) {
+        this.acc = 0.03;
+        Event.trigger("jump", this);
+      }
+    }
+    boost() {
+      this.speedTime = 75;
+      Event.trigger("move", this);
+    }
+    magnetize() {
+      this.magnetTime = 450;
+      Event.trigger("power", this);
+    }
+    dash() {
+      this.scaleTime = 40;
+      Event.trigger("move", this);
+    }
+    coin() {
+      Event.trigger("coin", this);
+    }
+    cancel() {
+      this.x = Math.round(this.transform.translate.x);
+    }
+    update() {
+      let pos = this.transform.translate, scale = this.scale, rotate = this.transform.rotate, speed = (this.speedTime ? 0.13 : 0.08) + Math.min(this.distance / 15e3, 0.04);
+      this.speed.z += ((this.active ? speed : 0) - this.speed.z) / 20;
+      this.speedTime -= this.speedTime > 0 ? 1 : 0;
+      this.color = this.magnetTime > 100 || this.magnetTime % 20 > 10 ? COLOR.PINK : COLOR.WHITE;
+      this.scale += ((this.scaleTime ? 0.5 : 0.7) - this.scale) / 5;
+      this.scaleTime -= this.scaleTime > 0 ? 1 : 0;
+      this.magnetTime -= this.magnetTime > 0 ? 1 : 0;
+      this.tokenCollider.scale = this.magnetTime ? this.magnet : this.transform.scale;
+      this.stroke += (this.explode - this.stroke) / 25;
+      this.active = pos.y > -10 && this.stroke < 6;
+      if (!this.active || this.stroke) {
+        return;
+      }
+      this.acc -= this.acc > -0.012 ? 3e-3 : 0;
+      rotate.z = 90 + (pos.x - this.x) * 25;
+      rotate.y = (rotate.y + this.speed.z * 100) % 360;
+      this.speed.y += this.acc;
+      if (this.speed.y < -0.25) {
+        this.speed.y = -0.25;
+      }
+      pos.x += (this.x - pos.x) / 7;
+      pos.y += this.speed.y;
+      pos.z -= pos.z / 30;
+      this.transform.scale.set(scale, scale, scale);
+    }
+    preview() {
+      let rotate = this.transform.rotate;
+      rotate.y = (rotate.y + 1) % 360;
+      rotate.z = (rotate.z + 0.7) % 360;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Scene.ts
+  var Scene = class extends Item {
+    constructor(hero2, factory, map) {
+      super();
+      this.map = map;
+      this.hero = hero2;
+      this.add(this.hero);
+      this.planets = document.getElementsByTagName("LI");
+      this.platforms = [];
+      for (let i = 0; i < 33; i++) {
+        let platform = factory();
+        this.platforms.push(platform);
+        this.add(platform);
+      }
+      this.init();
+    }
+    init() {
+      this.row = 9;
+      this.hero.init();
+      this.map.init();
+      let i = 0;
+      for (let z = -9; z < 2; z++) {
+        for (let x = -1; x <= 1; x++) {
+          let platform = this.platforms[i++];
+          platform.transform.translate.set(x, -1, z);
+          platform.enemy.active = platform.fence.active = platform.token.active = false;
+          platform.block.active = true;
+        }
+      }
+      this.planet = this.planets.length - 1;
+      for (i = 0; i < this.planets.length; i++) {
+        this.planets.item(i).className = "";
+      }
+    }
+    next() {
+      if (this.planet > 0) {
+        this.planets.item(this.planet--).className = "hide";
+        Event.trigger("planet", this.planet);
+      }
+    }
+    ended() {
+      return Math.abs(this.hero.speed.z) < 0.01;
+    }
+    input(key) {
+      const hero2 = this.hero;
+      switch (key) {
+        case 37:
+          hero2.left();
+          break;
+        case 39:
+          hero2.right();
+          break;
+        case 38:
+          hero2.jump();
+          break;
+        case 40:
+          hero2.dash();
+          break;
+        case 32:
+          hero2.boost();
+      }
+    }
+    updateRow(speed) {
+      this.row -= speed;
+      if (this.row <= -0.5) {
+        this.row += 11;
+      }
+      this.index = Math.round(this.row) * 3 + Math.round(this.hero.transform.translate.x) + 1;
+    }
+    getIndex(add = 0) {
+      let length = this.platforms.length, index = this.index + add;
+      if (index < 0) {
+        return index + length;
+      }
+      if (index >= length) {
+        return index - length;
+      }
+      return index;
+    }
+    update() {
+      this.hero.update();
+      let rotate = false, hero2 = this.hero, speed = hero2.speed.z, fence = 0, enemy = 0;
+      this.platforms.forEach((platform, i) => {
+        if (platform.update(speed)) {
+          fence += platform.fence.active && hero2.transform.translate.y > -1 ? 1 : 0;
+          enemy += platform.enemy.active && !platform.enemy.stroke && !hero2.stroke ? 1 : 0;
+          let cfg = this.map.row[i % 3], obj = cfg >> 2;
+          platform.block.active = (cfg & 1) > 0;
+          platform.transform.translate.y = (cfg & 2) > 0 ? 0 : -1;
+          platform.token.init(obj == 1 || obj == 4);
+          platform.fence.active = obj == 2;
+          platform.enemy.init(obj == 3);
+          platform.token.transform.rotate.y = 45;
+          rotate = true;
+        }
+        platform.enemy.intersect(hero2);
+      });
+      if (rotate && this.map.update()) {
+        this.next();
+      }
+      this.updateRow(speed);
+      hero2.collide = this.platforms[this.getIndex()].intersect(hero2);
+      [-3, 3, -1, 1, -2, 2, -4, 4].forEach((add) => {
+        let index = this.getIndex(add), platform = this.platforms[index];
+        platform.intersect(hero2, add == 1 || add == -1);
+      });
+      hero2.distance += speed;
+      if (fence > 0) {
+        Event.trigger("fence", fence);
+      }
+      if (enemy > 0) {
+        Event.trigger("enemy", enemy);
+      }
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Platform.ts
+  var Platform = class extends Item {
+    update(speed) {
+      let pos = this.transform.translate;
+      pos.z += speed;
+      let end = pos.z > 2;
+      if (end) {
+        pos.z -= 11;
+      }
+      let scale = 1;
+      if (pos.z < -8) {
+        scale = pos.z + 9;
+      } else if (pos.z > 1) {
+        scale = 2 - pos.z;
+      }
+      this.transform.scale.set(scale, scale, scale);
+      this.token.update();
+      this.enemy.update(speed, end);
+      return end;
+    }
+    intersect(hero2, side = false) {
+      if (!hero2.active || hero2.stroke) {
+        return;
+      }
+      let fence = this.fence, collide;
+      this.token.intersect(hero2);
+      if (fence.active) {
+        collide = fence.collider.intersect(hero2.collider);
+        if (collide) {
+          if (side && collide.x) hero2.cancel();
+          hero2.transform.translate.add(collide);
+          hero2.speed.y += collide.y;
+        }
+      }
+      if (!this.block.active) {
+        return;
+      }
+      collide = this.block.collider.intersect(hero2.collider);
+      if (collide) {
+        if (side && collide.x) hero2.cancel();
+        hero2.transform.translate.add(collide);
+        hero2.speed.y += collide.y;
+      }
+      return collide;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Enemy.ts
+  var Enemy = class extends Item {
+    init(active) {
+      this.active = active;
+      this.stroke = 0;
+      this.explode = 0;
+      this.transform.rotate.set(0, 0, 0);
+      this.transform.translate.set(0, 1, 0);
+    }
+    update(speed, end) {
+      if (!this.active) {
+        return;
+      }
+      this.stroke += (this.explode - this.stroke) / 25;
+      if (this.stroke) {
+        return;
+      }
+      let pos = this.transform.translate, rotate = this.transform.rotate;
+      pos.z = end ? 0 : pos.z + speed / 2;
+      rotate.z = (rotate.z + 5) % 360;
+      rotate.x = (rotate.x + 3) % 360;
+    }
+    intersect(hero2) {
+      if (this.active && !this.explode && !hero2.explode && this.collider.intersect(hero2.collider)) {
+        if (hero2.speedTime) {
+          this.explode = 7;
+          Event.trigger("hit", hero2);
+          return;
+        }
+        hero2.explode = 7;
+        Event.trigger("exp", hero2);
+      }
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Token.ts
+  var yellow = [1, 1, 0.3, 30];
+  var purple = [1, 0.3, 1, 30];
+  var Token = class extends Item {
+    constructor() {
+      super(...arguments);
+      this.big = false;
+    }
+    init(active) {
+      this.active = active;
+      this.transform.translate.set(0, 1, 0);
+      this.big = !Rand.get(50, 0, true);
+      this.speed = 0.01;
+    }
+    score() {
+      return this.big ? 5 : 1;
+    }
+    update() {
+      let rotate = this.transform.rotate, scale = this.transform.scale;
+      rotate.y = (rotate.y + 1.5) % 360;
+      if (this.big) {
+        scale.set(0.7, 0.15, 0.7);
+        this.color = purple;
+      } else {
+        scale.set(0.5, 0.1, 0.5);
+        this.color = yellow;
+      }
+    }
+    intersect(hero2) {
+      let collider = this.big ? hero2.collider : hero2.tokenCollider;
+      if (this.active && this.collider.intersect(collider)) {
+        let pos = this.collider.getTranslate();
+        if (pos.distance(hero2.transform.translate) < 0.5) {
+          this.active = false;
+          if (this.big) {
+            hero2.magnetize();
+          } else {
+            hero2.coin();
+          }
+          return;
+        }
+        this.speed += this.speed;
+        this.transform.translate.add(hero2.transform.translate.clone().sub(pos).scale(this.speed));
+      }
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/Game/Map.ts
+  var Map = class {
+    constructor(config, lenght = 7, steps = 150) {
+      this.config = config.split("|");
+      this.length = lenght;
+      this.steps = steps;
+    }
+    init() {
+      this.row = [1, 1, 1];
+      this.count = 10;
+      this.data = [];
+      this.step = 0;
+      this.min = 0;
+      this.update();
+    }
+    max() {
+      let max = this.min + this.length, length = this.config.length;
+      return max < length ? max : length - 1;
+    }
+    update() {
+      let next = false;
+      if (++this.step > this.steps) {
+        next = true;
+        this.step = 0;
+        if (this.min + this.length < this.config.length - 1) {
+          this.min++;
+        }
+      }
+      if (--this.count > 0) {
+        return next;
+      }
+      if (!this.data.length) {
+        this.mirror = Rand.get() > 0.5;
+        let index = Rand.get(this.max(), this.min, true);
+        this.data = this.config[index].match(/.{1,4}/g);
+      }
+      this.row = this.data.shift().split("").map((c) => parseInt(c, 36));
+      this.count = this.row.shift();
+      if (this.mirror) {
+        this.row.reverse();
+      }
+      return next;
+    }
+  };
+
+  // dl11/tricsi_spacecraft/src/shader/tiny.vert
+  var tiny_default = "precision mediump float;\nattribute vec3 aPos, aNorm;\nuniform mat4 uWorld, uProj;\nuniform mat3 uInverse;\nuniform float uStroke;\nvarying vec4 vPos;\nvarying vec3 vNorm;\nvoid main(void) {\n	vec3 pos = aPos + (aNorm * uStroke);\n	vPos = uWorld * vec4(pos, 1.0);\n	vNorm = uInverse * aNorm;\n	gl_Position = uProj * vPos;\n}\n";
+
+  // dl11/tricsi_spacecraft/src/shader/tiny.frag
+  var tiny_default2 = "precision mediump float;\nuniform mat4 uWorld;\nuniform vec4 uColor;\nuniform vec3 uLight;\nvarying vec4 vPos;\nvarying vec3 vNorm;\nvec3 uAmbient = vec3(.2, .2, .2);\nvec3 uDiffuse = vec3(.8, .8, .8);\nvec3 uSpecular = vec3(.8, .8, .8);\nvoid main(void) {\n	vec3 lightDir = normalize(uLight - vPos.xyz);\n	vec3 normal = normalize(vNorm);\n	vec3 eyeDir = normalize(-vPos.xyz);\n	vec3 reflectionDir = reflect(-lightDir, normal);\n	float specularWeight = 0.0;\n	if (uColor.w > 0.0) { specularWeight = pow(max(dot(reflectionDir, eyeDir), 0.0), uColor.w); }\n	float diffuseWeight = max(dot(normal, lightDir), 0.0);\n	vec3 weight = uAmbient + uSpecular * specularWeight  + uDiffuse * diffuseWeight;\n	vec3 color = uColor.xyz * weight;\n	gl_FragColor = vec4(color, 1);\n}\n";
+
+  // dl11/tricsi_spacecraft/src/main.ts
+  function $(query, element) {
+    return (element || document).querySelector(query);
+  }
+  function on(element, event, callback, capture = false) {
+    element.addEventListener(event, callback, capture);
+  }
+  var _Rand = class _Rand {
+    static get(max = 1, min = 0, round = true) {
+      if (max <= min) {
+        return max;
+      }
+      _Rand.seed = (_Rand.seed * 9301 + 49297) % 233280;
+      let value = min + _Rand.seed / 233280 * (max - min);
+      return round ? Math.round(value) : value;
+    }
+  };
+  _Rand.seed = Math.random();
+  var Rand = _Rand;
+  var COLOR = {
+    WHITE: [1, 1, 1, 10],
+    PINK: [1, 0.3, 1, 30],
+    BLUE: [0.3, 0.3, 1, 30],
+    YELLOW: [1, 1, 0.3, 30],
+    RED: [1, 0.3, 0.3, 0],
+    CYAN: [0.3, 1, 1, 30]
+  };
+  var running = false;
+  var canvas = $("#game");
+  var menu = new Menu();
+  var music;
+  var time = (/* @__PURE__ */ new Date()).getTime();
+  var gl = canvas.getContext("webgl");
+  var light = new Vec3(5, 15, 7);
+  var camera = new Camera(canvas.width / canvas.height);
+  var shader = new Shader(gl, tiny_default, tiny_default2);
+  var mesh = {
+    hero: [
+      new Mesh(gl, 10),
+      new Mesh(gl, 10, [0.5, 0.15, 0.5, 0.1, 0.5, -0.1, 0.5, -0.15]),
+      new Mesh(gl, 10, [0.2, 0.5, 0.48, 0.2, 0.5, 0.1, 0.2, 0.1, 0.2, -0.1, 0.5, -0.1, 0.48, -0.2, 0.2, -0.5]),
+      new Mesh(gl, 10, [0.3, 0.44, 0.43, 0.3, 0.45, 0.2, 0.49, 0.2, 0.5, 0.1, 0.45, 0.1, 0.45, -0.1, 0.5, -0.1, 0.49, -0.2, 0.45, -0.2, 0.43, -0.3, 0.3, -0.44])
+    ],
+    block: new Mesh(gl, 4, [0.55, 0.5, 0.65, 0.4, 0.65, -0.4, 0.55, -0.5]),
+    fence: new Mesh(gl, 12, [0.4, 0.5, 0.5, 0.4, 0.5, -0.4, 0.4, -0.5], 40),
+    token: new Mesh(gl, 9, [0.45, 0.3, 0.45, 0.5, 0.5, 0.5, 0.5, -0.5, 0.45, -0.5, 0.45, -0.3], 30),
+    enemy: new Mesh(gl, 6)
+  };
+  var hero = new Hero(mesh.hero[0], COLOR.WHITE);
+  var scene = new Scene(hero, () => {
+    let platform = new Platform(), block = new Item(mesh.block, COLOR.BLUE, [, , , , 45]), enemy = new Enemy(mesh.enemy, COLOR.CYAN, [, 1, , , , , 0.7, 0.7, 0.7]), token = new Token(mesh.token, COLOR.YELLOW, [, 1, , 90, , , 0.5, 0.1, 0.5]), fence = new Item(mesh.fence, COLOR.RED, [, 1.4, , , , , 0.8, 1, 0.8]);
+    block.collider = new Box(block.transform);
+    enemy.collider = new Sphere(enemy.transform);
+    token.collider = new Sphere(token.transform);
+    fence.collider = new Box(fence.transform);
+    platform.block = block;
+    platform.token = token;
+    platform.fence = fence;
+    platform.enemy = enemy;
+    return platform.add(block).add(token).add(fence).add(enemy);
+  }, new Map(
+    "311737173711|4111|5711|3111|211135012111|2111|301531513510|311119973111|5111111d|311120003115|551111dd|305130053051|3111139b3511|211130002115|401510004510"
+  ));
+  function resize() {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    camera.aspect = canvas.width / canvas.height;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  function bind() {
+    let x = 0, y = 0, min = 15, keys2 = [], drag = false;
+    on(document, "touchstart", (e) => {
+      let touch = e.touches[0];
+      x = touch.clientX;
+      y = touch.clientY;
+      drag = true;
+    });
+    on(document, "touchmove", (e) => {
+      e.preventDefault();
+      if (!drag || menu.active) {
+        return;
+      }
+      let touch = e.touches[0];
+      if (!keys2[39] && touch.clientX - x > min) {
+        keys2[39] = true;
+        scene.input(39);
+        drag = false;
+      } else if (!keys2[37] && touch.clientX - x < -min) {
+        keys2[37] = true;
+        scene.input(37);
+        drag = false;
+      } else if (!keys2[40] && touch.clientY - y > min) {
+        keys2[40] = true;
+        scene.input(40);
+        drag = false;
+      } else if (!keys2[38] && touch.clientY - y < -min) {
+        keys2[38] = true;
+        scene.input(38);
+        drag = false;
+      }
+    }, { passive: false });
+    on(document, "touchend", (e) => {
+      if (drag && !menu.active) {
+        keys2[32] = true;
+        scene.input(32);
+      }
+      keys2[32] = keys2[37] = keys2[38] = keys2[39] = keys2[40] = drag = false;
+    });
+    on(document, "keydown", (e) => {
+      if (keys2[e.keyCode]) {
+        return;
+      }
+      keys2[e.keyCode] = true;
+      if (!running) {
+        if (keys2[32]) {
+          load();
+        }
+      } else if (menu.active) {
+        menu.input(e.keyCode);
+        return;
+      } else {
+        scene.input(e.keyCode);
+      }
+    });
+    on(document, "keyup", (e) => {
+      keys2[e.keyCode] = false;
+    });
+    on(window, "resize", resize);
+    on($("#start"), "click", () => {
+      if (!running) {
+        load();
+      }
+    });
+    Event.on("all", (event) => {
+      sfx_default.play(event);
+    });
+    Event.on("start", () => {
+      menu.hide();
+      scene.init();
+      if (!music) {
+        let mixer = sfx_default.mixer("music"), time2 = mixer.context.currentTime;
+        mixer.gain.setValueAtTime(menu.volume, time2);
+        music = sfx_default.play("music", true, "music");
+      }
+    });
+    Event.on("end", () => {
+      hero.init(false);
+      menu.show();
+    });
+  }
+  function render(item, stroke = 0) {
+    item.childs.forEach((child) => {
+      render(child, stroke);
+    });
+    if (!item.active || !item.mesh) {
+      return;
+    }
+    const invert = item.transform.matrix().invert();
+    if (!invert) {
+      return;
+    }
+    gl.cullFace(stroke > 0 ? gl.FRONT : gl.BACK);
+    gl.useProgram(shader.program);
+    shader.attrib("aPos", item.mesh.verts, 3).attrib("aNorm", item.mesh.normals, 3).uniform("uWorld", camera.transform(item.transform).data).uniform("uProj", camera.perspective().data).uniform("uInverse", invert).uniform("uColor", stroke ? [0, 0, 0, 1] : item.color).uniform("uLight", light.clone().sub(camera.position).toArray()).uniform("uStroke", stroke + item.stroke);
+    gl.drawArrays(gl.TRIANGLES, 0, item.mesh.length);
+  }
+  function update() {
+    requestAnimationFrame(update);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    if (menu.shop) {
+      hero.mesh = mesh.hero[menu.selected];
+      hero.preview();
+      render(hero);
+      render(hero, 0.01);
+      return;
+    }
+    let now = (/* @__PURE__ */ new Date()).getTime();
+    if (now - time > 30) {
+      scene.update();
+    }
+    time = now;
+    scene.update();
+    render(scene);
+    render(scene, 0.01);
+    if (!hero.active && music) {
+      let mixer = sfx_default.mixer("music"), time2 = mixer.context.currentTime;
+      mixer.gain.setValueCurveAtTime(Float32Array.from([menu.volume, 0]), time2, 0.5);
+      music.stop(time2 + 0.5);
+      music = null;
+    }
+    if (!menu.active && scene.ended()) {
+      menu.score(hero);
+    }
+  }
+  async function load() {
+    running = true;
+    let btn = $("#start");
+    btn.className = "disabled";
+    btn.textContent = "loading";
+    await sfx_default.init();
+    await Promise.all([
+      sfx_default.sound("exp", new Sound("custom", [5, 1, 0], 1), [220, 0], 1),
+      sfx_default.sound("hit", new Sound("custom", [3, 1, 0], 1), [1760, 0], 0.3),
+      sfx_default.sound("power", new Sound("square", [0.5, 0.1, 0], 1), [440, 880, 440, 880, 440, 880, 440, 880], 0.3),
+      sfx_default.sound("jump", new Sound("triangle", [0.5, 0.1, 0], 1), [220, 880], 0.3),
+      sfx_default.sound("coin", new Sound("square", [0.2, 0.1, 0], 0.2), [1760, 1760], 0.2),
+      sfx_default.sound("move", new Sound("custom", [0.1, 0.5, 0], 0.3), [1760, 440], 0.3),
+      sfx_default.music("music", [
+        new Channel(new Sound("sawtooth", [1, 0.3], 0.2), "8a2,8a2,8b2,8c3|8|8g2,8g2,8a2,8b2|8|8e2,8e2,8f2,8g2|4|8g2,8g2,8a2,8b2|4|".repeat(4), 1),
+        new Channel(new Sound("sawtooth", [0.5, 0.5], 1), "1a3,1g3,2e3,4b3,4c4,1a3c3e3,1g3b3d4,2e3g3b3,4d3g3b3,4g3c4e4|1|" + "8a3,8a3e4,8a3d4,8a3e4|2|8g3,8g3d4,8g3c4,8g3d4|2|8e3,8e3a3,8e3b3,8e3a3,4g3b3,4g3c4|1|".repeat(2), 4)
+      ])
+    ]);
+    $("#load").className = "hide";
+    update();
+  }
+  on(window, "load", async () => {
+    hero.init();
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    camera.rotate.x = -0.7;
+    camera.position.set(0, 0, 1.2);
+    hero.transform.rotate.set(10, 22, 30);
+    render(hero);
+    render(hero, 0.02);
+    $("link[rel=apple-touch-icon]").href = $("link[rel=icon]").href = canvas.toDataURL();
+    camera.position.set(0, 0.5, 5);
+    resize();
+    bind();
+  });
+  $("ontouchstart" in window ? "#keys" : "#touch").className = "hide";
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html>
+  <head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- Offline Paradise by Pim Schreurs (sirxemic) (js13kGames 2018), MIT licence, https://github.com/sirxemic/js13k-game.
+     Store copy: source bundled unminified with esbuild (pixel-art GIFs inlined as data URLs), sound starts on first key press. -->
+<title>Offline Paradise</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta charset="utf-8">
+    <style>
+      body {
+        margin: 0;
+        background: #222;
+      }
+      body, .overlay {
+        display: flex;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        align-items: center;
+        justify-content: center;
+        color: #eee;
+        background: #222;
+        font-family: sans-serif;
+      }
+      .overlay {
+        position: fixed;
+        display: none;
+      }
+      body.loading .overlay {
+        display: flex;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body class="loading">
+    <canvas width="1920" height="1080"></canvas>
+    <div class="overlay">Generating assets...</div>
+    <script>
+(() => {
+  // dl11/sirxemic_js13k-game/src/globals.js
+  var deltaTime = 1 / 60;
+  var TheSceneManager;
+  var TheWorld;
+  var ThePlayer;
+  var TheCamera;
+  var TheColorScheme = {
+    bg1: null,
+    bg2: null,
+    bg3: null,
+    fg: null
+  };
+  var frame = 0;
+  function setTheSceneManager(sceneManager) {
+    TheSceneManager = sceneManager;
+  }
+  function setTheWorld(world) {
+    TheWorld = world;
+  }
+  function setThePlayer(player) {
+    ThePlayer = player;
+  }
+  function setTheCamera(camera) {
+    TheCamera = camera;
+  }
+  function setColorScheme(levelNumber) {
+    let hue = (240 + levelNumber * 70) % 360;
+    let makeColor = (h, s, l) => `hsl(${h}, ${s}%, ${l}%)`;
+    TheColorScheme.bg1 = makeColor(hue, 0, 93);
+    hue += 20;
+    TheColorScheme.bg2 = makeColor(hue, 1, 70);
+    hue += 20;
+    TheColorScheme.bg3 = makeColor(hue, 5, 49);
+    hue += 20;
+    TheColorScheme.fg = makeColor(hue, 21, 17);
+  }
+  function updateFrame() {
+    frame++;
+  }
+
+  // dl11/sirxemic_js13k-game/src/constants.js
+  var GAME_TITLE = "OFFLINE PARADISE";
+  var TILE_SIZE = 8;
+  var TAG_IS_SOLID = 1;
+  var TAG_IS_DEATH = 2;
+  var TAG_IS_COLLECTIBLE = 4;
+  var LEFT_DIRECTION = 1;
+  var UP_DIRECTION = 2;
+  var RIGHT_DIRECTION = 4;
+  var DOWN_DIRECTION = 8;
+  var BOOST_TOGGLE = 16;
+  var JUMP_OR_DASH = 32;
+  var DASH_PREPARATION_TIME = 0.1;
+  var DASH_DURATION = 0.25;
+  var DASH_UP_SPEED = 240;
+  var DASH_DOWN_SPEED = 320;
+  var DASH_HORIZONTAL_SPEED = 240;
+  var DASH_DIAGONAL_SPEED_X = 170;
+  var DASH_DIAGONAL_SPEED_Y = 170;
+  var DASH_FLOATING_DURATION = 0.08;
+  var RUN_SPEED_HORIZONTAL = 160;
+  var AIR_ACC_MULTIPLIER = 0.5;
+  var RUN_ACCELERATION = 800;
+  var RUN_BOOST_FRACTION = 0.1;
+  var JUMP_SPEED = 128;
+  var JUMP_FIRST_PHASE_DURATION = 0.4;
+  var JUMP_FIRST_PHASE_GRAVITY = 160;
+  var DEFAULT_GRAVITY = 720;
+  var MAX_FALLING_SPEED = 320;
+  var BACKGROUND_LAYER = 120;
+  var MAIN_LAYER = 100;
+  var FOREGROUND_LAYER = 50;
+  var ENTITY_SERIALIZE_ID_SOLID_TILE = 1;
+  var ENTITY_SERIALIZE_ID_HURT_TILE = 2;
+  var ENTITY_SERIALIZE_ID_PLAYER_START = 3;
+  var ENTITY_SERIALIZE_ID_MOVING_PLATFORM = 4;
+  var ENTITY_SERIALIZE_ID_GOAL = 5;
+  var ENTITY_SERIALIZE_ID_TEXT = 6;
+  var ENTITY_SERIALIZE_ID_CHECKPOINT = 7;
+  var ENTITY_SERIALIZE_ID_FADE_BLOCK = 8;
+
+  // dl11/sirxemic_js13k-game/src/Input.js
+  var Input = {
+    current: {},
+    previous: {},
+    getKey(input) {
+      return !!Input.current[input];
+    },
+    getKeyDown(input) {
+      return !!Input.current[input] && !Input.previous[input];
+    },
+    getKeyUp(input) {
+      return !Input.current[input] && !!Input.previous[input];
+    },
+    postUpdate() {
+      [
+        LEFT_DIRECTION,
+        RIGHT_DIRECTION,
+        UP_DIRECTION,
+        DOWN_DIRECTION,
+        BOOST_TOGGLE,
+        JUMP_OR_DASH
+      ].forEach((key) => {
+        Input.previous[key] = Input.current[key];
+      });
+    }
+  };
+  var inputKeyMapping = {
+    37: LEFT_DIRECTION,
+    39: RIGHT_DIRECTION,
+    38: UP_DIRECTION,
+    40: DOWN_DIRECTION,
+    16: BOOST_TOGGLE,
+    90: JUMP_OR_DASH,
+    32: JUMP_OR_DASH
+  };
+  document.addEventListener("keydown", ({ keyCode }) => {
+    let input = inputKeyMapping[keyCode];
+    if (!input) {
+      return;
+    }
+    Input.previous[input] = Input.current[input];
+    Input.current[input] = true;
+  }, false);
+  document.addEventListener("keyup", ({ keyCode }) => {
+    let input = inputKeyMapping[keyCode];
+    if (!input) {
+      return;
+    }
+    Input.previous[input] = Input.current[input];
+    Input.current[input] = false;
+  }, false);
+
+  // dl11/sirxemic_js13k-game/assets/flowers.gif
+  var flowers_default = "data:image/gif;base64,R0lGODlhLAAcAKIAAOA1/2wx8juz/znnWv+zO////9PT0////yH5BAEAAAcALAAAAAAsABwAAAP/eLrQ+3DIQQh8pdzb3J5TNWxHlpFMB1wgJY6XeW5doEbgK22yZj4qWyOwaFFAi55SlqoBbMVcS7GsEJTObIDYIkypPWulFxQ+t1zj7mEIi68n1fB5Tk9QB4PeJCbL6WhEeCQyYz0HQzaKaCx3KEuHiHOBjV8xkAV6EJQfajxMepqDnZ4QbRkGo6NSSKaieAKxg6xrqhCxsnhdXjBgPyi4ubo5Ir6/JMEBuKshFoiRG8qx0sK2Ch2YBSsHAsrU1ShfDdnaW9PJy5XifmSBuObpD7QYfnJo3fjBAjgSvLUlWOzd+xbvQLNWVLBlAKDthjtv0nDo6HXtT8MOCx4WNOgCDyEQB3+2PeD0gZc1OQsSAAA7";
+
+  // dl11/sirxemic_js13k-game/src/Assets/FlowersSprite.js
+  var FlowersSprite_default = {
+    dataUrl: flowers_default,
+    frames: [
+      { x: 0, y: 0, w: 13, h: 13, oX: 11, oY: 11 },
+      { x: 14, y: 0, w: 13, h: 9, oX: 7, oY: 1 },
+      { x: 28, y: 0, w: 16, h: 15, oX: 9, oY: 8 },
+      { x: 17, y: 10, w: 11, h: 9, oX: 10, oY: 8 },
+      { x: 0, y: 15, w: 16, h: 13, oX: 6, oY: 12 },
+      { x: 16, y: 20, w: 12, h: 8, oX: 2, oY: 7 },
+      { x: 29, y: 16, w: 15, h: 12, oX: 8, oY: 6 }
+    ]
+  };
+
+  // dl11/sirxemic_js13k-game/assets/font.gif
+  var font_default = "data:image/gif;base64,R0lGODlhswAFAIAAAAAAAP///yH5BAEAAAEALAAAAACzAAUAAAKRDB52kIrL3IOJRlNRfo3d2mGgs11L2Z2QF5oi5sZU1tR2qcGtHfN+7Rr5IkSe5wjqJXfLW1C3ZEGfL8Xt+lodNZ8sadOanITAb1XHSoe5a1PO20TD4+cuFjiG6oXSUDn+pFT0N9XXl8RBNhckpbb3YecEGSkzZmFpIZkokmfZZgjnabS5BYlnyhSYIor3YxVQAAA7";
+
+  // dl11/sirxemic_js13k-game/src/Assets/Font.js
+  var Font_default = {
+    dataUrl: font_default
+  };
+
+  // dl11/sirxemic_js13k-game/assets/particles.gif
+  var particles_default = "data:image/gif;base64,R0lGODlhGwADAIAAABgQK////yH5BAEAAAEALAAAAAAbAAMAAAIQjA+RaLkK25lsvUufjC6iAgA7";
+
+  // dl11/sirxemic_js13k-game/src/Assets/ParticlesSprite.js
+  var ParticlesSprite_default = {
+    dataUrl: particles_default,
+    frames: [
+      { x: 0, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 4, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 8, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 12, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 16, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 20, y: 0, w: 3, h: 3, oX: 1, oY: 1 },
+      { x: 24, y: 0, w: 3, h: 3, oX: 1, oY: 1 }
+    ]
+  };
+
+  // dl11/sirxemic_js13k-game/assets/player.gif
+  var player_default = "data:image/gif;base64,R0lGODlhRgANAJEAAP/yqtSGIf///wAAACH5BAEAAAIALAAAAABGAA0AAAKnlBV5y53RomRvxgAydIpmsFHdUpFfSI5GAqLrKbYpppn1warvjdAgJ8P5XL3gCjNi8YTGR4nJcz57w2OVKk3BEJ8ttuTzIrO0LLf7szp33U349v4p0fP2GS3Hu/XsbXyvF5eHN2h358fX5/IGUSf315h4iBJGaUhFp2izVLmZdhh1CZrGiCNa+pLDphQy9jmEZMoqG1uUmVpbdtba8lpTy6VKS3qiWwAAOw==";
+
+  // dl11/sirxemic_js13k-game/src/Assets/PlayerSprite.js
+  var PlayerSprite_default = {
+    dataUrl: player_default,
+    frames: [
+      { x: 1, y: 0, w: 8, h: 13, oX: 4, oY: 13 },
+      { x: 10, y: 0, w: 9, h: 13, oX: 5, oY: 13 },
+      { x: 21, y: 0, w: 8, h: 13, oX: 4, oY: 13 },
+      { x: 30, y: 0, w: 10, h: 13, oX: 5, oY: 13 },
+      { x: 40, y: 0, w: 10, h: 13, oX: 5, oY: 13 },
+      { x: 50, y: 0, w: 10, h: 13, oX: 5, oY: 13 },
+      { x: 60, y: 0, w: 10, h: 13, oX: 5, oY: 13 }
+    ]
+  };
+
+  // dl11/sirxemic_js13k-game/assets/wing.gif
+  var wing_default = "data:image/gif;base64,R0lGODlhCQAIAJEAAJeXl////wAAAAAAACH5BAEAAAIALAAAAAAJAAgAAAIUhG8CwR3G0FNtTRqvslps5oWeUQAAOw==";
+
+  // dl11/sirxemic_js13k-game/src/Assets/WingSprite.js
+  var WingSprite_default = {
+    dataUrl: wing_default,
+    frames: [
+      { x: 0, y: 0, w: 9, h: 8, oX: 10, oY: 8 }
+    ]
+  };
+
+  // dl11/sirxemic_js13k-game/src/Audio/Context.js
+  var TheAudioContext = new AudioContext();
+  /* store copy: start sound on the first key press or tap */
+  ["keydown", "pointerdown"].forEach((t) => addEventListener(t, () => { if (TheAudioContext.state !== "running") TheAudioContext.resume(); }));
+  var TheAudioDestination = TheAudioContext.createDynamicsCompressor();
+  TheAudioDestination.knee.setValueAtTime(40, 0);
+  TheAudioDestination.threshold.setValueAtTime(-12, 0);
+  TheAudioDestination.connect(TheAudioContext.destination);
+  var TheReverbDestination;
+  function setReverbDestination(reverb) {
+    TheReverbDestination = reverb;
+    TheReverbDestination.connect(TheAudioDestination);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/SoundGeneration.js
+  function sampleSine(position) {
+    return Math.sin(2 * Math.PI * position);
+  }
+  function sampleSawtooth(position) {
+    return position % 1 * 2 - 1;
+  }
+  function sampleTriangle(position) {
+    return Math.abs(position % 1 * 2 - 1) * 2 - 1;
+  }
+  function sampleNoise() {
+    return Math.random() * 2 - 1;
+  }
+  function sampleEnvelope(position, envelope) {
+    for (let i = 0; i < envelope.length - 1; i++) {
+      let [t1, v1, curve = 1] = envelope[i];
+      let [t2, v2] = envelope[i + 1];
+      if (t1 <= position && position < t2) {
+        let t = (position - t1) / (t2 - t1);
+        if (curve > 1) {
+          t = Math.pow(t, curve);
+        } else {
+          t = 1 - Math.pow(1 - t, 1 / curve);
+        }
+        return v1 + t * (v2 - v1);
+      }
+    }
+    return envelope[envelope.length - 1][1];
+  }
+  function ensureEnvelope(envelopeOrValue) {
+    if (typeof envelopeOrValue === "number") {
+      return [[0, envelopeOrValue], [1, envelopeOrValue]];
+    }
+    return envelopeOrValue;
+  }
+  function coefficients(b0, b1, b2, a0, a1, a2) {
+    return [
+      b0 / a0,
+      b1 / a0,
+      b2 / a0,
+      a1 / a0,
+      a2 / a0
+    ];
+  }
+  function getHighPassCoefficients(frequency, Q) {
+    let n = Math.tan(Math.PI * frequency / TheAudioContext.sampleRate);
+    let nSquared = n * n;
+    let invQ = 1 / Q;
+    let c1 = 1 / (1 + invQ * n + nSquared);
+    return coefficients(
+      c1,
+      c1 * -2,
+      c1,
+      1,
+      c1 * 2 * (nSquared - 1),
+      c1 * (1 - invQ * n + nSquared)
+    );
+  }
+  function getLowPassCoefficients(frequency, Q) {
+    let n = 1 / Math.tan(Math.PI * frequency / TheAudioContext.sampleRate);
+    let nSquared = n * n;
+    let invQ = 1 / Q;
+    let c1 = 1 / (1 + invQ * n + nSquared);
+    return coefficients(
+      c1,
+      c1 * 2,
+      c1,
+      1,
+      c1 * 2 * (1 - nSquared),
+      c1 * (1 - invQ * n + nSquared)
+    );
+  }
+  function getBandPassCoefficients(frequency, Q) {
+    let n = 1 / Math.tan(Math.PI * frequency / TheAudioContext.sampleRate);
+    let nSquared = n * n;
+    let invQ = 1 / Q;
+    let c1 = 1 / (1 + invQ * n + nSquared);
+    return coefficients(
+      c1 * n * invQ,
+      0,
+      -c1 * n * invQ,
+      1,
+      c1 * 2 * (1 - nSquared),
+      c1 * (1 - invQ * n + nSquared)
+    );
+  }
+  function filter(buffer, coeffFunction, frequencies, Qs) {
+    let lv1 = 0;
+    let lv2 = 0;
+    for (let i = 0; i < buffer.length; ++i) {
+      let freq = sampleEnvelope(i / (buffer.length - 1), frequencies);
+      let Q = sampleEnvelope(i / (buffer.length - 1), Qs);
+      let coeffs = coeffFunction(freq, Q);
+      let inV = buffer[i];
+      let outV = inV * coeffs[0] + lv1;
+      buffer[i] = outV;
+      lv1 = inV * coeffs[1] - outV * coeffs[3] + lv2;
+      lv2 = inV * coeffs[2] - outV * coeffs[4];
+    }
+    return buffer;
+  }
+  function lowPassFilter(buffer, frequencies, Q = Math.SQRT1_2) {
+    return filter(buffer, getLowPassCoefficients, ensureEnvelope(frequencies), ensureEnvelope(Q));
+  }
+  function highPassFilter(buffer, frequencies, Q = Math.SQRT1_2) {
+    return filter(buffer, getHighPassCoefficients, ensureEnvelope(frequencies), ensureEnvelope(Q));
+  }
+  function bandPassFilter(buffer, frequencies, Q = Math.SQRT1_2) {
+    return filter(buffer, getBandPassCoefficients, ensureEnvelope(frequencies), ensureEnvelope(Q));
+  }
+  function distort(buffer, amount) {
+    for (let i = 0; i < buffer.length; i++) {
+      buffer[i] *= amount;
+      if (buffer[i] < -1) buffer[i] = -1;
+      else if (buffer[i] > 1) buffer[i] = 1;
+      else buffer[i] = Math.sin(buffer[i] * Math.PI / 2);
+      buffer[i] /= amount;
+    }
+    return buffer;
+  }
+  function combineSounds(buffers, func) {
+    let maxLength = 0;
+    buffers.forEach((buffer) => {
+      maxLength = Math.max(maxLength, buffer.length);
+    });
+    const outputBuffer = new Float32Array(maxLength);
+    buffers.forEach((buffer, j) => {
+      for (let i = 0; i < buffer.length; i++) {
+        func(outputBuffer, j, buffer, i, buffers.length);
+      }
+    });
+    return outputBuffer;
+  }
+  function sumSounds(buffers) {
+    return combineSounds(buffers, (data, bufferIndex, bufferData, sampleIndex, bufferCount) => {
+      data[sampleIndex] += bufferData[sampleIndex] / bufferCount;
+    });
+  }
+  function multiplySounds(buffers) {
+    return combineSounds(buffers, (data, bufferIndex, bufferData, sampleIndex, bufferCount) => {
+      if (bufferIndex === 0) {
+        data[sampleIndex] = 1;
+      }
+      data[sampleIndex] *= bufferData[sampleIndex] / bufferCount;
+    });
+  }
+  function generateSound(length, sampleFunction) {
+    const buffer = new Float32Array(length * TheAudioContext.sampleRate);
+    for (let i = 0; i < buffer.length; i++) {
+      buffer[i] = sampleFunction(i / buffer.length, i / TheAudioContext.sampleRate);
+    }
+    return buffer;
+  }
+  function applyEnvelope(buffer, envelope) {
+    for (let i = 0; i < buffer.length; i++) {
+      buffer[i] *= sampleEnvelope(i / buffer.length, envelope);
+    }
+    return buffer;
+  }
+  function getFrequencyDelta(freq) {
+    return freq / TheAudioContext.sampleRate;
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/Dash.js
+  function createSound() {
+    const probabilityEnvelope = [
+      [0, 0.01, 2],
+      [1, 0]
+    ];
+    const volumeEnvelope = [
+      [0, 0],
+      [0.1, 1, 0.8],
+      [0.2, 0.3, 0.9],
+      [1, 0]
+    ];
+    let val = sampleNoise();
+    function getNextSample1() {
+      if (Math.random() < 5e3 / TheAudioContext.sampleRate) {
+        val = sampleNoise();
+      }
+      return val;
+    }
+    function getNextSample2(bufferPosition) {
+      if (Math.random() < sampleEnvelope(bufferPosition, probabilityEnvelope)) {
+        val = sampleNoise();
+      }
+      return val;
+    }
+    return applyEnvelope(
+      sumSounds(
+        [
+          highPassFilter(
+            generateSound(0.3, getNextSample1),
+            900
+          ),
+          bandPassFilter(
+            generateSound(0.3, getNextSample2),
+            100
+          )
+        ]
+      ),
+      volumeEnvelope
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/Impact.js
+  function createSound2() {
+    let phase = 0;
+    let freqEnvelope = [
+      [0, 40, 0.2],
+      [1, 20]
+    ];
+    function getNextSineSample(bufferPosition) {
+      let freq = sampleEnvelope(bufferPosition, freqEnvelope);
+      phase += getFrequencyDelta(freq);
+      return 40 * sampleTriangle(phase);
+    }
+    let val = sampleNoise();
+    function getNextStaticNoiseSample() {
+      if (Math.random() < 500 / TheAudioContext.sampleRate) {
+        val = sampleNoise();
+      }
+      return val;
+    }
+    const volumeEnvelope2 = [
+      [0, 1, 0.5],
+      [1, 0]
+    ];
+    return multiplySounds(
+      [
+        generateSound(
+          0.2,
+          getNextSineSample
+        ),
+        applyEnvelope(
+          distort(
+            generateSound(
+              0.2,
+              getNextStaticNoiseSample
+            ),
+            3
+          ),
+          volumeEnvelope2
+        )
+      ]
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/Jump.js
+  function createSound3() {
+    const volumeEnvelope = [
+      [0, 0, 0.5],
+      [0.1, 0.5, 0.2],
+      [1, 0]
+    ];
+    return bandPassFilter(
+      applyEnvelope(generateSound(0.2, sampleNoise), volumeEnvelope),
+      2e3
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/Death.js
+  function createSound4() {
+    let val = sampleNoise();
+    let t = 0;
+    let freqEnvelope2 = [
+      [0, 2e3, 0.2],
+      [1, 200]
+    ];
+    function getNextStaticNoiseSample(bufferPosition) {
+      if (t >= 1) {
+        val = sampleNoise();
+        t -= 1;
+      }
+      let freq = sampleEnvelope(bufferPosition, freqEnvelope2);
+      t += getFrequencyDelta(freq);
+      return val;
+    }
+    const volumeEnvelope = [
+      [0, 0.5, 0.5],
+      [1, 0]
+    ];
+    return applyEnvelope(
+      generateSound(
+        0.3,
+        getNextStaticNoiseSample
+      ),
+      volumeEnvelope
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/Reboot.js
+  function createSound5() {
+    let phase = 0;
+    let freqEnvelope = [
+      [0, 440, 0.2],
+      [1, 2200]
+    ];
+    function getNextSineSample(bufferPosition) {
+      let freq = sampleEnvelope(bufferPosition, freqEnvelope);
+      phase += getFrequencyDelta(freq);
+      return (sampleTriangle(phase) + sampleSawtooth(phase)) / 2;
+    }
+    const volumeEnvelope = [
+      [0, 0, 0.5],
+      [0.1, 1, 0.5],
+      [1, 0]
+    ];
+    return applyEnvelope(generateSound(0.5, getNextSineSample), volumeEnvelope);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Samples/ReverbIR.js
+  function createSound6() {
+    const e = 1e-7;
+    const delayDuration = 3 / 16;
+    function createDelayPattern(isLeft) {
+      let t = 0;
+      let result = [];
+      do {
+        result.push([t, isLeft ? 1 : 0.45]);
+        isLeft = !isLeft;
+        t += delayDuration;
+        result.push([t - e, 0]);
+      } while (t <= 1);
+      return result;
+    }
+    const volumeEnvelope1 = createDelayPattern(true);
+    const volumeEnvelope2 = createDelayPattern(false);
+    const globalEnvelope = [
+      [0, 0, 0.5],
+      [0.05, 1, 0.5],
+      [1, 0]
+    ];
+    return [
+      applyEnvelope(applyEnvelope(generateSound(4, sampleNoise), volumeEnvelope1), globalEnvelope),
+      applyEnvelope(applyEnvelope(generateSound(4, sampleNoise), volumeEnvelope2), globalEnvelope)
+    ];
+  }
+
+  // dl11/sirxemic_js13k-game/src/utils.js
+  var sign = (x) => {
+    if (x > 0) return 1;
+    if (x < 0) return -1;
+    return 0;
+  };
+  var approach = (x, target, acc) => {
+    return x > target ? Math.max(x - acc, target) : Math.min(x + acc, target);
+  };
+  function overlapping(rect1, rect2) {
+    return rect1.x + rect1.width > rect2.x && rect1.x < rect2.x + rect2.width && rect1.y + rect1.height > rect2.y && rect1.y < rect2.y + rect2.height;
+  }
+  function distanceSquared(x1, y1, x2, y2) {
+    let dx = Math.abs(x1 - x2);
+    let dy = Math.abs(y1 - y2);
+    return dx * dx + dy * dy;
+  }
+  function randomInt(upper) {
+    return Math.floor(upper * Math.random());
+  }
+  var getCellX = (x) => Math.floor(x / TILE_SIZE);
+  var getCellY = getCellX;
+  var forRectangularRegion = (x0, y0, x1, y1, callback) => {
+    for (let yi = y0; yi <= y1; yi++) {
+      for (let xi = x0; xi <= x1; xi++) {
+        callback(xi, yi);
+      }
+    }
+  };
+  function hasTag(obj, tag) {
+    return !!(obj.tags & tag);
+  }
+  async function generateImage(width, height, callback) {
+    let canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    await callback(canvas.getContext("2d"));
+    let blob = await new Promise((resolve) => canvas.toBlob(resolve));
+    return new Promise((resolve) => {
+      let img = new Image();
+      img.onload = () => resolve(img);
+      img.src = URL.createObjectURL(blob);
+    });
+  }
+  function renderSolidSquare(ctx, x, y) {
+    ctx.fillStyle = makeColorWithAlpha(TheColorScheme.fg, 0.94 - 0.01 + Math.random() * 0.02);
+    ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  }
+  function makeColorWithAlpha(color, alpha) {
+    let [_, type, args] = /^(\w+)\((.*)\)$/.exec(color);
+    return `${type}(${args},${alpha})`;
+  }
+  async function waitForNextFrame() {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/SongGeneration.js
+  function addSoundToBuffer(sourceData, targetData, offset) {
+    if (!Array.isArray(sourceData)) {
+      sourceData = [sourceData];
+    }
+    if (!Array.isArray(targetData)) {
+      targetData = [targetData];
+    }
+    for (let i = 0; i < targetData.length; i++) {
+      const sourceDataBuffer = sourceData[i % sourceData.length];
+      const targetDataBuffer = targetData[i % targetData.length];
+      const maxJ = Math.min(offset + sourceDataBuffer.length, targetDataBuffer.length);
+      for (let j = offset; j < maxJ; j++) {
+        targetDataBuffer[j] += sourceDataBuffer[j - offset];
+      }
+    }
+  }
+  function addNotes(notes, output, instrument, bpm) {
+    const bufferCache = {};
+    notes.forEach((note) => {
+      let key = note.slice(1).join("|");
+      if (!bufferCache[key]) {
+        bufferCache[key] = instrument(getFrequencyForTone(note[1]), ...note.slice(2));
+      }
+      addSoundToBuffer(
+        bufferCache[key],
+        output,
+        getOffsetForBeat(note[0], bpm)
+      );
+    });
+  }
+  function getOffsetForBeat(n, bpm) {
+    return Math.round(TheAudioContext.sampleRate * n * 60 / bpm);
+  }
+  function getFrequencyForTone(n) {
+    return 440 * Math.pow(2, n / 12);
+  }
+  function repeatNotes(x, length, repeat) {
+    const result = [];
+    for (let i = 0; i < repeat; i++) {
+      x.forEach(([b, ...args]) => {
+        result.push([b + length * i, ...args]);
+      });
+    }
+    return result;
+  }
+  function addOctave(notes) {
+    for (let i = 0, l = notes.length; i < l; i++) {
+      let [offset, note, ...rest] = notes[i];
+      notes.push([offset, note + 12, ...rest]);
+    }
+    return notes;
+  }
+  function zipRhythmAndNotes(rhythm, notes) {
+    return rhythm.map((beat, index2) => {
+      return [beat, notes[index2]];
+    });
+  }
+  function offsetNotes(notes, amount) {
+    notes.forEach((note) => {
+      note[0] += amount;
+    });
+    return notes;
+  }
+  async function createChannel(trackFunction, sampleCount, bpm) {
+    const channel = TheAudioContext.createBufferSource();
+    channel.loop = true;
+    const buffer = TheAudioContext.createBuffer(1, sampleCount, TheAudioContext.sampleRate);
+    trackFunction(buffer.getChannelData(0), bpm);
+    channel.buffer = buffer;
+    await waitForNextFrame();
+    return channel;
+  }
+  var Song = class {
+    constructor(channels) {
+      let master = TheAudioContext.createGain();
+      this.channels = channels.map((channel) => {
+        let sourceNode = channel.source;
+        let gainNode = TheAudioContext.createGain();
+        gainNode.gain.value = channel.volume;
+        sourceNode.connect(gainNode);
+        gainNode.connect(master);
+        if (channel.sendToReverb) {
+          let gain = TheAudioContext.createGain();
+          gain.gain.value = channel.sendToReverb;
+          gainNode.connect(gain);
+          gain.connect(TheReverbDestination);
+        }
+        return {
+          source: sourceNode,
+          volumeParam: gainNode.gain
+        };
+      });
+      master.connect(TheAudioDestination);
+    }
+    setVolume(channel, volume, time = 1) {
+      this.channels[channel].volumeParam.linearRampToValueAtTime(volume, TheAudioContext.currentTime + time);
+    }
+    play() {
+      this.channels.forEach((channel) => {
+        channel.source.start();
+      });
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Audio/MusicSamples/Pluck.js
+  function createSound7(frequency) {
+    const delta = getFrequencyDelta(frequency);
+    let p = 0;
+    let i = 0;
+    let sample;
+    let randomUpdatePeriod = 1 / 8e3;
+    function getNextSample() {
+      let value = (1 * sampleSine(p) + 1 * sampleSine(p / 2) + 0.1 * sampleSine(p * 2) + 1e-3 * sampleSine(p * 3) + 1e-4 * sampleSine(p * 4)) / 2.111;
+      sample = Math.round(5 * value) / 5;
+      p += delta;
+      i += 1 / TheAudioContext.sampleRate;
+      if (i >= randomUpdatePeriod) {
+        p += sampleNoise() * delta * 0.6;
+        i -= randomUpdatePeriod;
+      }
+      return sample;
+    }
+    const volumeEnvelope = [
+      [0, 0, 0.5],
+      [1e-3, 1, 0.1],
+      [1, 0]
+    ];
+    return applyEnvelope(generateSound(3, getNextSample), volumeEnvelope);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/Plucks.js
+  function createMainLoop(bpm) {
+    const beats = 32;
+    const lengthInSeconds = beats / bpm * 60;
+    const output = new Float32Array(lengthInSeconds * TheAudioContext.sampleRate);
+    const arpRhythm = [0, 0.75, 1.5, 2, 2.75, 3.5, 4, 4.75, 5.5, 6, 6.75, 7.5];
+    const arp = [
+      ...zipRhythmAndNotes(arpRhythm, [
+        4,
+        7,
+        11,
+        4,
+        7,
+        11,
+        12,
+        11,
+        4,
+        12,
+        11,
+        4
+      ]),
+      ...offsetNotes(zipRhythmAndNotes(arpRhythm, [
+        4,
+        7,
+        11,
+        4,
+        7,
+        11,
+        12,
+        11,
+        4,
+        12,
+        11,
+        4
+      ]), 8),
+      ...offsetNotes(zipRhythmAndNotes(arpRhythm, [
+        4,
+        5,
+        12,
+        4,
+        5,
+        12,
+        12,
+        11,
+        4,
+        12,
+        11,
+        4
+      ]), 16),
+      ...offsetNotes(zipRhythmAndNotes(arpRhythm, [
+        2,
+        7,
+        11,
+        2,
+        7,
+        11,
+        12,
+        11,
+        2,
+        12,
+        11,
+        2
+      ]), 24)
+    ];
+    arp.push(
+      [30.5, 14]
+    );
+    addNotes(arp, output, createSound7, bpm);
+    return output;
+  }
+  function createPlucksTrack(output, bpm) {
+    const mainLoop = createMainLoop(bpm);
+    output.set(mainLoop, 0);
+    output.set(mainLoop, mainLoop.length);
+    output.set(mainLoop, mainLoop.length * 2);
+    output.set(mainLoop, mainLoop.length * 3);
+    let melodyNotes = offsetNotes(addOctave([
+      [0, 16],
+      [4, 17],
+      [6, 19],
+      [8, 21],
+      [16, 24],
+      [20, 23],
+      [22, 24],
+      [24, 19]
+    ]), 32);
+    addNotes(melodyNotes, output, createSound7, bpm);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/Bass.js
+  function createMainLoop2(bpm) {
+    const beats = 32;
+    const lengthInSeconds = beats / bpm * 60;
+    const output = new Float32Array(lengthInSeconds * TheAudioContext.sampleRate);
+    const bassRhythm = [0.5, 1.25];
+    const bassPattern1 = zipRhythmAndNotes(bassRhythm, [-12, -12]);
+    const bassPattern2 = zipRhythmAndNotes(bassRhythm, [-15, -15]);
+    const bassPattern3 = zipRhythmAndNotes(bassRhythm, [-19, -19]);
+    const bassPattern4 = zipRhythmAndNotes(bassRhythm, [-17, -17]);
+    const pluckNotes = [
+      ...repeatNotes(bassPattern1, 2, 4),
+      ...offsetNotes(repeatNotes(bassPattern2, 2, 4), 8),
+      ...offsetNotes(repeatNotes(bassPattern3, 2, 4), 16),
+      ...offsetNotes(repeatNotes(bassPattern4, 2, 4), 24)
+    ];
+    addNotes(pluckNotes, output, createSound7, bpm);
+    return output;
+  }
+  function createPlucksTrack2(output, bpm) {
+    const mainLoop = createMainLoop2(bpm);
+    output.set(mainLoop, 0);
+    output.set(mainLoop, mainLoop.length);
+    output.set(mainLoop, mainLoop.length * 2);
+    output.set(mainLoop, mainLoop.length * 3);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/MusicSamples/Strings.js
+  function createSound8(frequency, length) {
+    const attack = 0.1;
+    const release = 0.2;
+    length += release;
+    const delta = getFrequencyDelta(frequency);
+    const waveForm = [
+      [0, -0.5, 2],
+      [0.1, 1, 2],
+      [1, -1]
+    ];
+    function getSample(t) {
+      return sampleEnvelope(t % 1, waveForm);
+    }
+    let p = 0;
+    let detune1 = 1.01;
+    let detune2 = 1 / 1.01;
+    function getNextSample() {
+      let sample = getSample(p) / 2;
+      sample += getSample(p * detune1) / 3;
+      sample += getSample(p * detune2) / 6;
+      p += delta;
+      return sample;
+    }
+    const volumeEnvelope = [
+      [0, 0],
+      [attack / length, 1],
+      [(length - release) / length, 0.5],
+      [1, 0]
+    ];
+    const filterFreqEnvelope = [
+      [0, 200, 0.5],
+      [attack / length, 2e3, 0.5],
+      [(length - release) / length, 1e3, 0.5],
+      [1, 200]
+    ];
+    return lowPassFilter(
+      applyEnvelope(
+        generateSound(length, getNextSample),
+        volumeEnvelope
+      ),
+      filterFreqEnvelope
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/Strings.js
+  function createStringsTrack(output, bpm) {
+    const f = 60 / bpm;
+    let melodyNotes = offsetNotes([
+      [0, -8, 4 * f],
+      [4, -7, 2 * f],
+      [6, -5, 2 * f],
+      [8, -3, 4 * f],
+      [12, -1, 2 * f],
+      [14, 0, 2 * f],
+      [16, 0, 4 * f],
+      [20, -1, 2 * f],
+      [22, 0, 2 * f],
+      [24, 2, 3 * f],
+      [27, 0, 1 * f],
+      [28, -1, 4 * f]
+    ], 64).concat(offsetNotes([
+      [0, 0, 4 * f],
+      [0, 4, 4 * f],
+      [4, -1, 2 * f],
+      [4, 2, 2 * f],
+      [6, -3, 2 * f],
+      [6, 0, 2 * f],
+      [8, -3, 4 * f],
+      [8, 0, 4 * f],
+      [12, -3, 2 * f],
+      [12, 0, 2 * f],
+      [14, -5, 2 * f],
+      [14, -1, 2 * f],
+      [16, -7, 4 * f],
+      [16, -3, 4 * f],
+      [20, -5, 2 * f],
+      [20, -1, 2 * f],
+      [22, -3, 2 * f],
+      [22, 0, 2 * f],
+      [24, -5, 4 * f],
+      [24, 0, 4 * f],
+      [28, -5, 4 * f],
+      [28, -1, 4 * f]
+    ], 96));
+    addNotes(melodyNotes, output, createSound8, bpm);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/MusicSamples/Snare.js
+  function createSound9() {
+    let pitchEnvelope = [
+      [0, 400, 0.07],
+      [1, 80]
+    ];
+    let volumeEnvelope = [
+      [0, 1, 0.2],
+      [1, 0]
+    ];
+    let phase = 0;
+    let sample;
+    function getBodySample(bufferPosition) {
+      sample = sampleSine(phase);
+      phase += getFrequencyDelta(sampleEnvelope(bufferPosition, pitchEnvelope));
+      return sample;
+    }
+    let body = generateSound(0.4, getBodySample);
+    let noise = bandPassFilter(generateSound(0.4, sampleNoise), 3e3, 1);
+    return highPassFilter(applyEnvelope(sumSounds([body, noise]), volumeEnvelope), 400);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/Snares.js
+  function createSnareTrack(output, bpm) {
+    let melodyNotes = offsetNotes(repeatNotes([[1], [3], [5], [7], [7.75]], 8, 8), 64);
+    addNotes(melodyNotes, output, createSound9, bpm);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/MusicSamples/Kick.js
+  function createSound10() {
+    let pitchEnvelope = [
+      [0, 380, 0.1],
+      [0.8, 30]
+    ];
+    let volumeEnvelope = [
+      [0, 0],
+      [0.01, 1, 0.2],
+      [1, 0]
+    ];
+    let p = 0;
+    let sample;
+    function getNextSample(bufferPosition) {
+      sample = (sampleSine(p) + sampleTriangle(p)) / 2;
+      p += getFrequencyDelta(sampleEnvelope(bufferPosition, pitchEnvelope));
+      return sample;
+    }
+    return applyEnvelope(generateSound(0.4, getNextSample), volumeEnvelope);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/Kicks.js
+  function createKickTrack(output, bpm) {
+    let melodyNotes = offsetNotes(repeatNotes([[0], [2.5], [4], [5.5], [6.5]], 8, 8), 64);
+    addNotes(melodyNotes, output, createSound10, bpm);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/MusicSamples/HiHat.js
+  function createSound11(frequency, velocity) {
+    let volumeEnvelope = [
+      [0, velocity, 0.2],
+      [1, 0]
+    ];
+    return applyEnvelope(highPassFilter(generateSound(0.4, sampleNoise), 3e3), volumeEnvelope);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1/HiHats.js
+  function createHiHatTrack(output, bpm) {
+    let notes = offsetNotes(repeatNotes([[0, 0, 0.25], [0.5, 0, 1]], 1, 64), 64);
+    notes = [...notes, ...offsetNotes(repeatNotes([[14.25, 0, 0.5], [15.25, 0, 0.5]], 16, 4), 64)];
+    addNotes(notes, output, createSound11, bpm);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Utility.js
+  function decibelsToAmplitude(db) {
+    return Math.pow(10, db / 20);
+  }
+
+  // dl11/sirxemic_js13k-game/src/Audio/Songs/Song1.js
+  async function createSong() {
+    const bpm = 120;
+    const trackBeatCount = 32 * 4;
+    const sampleCount = trackBeatCount * 60 * TheAudioContext.sampleRate / bpm;
+    const [
+      channelPlucks,
+      channelBass,
+      channelStrings,
+      channelSnare,
+      channelKick,
+      channelHihat
+    ] = await Promise.all([
+      createPlucksTrack,
+      createPlucksTrack2,
+      createStringsTrack,
+      createSnareTrack,
+      createKickTrack,
+      createHiHatTrack
+    ].map((func) => createChannel(func, sampleCount, bpm)));
+    return new Song(
+      [
+        { source: channelPlucks, volume: decibelsToAmplitude(-14), sendToReverb: 1 },
+        { source: channelBass, volume: decibelsToAmplitude(-14), sendToReverb: 1 },
+        { source: channelStrings, volume: decibelsToAmplitude(-14), sendToReverb: 1 },
+        { source: channelSnare, volume: decibelsToAmplitude(-7.1), sendToReverb: decibelsToAmplitude(-6) },
+        { source: channelKick, volume: decibelsToAmplitude(-4.9), sendToReverb: 0 },
+        { source: channelHihat, volume: decibelsToAmplitude(-23), sendToReverb: 0 }
+      ]
+    );
+  }
+
+  // dl11/sirxemic_js13k-game/src/Assets.js
+  var FlowersSprite;
+  var Font;
+  var ParticlesSprite;
+  var PlayerSprite;
+  var WingSprite;
+  var DashSound;
+  var ImpactSound;
+  var JumpSound;
+  var DeathSound;
+  var RebootSound;
+  var Song1;
+  async function createAudioSampleAsset(createSampleFunction) {
+    const array = createSampleFunction();
+    const result = TheAudioContext.createBuffer(1, array.length, TheAudioContext.sampleRate);
+    result.getChannelData(0).set(array);
+    await waitForNextFrame();
+    return result;
+  }
+  async function createReverb() {
+    const reverb = TheAudioContext.createConvolver();
+    const ir = createSound6();
+    const irBuffer = TheAudioContext.createBuffer(2, ir[0].length, TheAudioContext.sampleRate);
+    irBuffer.getChannelData(0).set(ir[0]);
+    irBuffer.getChannelData(1).set(ir[1]);
+    reverb.buffer = irBuffer;
+    setReverbDestination(reverb);
+    await waitForNextFrame();
+  }
+  function augmentWithImage(spriteObject) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        spriteObject.renderable = img;
+        resolve(spriteObject);
+      };
+      img.src = spriteObject.dataUrl;
+    });
+  }
+  async function loadAssets() {
+    ;
+    [
+      FlowersSprite,
+      Font,
+      ParticlesSprite,
+      PlayerSprite,
+      WingSprite
+    ] = await Promise.all(
+      [
+        FlowersSprite_default,
+        Font_default,
+        ParticlesSprite_default,
+        PlayerSprite_default,
+        WingSprite_default
+      ].map(augmentWithImage)
+    );
+    await waitForNextFrame();
+    [
+      DashSound,
+      ImpactSound,
+      JumpSound,
+      DeathSound,
+      RebootSound
+    ] = await Promise.all(
+      [
+        createSound,
+        createSound2,
+        createSound3,
+        createSound4,
+        createSound5
+      ].map(createAudioSampleAsset)
+    );
+    createReverb();
+    Song1 = await createSong();
+    document.body.classList.remove("loading");
+  }
+
+  // dl11/sirxemic_js13k-game/src/Graphics.js
+  var TheCanvas = document.querySelector("canvas");
+  var TheGraphics = TheCanvas.getContext("2d");
+  TheGraphics["imageSmoothingEnabled"] = false;
+
+  // dl11/sirxemic_js13k-game/src/Renderer.js
+  var drawCalls = 0;
+  function resetDrawCallCount() {
+    drawCalls = 0;
+  }
+  function incrementDrawCallCount() {
+    drawCalls++;
+  }
+  var TheRenderer = {
+    viewMatrix: [1, 0, 0, 1, 0, 0],
+    clear() {
+      TheGraphics.setTransform(1, 0, 0, 1, 0, 0);
+      resetDrawCallCount();
+    },
+    updateViewMatrix(z) {
+      let scale = TheCamera.scale * 100 / z;
+      TheRenderer.viewMatrix[0] = scale;
+      TheRenderer.viewMatrix[3] = scale;
+      TheRenderer.viewMatrix[4] = TheCanvas.width / 2 - TheCamera.x * scale;
+      TheRenderer.viewMatrix[5] = TheCanvas.height / 2 - TheCamera.y * scale;
+      TheGraphics.setTransform(...TheRenderer.viewMatrix);
+    },
+    setAlpha(alpha) {
+      TheGraphics.globalAlpha = alpha;
+    },
+    resetAlpha() {
+      TheGraphics.globalAlpha = 1;
+    },
+    drawImage(...args) {
+      incrementDrawCallCount();
+      TheGraphics.drawImage(...args);
+    },
+    drawRectangle(fill, x, y, w, h) {
+      incrementDrawCallCount();
+      TheGraphics.fillStyle = fill;
+      TheGraphics.fillRect(x, y, w, h);
+    },
+    drawCircle(fill, stroke, x, y, radius) {
+      TheGraphics.beginPath();
+      TheGraphics.arc(x, y, radius, 0, Math.PI * 2);
+      if (fill) {
+        TheGraphics.fillStyle = fill;
+        TheGraphics.fill();
+      }
+      if (stroke) {
+        TheGraphics.strokeStyle = stroke;
+        TheGraphics.stroke();
+      }
+    },
+    drawSprite(obj, x, y, index2 = 0, scaleX = 1, scaleY = 1, rotation = 0) {
+      TheRenderer.drawAt(x, y, () => {
+        TheGraphics.rotate(rotation);
+        TheGraphics.scale(scaleX, scaleY);
+        const frame2 = obj.frames[index2];
+        TheRenderer.drawImage(
+          obj.renderable,
+          frame2.x,
+          frame2.y,
+          frame2.w,
+          frame2.h,
+          -frame2.oX,
+          -frame2.oY,
+          frame2.w,
+          frame2.h
+        );
+      });
+    },
+    drawAt(x, y, callback) {
+      TheGraphics.save();
+      TheGraphics.translate(x, y);
+      callback();
+      TheGraphics.restore();
+    },
+    postProcessing() {
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/FSM.js
+  var FSM = class {
+    constructor(fsm, initialState) {
+      this.fsm = fsm;
+      this.activeState = initialState;
+    }
+    setState(name, ...params) {
+      this.fsm[this.activeState].leave && this.fsm[this.activeState].leave(this);
+      this.activeState = name;
+      this.fsm[this.activeState].enter && this.fsm[this.activeState].enter(...params);
+    }
+    step() {
+      this.fsm[this.activeState].execute && this.fsm[this.activeState].execute(this);
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Player/Wings.js
+  var STATE_DETACHED = 0;
+  var STATE_ATTACHING = 1;
+  var STATE_ATTACHED = 2;
+  var STATE_FLAPPING = 3;
+  var STATE_DETACHING = 4;
+  var WingFSM = class extends FSM {
+    constructor(wing) {
+      super(
+        {
+          [STATE_DETACHED]: {
+            execute: () => {
+              this.alpha = 0;
+            }
+          },
+          [STATE_ATTACHING]: {
+            enter: (obj) => {
+              this.timer = 0;
+              const angle = -0.5 + Math.random() + (obj.facing === 1 ? Math.PI : 0);
+              wing.x = wing.xFrom = obj.x + 20 * Math.cos(angle);
+              wing.y = wing.yFrom = obj.y + 20 * Math.sin(angle);
+              wing.rotation = 0;
+              wing.attachObject = obj;
+            },
+            execute: () => {
+              this.timer += deltaTime;
+              let duration = DASH_PREPARATION_TIME + deltaTime * 3;
+              let alpha = this.timer / duration;
+              alpha = (2 - alpha) * alpha;
+              let xTo = wing.attachObject.x + wing.xOff;
+              let yTo = wing.attachObject.y + wing.yOff;
+              wing.x = wing.xFrom + (xTo - wing.xFrom) * alpha;
+              wing.y = wing.yFrom + (yTo - wing.yFrom) * alpha;
+              wing.alpha = alpha;
+              if (this.timer >= duration) {
+                this.setState(STATE_ATTACHED);
+                return;
+              }
+            }
+          },
+          [STATE_ATTACHED]: {
+            execute: () => {
+              wing.x = wing.attachObject.x + wing.xOff;
+              wing.y = wing.attachObject.y + wing.yOff;
+              wing.rotation = 0;
+            }
+          },
+          [STATE_FLAPPING]: {
+            enter: () => {
+              this.timer = 20;
+              wing.rotation = Math.PI / 2;
+            },
+            execute: () => {
+              wing.x = wing.attachObject.x + wing.xOff;
+              wing.y = wing.attachObject.y + wing.yOff;
+              let x = this.timer / 20;
+              wing.rotation = -sign(wing.facing) * Math.PI / 2 * x * x;
+              this.timer--;
+              if (this.timer == 0) {
+                this.setState(STATE_ATTACHED);
+              }
+            }
+          },
+          [STATE_DETACHING]: {
+            enter: (xSpeed, ySpeed) => {
+              wing.attachObject = null;
+              this.xSpeed = xSpeed;
+              this.ySpeed = ySpeed;
+              this.rotationSpeed = Math.random() * 4 - 2;
+            },
+            execute: () => {
+              wing.x += this.xSpeed * deltaTime;
+              wing.y += this.ySpeed * deltaTime;
+              wing.rotation += this.rotationSpeed * deltaTime;
+              wing.alpha = approach(wing.alpha, 0, 2 * deltaTime);
+              if (wing.alpha <= 0) {
+                this.setState(STATE_DETACHED);
+              }
+            }
+          }
+        },
+        STATE_DETACHED
+      );
+    }
+  };
+  var Wing = class {
+    constructor(facing) {
+      this.x = 0;
+      this.y = 0;
+      this.facing = this.targetFacing = facing;
+      this.rotation = 0;
+      this.xOff = -2 * facing;
+      this.yOff = -6;
+      this.alpha = 0;
+      this.fsm = new WingFSM(this);
+    }
+    attach(obj) {
+      if (this.attachObject !== obj) {
+        this.fsm.setState(STATE_ATTACHING, obj);
+      }
+    }
+    detach(xSpeed, ySpeed) {
+      if (this.fsm.activeState !== STATE_DETACHED) {
+        this.fsm.setState(STATE_DETACHING, xSpeed, ySpeed);
+      }
+    }
+    step() {
+      this.facing += (this.targetFacing - this.facing) / 5;
+      this.fsm.step();
+    }
+    setOffsetY(offset) {
+      if (this.attachObject) {
+        this.yOff = offset;
+      }
+    }
+    flap() {
+      this.fsm.setState(STATE_FLAPPING);
+    }
+    render() {
+      if (this.alpha <= 0) {
+        return;
+      }
+      TheRenderer.setAlpha(this.alpha);
+      TheRenderer.drawSprite(WingSprite, this.x, this.y, 0, this.facing, 1, this.rotation);
+      TheRenderer.resetAlpha();
+    }
+  };
+  var Wings = class {
+    constructor() {
+      this.wings = [new Wing(-1), new Wing(1)];
+      this.renderOrder = [0, 1];
+    }
+    attach(obj) {
+      for (let wing of this.wings) {
+        wing.attach(obj);
+      }
+    }
+    detach(xSpeed, ySpeed) {
+      for (let wing of this.wings) {
+        wing.detach(xSpeed, ySpeed);
+      }
+    }
+    flap() {
+      for (let wing of this.wings) {
+        wing.flap();
+      }
+    }
+    step() {
+      for (let wing of this.wings) {
+        wing.step();
+      }
+    }
+    setOffsetY(offset) {
+      for (let wing of this.wings) {
+        wing.setOffsetY(offset);
+      }
+    }
+    setFacing(facing) {
+      switch (facing) {
+        case 0:
+          this.renderOrder = [0, 1];
+          this.wings[0].targetFacing = -1;
+          this.wings[1].targetFacing = 1;
+          break;
+        case -1:
+          this.renderOrder = [1, 0];
+          this.wings[0].targetFacing = -1;
+          this.wings[1].targetFacing = -1;
+          break;
+        case 1:
+          this.renderOrder = [0, 1];
+          this.wings[0].targetFacing = 1;
+          this.wings[1].targetFacing = 1;
+          break;
+      }
+    }
+    render() {
+      this.renderOrder.forEach((index2) => this.wings[index2].render());
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Audio.js
+  function playSample(sample, volume = 1, toReverb = false) {
+    let source = TheAudioContext.createBufferSource();
+    source.buffer = sample;
+    if (toReverb) {
+      let gainNode = TheAudioContext.createGain();
+      gainNode.gain.value = volume * 2;
+      source.connect(gainNode);
+      gainNode.connect(TheReverbDestination);
+    }
+    if (volume !== 1) {
+      let gainNode = TheAudioContext.createGain();
+      gainNode.gain.setValueAtTime(volume, 0);
+      source.connect(gainNode);
+      source.onended = () => gainNode.disconnect(TheAudioDestination);
+      gainNode.connect(TheAudioDestination);
+    } else {
+      source.connect(TheAudioDestination);
+    }
+    source.start();
+  }
+
+  // dl11/sirxemic_js13k-game/src/Entities/Player/DeathAnimation.js
+  var ExplosionCircle = class {
+    constructor(color, startRadius, offset) {
+      this.color = color;
+      let a = Math.random() * Math.PI * 2;
+      this.x = Math.cos(a) * offset;
+      this.y = Math.sin(a) * offset;
+      this.radius = startRadius;
+      this.alpha = 0;
+      this.alphaDelta = 1 / startRadius;
+    }
+    render() {
+      this.radius--;
+      this.alpha += this.alphaDelta;
+      if (this.radius <= 0) {
+        return;
+      }
+      TheRenderer.drawCircle(this.color, null, this.x, this.y, this.radius);
+      TheRenderer.setAlpha(this.alpha);
+      TheRenderer.drawCircle("#888", null, this.x, this.y, this.radius);
+      TheRenderer.resetAlpha();
+    }
+  };
+  var DeathAnimation = class {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.timer = 0;
+      this.circles = [
+        { circle: new ExplosionCircle("#d48621", 18, 0), startAt: 0 },
+        { circle: new ExplosionCircle("#fff2aa", 9, 8), startAt: 0.1 },
+        { circle: new ExplosionCircle("#d48621", 9, 7), startAt: 0.2 },
+        { circle: new ExplosionCircle("#fff2aa", 9, 6), startAt: 0.3 }
+      ];
+      this.circleIndex = 0;
+      TheCamera.addShake(1);
+      playSample(DeathSound);
+      TheWorld.delay = 2;
+    }
+    step() {
+      this.timer += deltaTime;
+      if (this.timer >= 1) {
+        TheWorld.respawnPlayer();
+      }
+    }
+    render() {
+      TheRenderer.drawAt(this.x, this.y, () => {
+        this.circles.forEach((props) => {
+          if (this.timer < props.startAt) {
+            return;
+          }
+          props.circle.render();
+        });
+      });
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Particle.js
+  var Particle = class {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.spriteIndex = randomInt(ParticlesSprite.frames.length);
+      this.timer = 1;
+    }
+    step() {
+      this.timer -= deltaTime;
+      if (this.timer <= 0) {
+        TheWorld.removeEntity(this);
+      }
+    }
+    render() {
+      TheRenderer.setAlpha(0.5 * this.timer);
+      TheRenderer.drawSprite(ParticlesSprite, this.x, this.y, this.spriteIndex);
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Fade.js
+  var Fade = class {
+    constructor(color, alpha) {
+      this.color = color;
+      this.alpha = alpha;
+      this.targetAlpha = 1 - alpha;
+    }
+    step() {
+      this.alpha = approach(this.alpha, this.targetAlpha, deltaTime);
+    }
+    render() {
+      TheRenderer.setAlpha(this.alpha);
+      TheRenderer.drawRectangle(this.color, 0, 0, TheCanvas.width, TheCanvas.height);
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/FinishAnimation.js
+  var indexCounter = 0;
+  var Flower = class {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+      this.alpha = 0;
+      this.index = indexCounter++ % FlowersSprite.frames.length;
+    }
+    render() {
+      TheRenderer.setAlpha(this.alpha);
+      this.alpha += 0.1;
+      TheRenderer.drawSprite(FlowersSprite, this.x, this.y, this.index);
+    }
+  };
+  var fibonacci = [1, 2, 3, 5, 8];
+  var FinishAnimation = class {
+    constructor(isFinalLevel) {
+      this.isFinalLevel = isFinalLevel;
+      this.centerX = ThePlayer.x;
+      this.centerY = ThePlayer.y - 6;
+      this.timer = 0;
+      this.flowers = [];
+      this.scanners = [];
+      for (let i = 0; i < 5; i++) {
+        this.scanners.push({ r: 0, a: 0 });
+      }
+    }
+    step() {
+      this.timer++;
+      if (!this.isFinalLevel) {
+        if (this.timer == 60) {
+          TheWorld.addGuiEntity(new Fade("#fff", 0));
+        }
+        if (this.timer == 120) {
+          TheSceneManager.loadNextLevel();
+        }
+      }
+      if (this.timer > 10 && this.timer < 240) {
+        for (let i = 0; i < 5; i++) {
+          let scanner = this.scanners[i];
+          scanner.r += 2;
+          scanner.a += fibonacci[i] * (1 - this.timer / 240);
+          let x = ThePlayer.x + Math.cos(scanner.a) * scanner.r;
+          let y = ThePlayer.y + Math.sin(scanner.a) * scanner.r;
+          if (TheWorld.solidAt(x - 1, y - 1, 2, 2)) {
+            this.flowers.push(new Flower(x, y));
+          }
+        }
+      }
+    }
+    render() {
+      this.flowers.forEach((flower) => flower.render());
+      TheRenderer.resetAlpha();
+      TheGraphics.lineWidth = 1;
+      TheRenderer.drawCircle(null, "#fff", this.centerX, this.centerY, Math.pow(this.timer, 1.125));
+      TheRenderer.drawCircle(null, "#fff", this.centerX, this.centerY, Math.pow(this.timer, 1.25));
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Flash.js
+  var dashGradient = TheGraphics.createRadialGradient(
+    TheCanvas.width / 2,
+    TheCanvas.height / 2,
+    200,
+    TheCanvas.width / 2,
+    TheCanvas.height / 2,
+    1e3
+  );
+  dashGradient.addColorStop(0, "#eeeeee00");
+  dashGradient.addColorStop(1, "#eeeeee53");
+  var Flash = class {
+    constructor() {
+      this.alpha = 1;
+    }
+    step() {
+      this.alpha -= deltaTime * 2;
+      if (this.alpha < 0) {
+        TheWorld.removeGuiEntity(this);
+      }
+    }
+    render() {
+      TheRenderer.setAlpha(this.alpha);
+      TheRenderer.drawRectangle(dashGradient, 0, 0, TheCanvas.width, TheCanvas.height);
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/GridEntity.js
+  var GridEntity = class {
+    constructor(x, y, width = 1, height = 1) {
+      this.x = x * TILE_SIZE;
+      this.y = y * TILE_SIZE;
+      this.width = width * TILE_SIZE;
+      this.height = height * TILE_SIZE;
+    }
+    get cellX() {
+      return this.x / TILE_SIZE;
+    }
+    get cellY() {
+      return this.y / TILE_SIZE;
+    }
+    step() {
+    }
+    render() {
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Player.js
+  var InputTimer = class {
+    constructor() {
+    }
+    start(count) {
+      this.active = true;
+      this.timer = count;
+    }
+    stop() {
+      this.timer = 0;
+      this.active = false;
+    }
+    isActive() {
+      return this.active;
+    }
+    step() {
+      if (!this.active) return;
+      this.timer--;
+      if (this.timer <= 0) {
+        this.active = false;
+      }
+    }
+  };
+  var STATE_DISABLED = 0;
+  var STATE_OFF = 1;
+  var STATE_TURNING_ON = 2;
+  var STATE_ON = 3;
+  var STATE_DASHING = 4;
+  var STATE_NORMAL = 5;
+  var STATE_FLOATING = 6;
+  var BoostModeFSM = class extends FSM {
+    constructor(player) {
+      super(
+        {
+          [STATE_DISABLED]: {
+            enter: () => {
+              player.detachWings();
+            },
+            execute: () => {
+              if (player.grounded) {
+                this.setState(STATE_OFF);
+              }
+            }
+          },
+          [STATE_OFF]: {
+            enter: () => {
+              player.detachWings();
+            },
+            execute: () => {
+              if (Input.getKey(BOOST_TOGGLE)) {
+                this.setState(STATE_TURNING_ON);
+              }
+            }
+          },
+          [STATE_TURNING_ON]: {
+            enter: () => {
+              this.counter = DASH_PREPARATION_TIME;
+              player.attachWings();
+            },
+            execute: () => {
+              if (!Input.getKey(BOOST_TOGGLE)) {
+                this.setState(STATE_OFF);
+                return;
+              }
+              this.counter -= deltaTime;
+              if (this.counter <= 0) {
+                this.setState(STATE_ON);
+              }
+            }
+          },
+          [STATE_ON]: {
+            execute: () => {
+              if (!Input.getKey(BOOST_TOGGLE) && player.movementFSM.activeState !== STATE_DASHING) {
+                this.setState(STATE_OFF);
+                return;
+              }
+            }
+          }
+        },
+        STATE_DISABLED
+      );
+    }
+    didAirDash() {
+      this.setState(STATE_DISABLED);
+    }
+  };
+  function getDashDirection(left, up, right, down) {
+    return LEFT_DIRECTION * left | UP_DIRECTION * up | RIGHT_DIRECTION * right | DOWN_DIRECTION * down;
+  }
+  function getIsValidDashDirection(direction) {
+    return direction !== 0 && direction !== LEFT_DIRECTION + RIGHT_DIRECTION && direction !== UP_DIRECTION + DOWN_DIRECTION && direction !== LEFT_DIRECTION + RIGHT_DIRECTION + UP_DIRECTION + DOWN_DIRECTION;
+  }
+  var WalkingDashingFSM = class extends FSM {
+    constructor(player) {
+      super(
+        {
+          [STATE_NORMAL]: {
+            execute: () => {
+              if (player.grounded) {
+                this.airDashCount = 0;
+                player.resetGravity();
+              }
+              if (player.boostModeActive) {
+                if (!this.handleDashInput(player)) {
+                  player.handleNormalControls();
+                }
+              } else {
+                player.handleNormalControls();
+              }
+            }
+          },
+          [STATE_DASHING]: {
+            enter: (dashDirection) => {
+              player.dash(dashDirection);
+              this.dashTimer = DASH_DURATION;
+              if (player.ySpeed == -DASH_UP_SPEED) {
+                this.dashTimer -= 0.06;
+              }
+              if (!player.groundedTimer.isActive()) {
+                this.airDashCount++;
+                player.loseWings();
+              } else {
+                player.wings.flap();
+              }
+              TheWorld.addGuiEntity(new Flash());
+            },
+            execute: () => {
+              this.dashTimer -= deltaTime;
+              if (this.dashTimer <= 0) {
+                this.setState(STATE_FLOATING);
+              } else {
+                if (frame % 2 === 0) {
+                  TheWorld.addEntity(
+                    new Particle(
+                      player.boundingBox.x + Math.random() * player.bboxWidth,
+                      player.boundingBox.y + Math.random() * player.bboxHeight
+                    )
+                  );
+                }
+              }
+            }
+          },
+          [STATE_FLOATING]: {
+            enter: () => {
+              this.floatTimer = DASH_FLOATING_DURATION;
+              player.startFloat();
+            },
+            execute: () => {
+              if (player.boostModeActive && this.airDashCount === 0) {
+                if (this.handleDashInput(player)) {
+                  return;
+                }
+              }
+              player.handleNormalControls();
+              this.floatTimer -= deltaTime;
+              if (this.floatTimer <= 0) {
+                this.setState(STATE_NORMAL);
+              }
+            },
+            leave: () => {
+              if (player.dashDirection !== 1 << 3) {
+                player.stopFloat();
+              }
+            }
+          }
+        },
+        STATE_NORMAL
+      );
+    }
+    handleDashInput(player) {
+      if (!player.jumpInputTimer.isActive()) {
+        return false;
+      }
+      if (!player.grounded && this.airDashCount > 0) {
+        return false;
+      }
+      let dashDirection = getDashDirection(
+        Input.getKey(LEFT_DIRECTION),
+        Input.getKey(UP_DIRECTION),
+        Input.getKey(RIGHT_DIRECTION),
+        Input.getKey(DOWN_DIRECTION)
+      ) || UP_DIRECTION;
+      const mask = getDashDirection(
+        !player.solidAt(player.x - 1, player.y),
+        !player.solidAt(player.x, player.y - 1),
+        !player.solidAt(player.x + 1, player.y),
+        !player.grounded
+      );
+      dashDirection &= mask;
+      if (getIsValidDashDirection(dashDirection)) {
+        this.setState(STATE_DASHING, dashDirection);
+        return true;
+      } else {
+        return false;
+      }
+    }
+    cancelDash(player, directions) {
+      if (this.activeState !== STATE_DASHING) {
+        return;
+      }
+      player.dashDirection &= ~directions;
+      if (player.dashDirection === 0) {
+        this.setState(STATE_FLOATING);
+      }
+    }
+  };
+  var Player = class extends GridEntity {
+    constructor(x, y) {
+      super(x, y);
+      this.startX = x;
+      this.startY = y;
+      this.x += TILE_SIZE / 2;
+      this.y += TILE_SIZE;
+      this.bboxOffsetX = 3;
+      this.bboxOffsetY = 8;
+      this.bboxWidth = 6;
+      this.bboxHeight = 8;
+      this.facing = 1;
+      this.xSpeed = 0;
+      this.ySpeed = 0;
+      this.jumpTimer = 0;
+      this.isAlive = true;
+      this.slowDownFactor = 0.5;
+      this.xRemainder = 0;
+      this.yRemainder = 0;
+      this.dashDirection = 0;
+      this.defaultGravity = DEFAULT_GRAVITY;
+      this.gravity = this.defaultGravity;
+      this.maxFallingSpeed = MAX_FALLING_SPEED;
+      this.jumpInputTimer = new InputTimer();
+      this.groundedTimer = new InputTimer();
+      this.wings = new Wings();
+      this.walkingIndex = 0;
+      this.spriteIndex = 0;
+      this.scaleX = 1;
+      this.scaleY = 1;
+      this.wingsYOffset = 0;
+      this.boostModeFSM = new BoostModeFSM(this);
+      this.movementFSM = new WalkingDashingFSM(this);
+    }
+    step() {
+      if (!this.isAlive) {
+        this.deathAnimation.step();
+        this.wings.step();
+        return;
+      }
+      if (this.finishedLevel) {
+        this.wings.step();
+        this.slowDownFactor = approach(this.slowDownFactor, deltaTime, deltaTime);
+        let multiplier = deltaTime * this.slowDownFactor;
+        this.move(this.xSpeed * multiplier, this.ySpeed * multiplier);
+        return;
+      }
+      if (this.y > TheWorld.height + 100) {
+        this.die();
+        return;
+      }
+      this.grounded = this.solidAt(this.x, this.y + 1) && !this.collideAt(this.x, this.y + 1, { tags: TAG_IS_DEATH });
+      if (this.grounded) {
+        this.groundedTimer.start(4);
+      }
+      if (Input.getKeyDown(JUMP_OR_DASH)) {
+        this.jumpInputTimer.start(4);
+      }
+      if (!Input.getKey(JUMP_OR_DASH)) {
+        this.jumpInputTimer.stop();
+      }
+      this.boostModeFSM.step();
+      this.movementFSM.step();
+      if (this.xSpeed !== 0) {
+        this.facing = sign(this.xSpeed);
+      }
+      this.move(this.xSpeed * deltaTime, this.ySpeed * deltaTime);
+      this.jumpInputTimer.step();
+      this.groundedTimer.step();
+      this.updateSprite();
+      this.wings.step();
+    }
+    updateSprite() {
+      this.spriteIndex = 0;
+      this.wings.setFacing(sign(this.xSpeed));
+      if (this.movementFSM.activeState === STATE_DASHING) {
+        if (this.xSpeed === 0) {
+          this.spriteIndex = 0;
+        } else {
+          this.spriteIndex = 3;
+        }
+      } else if (!this.grounded) {
+        if (Math.abs(this.xSpeed) > 100) {
+          this.spriteIndex = 1;
+          if (this.ySpeed > 100) {
+            this.spriteIndex = 4;
+          }
+        } else if (this.ySpeed > 100) {
+          this.spriteIndex = 5;
+        } else {
+          this.spriteIndex = 0;
+        }
+      } else if (Math.abs(this.xSpeed) > 100) {
+        this.spriteIndex = Math.floor(this.walkingIndex) % 2 + 1;
+        this.walkingIndex += 0.1;
+      }
+      const longate = this.ySpeed < 0 ? Math.min(0.1, -this.ySpeed / 100) : 0;
+      this.scaleX = 1 - longate;
+      this.scaleY = 1 + longate * 2;
+      this.wings.setOffsetY([-8, -7, -8, -7, -7, -8, -7][this.spriteIndex]) * this.scaleY;
+    }
+    attachWings() {
+      this.wings.attach(this);
+    }
+    detachWings() {
+      const dx = Math.max(10, Math.abs(this.xSpeed / 8)) * sign(this.xSpeed || this.facing);
+      this.wings.detach(-dx, -this.ySpeed / 8);
+    }
+    loseWings() {
+      this.detachWings();
+      this.boostModeFSM.didAirDash();
+    }
+    dash(direction) {
+      this.dashDirection = direction;
+      this.xSpeed = 0;
+      this.ySpeed = 0;
+      if (direction & 1) this.xSpeed--;
+      if (direction & 2) this.ySpeed--;
+      if (direction & 4) this.xSpeed++;
+      if (direction & 8) this.ySpeed++;
+      if (this.xSpeed !== 0 && this.ySpeed !== 0) {
+        this.xSpeed *= DASH_DIAGONAL_SPEED_X;
+        this.ySpeed *= DASH_DIAGONAL_SPEED_Y;
+      } else {
+        this.xSpeed *= DASH_HORIZONTAL_SPEED;
+        this.ySpeed *= DASH_UP_SPEED;
+      }
+      if (this.ySpeed == DASH_UP_SPEED) {
+        this.ySpeed = DASH_DOWN_SPEED;
+      }
+      playSample(DashSound);
+    }
+    handleNormalControls() {
+      let targetSpeed = RUN_SPEED_HORIZONTAL * (-Input.getKey(LEFT_DIRECTION) + Input.getKey(RIGHT_DIRECTION));
+      const multiplier = this.grounded ? 1 : AIR_ACC_MULTIPLIER;
+      if (targetSpeed === 0) {
+        this.xSpeed = approach(this.xSpeed, targetSpeed, multiplier * RUN_ACCELERATION * deltaTime);
+      } else if (this.xSpeed === 0) {
+        if (this.grounded) {
+          this.xSpeed = targetSpeed * RUN_BOOST_FRACTION;
+        } else {
+          this.xSpeed = approach(this.xSpeed, targetSpeed, multiplier * RUN_ACCELERATION * deltaTime);
+        }
+      } else if (sign(targetSpeed) === sign(this.xSpeed)) {
+        this.xSpeed = approach(this.xSpeed, targetSpeed, multiplier * RUN_ACCELERATION * deltaTime);
+      } else if (sign(targetSpeed) !== sign(this.xSpeed)) {
+        this.xSpeed = approach(this.xSpeed, targetSpeed, 4 * multiplier * RUN_ACCELERATION * deltaTime);
+      }
+      if (!this.boostModeActive && this.groundedTimer.isActive() && this.jumpInputTimer.isActive()) {
+        this.ySpeed = -JUMP_SPEED;
+        this.jumpTimer = JUMP_FIRST_PHASE_DURATION;
+        this.jumpInputTimer.stop();
+        playSample(JumpSound);
+      }
+      if (!this.grounded) {
+        this.jumpTimer -= deltaTime;
+        if (this.jumpTimer > 0 && Input.getKey(JUMP_OR_DASH)) {
+          this.ySpeed += JUMP_FIRST_PHASE_GRAVITY * deltaTime;
+        } else if (this.jumpTimer <= 0 || !Input.getKey(JUMP_OR_DASH)) {
+          this.ySpeed = approach(this.ySpeed, this.maxFallingSpeed, this.gravity * deltaTime);
+          this.jumpTimer = 0;
+        }
+      }
+    }
+    move(dx, dy) {
+      let stopX = (collider) => {
+        if (hasTag(collider, TAG_IS_DEATH) && Math.abs(dx) >= 0.5) {
+          this.die();
+          return;
+        }
+        this.reduceHorizontalMovement(collider.xSpeed);
+      };
+      let stopY = (collider) => {
+        if (hasTag(collider, TAG_IS_DEATH)) {
+          this.die();
+          return;
+        }
+        this.reduceVerticalMovement(collider.ySpeed);
+      };
+      if (Math.abs(dx) > Math.abs(dy)) {
+        this.moveX(dx, stopX);
+        this.moveY(dy, stopY);
+      } else {
+        this.moveY(dy, stopY);
+        this.moveX(dx, stopX);
+      }
+    }
+    reduceHorizontalMovement(colliderXSpeed = 0) {
+      let targetSpeed = sign(colliderXSpeed) === sign(this.xSpeed) ? colliderXSpeed : 0;
+      let impact = Math.abs(targetSpeed - Math.abs(this.xSpeed));
+      this.xSpeed = targetSpeed;
+      if (impact >= 200) {
+        this.showImpactFeedback();
+        this.movementFSM.cancelDash(this, getDashDirection(1, 0, 1, 0));
+      }
+    }
+    reduceVerticalMovement(colliderYSpeed = 0) {
+      let targetSpeed = sign(colliderYSpeed) === sign(this.ySpeed) ? colliderYSpeed : 0;
+      let impact = Math.abs(targetSpeed - Math.abs(this.ySpeed));
+      if (impact >= 230 || this.ySpeed < -200) {
+        this.showImpactFeedback();
+        for (let i = -2; i <= 2; i++) {
+          TheWorld.addEntity(new Particle(this.x + i * 4, this.y - 1 - Math.random() * 2));
+        }
+        TheWorld.delay = Math.abs(this.ySpeed) == MAX_FALLING_SPEED ? 2 : 1;
+        this.jumpTimer = 0;
+        this.movementFSM.cancelDash(this, getDashDirection(0, 1, 0, 1));
+      }
+      this.ySpeed = targetSpeed;
+    }
+    showImpactFeedback() {
+      TheCamera.addShake(0.4);
+      playSample(ImpactSound, 0.2);
+    }
+    resetGravity() {
+      this.gravity = this.defaultGravity;
+    }
+    startFloat() {
+      this.gravity = 0;
+    }
+    stopFloat() {
+      this.gravity = this.defaultGravity;
+    }
+    moveX(amount, onCollide) {
+      this.xRemainder += amount;
+      let move = Math.round(this.xRemainder);
+      if (move !== 0) {
+        this.xRemainder -= move;
+        let step2 = sign(move);
+        while (move !== 0) {
+          let collider = this.solidAt(this.x + step2, this.y);
+          if (!collider) {
+            this.x += step2;
+            move -= step2;
+          } else {
+            onCollide && onCollide(collider);
+            break;
+          }
+        }
+      }
+    }
+    moveY(amount, onCollide) {
+      this.yRemainder += amount;
+      let move = Math.round(this.yRemainder);
+      if (move !== 0) {
+        this.yRemainder -= move;
+        let step2 = sign(move);
+        while (move !== 0) {
+          let collider = this.solidAt(this.x, this.y + step2);
+          if (!collider) {
+            this.y += step2;
+            move -= step2;
+          } else {
+            onCollide && onCollide(collider);
+            break;
+          }
+        }
+      }
+    }
+    collideAt(x, y, params) {
+      return TheWorld.collideAt(
+        x - this.bboxOffsetX,
+        y - this.bboxOffsetY,
+        this.bboxWidth,
+        this.bboxHeight,
+        params
+      );
+    }
+    solidAt(x, y) {
+      return TheWorld.solidAt(
+        x - this.bboxOffsetX,
+        y - this.bboxOffsetY,
+        this.bboxWidth,
+        this.bboxHeight
+      );
+    }
+    get boundingBox() {
+      return {
+        x: this.x - this.bboxOffsetX,
+        y: this.y - this.bboxOffsetY,
+        width: this.bboxWidth,
+        height: this.bboxHeight,
+        centerX: this.x - this.bboxOffsetX + this.bboxWidth / 2,
+        centerY: this.y - this.bboxOffsetY + this.bboxHeight / 2
+      };
+    }
+    get boostModeActive() {
+      return this.boostModeFSM.activeState === STATE_ON;
+    }
+    get isDashing() {
+      return this.movementFSM.activeState === STATE_DASHING;
+    }
+    isRiding(platform) {
+      return platform.y === this.y && this.x - this.bboxOffsetX + this.bboxWidth > platform.x && this.x - this.bboxOffsetX < platform.x + platform.width;
+    }
+    render() {
+      this.wings.render();
+      if (!this.isAlive) {
+        this.deathAnimation.render();
+        return;
+      }
+      TheRenderer.drawSprite(PlayerSprite, this.x, this.y, this.spriteIndex, this.facing * this.scaleX, this.scaleY);
+    }
+    die() {
+      if (!this.isAlive) {
+        return;
+      }
+      this.isAlive = false;
+      this.deathAnimation = new DeathAnimation(this.x, this.boundingBox.centerY);
+      this.detachWings();
+    }
+    setFinished() {
+      if (this.finishedLevel) {
+        return;
+      }
+      this.finishedLevel = true;
+      this.finishAnimation = new FinishAnimation();
+      TheWorld.addEntity(this.finishAnimation);
+      TheCamera.addShake(1);
+      playSample(RebootSound, 0.2, true);
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Tileset.js
+  var Tileset = class {
+    constructor() {
+      this.tiles = {};
+    }
+    addTile(tile) {
+      this.tiles[tile.x + ";" + tile.y] = tile;
+    }
+    getTileAt(x, y, tags = 0) {
+      let tile = this.tiles[x + ";" + y];
+      if (!tile) {
+        return null;
+      }
+      if (tags) {
+        return tile.tags & tags ? tile : null;
+      }
+      return tile;
+    }
+    forEachTile(callback) {
+      for (let key in this.tiles) {
+        callback(this.tiles[key]);
+      }
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Renderers/TileRenderer.js
+  var CHUNK_PIXEL_SIZE = 480;
+  var CHUNK_TILE_COUNT = CHUNK_PIXEL_SIZE / 8;
+  function getChunkCoord(x) {
+    return Math.floor(x / 8 / CHUNK_TILE_COUNT);
+  }
+  var TileRenderer = class {
+    constructor(tiles) {
+      this.chunks = {};
+      this.tiles = tiles;
+    }
+    async prerender() {
+      this.tiles.forEachTile((tile) => {
+        let chunkX = Math.floor(tile.x / CHUNK_TILE_COUNT);
+        let chunkY = Math.floor(tile.y / CHUNK_TILE_COUNT);
+        let chunkKey = chunkX + ";" + chunkY;
+        this.chunks[chunkKey] = this.chunks[chunkKey] || {
+          x: chunkX,
+          y: chunkY,
+          tiles: []
+        };
+        this.chunks[chunkKey].tiles.push(tile);
+      });
+      await Promise.all(Object.values(this.chunks).map((chunk) => this.prerenderChunk(chunk)));
+    }
+    async prerenderChunk(chunk) {
+      chunk.renderable = await generateImage(CHUNK_TILE_COUNT * 8, CHUNK_TILE_COUNT * 8, (ctx) => {
+        ctx.translate(-chunk.x * CHUNK_PIXEL_SIZE, -chunk.y * CHUNK_PIXEL_SIZE);
+        chunk.tiles.forEach((tile) => tile.render(this.tiles, ctx));
+      });
+    }
+    render() {
+      let topIndex = getChunkCoord(TheCamera.viewYToWorldY(0));
+      let bottomIndex = getChunkCoord(TheCamera.viewYToWorldY(TheCanvas.height - 1));
+      let leftIndex = getChunkCoord(TheCamera.viewXToWorldX(0));
+      let rightIndex = getChunkCoord(TheCamera.viewXToWorldX(TheCanvas.width - 1));
+      forRectangularRegion(leftIndex, topIndex, rightIndex, bottomIndex, (xi, yi) => {
+        let chunk = this.chunks[`${xi};${yi}`];
+        if (chunk) {
+          let x = xi * 8 * CHUNK_TILE_COUNT;
+          let y = yi * 8 * CHUNK_TILE_COUNT;
+          TheRenderer.drawImage(chunk.renderable, x, y);
+        }
+      });
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Renderers/BackgroundRenderer.js
+  var IMAGE_SIZE = 80;
+  var Layer = class {
+    constructor(z, color) {
+      this.z = z;
+      this.color = color;
+      const gradient = TheGraphics.createRadialGradient(
+        TheCanvas.width / 2,
+        TheCanvas.height / 2,
+        400,
+        TheCanvas.width / 2,
+        TheCanvas.height / 2,
+        1100
+      );
+      gradient.addColorStop(0, makeColorWithAlpha(color, 0));
+      gradient.addColorStop(1, color);
+      this.gradient = gradient;
+    }
+    async prerender() {
+      this.renderable = await generateImage(IMAGE_SIZE, IMAGE_SIZE, (ctx) => {
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        for (let i = 0; i < IMAGE_SIZE; i++) {
+          let w = 1 + randomInt(8);
+          let h = 1 + randomInt(8);
+          let x = randomInt(IMAGE_SIZE - w);
+          let y = randomInt(IMAGE_SIZE - h);
+          ctx.rect(x, y, w, h);
+        }
+        ctx.fill();
+      });
+    }
+    render() {
+      let { z, renderable, gradient } = this;
+      TheRenderer.updateViewMatrix(z);
+      let scale = z / 15;
+      let imageSize = IMAGE_SIZE * scale;
+      let bgLeft = -TheRenderer.viewMatrix[4] / TheRenderer.viewMatrix[0];
+      let bgRight = TheCanvas.width / TheRenderer.viewMatrix[0] - TheRenderer.viewMatrix[4] / TheRenderer.viewMatrix[0];
+      let bgTop = -TheRenderer.viewMatrix[5] / TheRenderer.viewMatrix[3];
+      let bgBottom = TheCanvas.height / TheRenderer.viewMatrix[3] - TheRenderer.viewMatrix[5] / TheRenderer.viewMatrix[3];
+      let xStart = Math.floor(bgLeft / imageSize);
+      let xEnd = Math.floor(bgRight / imageSize);
+      let yStart = Math.floor(bgTop / imageSize);
+      let yEnd = Math.floor(bgBottom / imageSize);
+      forRectangularRegion(xStart, yStart, xEnd, yEnd, (xi, yi) => {
+        TheRenderer.drawImage(
+          renderable,
+          xi * imageSize,
+          yi * imageSize,
+          imageSize,
+          imageSize
+        );
+      });
+      TheGraphics.setTransform(1, 0, 0, 1, 0, 0);
+      TheRenderer.drawRectangle(gradient, 0, 0, TheCanvas.width, TheCanvas.height);
+    }
+  };
+  var BackgroundRenderer = class {
+    async prerender() {
+      this.layers = [
+        new Layer(900, TheColorScheme.bg2),
+        new Layer(300, TheColorScheme.bg3)
+      ];
+      await Promise.all(this.layers.map((layer) => layer.prerender()));
+    }
+    render() {
+      TheRenderer.drawRectangle(TheColorScheme.bg1, 0, 0, TheCanvas.width, TheCanvas.height);
+      this.layers.forEach((layer) => layer.render());
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/World.js
+  var World = class {
+    constructor() {
+      this.tiles = new Tileset();
+      this.solidEntities = /* @__PURE__ */ new Set();
+      this.layers = {
+        [BACKGROUND_LAYER]: /* @__PURE__ */ new Set(),
+        [MAIN_LAYER]: /* @__PURE__ */ new Set(),
+        [FOREGROUND_LAYER]: /* @__PURE__ */ new Set()
+      };
+      this.guiEntities = /* @__PURE__ */ new Set();
+      this.entities = /* @__PURE__ */ new Set();
+      this.tileRenderer = new TileRenderer(this.tiles);
+      this.bgRenderer = new BackgroundRenderer();
+      this.addGuiEntity(new Fade("#fff", 1));
+    }
+    async initEntities() {
+      await this.bgRenderer.prerender();
+      await this.tileRenderer.prerender();
+      for (let entity of this.entities) {
+        if (entity.initialize) {
+          await entity.initialize();
+        }
+      }
+    }
+    updateDimensions() {
+      this.width = 0;
+      this.height = 0;
+      this.tiles.forEachTile((tile) => {
+        this.width = Math.max(this.width, tile.x * 8);
+        this.height = Math.max(this.height, tile.y * 8);
+      });
+    }
+    setPlayer(player) {
+      setThePlayer(player);
+      this.playerSpawnX = player.startX;
+      this.playerSpawnY = player.startY;
+    }
+    respawnPlayer() {
+      for (let entity of this.entities) {
+        if (entity.reset) {
+          entity.reset();
+        }
+      }
+      setThePlayer(new Player(this.playerSpawnX, this.playerSpawnY));
+    }
+    /**
+     * Entities
+     */
+    addEntity(entity, layer = MAIN_LAYER) {
+      this.layers[layer].add(entity);
+      this.entities.add(entity);
+      entity.__layer = layer;
+    }
+    removeEntity(entity) {
+      this.entities.delete(entity);
+      this.layers[entity.__layer].delete(entity);
+    }
+    /**
+     * Solids
+     */
+    addSolidEntity(entity) {
+      this.solidEntities.add(entity);
+      this.addEntity(entity);
+    }
+    removeSolidEntity(entity) {
+      this.solidEntities.delete(entity);
+      this.removeEntity(entity);
+    }
+    /**
+     * Tiles
+     */
+    addTile(tile) {
+      this.tiles.addTile(tile);
+    }
+    /**
+     * GUI
+     */
+    addGuiEntity(entity) {
+      this.guiEntities.add(entity);
+    }
+    removeGuiEntity(entity) {
+      this.guiEntities.delete(entity);
+    }
+    /**
+     * Querying the world
+     */
+    collideAt(x, y, width, height, { tags = TAG_IS_SOLID | TAG_IS_DEATH | TAG_IS_COLLECTIBLE, ignore = null } = {}) {
+      if (tags & TAG_IS_SOLID) {
+        let result = this.solidAt(x, y, width, height, { ignore });
+        if (result) {
+          return result;
+        }
+      }
+      let left = getCellX(x);
+      let top = getCellY(y);
+      let right = getCellX(x + width - 1);
+      let bottom = getCellY(y + height - 1);
+      for (let ix = left; ix <= right; ix++) {
+        for (let iy = top; iy <= bottom; iy++) {
+          let tile = this.tiles.getTileAt(ix, iy, tags);
+          if (tile) {
+            return tile;
+          }
+        }
+      }
+      return null;
+    }
+    solidAt(x, y, width, height, { ignore = null } = {}) {
+      let left = getCellX(x);
+      let top = getCellY(y);
+      let right = getCellX(x + width - 1);
+      let bottom = getCellY(y + height - 1);
+      for (let ix = left; ix <= right; ix++) {
+        for (let iy = top; iy <= bottom; iy++) {
+          let tile = this.tiles.getTileAt(ix, iy, TAG_IS_SOLID);
+          if (tile) {
+            return tile;
+          }
+        }
+      }
+      for (let solidEntity of this.solidEntities) {
+        if (solidEntity === ignore || !solidEntity.collidable) {
+          continue;
+        }
+        if (overlapping({ x, y, width, height }, solidEntity)) {
+          return solidEntity;
+        }
+      }
+      return null;
+    }
+    step() {
+      if (this.delay) {
+        this.delay--;
+        return;
+      }
+      for (let entity of this.entities) {
+        entity.step();
+      }
+      ThePlayer && ThePlayer.step();
+      for (let entity of this.guiEntities) {
+        entity.step();
+      }
+      TheCamera.step();
+    }
+    render() {
+      TheRenderer.clear();
+      this.bgRenderer.render();
+      TheRenderer.updateViewMatrix(BACKGROUND_LAYER);
+      for (let entity of this.layers[BACKGROUND_LAYER]) {
+        entity.render();
+      }
+      TheRenderer.updateViewMatrix(MAIN_LAYER);
+      this.tileRenderer.render();
+      for (let entity of this.layers[MAIN_LAYER]) {
+        entity.render();
+      }
+      ThePlayer && ThePlayer.render();
+      TheRenderer.updateViewMatrix(FOREGROUND_LAYER);
+      for (let entity of this.layers[FOREGROUND_LAYER]) {
+        entity.render();
+      }
+      TheGraphics.setTransform(1, 0, 0, 1, 0, 0);
+      for (let entity of this.guiEntities) {
+        entity.render();
+      }
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Camera.js
+  var SHAKE_MULTIPLIER = 8;
+  var MAX_SHAKE_RADIUS = 6;
+  var Camera = class {
+    constructor() {
+      this.x = 0;
+      this.y = 0;
+      this.targetX = 0;
+      this.targetY = 0;
+      this.shakeX = 0;
+      this.shakeY = 0;
+      this.shakeTargetX = 0;
+      this.shakeTargetY = 0;
+      this.shakeToggle = 0;
+      this.shakeAmount = 0;
+      this.shakeTime = 0;
+      this.scale = 2;
+      this.introZoomFactor = 1;
+    }
+    step() {
+      this.updateZoom();
+      this.updateTarget();
+      this.updateShake();
+      this.x = this.targetX + this.shakeX;
+      this.y = this.targetY + this.shakeY;
+    }
+    updateShake() {
+      let r = Math.min(MAX_SHAKE_RADIUS, SHAKE_MULTIPLIER * this.shakeAmount * this.shakeAmount);
+      let a = Math.random() * 2 * Math.PI;
+      if (this.shakeToggle) {
+        this.shakeTargetX = r * Math.cos(a);
+        this.shakeTargetY = r * Math.sin(a);
+      }
+      this.shakeToggle = !this.shakeToggle;
+      this.shakeX += (this.shakeTargetX - this.shakeX) * 0.75;
+      this.shakeY += (this.shakeTargetY - this.shakeY) * 0.75;
+      this.shakeAmount = approach(this.shakeAmount, 0, deltaTime);
+    }
+    updateTarget() {
+      let playerCenterY = ThePlayer.boundingBox.centerY;
+      let zone1 = this.getHeight() / 10;
+      let zone2 = this.getHeight() / 6;
+      const approachY = (y) => {
+        this.targetY += (playerCenterY + y - this.targetY) / 8;
+      };
+      if (ThePlayer.grounded) {
+        approachY(0);
+      } else if (playerCenterY < this.y - zone2) {
+        this.targetY = playerCenterY + zone2;
+      } else if (playerCenterY > this.y + zone2) {
+        this.targetY = playerCenterY - zone2;
+      } else if (playerCenterY < this.y - zone1) {
+        approachY(zone1);
+      } else if (playerCenterY > this.y + zone1) {
+        approachY(-zone1);
+      }
+      this.targetY = Math.max(0, Math.min(this.targetY, TheWorld.height));
+      this.targetX = Math.max(0, Math.min(ThePlayer.x, TheWorld.width));
+    }
+    updateZoom() {
+      this.introZoomFactor = approach(this.introZoomFactor, 0, deltaTime / 4);
+      this.scale = 4 - 2 * this.introZoomFactor * this.introZoomFactor;
+    }
+    addShake(amount) {
+      this.shakeAmount = Math.min(1, this.shakeAmount + amount);
+      this.shakeToggle = true;
+    }
+    getWidth() {
+      return TheCanvas.width / this.scale;
+    }
+    getHeight() {
+      return TheCanvas.height / this.scale;
+    }
+    viewXToWorldX(x) {
+      return (x - TheCanvas.width / 2) / this.scale + this.x;
+    }
+    viewYToWorldY(y) {
+      return (y - TheCanvas.height / 2) / this.scale + this.y;
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/LevelLoaders/LevelLoaderBase.js
+  var LevelLoaderBase = class {
+    async load() {
+      setTheWorld(new World());
+      setTheCamera(new Camera());
+      this.generate();
+      await TheWorld.initEntities();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Tile.js
+  var Tile = class {
+    constructor(x, y, tags) {
+      this.x = x;
+      this.y = y;
+      this.tags = tags;
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/SolidTile.js
+  var SolidTile = class extends Tile {
+    constructor(x, y) {
+      super(x, y, TAG_IS_SOLID);
+    }
+    render(tiles, ctx) {
+      let xx = (this.x % 24 + 24) % 24 / 24;
+      let yy = (this.y % 24 + 24) % 24 / 24;
+      ctx.globalAlpha = 1 - xx * (1 - xx) * yy * (1 - yy) - 0.01 + Math.random() * 0.02;
+      ctx.fillStyle = TheColorScheme.fg;
+      ctx.fillRect(this.x * TILE_SIZE, this.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/HurtTile.js
+  var HurtTile = class extends Tile {
+    constructor(x, y) {
+      super(x, y, TAG_IS_DEATH | TAG_IS_SOLID);
+    }
+    getIndex(tiles) {
+      let x = this.x, y = this.y;
+      let verticalAlign = tiles.getTileAt(x, y - 1, TAG_IS_DEATH) || tiles.getTileAt(x, y + 1, TAG_IS_DEATH);
+      let horizontalAlign = tiles.getTileAt(x - 1, y, TAG_IS_DEATH) || tiles.getTileAt(x + 1, y, TAG_IS_DEATH);
+      if (tiles.getTileAt(x - 1, y, TAG_IS_SOLID) && verticalAlign) {
+        return 3;
+      }
+      if (tiles.getTileAt(x + 1, y, TAG_IS_SOLID) && verticalAlign) {
+        return 1;
+      }
+      if (tiles.getTileAt(x, y - 1, TAG_IS_SOLID) && horizontalAlign) {
+        return 0;
+      }
+      if (tiles.getTileAt(x, y + 1, TAG_IS_SOLID) && horizontalAlign) {
+        return 2;
+      }
+      if (tiles.getTileAt(x - 1, y, TAG_IS_SOLID)) {
+        return 3;
+      }
+      if (tiles.getTileAt(x + 1, y, TAG_IS_SOLID)) {
+        return 1;
+      }
+      if (tiles.getTileAt(x, y - 1, TAG_IS_SOLID)) {
+        return 0;
+      }
+      if (tiles.getTileAt(x, y + 1, TAG_IS_SOLID)) {
+        return 2;
+      }
+      return 0;
+    }
+    render(tiles, ctx) {
+      ctx.fillStyle = TheColorScheme.fg;
+      let x = this.x * TILE_SIZE;
+      let y = this.y * TILE_SIZE;
+      let index2 = this.getIndex(tiles);
+      switch (index2) {
+        case 0:
+        case 2:
+          for (let i = 0; i < TILE_SIZE; i += 2) {
+            let extra = i / 2 % 2;
+            ctx.fillRect(x + i, y + (index2 === 2 ? extra : 0), 1, TILE_SIZE - extra);
+          }
+          break;
+        case 1:
+        case 3:
+          for (let i = 0; i < TILE_SIZE; i += 2) {
+            let extra = i / 2 % 2;
+            ctx.fillRect(x + (index2 === 1 ? extra : 0), y + i, TILE_SIZE - extra, 1);
+          }
+          break;
+      }
+      ctx.stroke();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/MovingPlatform.js
+  var MovingPlatform = class extends GridEntity {
+    constructor(x, y, width, height, xSpeed, ySpeed) {
+      super(x, y, width, height);
+      this.startX = this.x;
+      this.startY = this.y;
+      this.startXSpeed = xSpeed;
+      this.startYSpeed = ySpeed;
+      this.reset();
+      this.collidable = true;
+    }
+    reset() {
+      this.x = this.startX;
+      this.y = this.startY;
+      this.xSpeed = this.startXSpeed;
+      this.ySpeed = this.startYSpeed;
+      this.xRemainder = 0;
+      this.yRemainder = 0;
+      this.collidable = true;
+    }
+    async initialize() {
+      this.renderable = await generateImage(this.width, this.height, (ctx) => {
+        forRectangularRegion(0, 0, this.width / TILE_SIZE - 1, this.height / TILE_SIZE - 1, (x, y) => {
+          renderSolidSquare(ctx, x, y);
+        });
+      });
+    }
+    step() {
+      this.collidable = false;
+      this.xRemainder += this.xSpeed * deltaTime;
+      this.yRemainder += this.ySpeed * deltaTime;
+      let dx = Math.round(this.xRemainder);
+      let dy = Math.round(this.yRemainder);
+      this.xRemainder -= dx;
+      this.yRemainder -= dy;
+      let collider = this.collideAt(this.x + dx, this.y + dy);
+      if (collider) {
+        if (this.xSpeed && sign(collider.xSpeed) === -sign(this.xSpeed) || this.ySpeed && sign(collider.ySpeed) === -sign(this.ySpeed)) {
+          collider.xSpeed *= -1;
+          collider.ySpeed *= -1;
+        }
+        if (this.xSpeed > 0) {
+          dx -= 2 * ((this.x + dx) % TILE_SIZE);
+        } else if (this.xSpeed < 0) {
+          dx -= 2 * ((this.x + dx) % TILE_SIZE - TILE_SIZE);
+        } else if (this.ySpeed > 0) {
+          dy -= 2 * ((this.y + dy) % TILE_SIZE);
+        } else {
+          dy -= 2 * ((this.y + dy) % TILE_SIZE - TILE_SIZE);
+        }
+        this.xSpeed *= -1;
+        this.ySpeed *= -1;
+      }
+      let playerIsRiding = ThePlayer.isRiding(this);
+      this.x += dx;
+      this.y += dy;
+      if (ThePlayer.isAlive) {
+        if (playerIsRiding) {
+          let newDy = dy < 0 || !ThePlayer.isDashing ? dy : 0;
+          ThePlayer.move(dx, newDy);
+        } else {
+          const overlappingPlayer = overlapping(
+            ThePlayer.boundingBox,
+            this
+          );
+          if (overlappingPlayer) {
+            if (dx) {
+              let amount = dx > 0 ? this.x + this.width - ThePlayer.boundingBox.x : this.x - ThePlayer.boundingBox.x - ThePlayer.boundingBox.width;
+              ThePlayer.moveX(amount, () => {
+                ThePlayer.die();
+              });
+            } else if (dy) {
+              let amount = dy > 0 ? this.y + this.height - ThePlayer.boundingBox.y : this.y - ThePlayer.boundingBox.y - ThePlayer.boundingBox.height;
+              ThePlayer.moveY(amount, () => {
+                ThePlayer.die();
+              });
+            }
+          }
+        }
+      }
+      this.collidable = true;
+    }
+    collideAt(x, y) {
+      return TheWorld.solidAt(x, y, this.width, this.height, { ignore: this });
+    }
+    render() {
+      TheRenderer.drawImage(this.renderable, this.x, this.y);
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Goal.js
+  var index = 0;
+  var colors = ["#f00", "#fff", "#0f0", "#00f", "#0ff", "#ff0", "#f0f"];
+  var Point = class {
+    constructor(goalX, goalY) {
+      this.goalX = goalX;
+      this.goalY = goalY;
+      let r = 5 + Math.random() * 10;
+      let rSpeed = 10;
+      let a = Math.random() * 2 * Math.PI;
+      this.x = this.goalX + Math.cos(a) * r;
+      this.y = this.goalY + Math.sin(a) * r;
+      this.xSpeed = Math.sin(a) * rSpeed;
+      this.ySpeed = -Math.cos(a) * rSpeed;
+      this.gravity = 500;
+      this.color = colors[index++ % colors.length];
+    }
+    step() {
+      this.x += this.xSpeed * deltaTime;
+      this.y += this.ySpeed * deltaTime;
+      this.gravitateTowards(this.gravity, this.goalX, this.goalY);
+      if (ThePlayer.finishedLevel) {
+        this.gravity = approach(this.gravity, 100, 100);
+      }
+    }
+    gravitateTowards(gravity, x, y) {
+      let dx = this.x - x;
+      let dy = this.y - y;
+      let rr = Math.max(1, dx * dx + dy * dy);
+      let ax = -gravity * dx / rr;
+      let ay = -gravity * dy / rr;
+      this.xSpeed += ax * deltaTime;
+      this.ySpeed += ay * deltaTime;
+    }
+  };
+  var NUM_POINTS = 20;
+  var GOAL_RADIUS = TILE_SIZE * 2;
+  var Goal = class extends GridEntity {
+    constructor(x, y) {
+      super(x, y);
+      this.points = [];
+      for (let i = 0; i < NUM_POINTS; i++) {
+        this.points.push(new Point(
+          this.x + TILE_SIZE / 2,
+          this.y + TILE_SIZE / 2
+        ));
+      }
+      this.alpha = 1;
+    }
+    step() {
+      let bbox = ThePlayer.boundingBox;
+      let playerX = bbox.centerX;
+      let playerY = bbox.centerY;
+      let centerX = this.x + TILE_SIZE / 2;
+      let centerY = this.y + TILE_SIZE / 2;
+      if (distanceSquared(centerX, centerY, playerX, playerY) < GOAL_RADIUS * GOAL_RADIUS && (ThePlayer.isDashing || ThePlayer.ySpeed >= 260)) {
+        ThePlayer.setFinished();
+      }
+      if (ThePlayer.finishedLevel) {
+        this.alpha = approach(this.alpha, 0, deltaTime);
+      }
+    }
+    render() {
+      TheRenderer.setAlpha(this.alpha);
+      for (let i = 0; i < NUM_POINTS; i++) {
+        let point = this.points[i];
+        let skip = Math.round(Math.random() * Math.random() * 8);
+        for (let j = 0; j < skip; j++) {
+          point.step();
+        }
+        TheRenderer.drawRectangle(
+          point.color,
+          point.x - 1,
+          point.y - 1,
+          2,
+          2
+        );
+      }
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/fontUtils.js
+  function getTextDimensions(text) {
+    let width = 0;
+    let height = 0;
+    let x = 0;
+    let y = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === " ") {
+        x += 6;
+      } else if (text[i].match(/\n|#/)) {
+        x = 0;
+        y += 6;
+      } else {
+        x += 6;
+        width = Math.max(x, width);
+        height = Math.max(y + 6, height);
+      }
+    }
+    return { width, height };
+  }
+  function drawText(ctx, text, x, y) {
+    let px = x;
+    let py = y;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === " ") {
+        px += 6;
+      } else if (text[i].match(/\n|#/)) {
+        px = x;
+        py += 6;
+      } else {
+        let index2 = text.charCodeAt(i) - 65;
+        ctx.drawImage(Font.renderable, index2 * 6, 0, 5, 5, px, py, 5, 5);
+        px += 6;
+      }
+    }
+  }
+
+  // dl11/sirxemic_js13k-game/src/Entities/InfoText.js
+  function getImage(text) {
+    let { width, height } = getTextDimensions(text);
+    return generateImage(width + 1, height + 1, (ctx) => {
+      ctx.fillStyle = TheColorScheme.bg1;
+      ctx.fillRect(0, 0, width + 1, height + 1);
+      drawText(ctx, text, 1, 1);
+    });
+  }
+  var InfoText = class extends GridEntity {
+    constructor(x, y, text) {
+      super(x, y);
+      this.text = text;
+    }
+    async initialize() {
+      this.renderable = await getImage(this.text);
+    }
+    render() {
+      TheRenderer.drawImage(this.renderable, this.x, this.y);
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/assets/levels.json
+  var levels_default = [
+    { maps: { "1": [[0, 0, 56, 50], [126, 56, 23, 34], [149, 56, 25, 22], [149, 63, 33, 15], [182, 63, 16, 11], [198, 60, 8, 14], [206, 57, 11, 17], [217, 62, 13, 12], [222, 74, 28, 24], [250, 66, 9, 32], [270, 74, 16, 16], [286, 82, 16, 8], [294, 90, 48, 8], [30, 50, 96, 10], [301, 15, 25, 43], [318, 58, 8, 28], [318, 74, 16, 12], [334, 63, 8, 7], [340, 15, 12, 46], [340, 15, 32, 40], [342, 64, 8, 6], [350, 63, 11, 7], [361, 58, 23, 12], [374, 67, 66, 31], [440, 67, 22, 7], [446, 15, 48, 33], [462, 58, 8, 16], [55, 45, 27, 25], [92, 60, 34, 4]], "2": [[230, 73, 20, 1], [342, 63, 8, 1], [352, 55, 20, 1], [384, 66, 30, 1]] }, entities: [[3, 59, 44], [4, 246, 66, 4, 4, -60, 0], [5, 466, 53], [6, 157, 46, "WHAT IS THE CAUSE OF THIS^"], [6, 180, 59, "PRESS SPACE TO JUMP"], [6, 233, 50, "AND WHERE DID THESE OBSTACLES COME FROM^"], [6, 295, 78, "HOLD SHIFT TO SUMMON WINGS"], [6, 344, 82, "USING YOUR WINGS] PRESS#SPACE TO DASH"], [6, 451, 57, "LOOK AT THAT["], [6, 470, 54, "DASH THROUGH IT TO RELEASE#THE ESSENCE OF THIS PARADISE["], [6, 86, 40, "PARADISE HAS BEEN TURNED OFFLINE\\\\\\"], [7, 225, 61], [7, 337, 62], [7, 337, 89], [8, 334, 74, 8, 5]] },
+    { maps: { "1": [[0, 0, 54, 50], [106, 49, 6, 52], [112, 0, 22, 46], [118, 49, 6, 52], [130, 59, 38, 42], [136, 50, 8, 51], [149, 45, 13, 4], [153, 0, 38, 37], [153, 0, 42, 34], [168, 45, 11, 56], [179, 42, 3, 25], [179, 79, 13, 22], [182, 45, 14, 22], [196, 39, 3, 28], [199, 36, 6, 31], [205, 47, 14, 20], [212, 67, 7, 14], [213, 0, 11, 38], [216, 42, 27, 10], [219, 75, 7, 15], [226, 63, 6, 6], [226, 80, 6, 6], [226, 95, 6, 6], [232, 69, 7, 6], [232, 87, 7, 3], [239, 58, 34, 22], [273, 0, 17, 80], [37, 50, 17, 16], [54, 42, 10, 24], [60, 0, 74, 24], [64, 47, 16, 19], [80, 34, 8, 67], [88, 24, 24, 6], [88, 55, 42, 46], [88, 95, 124, 6], [94, 38, 7, 7]], "2": [[101, 38, 1, 7], [111, 30, 1, 16], [112, 46, 22, 1], [112, 54, 6, 1], [124, 54, 6, 1], [130, 58, 6, 1], [144, 58, 24, 1], [148, 45, 1, 4], [149, 44, 13, 1], [149, 49, 13, 1], [153, 37, 38, 1], [162, 45, 1, 4], [178, 42, 1, 3], [179, 41, 3, 1], [182, 42, 1, 3], [191, 34, 1, 3], [191, 34, 4, 1], [192, 67, 20, 1], [192, 79, 1, 16], [195, 39, 1, 6], [196, 38, 3, 1], [205, 46, 11, 1], [213, 38, 11, 1], [219, 52, 24, 1], [219, 74, 7, 1], [219, 90, 7, 1], [224, 0, 1, 38], [232, 68, 7, 1], [232, 86, 7, 1], [232, 90, 7, 1], [239, 57, 33, 1], [272, 0, 1, 58], [60, 24, 28, 1], [64, 46, 16, 1], [88, 30, 24, 1], [88, 54, 18, 1], [93, 38, 1, 7], [94, 37, 7, 1], [94, 45, 7, 1]] }, entities: [[3, 56, 41], [5, 182, 75], [7, 139, 49], [7, 234, 41], [8, 243, 38, 29, 8]] },
+    { maps: { "1": [[0, 1, 50, 50], [112, 1, 8, 43], [112, 57, 8, 31], [120, 66, 10, 22], [130, 75, 62, 13], [134, 1, 71, 58], [192, 66, 21, 22], [205, 88, 8, 9], [213, 70, 13, 27], [226, 77, 93, 20], [237, 64, 5, 2], [257, 1, 4, 65], [286, 54, 13, 12], [309, 1, 6, 61], [319, 61, 9, 5], [319, 71, 9, 26], [328, 92, 23, 5], [337, 1, 14, 86], [337, 1, 52, 85], [344, 97, 7, 21], [351, 106, 47, 12], [365, 1, 3, 91], [389, 1, 12, 15], [395, 64, 15, 22], [398, 92, 6, 26], [404, 105, 19, 13], [408, 1, 41, 15], [408, 23, 41, 4], [415, 57, 34, 20], [423, 27, 2, 91], [425, 1, 24, 117], [50, 44, 8, 35], [56, 1, 32, 32], [58, 50, 9, 29], [67, 59, 13, 20], [73, 33, 7, 16], [80, 1, 8, 53], [80, 60, 8, 19], [88, 67, 24, 12]], "2": [[112, 56, 8, 1], [226, 76, 93, 1], [237, 63, 5, 1], [286, 53, 13, 1], [319, 60, 9, 1], [319, 70, 9, 1], [328, 61, 1, 5], [328, 71, 1, 21], [336, 1, 1, 86], [337, 0, 64, 1], [351, 105, 47, 1], [351, 86, 14, 1], [368, 86, 21, 1], [389, 16, 12, 1], [395, 63, 15, 1], [395, 86, 15, 1], [398, 91, 6, 1], [408, 0, 41, 1], [408, 16, 8, 1], [408, 22, 8, 1], [408, 27, 15, 1], [58, 49, 9, 1], [72, 33, 1, 16], [80, 59, 8, 1], [88, 66, 24, 1]] }, entities: [[3, 52, 43], [4, 112, 49, 8, 3, 0, 100], [4, 139, 65, 5, 7, 0, 120], [4, 144, 64, 5, 7, 0, 120], [4, 149, 63, 5, 7, 0, 120], [4, 154, 62, 5, 7, 0, 120], [4, 159, 61, 5, 7, 0, 120], [4, 164, 60, 5, 7, 0, 120], [4, 175, 64, 14, 10, 0, 100], [4, 215, 66, 4, 4, 100, 0], [4, 351, 92, 14, 5, 0, 100], [4, 368, 92, 30, 5, 0, 100], [4, 400, 55, 5, 6, 0, -200], [4, 404, 92, 19, 5, 0, 100], [4, 419, 77, 4, 4, -120, 0], [4, 58, 44, 5, 5, 60, 0], [4, 72, 49, 5, 5, 60, 0], [4, 89, 60, 7, 3, 60, 0], [5, 421, 19], [7, 123, 65], [7, 208, 65], [7, 339, 91], [8, 222, 66, 4, 4]] },
+    { maps: { "1": [[0, 0, 26, 105], [0, 0, 41, 67], [110, 44, 16, 17], [134, 0, 95, 56], [134, 56, 15, 7], [134, 70, 8, 19], [142, 81, 43, 8], [149, 0, 26, 66], [185, 70, 17, 19], [208, 0, 8, 70], [216, 0, 13, 59], [224, 69, 5, 6], [239, 61, 5, 7], [257, 61, 13, 7], [283, 69, 5, 6], [294, 0, 8, 72], [308, 70, 18, 4], [31, 79, 15, 4], [31, 88, 7, 17], [38, 73, 24, 5], [38, 78, 8, 5], [38, 97, 32, 8], [41, 61, 6, 6], [47, 0, 33, 43], [47, 43, 15, 12], [54, 55, 8, 23], [54, 84, 4, 6], [69, 60, 5, 11], [69, 76, 12, 12]], "2": [[134, 63, 15, 1], [134, 69, 8, 1], [142, 80, 43, 1], [185, 69, 9, 1], [223, 69, 1, 6], [224, 68, 5, 1], [224, 75, 5, 1], [229, 69, 1, 6], [238, 61, 1, 7], [239, 60, 5, 1], [239, 68, 5, 1], [244, 61, 1, 7], [256, 61, 1, 7], [257, 60, 13, 1], [257, 68, 13, 1], [26, 67, 1, 38], [27, 67, 20, 1], [270, 61, 1, 7], [282, 69, 1, 6], [283, 68, 5, 1], [283, 75, 5, 1], [288, 69, 1, 6], [31, 78, 7, 1], [31, 83, 15, 1], [38, 72, 16, 1], [46, 96, 24, 1], [47, 55, 7, 1], [53, 84, 1, 6], [54, 83, 4, 1], [54, 90, 4, 1], [58, 84, 1, 6], [62, 43, 18, 1], [68, 76, 1, 12], [69, 59, 5, 1], [69, 71, 5, 1], [69, 75, 12, 1], [69, 88, 12, 1], [81, 76, 1, 12]] }, entities: [[3, 43, 60], [4, 149, 66, 3, 4, 60, 0], [4, 172, 66, 3, 4, 60, 0], [4, 255, 69, 7, 4, -80, 0], [5, 322, 67], [7, 112, 43], [7, 197, 69], [7, 41, 96], [8, 126, 57, 8, 4], [8, 142, 70, 3, 3], [8, 152, 70, 3, 3], [8, 162, 70, 3, 3], [8, 172, 70, 3, 3], [8, 182, 70, 3, 3], [8, 202, 76, 100, 4], [8, 31, 73, 7, 5], [8, 47, 61, 7, 3], [8, 47, 92, 3, 3], [8, 62, 89, 3, 3], [8, 64, 58, 3, 3], [8, 77, 47, 3, 3], [8, 77, 68, 3, 3], [8, 78, 96, 3, 3], [8, 88, 83, 3, 3], [8, 94, 42, 3, 3]] },
+    { maps: { "1": [[0, 0, 46, 45], [103, 65, 14, 10], [118, 52, 10, 8], [128, 44, 11, 16], [131, 57, 20, 12], [46, 31, 19, 14], [47, 69, 14, 11], [61, 61, 20, 12], [70, 71, 34, 15], [93, 49, 14, 9]], "2": [] }, entities: [[3, 90, 70], [6, 84, 64, "THANKS FOR PLAYING["]] }
+  ];
+
+  // dl11/sirxemic_js13k-game/src/Entities/MainTitle.js
+  var MainTitle = class {
+    constructor() {
+      this.text = new InfoText(0, 0, GAME_TITLE);
+    }
+    initialize() {
+      this.text.x = ThePlayer.x - 48;
+      this.text.y = ThePlayer.y - 30;
+      return this.text.initialize();
+    }
+    step() {
+    }
+    render() {
+      TheRenderer.setAlpha(1 - (1 - TheCamera.introZoomFactor) * (1 - TheCamera.introZoomFactor));
+      TheRenderer.drawRectangle(TheColorScheme.bg1, TheCamera.x - 300, TheCamera.y - 300, 600, 600);
+      this.text.render();
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/Checkpoint.js
+  var OUT_OF_BOUNDS_MARGIN = 10;
+  var lastCheckpoint;
+  var Checkpoint = class extends GridEntity {
+    initialize() {
+      this.respawnX = this.cellX;
+      this.respawnY = this.cellY;
+      let x0 = this.cellX;
+      let y0 = this.cellY;
+      let y1 = this.cellY;
+      while (y0 >= -OUT_OF_BOUNDS_MARGIN && !TheWorld.tiles.getTileAt(x0, y0 - 1)) {
+        y0--;
+      }
+      this.y = y0 * TILE_SIZE;
+      this.height = (y1 - y0 + 1) * TILE_SIZE;
+    }
+    step() {
+      if (lastCheckpoint !== this && overlapping(this, ThePlayer.boundingBox)) {
+        lastCheckpoint = this;
+        TheWorld.playerSpawnX = this.respawnX;
+        TheWorld.playerSpawnY = this.respawnY;
+      }
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/Entities/FadeBlock.js
+  var ANIMATION_DURATION = 0.2;
+  var RESPAWN_WAITING_DURATION = 15;
+  var FadeBlock = class extends GridEntity {
+    constructor(x, y, width, height) {
+      super(x, y, width, height);
+      this.reset();
+    }
+    reset() {
+      this.collidable = true;
+      this.playerWasOnTop = false;
+      this.animationStep = 0;
+    }
+    async initialize() {
+      this.renderable = await generateImage(this.width, this.height, (ctx) => {
+        forRectangularRegion(0, 0, this.width / TILE_SIZE - 1, this.height / TILE_SIZE - 1, (x, y) => {
+          renderSolidSquare(ctx, x, y);
+        });
+        const data = ctx.getImageData(0, 0, this.width, this.height);
+        for (let x = 2; x < this.width - 2; x++) {
+          data.data[4 * (x + 1 * this.width) + 3] = 0;
+          data.data[4 * (x + (this.height - 2) * this.width) + 3] = 0;
+        }
+        for (let y = 2; y < this.height - 2; y++) {
+          data.data[4 * (1 + y * this.width) + 3] = 0;
+          data.data[4 * (this.width - 2 + y * this.width) + 3] = 0;
+        }
+        ctx.putImageData(data, 0, 0);
+      });
+    }
+    step() {
+      if (!this.collidable) {
+        this.animationStep += deltaTime;
+        if (this.animationStep >= RESPAWN_WAITING_DURATION) {
+          this.reset();
+        } else {
+          return;
+        }
+      }
+      if (overlapping(this, ThePlayer.boundingBox)) {
+        ThePlayer.die();
+        return;
+      }
+      let playerOnTop = ThePlayer.isRiding(this);
+      if (playerOnTop && !this.playerWasOnTop) {
+        this.playerWasOnTop = true;
+      } else if (!playerOnTop && this.playerWasOnTop) {
+        this.collidable = false;
+      }
+    }
+    render() {
+      let alpha;
+      if (this.animationStep < ANIMATION_DURATION) {
+        alpha = 1 - this.animationStep / ANIMATION_DURATION;
+      } else if (this.animationStep > RESPAWN_WAITING_DURATION - ANIMATION_DURATION) {
+        alpha = 1 - (RESPAWN_WAITING_DURATION - this.animationStep) / ANIMATION_DURATION;
+      } else {
+        return;
+      }
+      let hScale = 1;
+      let vScale = alpha;
+      let renderWidth = this.width * hScale;
+      let renderHeight = this.height * vScale;
+      let left = this.x + (this.width - renderWidth) / 2;
+      let top = this.y + (this.height - renderHeight) / 2;
+      TheRenderer.setAlpha((alpha + 1) / 2);
+      TheRenderer.drawImage(this.renderable, left, top, renderWidth, renderHeight);
+      TheRenderer.resetAlpha();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/LevelLoaders/LevelLoaderDefault.js
+  var LevelLoaderDefault = class extends LevelLoaderBase {
+    constructor(levelNumber) {
+      super();
+      this.levelNumber = levelNumber;
+    }
+    generate() {
+      const { maps, entities } = levels_default[this.levelNumber];
+      setColorScheme(this.levelNumber);
+      for (let key in maps) {
+        let entityType = {
+          [ENTITY_SERIALIZE_ID_SOLID_TILE]: SolidTile,
+          [ENTITY_SERIALIZE_ID_HURT_TILE]: HurtTile
+        }[key];
+        maps[key].forEach(([x, y, w, h]) => {
+          forRectangularRegion(x, y, x + w - 1, y + h - 1, (xi, yi) => TheWorld.addTile(new entityType(xi, yi)));
+        });
+      }
+      entities.forEach((entity) => {
+        const args = entity.slice(1);
+        switch (entity[0]) {
+          case ENTITY_SERIALIZE_ID_PLAYER_START:
+            TheWorld.setPlayer(new Player(...args));
+            break;
+          case ENTITY_SERIALIZE_ID_MOVING_PLATFORM:
+            TheWorld.addSolidEntity(new MovingPlatform(...args));
+            break;
+          case ENTITY_SERIALIZE_ID_FADE_BLOCK:
+            TheWorld.addSolidEntity(new FadeBlock(...args));
+            break;
+          case ENTITY_SERIALIZE_ID_GOAL:
+            TheWorld.addEntity(new Goal(...args));
+            break;
+          case ENTITY_SERIALIZE_ID_TEXT:
+            TheWorld.addEntity(new InfoText(...args), BACKGROUND_LAYER);
+            break;
+          case ENTITY_SERIALIZE_ID_CHECKPOINT:
+            TheWorld.addEntity(new Checkpoint(...args));
+            break;
+        }
+      });
+      if (this.levelNumber === 0) {
+        TheWorld.addEntity(new MainTitle(), FOREGROUND_LAYER);
+      }
+      if (this.levelNumber === levels_default.length - 1) {
+        TheWorld.addEntity(new FinishAnimation(true));
+      }
+      TheWorld.updateDimensions();
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/SceneManager.js
+  var SceneManager = class {
+    constructor() {
+    }
+    step() {
+      if (this.nextLoader) {
+        this.loading = true;
+        this.loadLevel(this.nextLoader);
+        this.nextLoader = null;
+      }
+      return this.loading;
+    }
+    loadNewLevel(loader) {
+      this.nextLoader = loader;
+    }
+    loadNextLevel() {
+      if (!this.nextLoader) {
+        this.nextLoader = new LevelLoaderDefault(this.currentLoader.levelNumber + 1);
+      }
+    }
+    reloadLevel() {
+      this.nextLoader = this.currentLoader;
+    }
+    async loadLevel(loader) {
+      this.currentLoader = loader;
+      this.loading = true;
+      await loader.load();
+      this.loading = false;
+    }
+  };
+
+  // dl11/sirxemic_js13k-game/src/main.js
+  function tick() {
+    requestAnimationFrame(tick);
+    if (TheSceneManager.step()) {
+      return;
+    }
+    step();
+    Input.postUpdate();
+    render();
+  }
+  function step() {
+    TheWorld.step();
+    updateFrame();
+  }
+  function render() {
+    TheWorld.render();
+  }
+  async function start(setup) {
+    await loadAssets();
+    setTheSceneManager(new SceneManager());
+    await setup();
+    tick();
+  }
+
+  // dl11/sirxemic_js13k-game/src/entry.js
+  start(async () => {
+    Song1.play();
+    await TheSceneManager.loadLevel(new LevelLoaderDefault(0));
+  });
+})();
+</script>
+  </body>
+</html>

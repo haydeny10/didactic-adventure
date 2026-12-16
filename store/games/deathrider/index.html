@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!-- Death Rider by Csaba Csecskedi (js13kGames 2022), MIT licence, https://github.com/tricsi/deathrider
+     Store copy: TypeScript source bundled unminified with esbuild; monetization tag and hook removed; full-screen request made safe; saves kept in memory. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Death Rider</title>
+    <style>
+        body,
+        html {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+        }
+
+        canvas {
+            margin: auto;
+            width: 100%;
+            align-self: center;
+            justify-self: center;
+        }
+
+        * {
+            -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        @media (min-aspect-ratio: 16 / 9) {
+            canvas {
+                width: auto;
+                height: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <canvas width="256" height="144"></canvas>
+<script>
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // dr/src/modules/event.ts
+  var defaultListeners = /* @__PURE__ */ new Map();
+  function parse(event) {
+    return event.replace(/[^-_\w]+/, " ").trim().split(" ").filter((v) => !!v);
+  }
+  function on(event, listener, listeners = defaultListeners) {
+    for (const name of parse(event)) {
+      listeners instanceof Map ? listeners.get(name)?.add(listener) || listeners.set(name, (/* @__PURE__ */ new Set()).add(listener)) : listeners.addEventListener(name, listener, false);
+    }
+    return on;
+  }
+  function off(event, listener, listeners = defaultListeners) {
+    for (const name of parse(event)) {
+      listeners instanceof Map ? listeners.get(name)?.delete(listener) : listeners.removeEventListener(name, listener, false);
+    }
+    return off;
+  }
+  function emit(name, data, listeners = defaultListeners) {
+    const event = [data, name];
+    listeners.get("all")?.forEach((listener) => listener(event));
+    listeners.get(name)?.forEach((listener) => listener(event));
+    return emit;
+  }
+
+  // dr/src/modules/utils.ts
+  var doc = document;
+  var mobile = navigator.userAgent.toLowerCase().match(/android|iphone|ipad|ipod/)?.shift();
+  var fs = async () => { try { doc.fullscreenElement || await doc.body.requestFullscreen(); } catch (e) {} }; // store copy: full screen is not allowed in the store frame
+  function $(query, element = doc) {
+    return element.querySelector(query);
+  }
+  function rnd(max = 1, seed = 0, round = 0) {
+    if (max <= 0) {
+      return max;
+    }
+    const mod = 233280;
+    rnd.SEED = (rnd.SEED * 9301 + 49297) % mod;
+    seed = seed ? rnd.SEED * seed % mod : rnd.SEED;
+    let value = seed / mod * max;
+    return round ? Math.round(value) : value;
+  }
+  rnd.SEED = Math.random();
+
+  // dr/src/modules/input/keyboard.ts
+  var input = {};
+  function update(e, down) {
+    const code = e.code;
+    if (input[code] !== down) {
+      input[code] = down;
+      emit(down ? "down" : "up", code);
+    }
+    return false;
+  }
+  on("keydown", (e) => update(e, 1), doc)("keyup", (e) => update(e, 0), doc);
+  var keyboard_default = input;
+
+  // dr/src/modules/input/pointer.ts
+  var pointer = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+  function update2(e, down) {
+    if (e) {
+      pointer[0] = e.clientX;
+      pointer[1] = e.clientY;
+      emit("pointer", pointer);
+    }
+    if (down !== void 0) {
+      const target = "Mouse" + (e instanceof MouseEvent ? e.button : 0);
+      keyboard_default[target] = down;
+      emit(down ? "down" : "up", target);
+    }
+  }
+  on("contextmenu", (e) => e.preventDefault(), doc)("mousemove", (e) => update2(e), doc)("mousedown", (e) => update2(e, 1), doc)("mouseup", (e) => update2(e, 0), doc)("touchstart", (e) => update2(e.touches[0], 1), doc)("touchmove", (e) => update2(e.touches[0]), doc)("touchend", (e) => update2(e.touches[0], 0), doc);
+
+  // dr/src/asset/texture.ts
+  var texture_default = {
+    size: [295, 51],
+    margin: 1,
+    frames: {
+      font: [1, 1, 293, 7],
+      tree: [1, 10, 32, 40],
+      bat: [35, 10, 67, 16],
+      soul: [35, 28, 67, 16],
+      logo: [104, 10, 64, 12],
+      ground: [170, 10, 34, 18],
+      fire: [104, 24, 35, 8],
+      block: [141, 24, 16, 16],
+      grave: [104, 34, 16, 16],
+      skull: [122, 34, 16, 11],
+      ptc: [140, 42, 30, 5],
+      jaw: [159, 30, 17, 8]
+    }
+  };
+
+  // dr/src/asset/texture.png
+  var texture_default2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAScAAAAzCAMAAADitD5KAAAAS1BMVEUAAAD///9yDQ22aDGKSSbBJFiEElJGHBQAX0EYDS+Ll7YFMjnFzdsAAAA9CDseCQ01NlhH9kHs6RAIsjvo/3Voa3IokNxe6ekYMadwZx0OAAAAAXRSTlMAQObYZgAABTlJREFUeNrsleFqK1EIhDO+/0NfCB9IPu5gm/5dYY8dHT12FrOvx76zJPP2swiXgQFMRsgFRlugOh5ieIJcC8LphoYoOBxMGReTkVFJNi93hYLDzmlqF+WI4jfOvPnVRXvcTNyahvikEH6nCJLtOvHXrYyQ3a3TZJjuR2+i6sRDssskfbxblIpEDmIGt5TPjVk3aqHy8J8vdEuXIxeore0cOvXlwJQzKfQSyWvsGxfV9/v93pmZ3hqsyXg48Ui5p+zO0R7o4KnT33+fUnTqzbyPXacMTFE002npHyU6ELu+jJSX7x1VpYBzgxaIuv918bh9C8EeSR702GOyf+3XiZKbMBCEYcgljNl7cfL+T5qG9u8VOzVFHcbBW+mwSBqUQ1+Nj9wy35VPlXzvj2rx8+ev4lmWsCGm6xr94vKaqoY9Kf344SmjCikTj4AyRPApfryUZHFvTpyco3vqWr6ZZqsgghFOBRucAhJpuFXrWysd/JOeHBVPVVOPpbt55XFwDk9mOl2QsQcnLHFayY2dDoec6YOFFXBhe/ODXsPJtxUnHmjaKj2NKKfjsdPNgybzzQtPt5XBhXveTlJxh+AkCJwS2KWTNebTu6AlDnrh6dLScw3aNzy0PZSzhVJ7eeU1TltDcU+cpORzEzv9ONPFl1/xjsrJd59eFjgZSrdpBV/t5CY7rgSnraVoK000jYf+zquMgiqKBn8OIsWGUiyZORXNlw0UnZTo9Pj4T5zQOUMxEg5tFWO4oIpDb9VS5aEotODCSek1qZ2spmvhNPT1O/oHU4RydXMlOkqXQl8RDl2MsixQkZOpKlq28LXg/O48+N3pTIUT0/r9aZi24lTI42OJwWlDIEbFg5e+cWhOHQqU5m5jWW+qoHzgVlLz0iqVE1Dnp6134vSJ6Onp6ZPb1q1kEZzmNcV46KhAwU61FJis1yPKLIXANEM9V6WNlWgdWoolTOHQWeHsVP+Dr3iCMgWX52f6ifXm/YSOg9FlHaXywnebUSAqXCFPU56fnz149J3JpkxQ1VDYhWym8PK67mQQDwsu0twS6rwU1nXTvTUvLxrfIo+Kr3o2pa8SnGLMRG7CBNTH8tp56WSlaHj38DLzaFTmZ/1QZVxxIjdzggitDZjMIhf3lbtHSp69zM9mJ6Q02ZvTwVYEpmtr0TTiUUOJx430fmmoSz89j/TT7oJUtGrIaUoTs/6YdtI1vT+ZxY31fq68a7V7p+jTgKRmw+H3lFNwCY9TOjUSnXWZeSR7dsIkQoGEAxLBJTxO6AJYSC8kZVTOTiNaTP4lEzNCeXHm9o8unTu4ePmn1UUhbFkPTqPSK3Ya28ME5MnuXoAslk6tLh07uMTHUZasOymjBzu1B0l5sjcoVolTWIZ1KJFRaQiFMXVSxmGW0jgNO+wnwqlJ4kRyJxjGWkkKLZXEyVONQO3ICaul00l3nAhOfup1QmcFoPyicqjE75l03DSquJuGIrGhcpf4OMrC9Mxp/ZJaQuX/b0Fsv0zEKpw5uvA4kY1OtNMw1FAjyVD2//7Et8bE5cTzbIu/G/HNCKfBUAnKvTmdVr9sg9mkcnLyV6PKyVDtAac7Ysr7aY2OSlzixEcZToOhvoYTzbFORyUu+Syz0zjyPr58J28v0Vxrbvtjyp3W6KjkS/rJrztDaarckRNMQF0xsZ/66tPNg0eQPHgG1o6UNoaSUKerH8bOTiH77ieYtpbq+650XSnHrr9HJ5g2lyoiKkdFk+Y+A8t028qplB+lCEl5ulcoozDgdVUpKVlIP0D9z5fLX4z7hEp905zIAAAAAElFTkSuQmCC";
+
+  // dr/src/modules/2d/shader/2D.vert
+  var D_default = "#version 300 es\n\nin vec2 aUv;\nin vec2 aPos;\nin vec4 aTint;\nuniform mat3 uProj;\nout vec2 vUv;\nout vec4 vTint;\n\nvoid main() {\n    vUv = aUv;\n    vTint = aTint;\n    gl_Position = vec4(uProj * vec3(aPos, 1), 1);\n}\n";
+
+  // dr/src/modules/2d/shader/2D.frag
+  var D_default2 = "#version 300 es\nprecision mediump float;\n\nin vec2 vUv;\nin vec4 vTint;\nuniform sampler2D uImage;\nout vec4 fColor;\n\nvoid main() {\n	fColor = texture(uImage, vUv) * vTint;\n    fColor.rgb *= fColor.a;\n}\n";
+
+  // dr/src/modules/math/math.ts
+  var X = 0;
+  var Y = 1;
+  var A = 3;
+  function each(out, obj, callback) {
+    obj.forEach((v, i) => i < out.length && (out[i] = callback(v, i)));
+    return out;
+  }
+  var eq = (obj, value = 0) => obj instanceof Array ? obj.find((v) => v !== value) === void 0 : obj === value;
+  var copy = (out, obj) => each(out, obj, (v) => v);
+  var set = (out, ...obj) => copy(out, obj);
+  var add = (obj1, obj2, out = obj1) => each(out, obj2, (v, i) => obj1[i] + v);
+  var sub = (obj1, obj2, out = obj1) => each(out, obj2, (v, i) => obj1[i] - v);
+  var multiply = (obj1, obj2, out = obj1) => each(out, obj2, (v, i) => obj1[i] * v);
+  var scale = (obj, value, out = obj) => each(out, obj, (v) => v * value);
+  var reverse = (obj, out = obj) => each(out, obj, (v) => -v);
+  var rgba = (r = 0, g = 0, b = 0, a = 1) => [r, g, b, a];
+
+  // dr/src/modules/math/mat3.ts
+  var ZERO = [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+  ];
+  function m3() {
+    return new Float32Array(ZERO);
+  }
+  function m3set(out, mat = ZERO) {
+    out.set(mat);
+    return out;
+  }
+  function m3project(out, width, height) {
+    out[0] = 2 / width;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = -2 / height;
+    out[5] = 0;
+    out[6] = -1;
+    out[7] = 1;
+    out[8] = 1;
+    return out;
+  }
+  function m3translate(out, [x, y]) {
+    if (x || y) {
+      const [a00, a01, a02, a10, a11, a12, a20, a21, a22] = out;
+      out[6] = x * a00 + y * a10 + a20;
+      out[7] = x * a01 + y * a11 + a21;
+      out[8] = x * a02 + y * a12 + a22;
+    }
+    return out;
+  }
+  function m3scale(out, scale2) {
+    if (!eq(scale2, 1)) {
+      let x, y;
+      if (scale2 instanceof Array) {
+        [x, y] = scale2;
+      } else {
+        x = scale2;
+        y = scale2;
+      }
+      out[0] *= x;
+      out[1] *= x;
+      out[2] *= x;
+      out[3] *= y;
+      out[4] *= y;
+      out[5] *= y;
+    }
+    return out;
+  }
+  function m3rotate(out, rad) {
+    if (rad) {
+      const s = Math.sin(rad);
+      const c = Math.cos(rad);
+      const [a00, a01, a02, a10, a11, a12] = out;
+      out[0] = c * a00 + s * a10;
+      out[1] = c * a01 + s * a11;
+      out[2] = c * a02 + s * a12;
+      out[3] = c * a10 - s * a00;
+      out[4] = c * a11 - s * a01;
+      out[5] = c * a12 - s * a02;
+    }
+    return out;
+  }
+
+  // dr/src/modules/webgl2.ts
+  var buffers = /* @__PURE__ */ new Map();
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
+  }
+  function createProgram(gl, vertexShader, fragmentShader) {
+    const program = gl.createProgram();
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    gl.linkProgram(program);
+    return program;
+  }
+  function createTexture(gl, image, pixelate = true) {
+    const target = gl.TEXTURE_2D;
+    const texture = gl.createTexture();
+    gl.bindTexture(target, texture);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, pixelate ? gl.NEAREST : gl.LINEAR);
+    gl.texImage2D(target, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    return texture;
+  }
+  function bindBuffer(gl, name, data, type = gl.ARRAY_BUFFER) {
+    buffers.has(name) || buffers.set(name, gl.createBuffer());
+    gl.bindBuffer(type, buffers.get(name));
+    data && gl.bufferData(type, data, gl.STATIC_DRAW);
+  }
+  function setUniform(gl, program, name, value, size) {
+    const location = gl.getUniformLocation(program, name);
+    if (typeof value == "number") {
+      gl.uniform1f(location, value);
+    } else switch (size || value.length) {
+      case 2:
+        gl.uniform2fv(location, value);
+        break;
+      case 3:
+        gl.uniform3fv(location, value);
+        break;
+      case 4:
+        gl.uniform4fv(location, value);
+        break;
+      case 9:
+        gl.uniformMatrix3fv(location, false, value);
+        break;
+      case 16:
+        gl.uniformMatrix4fv(location, false, value);
+        break;
+    }
+  }
+  function setAttribute(gl, program, name, size) {
+    const location = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+  }
+
+  // dr/src/modules/2d/context.ts
+  var BLACK = rgba();
+  var WHITE = rgba(1, 1, 1);
+  var SIZE = 4096;
+  var VEC = [0, 0];
+  var GL = $("canvas").getContext("webgl2");
+  var PRG = createProgram(GL, compileShader(GL, GL.VERTEX_SHADER, D_default), compileShader(GL, GL.FRAGMENT_SHADER, D_default2));
+  var IDX = new Uint16Array(SIZE * 6);
+  var UV = new Float32Array(SIZE * 8);
+  var POS = new Float32Array(SIZE * 8);
+  var TINT = new Float32Array(SIZE * 16);
+  var PROJ = m3();
+  var RES = [GL.canvas.width, GL.canvas.height];
+  var IMG = new Image();
+  var FRAMES = texture_default.frames;
+  var COUNT = 0;
+  var contextBounds = () => GL.canvas.getBoundingClientRect();
+  function createContext(onLoad) {
+    GL.enable(GL.BLEND);
+    GL.clearColor(0, 0, 0, 1);
+    GL.blendFunc(GL.ONE, GL.ONE_MINUS_SRC_ALPHA);
+    GL.useProgram(PRG);
+    for (let i = 0; i < IDX.length; i++) {
+      IDX[i] = Math.floor(i / 6) * 4 + [0, 1, 2, 2, 1, 3][i % 6];
+    }
+    bindBuffer(GL, "idx", IDX, GL.ELEMENT_ARRAY_BUFFER);
+    on("load", () => {
+      GL.bindTexture(GL.TEXTURE_2D, createTexture(GL, IMG));
+      on("resize", resizeContext, window);
+      resizeContext();
+      onLoad();
+    }, IMG);
+    IMG.src = texture_default2;
+  }
+  function renderContext(clear = true) {
+    setUniform(GL, PRG, "uProj", PROJ);
+    bindBuffer(GL, "aUv", UV);
+    setAttribute(GL, PRG, "aUv", 2);
+    bindBuffer(GL, "aPos", POS);
+    setAttribute(GL, PRG, "aPos", 2);
+    bindBuffer(GL, "aTint", TINT);
+    setAttribute(GL, PRG, "aTint", 4);
+    clear && GL.clear(GL.COLOR_BUFFER_BIT);
+    GL.drawElements(GL.TRIANGLES, COUNT * 6, GL.UNSIGNED_SHORT, 0);
+    COUNT = 0;
+  }
+  function resizeContext() {
+    const canvas = GL.canvas;
+    const [w, h] = RES;
+    let { width, height } = contextBounds();
+    width *= devicePixelRatio;
+    height *= devicePixelRatio;
+    canvas.width = width;
+    canvas.height = height;
+    m3project(PROJ, width, height);
+    m3scale(PROJ, set(VEC, width / w, height / h));
+    GL.viewport(0, 0, width, height);
+  }
+  function addMesh({ w, h }, [a00, a01, a02, a10, a11, a12, a20, a21]) {
+    POS.set([
+      a20,
+      a21,
+      a00 * w + a20,
+      a01 * w + a21,
+      a10 * h + a20,
+      a11 * h + a21,
+      a00 * w + a10 * h + a20,
+      a01 * w + a11 * h + a21
+    ], COUNT * 8);
+  }
+  function addUv({ n, w, h, e }, frame = 0) {
+    const [sw, sh] = texture_default.size;
+    const m = e ? e * 2 : texture_default.margin;
+    const p = m / sw;
+    let [x, y] = FRAMES[n];
+    x = (x + e) / sw;
+    y = (y + e) / sh;
+    w /= sw;
+    h /= sh;
+    x += (w + p) * Math.floor(frame);
+    UV.set([
+      x,
+      y,
+      x + w,
+      y,
+      x,
+      y + h,
+      x + w,
+      y + h
+    ], COUNT * 8);
+  }
+  function addTint(tint = WHITE) {
+    for (let i = 0; i < 4; i++) {
+      TINT.set(tint, COUNT * 16 + i * 4);
+    }
+  }
+  function createSprite(n, w = FRAMES[n][2], h = FRAMES[n][3], e = 0) {
+    return { n, w, h, e };
+  }
+  function drawSprite(mat, sprite, frame, tint) {
+    if (COUNT < SIZE && sprite.n in texture_default.frames) {
+      addMesh(sprite, mat);
+      addUv(sprite, frame);
+      addTint(tint);
+      COUNT++;
+    }
+  }
+
+  // dr/src/modules/scheduler.ts
+  var Scheduler = { scale: 1, time: now() };
+  var tasks = [];
+  function reset() {
+    Scheduler.time = now();
+  }
+  function now() {
+    return performance.now() / 1e3;
+  }
+  function update3() {
+    requestAnimationFrame(update3);
+    const time = now();
+    const delta = time - Scheduler.time;
+    Scheduler.time = time;
+    for (const [task, fixed] of tasks) {
+      let d = delta;
+      while (d > fixed) {
+        task(fixed * Scheduler.scale);
+        d -= fixed;
+      }
+      task(d * Scheduler.scale);
+    }
+  }
+  function schedule(task, weight = 0, fps = 0) {
+    tasks.push([task, 1 / fps, weight]);
+    tasks.sort((a, b) => a[2] - b[2]);
+  }
+  function unschedule(callback) {
+    for (let i = tasks.length - 1; i >= 0; i--) {
+      if (tasks[i][0] === callback) {
+        tasks.splice(i, 1);
+      }
+    }
+  }
+  function delay(sec, tween, stop) {
+    return new Promise((resolve) => {
+      let time = sec;
+      const callback = (delta) => {
+        time -= delta;
+        if (time <= 0 || stop && stop()) {
+          unschedule(callback);
+          tween && tween(1);
+          resolve();
+        } else {
+          tween && tween(1 - time / sec);
+        }
+      };
+      schedule(callback);
+      callback(0);
+    });
+  }
+  on("visibilitychange", () => doc.hidden || reset(), doc);
+
+  // dr/src/modules/math/vec2.ts
+  var v2dot = ([x1, y1], [x2, y2]) => x1 * x2 + y1 * y2;
+  var v2len2 = (vec) => v2dot(vec, vec);
+  var v2len = (vec) => Math.sqrt(v2len2(vec));
+  function v2norm(out) {
+    const d = v2len(out);
+    return d > 0 ? scale(out, 1 / d) : out;
+  }
+  function v2rotate(out, angle) {
+    const [x, y] = out;
+    const s = Math.sin(angle);
+    const c = Math.cos(angle);
+    out[X] = x * c - y * s;
+    out[Y] = x * s + y * c;
+    return out;
+  }
+  function v2m3(out, mat) {
+    const [x, y] = out;
+    out[X] = mat[0] * x + mat[3] * y + mat[6];
+    out[Y] = mat[1] * x + mat[4] * y + mat[7];
+    return out;
+  }
+
+  // dr/src/modules/math/sat.ts
+  function createResponse() {
+    return {
+      a: true,
+      b: true,
+      o: Number.MAX_VALUE,
+      n: [0, 0],
+      v: [0, 0]
+    };
+  }
+  var T_RESPONSE = createResponse();
+  var T_ARRAYS = [[], [], [], [], []];
+  var T_VECTORS = [];
+  for (let i = 0; i < 10; i++) T_VECTORS.push([0, 0]);
+  function createPolygon(p, mat) {
+    if (p.length === 4) {
+      const [x, y, w, h] = p;
+      p = [x, y, x + w, y, x + w, y + h, x, y + h];
+    }
+    if (p.length < 6) {
+      return;
+    }
+    const c = [];
+    const e = [];
+    const n = [];
+    for (let i = 0; i < p.length; i += 2) {
+      c.push([0, 0]);
+      e.push([0, 0]);
+      n.push([0, 0]);
+    }
+    return computePolygon({ p, c, e, n }, mat);
+  }
+  function computePolygon(poly, mat) {
+    const { p, c, e, n } = poly;
+    for (let i = 0; i < p.length; i += 2) {
+      const vec = c[i / 2];
+      set(vec, p[i], p[i + 1]);
+      mat && v2m3(vec, mat);
+    }
+    const len = c.length;
+    for (let i = 0; i < len; i++) {
+      const p1 = c[i];
+      const p2 = i < len - 1 ? c[i + 1] : c[0];
+      const edge = sub(p2, p1, e[i]);
+      const norm = set(n[i], edge[1], -edge[0]);
+      v2norm(norm);
+    }
+    return poly;
+  }
+  function flattenPointsOn(points, normal, result) {
+    let min = Number.MAX_VALUE;
+    let max = -Number.MAX_VALUE;
+    for (const point of points) {
+      const dot = v2dot(point, normal);
+      if (dot < min) {
+        min = dot;
+      }
+      if (dot > max) {
+        max = dot;
+      }
+    }
+    result[0] = min;
+    result[1] = max;
+  }
+  function isSeparatingAxis(aPoints, bPoints, axis, response) {
+    const rangeA = T_ARRAYS.pop();
+    const rangeB = T_ARRAYS.pop();
+    flattenPointsOn(aPoints, axis, rangeA);
+    flattenPointsOn(bPoints, axis, rangeB);
+    if (rangeA[0] > rangeB[1] || rangeB[0] > rangeA[1]) {
+      T_ARRAYS.push(rangeA);
+      T_ARRAYS.push(rangeB);
+      return true;
+    }
+    if (response) {
+      let overlap;
+      if (rangeA[0] < rangeB[0]) {
+        response.a = false;
+        if (rangeA[1] < rangeB[1]) {
+          overlap = rangeA[1] - rangeB[0];
+          response.b = false;
+        } else {
+          const option1 = rangeA[1] - rangeB[0];
+          const option2 = rangeB[1] - rangeA[0];
+          overlap = option1 < option2 ? option1 : -option2;
+        }
+      } else {
+        response.b = false;
+        if (rangeA[1] > rangeB[1]) {
+          overlap = rangeA[0] - rangeB[1];
+          response.a = false;
+        } else {
+          const option1 = rangeA[1] - rangeB[0];
+          const option2 = rangeB[1] - rangeA[0];
+          overlap = option1 < option2 ? option1 : -option2;
+        }
+      }
+      const absOverlap = Math.abs(overlap);
+      if (absOverlap < response.o) {
+        response.o = absOverlap;
+        copy(response.n, axis);
+        if (overlap < 0) {
+          reverse(response.n);
+        }
+      }
+    }
+    T_ARRAYS.push(rangeA);
+    T_ARRAYS.push(rangeB);
+    return false;
+  }
+  function testPolygonPolygon(a, b, response) {
+    const aPoints = a.c;
+    const bPoints = b.c;
+    for (let i = 0; i < aPoints.length; i++) {
+      if (isSeparatingAxis(aPoints, bPoints, a.n[i], response)) {
+        return false;
+      }
+    }
+    for (let i = 0; i < bPoints.length; i++) {
+      if (isSeparatingAxis(aPoints, bPoints, b.n[i], response)) {
+        return false;
+      }
+    }
+    if (response) {
+      scale(response.n, response.o, response.v);
+    }
+    return true;
+  }
+
+  // dr/src/core/Node.ts
+  var Node = class {
+    constructor() {
+      __publicField(this, "tint", rgba(1, 1, 1));
+      __publicField(this, "color", rgba(1, 1, 1));
+      __publicField(this, "parent", null);
+      __publicField(this, "children", []);
+      __publicField(this, "active", true);
+    }
+    del(child) {
+      const index = this.children.indexOf(child);
+      if (index >= 0) {
+        this.children.splice(index, 1);
+        child.parent = null;
+      }
+      return index;
+    }
+    add(child, index = -1) {
+      const children = this.children;
+      if (child.parent !== this) {
+        child.parent?.del(child);
+      }
+      if (children.indexOf(child) < 0) {
+        index < 0 || index >= children.length ? children.push(child) : children.splice(index, 0, child);
+        child.parent = this;
+      }
+      return this;
+    }
+    all(callback, type) {
+      this.each((node) => node.all(callback, type));
+      if (!type || this instanceof type) {
+        callback(this);
+      }
+    }
+    each(callback) {
+      for (let i = this.children.length - 1; i >= 0; i--) {
+        const child = this.children[i];
+        if (child && child.active) {
+          callback(child, i);
+        }
+      }
+    }
+    render() {
+      this.each((child) => child.render());
+    }
+    update(delta) {
+      this.compute();
+      this.each((child) => child.update(delta));
+    }
+    compute() {
+      const { color, tint, parent } = this;
+      parent ? multiply(parent.tint, color, tint) : copy(tint, color);
+    }
+  };
+
+  // dr/src/core/2d/Node2D.ts
+  var VEC2 = [0, 0];
+  var Node2D = class _Node2D extends Node {
+    constructor(pos = [0, 0], piv = [0, 0], scl = 1, rot = 0) {
+      super();
+      this.pos = pos;
+      this.piv = piv;
+      this.scl = scl;
+      this.rot = rot;
+      __publicField(this, "mat", m3());
+    }
+    pmat(parent = this.parent) {
+      return parent instanceof _Node2D ? parent.mat : parent ? this.pmat(parent.parent) : void 0;
+    }
+    compute() {
+      super.compute();
+      const { mat, pos, piv, scl, rot } = this;
+      m3translate(m3scale(m3rotate(m3translate(m3set(mat, this.pmat()), pos), rot), scl), sub(set(VEC2, 0, 0), piv));
+    }
+  };
+
+  // dr/src/core/2d/Poly2D.ts
+  var RES2 = createResponse();
+  var POLYS = /* @__PURE__ */ new Set();
+  function physics(node) {
+    node.all((next) => {
+      for (const prev of POLYS) {
+        if (prev.mask & next.layer && testPolygonPolygon(prev.poly, next.poly, RES2)) {
+          prev.on && prev.on(next, RES2);
+        }
+        if (next.mask & prev.layer && testPolygonPolygon(next.poly, prev.poly, RES2)) {
+          next.on && next.on(prev, RES2);
+        }
+      }
+      POLYS.add(next);
+    }, Poly2D);
+    POLYS.clear();
+  }
+  var Poly2D = class extends Node2D {
+    constructor(points, layer = 1, mask = 0, on2) {
+      super();
+      this.layer = layer;
+      this.mask = mask;
+      this.on = on2;
+      __publicField(this, "poly");
+      this.poly = createPolygon(points);
+    }
+    compute() {
+      super.compute();
+      computePolygon(this.poly, this.mat);
+    }
+  };
+
+  // dr/src/config.ts
+  var STATE = { life: 0 };
+  var PTC = createSprite("ptc", 3, 3, 1);
+  var FONT = createSprite("font", 6);
+  var SPEED = [-100, 0];
+  var CENTER = [128, 72];
+  var MUSIC = 0.1;
+
+  // dr/src/core/2d/Sprite2D.ts
+  var Sprite2D = class extends Node2D {
+    constructor(data, pos = [0, 0], piv = [0, 0], scl = 1, rot = 0) {
+      super(pos, piv, scl, rot);
+      this.data = data;
+      __publicField(this, "frame", 0);
+    }
+    render() {
+      super.render();
+      drawSprite(this.mat, this.data, this.frame, this.tint);
+    }
+  };
+
+  // dr/src/modules/2d/text.ts
+  var ABC = "+-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ,.!?$";
+  var MAT = m3();
+  var VEC3 = [0, 0];
+  function createText(font, t = "", l = 1, g = 1) {
+    return { ...font, t, l, g };
+  }
+  function drawText(mat, text, tint) {
+    m3set(MAT, mat);
+    const { t, w, h, l = 1, g = 1 } = text;
+    for (const line of t.split("\n")) {
+      for (let j = 0; j < line.length; j++) {
+        const frame = ABC.indexOf(line.charAt(j).toUpperCase());
+        if (frame >= 0) {
+          drawSprite(MAT, text, frame, tint);
+        }
+        m3translate(MAT, set(VEC3, w + l, 0));
+      }
+      m3translate(MAT, set(VEC3, 0, h + g));
+    }
+  }
+
+  // dr/src/core/2d/Text2D.ts
+  var Text2D = class extends Node2D {
+    constructor(data, pos = [0, 0], piv = [0, 0], scl = 1, rot = 0) {
+      super(pos, piv, scl, rot);
+      this.data = data;
+    }
+    render() {
+      super.render();
+      drawText(this.mat, this.data, this.tint);
+    }
+  };
+
+  // dr/src/modules/audio.ts
+  var KEYS = "c,db,d,eb,e,f,gb,g,ab,a,bb,b".split(",");
+  var FREQ = [];
+  var MIXERS = /* @__PURE__ */ new Map();
+  var BUFFERS = /* @__PURE__ */ new Map();
+  var BITRATE;
+  var CONTEXT;
+  var NOISE;
+  function createSound(props, ctx) {
+    const wave2 = props[0];
+    const vol = ctx.createGain();
+    vol.connect(ctx.destination);
+    const filter = ctx.createBiquadFilter();
+    filter.connect(vol);
+    let src;
+    if (wave2 === "custom") {
+      filter.type = "bandpass";
+      src = ctx.createBufferSource();
+      src.buffer = NOISE;
+      src.loop = true;
+    } else {
+      filter.type = "highpass";
+      filter.frequency.value = 20;
+      src = ctx.createOscillator();
+      if (typeof wave2 === "string") {
+        src.type = wave2;
+      } else {
+        const real = Float32Array.from([0, ...wave2]);
+        src.setPeriodicWave(ctx.createPeriodicWave(real, real.map(() => 0)));
+      }
+    }
+    src.connect(filter);
+    return { props, ctx, src, vol, filter };
+  }
+  function setParam(param2, value, length, offset) {
+    value instanceof Array ? param2.setValueCurveAtTime(Float32Array.from(value), offset, length - 0.01) : param2.setValueAtTime(value, offset);
+  }
+  function setSound(sound2, freq, length = sound2.props[1], offset = 0) {
+    const curve = sound2.props[2];
+    const { src, vol, filter } = sound2;
+    setParam(src instanceof OscillatorNode ? src.frequency : filter.frequency, freq, length, offset);
+    setParam(vol.gain, freq ? curve : 0, length, offset);
+  }
+  function playSound(sound2, length = sound2.props[1]) {
+    sound2.src.start();
+    sound2.src.stop(length);
+  }
+  function createChannel(props) {
+    let size = 0;
+    let length = 0;
+    const [_, notes, tempo] = props;
+    const sheet = notes.split("|");
+    const data = sheet.reduce((p, n, i) => p + (i % 2 ? ("," + sheet[i - 1]).repeat(parseInt(n) - 1) : (p ? "," : "") + n), "").split(",").map((code) => {
+      const div = code.match(/^([\d\.]+)/);
+      if (div) {
+        const time = parseFloat(div[1]);
+        const freqs = code.match(/([a-z]+\d+)/g);
+        const out = [time];
+        length += time * tempo;
+        if (freqs) {
+          size = Math.max(freqs.length, size);
+          out.push(...freqs.map((f) => {
+            const note = f.match(/([a-z]+)(\d+)/);
+            return note ? FREQ[parseInt(note[2]) * 12 + KEYS.indexOf(note[1])] : 0;
+          }));
+        }
+        return out;
+      }
+    });
+    return { props, data, size, length };
+  }
+  function playChannel({ props, data, size }, ctx) {
+    const sounds = [];
+    for (let i = 0; i < size; i++) {
+      sounds.push(createSound(props[0], ctx));
+    }
+    let time = 0;
+    data.forEach((note) => {
+      const t = note[0] * props[2];
+      sounds.forEach((sound2, i) => setSound(sound2, note[i + 1] || 0, t, time));
+      time += t;
+    });
+    sounds.forEach((sound2) => playSound(sound2, time));
+  }
+  function createOfflineContext(id, time) {
+    const ctx = new OfflineAudioContext(1, BITRATE * time, BITRATE);
+    ctx.addEventListener("complete", (e) => BUFFERS.set(id, e.renderedBuffer));
+    return ctx;
+  }
+  function wave(factory) {
+    return Array.from({ length: 8191 }, (_, n) => factory(n + 1));
+  }
+  async function sound(id, props, freq) {
+    const { length } = props;
+    const ctx = createOfflineContext(id, length);
+    const sound2 = createSound(props, ctx);
+    setSound(sound2, freq);
+    playSound(sound2);
+    await ctx.startRendering();
+  }
+  async function music(id, params) {
+    const channels = params.map((param2) => createChannel(param2));
+    const time = Math.max(...channels.map((c) => c.length));
+    const ctx = createOfflineContext(id, time);
+    channels.forEach((channel) => playChannel(channel, ctx));
+    await ctx.startRendering();
+  }
+  function mixer(id, volume = -1, destination = CONTEXT.destination) {
+    let mixer2 = MIXERS.get(id);
+    if (!mixer2) {
+      mixer2 = CONTEXT.createGain();
+      mixer2.connect(destination);
+      MIXERS.set(id, mixer2);
+    }
+    if (volume >= 0 && volume <= 1) {
+      mixer2.gain.value = volume;
+    }
+    return mixer2;
+  }
+  function play(id, loop = false, gain = "master") {
+    if (BUFFERS.has(id)) {
+      let src = CONTEXT.createBufferSource();
+      src.loop = loop;
+      src.buffer = BUFFERS.get(id);
+      src.connect(mixer(gain));
+      src.start();
+      return src;
+    }
+    return null;
+  }
+  async function audio(bitrate = 44100, ctx = new AudioContext()) {
+    BITRATE = bitrate;
+    CONTEXT = ctx;
+    if (ctx.state === "suspended") {
+      await ctx.resume();
+    }
+    NOISE = ctx.createBuffer(1, bitrate * 2, bitrate);
+    const out = NOISE.getChannelData(0);
+    for (let i = 0; i < bitrate * 2; i++) {
+      out[i] = Math.random() * 2 - 1;
+    }
+    const a = Math.pow(2, 1 / 12);
+    for (let n = -57; n < 50; n++) {
+      const value = Math.pow(a, n) * 440;
+      const digit = Math.pow(10, 7 - value.toFixed().length);
+      FREQ.push(Math.round(value * digit) / digit);
+    }
+  }
+
+  // dr/src/core/2d/Body2D.ts
+  var VEC4 = [0, 0];
+  var Body2D = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "spd", [0, 0]);
+      __publicField(this, "acc", [0, 0]);
+      __publicField(this, "max", Number.MAX_VALUE);
+    }
+    update(delta) {
+      const { max, spd, acc, pos } = this;
+      add(spd, scale(acc, delta, VEC4));
+      v2len(spd) > max && scale(v2norm(spd), max);
+      add(pos, scale(spd, delta, VEC4));
+      super.update(delta);
+    }
+  };
+
+  // dr/src/core/Pool.ts
+  var Pool = class {
+    constructor(factory) {
+      this.factory = factory;
+      __publicField(this, "items", []);
+    }
+    get(init) {
+      let item = this.items.pop();
+      if (!item) {
+        item = this.factory();
+      }
+      init && init(item);
+      return item;
+    }
+    put(item) {
+      this.items.push(item);
+    }
+  };
+
+  // dr/src/core/Spawner.ts
+  var Spawner = class extends Pool {
+    constructor(factory, init, frq = 0, limit = 0) {
+      super(factory);
+      this.factory = factory;
+      this.init = init;
+      this.frq = frq;
+      this.limit = limit;
+      __publicField(this, "time", 0);
+      __publicField(this, "count", 0);
+      this.reset();
+    }
+    reset() {
+      this.time = this.frq instanceof Function ? this.frq() : this.frq;
+    }
+    get(init) {
+      let item = null;
+      if (!this.limit || this.count < this.limit) {
+        item = super.get(init);
+        this.count++;
+      }
+      return item;
+    }
+    put(item) {
+      if (this.count > 0) {
+        super.put(item);
+        this.count--;
+      }
+    }
+    update(delta) {
+      if (this.frq <= 0) {
+        return;
+      }
+      this.time -= delta;
+      if (this.time < 0) {
+        this.reset();
+        this.get(this.init);
+      }
+    }
+  };
+
+  // dr/src/game/prefab/Bat.ts
+  var ACC = [0, 300];
+  var Bat = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "piv", [8, 8]);
+      __publicField(this, "poly", new Poly2D([1, 1, 14, 14], 2, 4));
+      __publicField(this, "sprite", new Sprite2D(createSprite("bat", 16)));
+      this.add(this.poly).add(this.sprite);
+    }
+    async hit() {
+      this.acc = ACC;
+      this.poly.active = false;
+      await delay(1, (t) => {
+        this.scl = (1 - t) * 1.2;
+        this.rot = t * 10;
+      });
+    }
+    reset() {
+      this.scl = 1;
+      this.rot = 0;
+      this.acc = SPEED;
+      this.poly.active = true;
+      set(this.pos, 0, 0);
+      set(this.spd, -150, (rnd() - 0.5) * 50);
+    }
+    update(delta) {
+      super.update(delta);
+      const sprite = this.sprite;
+      sprite.frame = (delta * 10 + sprite.frame) % 4;
+    }
+  };
+  var Bats = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "pos", [256, 18]);
+      __publicField(this, "size", 272);
+      __publicField(this, "pool", new Spawner(
+        () => new Bat(),
+        (item) => {
+          item.reset();
+          set(item.pos, 0, rnd(60));
+          item.poly.on = async () => {
+            emit("collect");
+            await item.hit();
+            this.del(item);
+          };
+          this.add(item);
+        },
+        () => rnd(2) + 3
+      ));
+    }
+    del(child) {
+      this.pool.put(child);
+      return super.del(child);
+    }
+    clear() {
+      this.each((child) => this.del(child));
+    }
+    update(delta) {
+      this.pool.update(delta);
+      super.update(delta);
+      this.each((item) => {
+        if (item.pos[X] < -this.size) {
+          this.del(item);
+        }
+      });
+    }
+  };
+
+  // dr/src/game/prefab/Block.ts
+  var Block = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "spd", SPEED);
+      this.add(new Poly2D([1, 1, 14, 14], 2)).add(new Sprite2D(createSprite("block")));
+    }
+  };
+  var Blocks = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "pos", [256, 8]);
+      __publicField(this, "size", 272);
+      __publicField(this, "pool", new Spawner(
+        () => new Block(),
+        (item) => {
+          item.pos[X] = 0;
+          item.pos[Y] = rnd(80);
+          this.add(item);
+        },
+        () => rnd(1) + 1
+      ));
+    }
+    del(child) {
+      this.pool.put(child);
+      return super.del(child);
+    }
+    clear() {
+      this.each((child) => this.del(child));
+    }
+    update(delta) {
+      this.pool.update(delta);
+      super.update(delta);
+      this.each((item) => {
+        if (item.pos[X] < -this.size) {
+          this.del(item);
+        }
+      });
+    }
+  };
+
+  // dr/src/game/prefab/Bullet.ts
+  var Bullet = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "poly", new Poly2D([-3, -4, 6, 6], 4, 10));
+      __publicField(this, "sprite", new Sprite2D(createSprite("fire", 8), [-4, -4]));
+      this.color[A] = 1;
+      this.add(this.sprite).add(this.poly);
+    }
+    async hit() {
+      emit("hit");
+      copy(this.spd, SPEED);
+      this.poly.active = false;
+      await delay(0.3, (t) => {
+        const tt = (1 - t) ** 2;
+        this.scl = tt * 2;
+        this.color[A] = tt;
+      });
+    }
+    reset(pos) {
+      this.scl = 1;
+      this.color[A] = 1;
+      set(this.spd, 200, 0);
+      add(set(this.pos, 4, 6), pos);
+      this.poly.active = true;
+    }
+    update(delta) {
+      super.update(delta);
+      const sprite = this.sprite;
+      sprite.frame = (delta * 10 + sprite.frame) % 4;
+    }
+  };
+  var Bullets = class extends Node2D {
+    constructor(pos) {
+      super();
+      __publicField(this, "pool");
+      __publicField(this, "fire", true);
+      this.pool = new Spawner(() => new Bullet(), (item) => {
+        item.reset(pos);
+        item.poly.on = async () => {
+          await item.hit();
+          this.del(item);
+        };
+        this.add(item);
+        emit("fire");
+      }, 0.3);
+    }
+    del(child) {
+      this.pool.put(child);
+      return super.del(child);
+    }
+    clear() {
+      this.each((child) => this.del(child));
+    }
+    update(delta) {
+      if (this.fire) {
+        this.pool.update(delta);
+      }
+      super.update(delta);
+      this.each((item) => {
+        if (item.pos[X] > 256) {
+          this.del(item);
+        }
+      });
+    }
+  };
+
+  // dr/src/game/prefab/Soul.ts
+  var Soul = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "piv", [8, 8]);
+      __publicField(this, "spd", [0, -30]);
+      __publicField(this, "poly", new Poly2D([2, 2, 12, 12], 8, 5));
+      __publicField(this, "sprite", new Sprite2D(createSprite("soul", 16)));
+      this.add(this.poly).add(this.sprite);
+      this.reset();
+    }
+    async hit() {
+      this.poly.active = false;
+      await delay(0.3, (t) => this.scl = (1 - t) ** 4);
+    }
+    reset() {
+      this.scl = 1;
+      this.poly.active = true;
+      set(this.pos, 0, 0);
+    }
+    update(delta) {
+      super.update(delta);
+      const sprite = this.sprite;
+      sprite.frame = (delta * 10 + sprite.frame) % 4;
+    }
+  };
+  var Souls = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "size", 128);
+      __publicField(this, "pool", new Spawner(
+        () => new Soul(),
+        (item) => {
+          item.reset();
+          item.poly.on = async () => {
+            emit("collect");
+            await item.hit();
+            this.del(item);
+            this.pool.reset();
+          };
+          this.add(item);
+        },
+        () => rnd(1),
+        1
+      ));
+    }
+    clear() {
+      this.each((child) => this.del(child));
+    }
+    del(child) {
+      this.pool.put(child);
+      return super.del(child);
+    }
+    update(delta) {
+      this.pool.update(delta);
+      super.update(delta);
+      this.each((item) => {
+        if (item.pos[Y] <= -this.size) {
+          this.del(item);
+        }
+      });
+    }
+  };
+
+  // dr/src/game/prefab/Grave.ts
+  var Grave = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "piv", [8, 8]);
+      __publicField(this, "spd", SPEED);
+      __publicField(this, "souls", new Souls());
+      this.souls.pos = [8, 0];
+      this.add(new Poly2D([2, 1, 12, 14], 2)).add(new Sprite2D(createSprite("grave"))).add(this.souls);
+    }
+  };
+  var Graves = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "pos", [264, 121]);
+      __publicField(this, "size", 272);
+      __publicField(this, "pool", new Spawner(
+        () => new Grave(),
+        (item) => {
+          item.pos[X] = 0;
+          item.pos[Y] = rnd(1, 0, 1);
+          this.add(item);
+        },
+        () => rnd(2) + 1
+      ));
+    }
+    del(child) {
+      child.souls.clear();
+      this.pool.put(child);
+      return super.del(child);
+    }
+    clear() {
+      this.each((child) => this.del(child));
+    }
+    update(delta) {
+      this.pool.update(delta);
+      super.update(delta);
+      this.each((item) => {
+        if (item.pos[X] < -this.size) {
+          this.del(item);
+        }
+      });
+    }
+  };
+
+  // dr/src/modules/2d/tilemap.ts
+  var MAT2 = m3();
+  var VEC5 = [0, 0];
+  function createTilemap(map, w, h) {
+    const d = new Array(w * h).fill(-1);
+    const f = new Array(w * h).fill(0);
+    let i = 0;
+    let j = 0;
+    while (i < map.length) {
+      let tile = map.charAt(i++);
+      let flip = "|-+".indexOf(tile) + 1;
+      let count = 1;
+      if (flip) {
+        tile = map.charAt(i++);
+      }
+      if (tile.match(/[A-Z]/)) {
+        tile = tile.toLowerCase();
+      } else {
+        count = parseInt(map.charAt(i++), 36) + 1;
+      }
+      if (tile !== "0") {
+        d.fill(parseInt(tile, 36) - 10, j, j + count);
+        f.fill(flip, j, j + count);
+      }
+      j += count;
+    }
+    return { w, h, d, f };
+  }
+  function drawTilemap(mat, sprite, map, tint) {
+    const { w, h } = sprite;
+    map.d.forEach((frame, idx) => {
+      if (frame >= 0) {
+        const x = idx % map.w;
+        const y = Math.floor(idx / map.w);
+        const flip = map.f[idx];
+        m3translate(m3set(MAT2, mat), set(VEC5, x * w, y * h));
+        if (flip) {
+          m3scale(MAT2, set(VEC5, flip & 1 ? -1 : 1, flip & 2 ? -1 : 1));
+        }
+        drawSprite(MAT2, sprite, frame, tint);
+      }
+    });
+  }
+
+  // dr/src/game/prefab/Ground.ts
+  var Ground = class extends Node2D {
+    constructor() {
+      super(...arguments);
+      __publicField(this, "pos", [0, 128]);
+      __publicField(this, "map", createTilemap("a9", 9, 1));
+      __publicField(this, "sprite", createSprite("ground", 32, 16, 1));
+    }
+    update(delta) {
+      this.pos[X] = (SPEED[X] * delta + this.pos[X]) % this.sprite.w;
+      super.update(delta);
+    }
+    render() {
+      drawTilemap(this.mat, this.sprite, this.map);
+    }
+  };
+
+  // dr/src/modules/2d/particle.ts
+  var MAT3 = m3();
+  var VEC6 = [0, 0];
+  var POS2 = [0, 0];
+  function param(value, t, l) {
+    return value instanceof Function ? value(t, l) : value;
+  }
+  function drawParticles(mat, sprite, { n = 1, x = 0, y = 0, w = 0, h = 0, v = 100, r = 0, a = 0, s = 0, t = 1, l = Number.POSITIVE_INFINITY, f = 0, c, u }, time, tint = WHITE) {
+    if (time < 0 || time > t + l) {
+      return;
+    }
+    const loops = Math.ceil(l / t);
+    const seed = rnd.SEED;
+    rnd.SEED = s;
+    a = Math.abs(a);
+    for (let i = 0; i < n; i++) {
+      const min = l ? Math.min(t + l, t) : t;
+      const shift = s ? rnd(min) : t / n * i;
+      const now2 = time - shift;
+      const loop = Math.floor(now2 / t + 1);
+      const delta = now2 % t;
+      const tween = delta / t;
+      VEC6[X] = 0;
+      VEC6[Y] = param(v, tween, loop) * delta;
+      POS2[X] = x * delta * delta + (w ? rnd(w, loop) - w / 2 : 0);
+      POS2[Y] = y * delta * delta + (h ? rnd(h, loop) - h / 2 : 0);
+      const rotate = r - (s ? rnd(a, loop) : a / n * i) + a / 2;
+      const frame = param(f, tween, loop);
+      const color = c ? multiply(param(c, tween, loop), tint) : tint;
+      m3translate(m3set(MAT3, mat), add(v2rotate(VEC6, rotate), POS2));
+      u && u(MAT3, tween, loop);
+      if (loop && loop <= loops && shift < l) {
+        drawSprite(MAT3, sprite, frame, color);
+      }
+    }
+    rnd.SEED = seed;
+  }
+
+  // dr/src/core/2d/Particle2D.ts
+  var Particle2D = class extends Node2D {
+    constructor(sprite, props, pos = [0, 0], piv = [0, 0], scl = 1, rot = 0) {
+      super(pos, piv, scl, rot);
+      this.sprite = sprite;
+      this.props = props;
+      __publicField(this, "time", Number.POSITIVE_INFINITY);
+    }
+    start(time = 0) {
+      this.time = time;
+    }
+    update(delta) {
+      this.time += delta;
+      super.update(delta);
+    }
+    render() {
+      super.render();
+      drawParticles(this.mat, this.sprite, this.props, this.time, this.tint);
+    }
+  };
+
+  // dr/src/game/prefab/Skull.ts
+  var Skull = class extends Body2D {
+    constructor() {
+      super();
+      __publicField(this, "up", 0);
+      __publicField(this, "max", 200);
+      __publicField(this, "thr", 0);
+      __publicField(this, "spin", 0);
+      __publicField(this, "life", 0);
+      __publicField(this, "poly", new Poly2D([-7, -7, 14, 14], 1, 2));
+      __publicField(this, "head", new Sprite2D(createSprite("skull"), [-8, -8]));
+      __publicField(this, "jaw", new Sprite2D(createSprite("jaw", 8), [-2, 0]));
+      __publicField(this, "jet", new Particle2D(PTC, {
+        n: 15,
+        h: 6,
+        r: Math.PI / 2,
+        s: 1,
+        f: 3,
+        t: 0.5,
+        c: (t) => [0, 1 - t, 1, 1 - t],
+        v: (t, l) => (1.5 - t) * rnd(50, l) + 25,
+        u: (m, t) => m3scale(m, 1.2 - t)
+      }, [-7, 0]));
+      __publicField(this, "collide", async ({ layer }) => {
+        if (layer == 2) {
+          emit("bonk");
+          this.death();
+          if (this.life--) {
+            await delay(2);
+            this.start(this.life);
+          } else {
+            emit("death");
+          }
+        }
+      });
+      const { poly, head, jaw, jet } = this;
+      poly.on = this.collide;
+      jet.start();
+      this.add(jaw).add(head).add(poly).add(jet);
+      this.reset();
+    }
+    reset() {
+      const { acc, spd, pos } = this;
+      set(acc, 0);
+      set(spd, 0, 0);
+      set(pos, -8, 64);
+      this.thr = 0;
+      this.rot = 0;
+      this.spin = 0;
+    }
+    async start(life = 0) {
+      this.reset();
+      this.life = life;
+      this.color = life ? rgba(1, 0.8, 0.3) : rgba(1, 1, 1);
+      this.jet.active = true;
+      await delay(1, (t) => {
+        this.pos[X] = (1 - (1 - t) ** 3) * 52 - 8;
+        this.color[A] = Math.cos((1 - t) * 20) * 0.3 + 0.8;
+      });
+      this.poly.active = true;
+    }
+    init() {
+      this.thr = 300;
+    }
+    death() {
+      this.init();
+      set(this.acc, -100);
+      set(this.spd, 0, -this.max);
+      this.spin = (rnd() - 0.5) * 30;
+      this.spin += Math.sign(this.spin) * 10;
+      this.jet.active = false;
+      this.poly.active = false;
+    }
+    update(delta) {
+      if (this.spin) {
+        this.up = 0;
+        this.rot += this.spin * delta;
+      } else {
+        this.up = keyboard_default["Space"] | keyboard_default["Mouse0"];
+      }
+      const { up, pos, acc, spd, thr } = this;
+      acc[Y] = up ? -thr : thr;
+      super.update(delta);
+      if (pos[Y] > 122) {
+        pos[Y] = 122;
+        spd[Y] = 0;
+      }
+      if (pos[Y] < 16) {
+        pos[Y] = 16;
+        spd[Y] = 0;
+      }
+      this.jaw.frame = up;
+    }
+  };
+
+  // dr/src/game/prefab/Sky.ts
+  var Sky = class extends Particle2D {
+    constructor() {
+      super(PTC, {
+        n: 50,
+        h: 120,
+        r: Math.PI / 2,
+        s: 1,
+        f: 5,
+        c: (_, l) => [1, 1, rnd(0.6) + 0.3, rnd(0.5) + 0.2],
+        t: 64,
+        v: 4
+      }, [256, 60]);
+      this.start(64);
+    }
+  };
+
+  // dr/src/game/prefab/Tree.ts
+  var Trees = class extends Particle2D {
+    constructor() {
+      super(createSprite("tree"), {
+        n: 7,
+        r: Math.PI / 2,
+        s: Math.random(),
+        t: 40,
+        v: 8,
+        u: (m, _, l) => {
+          const s = rnd(0.5, l) + 1;
+          const f = Math.sign(rnd() - 0.5) || 1;
+          m3scale(m3translate(m, [0, -40 * s]), [s * f, s]);
+        }
+      }, [256, 130]);
+      this.start(40);
+    }
+  };
+
+  // dr/src/modules/store.ts
+  var prefix = "deathrider_";
+  var defaultStore = localStorage;
+  function save(name, value, store = defaultStore) {
+    value !== void 0 ? store.setItem(prefix + name, JSON.stringify(value)) : store.removeItem(prefix + name);
+  }
+  function load(name, defaultValue = null, store = defaultStore) {
+    try {
+      const value = store.getItem(prefix + name);
+      if (value) {
+        return JSON.parse(value);
+      }
+    } catch (_) {
+    }
+    return defaultValue;
+  }
+
+  // dr/src/game/scene/Overlay.ts
+  var Overlay = class extends Sprite2D {
+    constructor(alpha = 1) {
+      super(PTC, [0, 0], [1.5, 1.5], [100, 50]);
+      this.color = rgba(0, 0, 0, alpha);
+    }
+  };
+
+  // dr/src/game/scene/Popup.ts
+  var Popup = class extends Node2D {
+    constructor() {
+      super(CENTER);
+      __publicField(this, "over", new Text2D(createText(FONT, "GAME OVER"), [0, 0], [32, 4], 2));
+      __publicField(this, "press", new Text2D(createText(FONT, "PRESS TO START"), [0, 20], [49, 4]));
+      this.over.active = false;
+      this.add(this.over).add(this.press).add(new Overlay(0.7));
+    }
+    async show() {
+      this.over.active = true;
+      await delay(0.3, (t) => {
+        this.scl = (1 - t) * 0.1 + 1;
+        this.color[A] = t;
+      });
+    }
+    async hide() {
+      await delay(0.3, (t) => {
+        this.scl = t * 0.1 + 1;
+        this.color[A] = 1 - t;
+      });
+    }
+  };
+
+  // dr/src/game/scene/Hud.ts
+  var Hud = class extends Node2D {
+    constructor() {
+      super();
+      __publicField(this, "popup", new Popup());
+      __publicField(this, "left", new Text2D(createText(FONT, "", 0), [2, 1]));
+      __publicField(this, "right", new Text2D(createText(FONT, "", 0)));
+      __publicField(this, "high", 0);
+      __publicField(this, "score", 0);
+      this.add(this.left).add(this.right).add(this.popup);
+      on("collect", () => this.score++);
+      on("death", async () => {
+        save("high", Math.max(this.score, this.high));
+        await delay(1);
+        await this.popup.show();
+      });
+      this.reset();
+    }
+    reset() {
+      this.score = 0;
+      this.high = load("high", 0);
+      const text = `BEST ${this.high}`;
+      this.right.data.t = text;
+      set(this.right.pos, 254 - text.length * 6, 1);
+    }
+    async start() {
+      this.reset();
+      await this.popup.hide();
+    }
+    update(delta) {
+      this.left.data.t = `SOULS ${this.score}`;
+      super.update(delta);
+    }
+  };
+
+  // dr/src/game/scene/Game.ts
+  var Game = class extends Node2D {
+    constructor() {
+      super();
+      __publicField(this, "runs", false);
+      __publicField(this, "speed", 0);
+      __publicField(this, "hud", new Hud());
+      __publicField(this, "bats", new Bats());
+      __publicField(this, "blocks", new Blocks());
+      __publicField(this, "skull", new Skull());
+      __publicField(this, "graves", new Graves());
+      __publicField(this, "ground", new Ground());
+      __publicField(this, "bullets", new Bullets(this.skull.pos));
+      __publicField(this, "theme");
+      this.add(this.hud).add(this.ground).add(this.skull).add(this.bullets).add(this.graves).add(this.bats).add(this.blocks).add(new Trees()).add(new Sky());
+      on("all", ([_, name]) => play(name));
+      on("death", async () => {
+        await delay(2, (t) => {
+          this.speed = 1 - t * t;
+          mixer("music", (1 - t * t) * MUSIC);
+        });
+        this.stop();
+        this.runs = false;
+      });
+      on("down", ([key]) => {
+        if (!this.runs) {
+          SPEED[X] = -100;
+          this.hud.start();
+          this.skull.start(STATE.life);
+          this.blocks.clear();
+          this.graves.clear();
+          this.bullets.clear();
+          this.bats.clear();
+          this.speed = 1;
+          this.runs = true;
+          this.play();
+        } else if (key === "Escape") {
+          this.speed = this.speed ? 0 : 1;
+        } else {
+          this.skull.init();
+        }
+      });
+      on("visibilitychange", () => {
+        if (this.runs) {
+          doc.hidden ? this.stop() : this.play();
+        }
+      }, doc);
+    }
+    play() {
+      if (!this.theme) {
+        mixer("music", MUSIC);
+        this.theme = play("theme", true, "music");
+      }
+    }
+    stop() {
+      if (this.theme) {
+        this.theme.stop();
+        this.theme = null;
+      }
+    }
+    update(delta) {
+      SPEED[X] -= delta;
+      this.bullets.fire = this.skull.up > 0 && this.skull.parent === this;
+      super.update(delta * this.speed);
+    }
+  };
+
+  // dr/src/game/scene/Loader.ts
+  var Loader = class extends Node2D {
+    constructor() {
+      super(CENTER);
+      __publicField(this, "logo", new Sprite2D(createSprite("logo"), [0, 0], [32, 12], 2));
+      __publicField(this, "layer", new Node2D());
+      __publicField(this, "txt", new Text2D(createText(FONT), [0, 20]));
+      __publicField(this, "load", async () => {
+        off("click keydown", this.load, doc);
+        this.text = "LOADING...";
+        const mid = ["sawtooth", 0.3, [1, 0.5]];
+        const chip = [wave((n) => 4 / (n * Math.PI) * Math.sin(Math.PI * n * 0.18)), 0.3, [1, 0.3]];
+        const cord = [[1, 1, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1], 0.3, [0.5, 1, 0.5]];
+        await audio(22050);
+        await sound("hit", ["custom", 0.1, [0.5, 0]], 220);
+        await sound("fire", ["custom", 0.3, [0.2, 0.4, 0]], [440, 110]);
+        await sound("bonk", ["sine", 0.3, [2, 0.4, 0]], [110, 15, 0]);
+        await sound("collect", ["sine", 0.3, [2, 0]], [110, 220]);
+        await music("theme", [
+          [mid, "8|8|12e4e3,1gb4gb3,1,1gb4gb3,1,12e4e3,4|2|4e4,2g4,1e4,1g4,4gb4,4f4,4e4,2g4,1e4,1g4,1gb4,1,1gb4,1,4f4|2|12e4e3,1gb4gb3,1,1gb4gb3,1,12e4e3,4", 0.2],
+          [cord, "8|4|8a2e3,4e3b3,2eb3bb3,2d3a3|12", 0.2],
+          [chip, "1a1,1e2,1c2,1e2,1a1,1e2,1c2,1e2,1a1,1eb2,1b1,1eb2,1a1,1f2,1bb1,1f2|14", 0.2]
+        ]);
+        this.parent.add(new Game());
+        await delay(0.5, (t) => {
+          set(this.logo.pos, 0, t ** 4 * -60);
+          this.logo.scl = 1 - t * t + 1;
+          this.layer.color[A] = 1 - t;
+        });
+        this.del(this.layer);
+      });
+      this.text = "PRESS TO START";
+      this.add(this.logo).add(this.layer);
+      this.layer.add(this.txt).add(new Overlay());
+      on("click keydown", this.load, doc);
+      this.init();
+    }
+    set text(value) {
+      this.txt.data.t = value;
+      set(this.txt.piv, value.length * 3.5, 4);
+    }
+    async init() {
+      this.txt.color[A] = 0;
+      await delay(0.5, (t) => {
+        this.logo.scl = (1 - t) ** 2 * 20 + 2;
+        this.logo.color[A] = t * t;
+      });
+      await delay(0.2, (t) => {
+        this.txt.color[A] = t;
+      });
+    }
+  };
+
+  // dr/src/main.ts
+  var scenes = new Node();
+  schedule((delta) => {
+    physics(scenes);
+    scenes.update(delta);
+  }, 0, 60);
+  schedule(() => {
+    scenes.render();
+    renderContext();
+  }, 9);
+  createContext(() => {
+    on("click keydown", () => mobile && fs(), doc);
+    scenes.add(new Loader());
+    update3();
+  });
+  // store copy: the Web Monetization hook (an extra life for paying visitors) was removed
+})();
+</script>
+</body>
+
+</html>
