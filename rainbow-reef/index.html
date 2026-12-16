@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Rainbow Reef</title>
+<style>
+  html,body{margin:0;height:100%;background:#061722;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#eaf6ff;touch-action:none;user-select:none;-webkit-user-select:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;image-rendering:auto;border-radius:6px;box-shadow:0 0 40px #0008}
+  #touch{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;padding:14px;pointer-events:none}
+  #touch .grp{display:flex;gap:12px}
+  #touch button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:2px solid #ffffff55;background:#ffffff22;color:#fff;font-size:24px;font-weight:700}
+  #touch button.jump{width:96px;font-size:16px;border-radius:40px}
+  #touch button:active,#touch button.on{background:#ffffff55}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="960" height="540"></canvas></div>
+<div id="touch">
+  <div class="grp"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="grp"><button data-k="jump" class="jump">SWIM</button></div>
+</div>
+<script>
+'use strict';
+// Rainbow Reef: an original underwater colour-collecting platformer.
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const W = 960, H = 540, T = 30, ROWS = 18;
+
+// ---------- colours ----------
+const ORDER = ['r','o','y','g','b','i','v'];
+const COL = {r:'#ff4d5e',o:'#ff9a3c',y:'#ffd93d',g:'#4be37a',b:'#3fa9ff',i:'#6a5cff',v:'#c45cff'};
+const NAME = {r:'red',o:'orange',y:'yellow',g:'green',b:'blue',i:'indigo',v:'violet'};
+const GATE = {'1':'r','2':'o','3':'y','4':'g','5':'b','6':'i','7':'v'};
+
+// ---------- levels ----------
+function mk(w, build){
+  const g = Array.from({length:ROWS}, () => Array(w).fill('.'));
+  const R = (x,y,ww,h,c) => { for(let j=0;j<h;j++) for(let i=0;i<ww;i++) g[y+j][x+i] = c; };
+  build(R);
+  return g;
+}
+const LEVELS = [
+  { name:'First Light', hint:'Grab the red pearl to grow the red coral bridge.', timer:0, grid: mk(50, R => {
+      R(0,16,20,2,'#'); R(36,16,14,2,'#'); R(20,16,16,1,'r');
+      R(9,14,3,1,'#'); R(10,13,1,1,'R');
+      R(2,15,1,1,'S'); R(38,15,1,1,'L'); R(46,15,1,1,'D');
+  })},
+  { name:'Coral Steps', hint:'Orange coral grows into steps. Pearls must be taken in order.', timer:0, grid: mk(60, R => {
+      R(0,16,15,2,'#'); R(15,16,16,1,'r'); R(31,16,29,2,'#');
+      R(6,15,1,1,'R'); R(35,15,1,1,'O');
+      R(44,4,2,12,'#');
+      R(38,13,3,1,'o'); R(41,10,3,1,'o'); R(38,7,3,1,'o');
+      R(2,15,1,1,'S'); R(33,15,1,1,'L'); R(50,15,1,1,'L'); R(55,15,1,1,'D');
+  })},
+  { name:'Urchin Alley', hint:'Watch out for spiky urchins! Swim again in mid-water for a double stroke.', timer:0, grid: mk(70, R => {
+      R(0,16,13,2,'#'); R(4,15,2,1,'^'); R(10,15,1,1,'R');
+      R(13,16,16,1,'r');
+      R(29,16,15,2,'#'); R(30,15,1,1,'L'); R(32,15,1,1,'O');
+      R(34,13,3,1,'o'); R(37,10,3,1,'o'); R(34,7,3,1,'o');
+      R(37,5,4,1,'#'); R(39,4,1,1,'Y');
+      R(41,15,2,1,'^');
+      R(44,16,16,1,'y');
+      R(60,16,10,2,'#'); R(61,15,1,1,'L'); R(67,15,1,1,'D');
+      R(1,15,1,1,'S');
+  })},
+  { name:'Kelp Gardens', hint:'Stone gates crumble when their colour wakes. Bounce on kelp to fly high!', timer:0, grid: mk(62, R => {
+      R(0,16,15,2,'#'); R(3,15,1,1,'R');
+      R(5,13,3,1,'r'); R(9,10,3,1,'r'); R(12,7,3,1,'r'); R(13,6,1,1,'O');
+      R(15,0,1,16,'2');
+      R(15,16,17,2,'#'); R(17,15,1,1,'L'); R(19,15,1,1,'k');
+      R(21,6,10,1,'#'); R(26,5,1,1,'Y');
+      R(22,15,4,1,'^');
+      R(29,12,3,4,'3'); R(30,15,1,1,'G');
+      R(32,16,16,1,'g');
+      R(48,16,14,2,'#'); R(50,15,1,1,'L'); R(58,15,1,1,'D');
+      R(1,15,1,1,'S');
+  })},
+  { name:'The Whole Rainbow', hint:'Wake all seven colours. After violet, race to the clam before time runs out!', timer:15, grid: mk(120, R => {
+      R(0,16,11,2,'#'); R(4,15,1,1,'R');
+      R(11,16,16,1,'r');
+      R(27,16,19,2,'#'); R(28,15,1,1,'L'); R(30,15,1,1,'O'); R(34,15,2,1,'^');
+      R(37,13,3,1,'o'); R(40,10,3,1,'o'); R(43,7,3,1,'o');
+      R(46,7,13,1,'#'); R(47,6,1,1,'L'); R(51,6,1,1,'Y');
+      R(59,7,12,1,'y'); R(68,6,1,1,'G');
+      R(71,0,1,7,'4'); R(71,7,10,1,'#'); R(74,6,1,1,'B'); R(76,6,1,1,'L');
+      R(78,4,3,3,'5'); R(79,6,1,1,'I');
+      R(81,7,10,1,'i'); R(89,6,1,1,'V');
+      R(91,0,1,7,'7'); R(91,7,9,1,'#');
+      R(100,16,20,2,'#'); R(104,15,1,1,'^'); R(108,15,2,1,'^'); R(113,15,1,1,'^'); R(117,15,1,1,'D');
+      R(1,15,1,1,'S');
+  })},
+];
+
+// ---------- input ----------
+const keys = {left:false,right:false,jump:false};
+let jumpPressed = false;
+const KMAP = {ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',KeyW:'jump',ArrowUp:'jump'};
+addEventListener('keydown', e => {
+  const k = KMAP[e.code];
+  if (k) { if (k==='jump' && !keys.jump) jumpPressed = true; keys[k] = true; e.preventDefault(); }
+  if (e.code==='KeyR' && state==='play') restartLevel();
+  if ((e.code==='Escape'||e.code==='KeyP') && (state==='play'||state==='pause')) state = state==='play'?'pause':'play';
+  if (e.code==='KeyM') muted = !muted;
+  if ((e.code==='Enter'||e.code==='Space') && state!=='play' && state!=='pause') advance();
+  audioInit();
+});
+addEventListener('keyup', e => { const k = KMAP[e.code]; if (k) keys[k] = false; });
+const touchEl = document.getElementById('touch');
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) touchEl.style.display = 'flex';
+touchEl.querySelectorAll('button').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); audioInit(); if (state!=='play'&&state!=='pause') { advance(); return; } if (k==='jump'&&!keys.jump) jumpPressed = true; keys[k] = true; b.classList.add('on'); };
+  const off = e => { e.preventDefault(); keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off);
+  b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+});
+cv.addEventListener('pointerdown', () => { audioInit(); if (state!=='play'&&state!=='pause') advance(); });
+
+// ---------- sound ----------
+let ac = null, muted = false;
+function audioInit(){ if (!ac) { try { ac = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} } }
+function beep(f, d=0.1, type='sine', vol=0.15, slide=0){
+  if (!ac || muted) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide), t+d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d);
+}
+const sfx = {
+  swim(){ beep(330,0.12,'sine',0.08,220); },
+  pearl(n){ [0,4,7,12].forEach((s,i)=>setTimeout(()=>beep(440*Math.pow(2,(s+n*2)/12),0.18,'triangle',0.12),i*60)); },
+  wrong(){ beep(160,0.15,'square',0.05); },
+  hurt(){ beep(300,0.35,'sawtooth',0.08,-250); },
+  check(){ beep(660,0.1,'triangle',0.1); setTimeout(()=>beep(880,0.15,'triangle',0.1),80); },
+  bounce(){ beep(200,0.25,'sine',0.12,500); },
+  win(){ [0,4,7,12,16,19,24].forEach((s,i)=>setTimeout(()=>beep(523*Math.pow(2,s/12),0.25,'triangle',0.12),i*90)); },
+};
+
+// ---------- game state ----------
+let state = 'title', levelIdx = 0, lv = null, fish = null, cam = 0, time = 0;
+let woken = new Set(), pearls = [], need = [], checkpoint = null, deathT = 0, msg = '', msgT = 0, timer = 0, timerOn = false;
+let particles = [], bubbles = [], totalTime = 0;
+const best = +(localStorage.getItem('rr_best')||0);
+let unlocked = +(localStorage.getItem('rr_unlocked')||0);
+
+function tileAt(tx, ty){
+  if (tx < 0 || tx >= lv.w) return '#';
+  if (ty < 0) return '#';
+  if (ty >= ROWS) return '.';
+  return lv.grid[ty][tx];
+}
+function solid(c){
+  if (c==='#') return true;
+  if (ORDER.includes(c)) return woken.has(c);
+  if (GATE[c]) return !woken.has(GATE[c]);
+  return false;
+}
+
+function loadLevel(i){
+  levelIdx = i;
+  const L = LEVELS[i];
+  const grid = L.grid.map(r => r.slice());
+  lv = {w:grid[0].length, grid, name:L.name, hint:L.hint, timerMax:L.timer, door:null, start:null};
+  pearls = []; need = []; woken = new Set();
+  for (let y=0;y<ROWS;y++) for (let x=0;x<lv.w;x++){
+    const c = grid[y][x];
+    if (c==='S'){ lv.start = {x,y}; grid[y][x]='.'; }
+    else if (c==='D'){ lv.door = {x,y}; grid[y][x]='.'; }
+    else if (/[ROYGBIV]/.test(c)){ const k=c.toLowerCase(); pearls.push({x:x*T+T/2,y:y*T+T/2,c:k,got:false}); grid[y][x]='.'; }
+  }
+  pearls.forEach(p => need.push(p.c));
+  need.sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));
+  checkpoint = {x:lv.start.x, y:lv.start.y};
+  lv.lanterns = [];
+  for (let y=0;y<ROWS;y++) for (let x=0;x<lv.w;x++) if (grid[y][x]==='L'){ lv.lanterns.push({x,y,lit:false}); grid[y][x]='.'; }
+  timer = 0; timerOn = false; time = 0;
+  spawn();
+  msg = L.hint; msgT = 5;
+  state = 'play';
+}
+function restartLevel(){ loadLevel(levelIdx); }
+function spawn(){
+  fish = {x:checkpoint.x*T+3, y:checkpoint.y*T+T-18, w:24, h:18, vx:0, vy:0, face:1, ground:false, strokes:1, kickLock:0, wig:0};
+  cam = Math.max(0, Math.min(lv.w*T-W, fish.x - W/2));
+}
+function nextNeeded(){ return need.find(c => !woken.has(c)); }
+
+function die(){
+  if (deathT > 0) return;
+  sfx.hurt(); deathT = 0.7;
+  burst(fish.x+fish.w/2, fish.y+fish.h/2, '#ffffff', 18);
+}
+function advance(){
+  if (state==='title') loadLevel(Math.min(unlocked, LEVELS.length-1));
+  else if (state==='clear'){ if (levelIdx+1 < LEVELS.length) loadLevel(levelIdx+1); else { state='end'; } }
+  else if (state==='end'){ unlocked = 0; loadLevel(0); totalTime = 0; }
+}
+
+// ---------- physics ----------
+const G = 900, MAXFALL = 320, STROKE = 440, SPEED = 210, KELP = 760;
+function collide(ax){
+  const f = fish;
+  const x0 = Math.floor(f.x/T), x1 = Math.floor((f.x+f.w-0.01)/T);
+  const y0 = Math.floor(f.y/T), y1 = Math.floor((f.y+f.h-0.01)/T);
+  for (let ty=y0; ty<=y1; ty++) for (let tx=x0; tx<=x1; tx++){
+    if (!solid(tileAt(tx,ty))) continue;
+    if (ax==='x'){
+      if (f.vx > 0) { f.x = tx*T - f.w; f.wall = 1; } else if (f.vx < 0) { f.x = (tx+1)*T; f.wall = -1; }
+      f.vx = 0;
+    } else {
+      if (f.vy > 0) { f.y = ty*T - f.h; f.ground = true; } else if (f.vy < 0) { f.y = (ty+1)*T; }
+      f.vy = 0;
+    }
+    return;
+  }
+}
+function touchingWall(dir){
+  const f = fish, tx = Math.floor((dir>0 ? f.x+f.w+1 : f.x-1)/T);
+  const y0 = Math.floor(f.y/T), y1 = Math.floor((f.y+f.h-0.01)/T);
+  for (let ty=y0; ty<=y1; ty++) if (solid(tileAt(tx,ty))) return true;
+  return false;
+}
+
+function update(dt){
+  time += dt; totalTime += dt;
+  if (msgT > 0) msgT -= dt;
+  updateFx(dt);
+  if (deathT > 0){
+    deathT -= dt;
+    if (deathT <= 0){
+      if (timerOn && timer <= 0){ // ran out of time: violet must be taken again
+        woken.delete('v'); pearls.forEach(p=>{ if(p.c==='v') p.got=false; }); timerOn = false;
+        msg = 'Too slow! Grab the violet pearl again.'; msgT = 3;
+      }
+      spawn();
+    }
+    return;
+  }
+  const f = fish;
+  // horizontal
+  let dir = (keys.right?1:0) - (keys.left?1:0);
+  if (f.kickLock > 0) { f.kickLock -= dt; dir = Math.sign(f.vx); }
+  const target = dir*SPEED;
+  const acc = f.ground ? 1800 : 1100;
+  if (f.vx < target) f.vx = Math.min(target, f.vx + acc*dt);
+  else if (f.vx > target) f.vx = Math.max(target, f.vx - acc*dt);
+  if (dir) f.face = dir;
+  // swim stroke
+  if (jumpPressed){
+    if (f.ground){ f.vy = -STROKE; f.ground = false; f.hop = true; sfx.swim(); bubbleTrail(4); }
+    else if (touchingWall(1) || touchingWall(-1)){
+      const w = touchingWall(1) ? 1 : -1;
+      f.vy = -STROKE*0.95; f.hop = true; f.vx = -w*270; f.face = -w; f.kickLock = 0.16; sfx.swim(); bubbleTrail(5);
+    } else if (f.strokes > 0){ f.strokes--; f.vy = -STROKE*0.9; f.hop = true; sfx.swim(); bubbleTrail(6); }
+  }
+  jumpPressed = false;
+  // gravity (gentle sinking in water)
+  f.vy = Math.min(MAXFALL, f.vy + G*dt);
+  if (!keys.jump && f.hop && f.vy < -120) f.vy += G*0.9*dt; // short hop if released
+  if (f.vy >= 0) f.hop = false;
+  f.wall = 0;
+  f.x += f.vx*dt; collide('x');
+  f.ground = false;
+  f.y += f.vy*dt; collide('y');
+  if (f.ground) f.strokes = 1;
+  f.wig += dt*(Math.abs(f.vx)>10 || !f.ground ? 14 : 4);
+
+  // tiles: urchins, kelp
+  const x0 = Math.floor((f.x+4)/T), x1 = Math.floor((f.x+f.w-4)/T);
+  const y0 = Math.floor((f.y+3)/T), y1 = Math.floor((f.y+f.h-1)/T);
+  for (let ty=y0; ty<=y1; ty++) for (let tx=x0; tx<=x1; tx++){
+    const c = tileAt(tx,ty);
+    if (c==='^' && f.y+f.h > ty*T+12) die();
+    if (c==='k' && f.vy >= 0 && f.y+f.h > ty*T+10){ f.vy = -KELP; f.hop = false; f.strokes = 1; sfx.bounce(); burst(tx*T+15, ty*T+20, '#4be37a', 10); }
+  }
+  if (f.y > ROWS*T + 40) die();
+
+  // pearls
+  const cxF = f.x+f.w/2, cyF = f.y+f.h/2;
+  for (const p of pearls){
+    if (p.got) continue;
+    if (Math.abs(p.x-cxF) < 22 && Math.abs(p.y-cyF) < 20){
+      if (p.c === nextNeeded()){
+        p.got = true; woken.add(p.c); sfx.pearl(ORDER.indexOf(p.c));
+        burst(p.x, p.y, COL[p.c], 30);
+        msg = `The ${NAME[p.c]} wakes up!`; msgT = 2;
+        if (p.c==='v' && lv.timerMax){ timerOn = true; timer = lv.timerMax; msg = `Violet! Reach the clam in ${lv.timerMax} seconds!`; msgT = 2.5; }
+        // a gate that closed on the fish? push the fish out
+      } else if (!p.warned || time - p.warned > 1.5){
+        p.warned = time; sfx.wrong();
+        msg = `Find the ${NAME[nextNeeded()]} pearl first.`; msgT = 1.6;
+      }
+    }
+  }
+  // lanterns (checkpoints)
+  for (const l of lv.lanterns){
+    if (!l.lit && Math.abs(l.x*T+15-cxF) < 24 && Math.abs(l.y*T+15-cyF) < 30){
+      lv.lanterns.forEach(o=>o.lit=false); l.lit = true; checkpoint = {x:l.x, y:l.y}; sfx.check();
+      burst(l.x*T+15, l.y*T+10, '#9ff3ff', 14);
+    }
+  }
+  // timer
+  if (timerOn){ timer -= dt; if (timer <= 0){ timer = 0; die(); } }
+  // door
+  const allWoken = need.every(c => woken.has(c));
+  const d = lv.door;
+  if (allWoken && Math.abs(d.x*T+15-cxF) < 26 && cyF > (d.y-1)*T && cyF < (d.y+1)*T+4){
+    sfx.win(); state = 'clear'; timerOn = false;
+    unlocked = Math.max(unlocked, Math.min(levelIdx+1, LEVELS.length-1));
+    localStorage.setItem('rr_unlocked', unlocked);
+    if (levelIdx === LEVELS.length-1) localStorage.setItem('rr_unlocked', 0);
+    burst(d.x*T+15, d.y*T, '#ffffff', 40);
+  }
+  // camera
+  const tc = Math.max(0, Math.min(lv.w*T-W, f.x + f.w/2 - W/2 + f.face*60));
+  cam += (tc-cam)*Math.min(1, dt*5);
+}
+
+// ---------- effects ----------
+function burst(x,y,c,n){ for(let i=0;i<n;i++){ const a=Math.random()*6.283, s=40+Math.random()*160; particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:0.6+Math.random()*0.5,c}); } }
+function bubbleTrail(n){ for(let i=0;i<n;i++) particles.push({x:fish.x+(fish.face>0?0:fish.w),y:fish.y+fish.h/2,vx:-fish.face*(20+Math.random()*40),vy:-30-Math.random()*50,life:0.8,c:'bub',r:2+Math.random()*3}); }
+for (let i=0;i<50;i++) bubbles.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,s:15+Math.random()*30,p:Math.random()});
+function updateFx(dt){
+  particles = particles.filter(p => (p.life -= dt) > 0);
+  for (const p of particles){ p.x += p.vx*dt; p.y += p.vy*dt; if (p.c==='bub') p.vy -= 40*dt; else { p.vx *= 0.96; p.vy *= 0.96; } }
+  for (const b of bubbles){ b.y -= b.s*dt; b.x += Math.sin(time*2+b.p*9)*0.2; if (b.y < -5){ b.y = H+5; b.x = Math.random()*W; } }
+}
+
+// ---------- drawing ----------
+function mix(a,b,t){ const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const r=((pa>>16)&255)*(1-t)+((pb>>16)&255)*t, g=((pa>>8)&255)*(1-t)+((pb>>8)&255)*t, bl=(pa&255)*(1-t)+(pb&255)*t;
+  return `rgb(${r|0},${g|0},${bl|0})`; }
+function progress(){ return need.length ? [...woken].filter(c=>need.includes(c)).length/need.length : 0; }
+
+function drawBackground(){
+  const p = lv ? progress() : 1;
+  const g = cx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, mix('#3d4a55','#1aa3d6',p)); g.addColorStop(0.55, mix('#242c33','#0a5a8a',p)); g.addColorStop(1, mix('#12171b','#052a45',p));
+  cx.fillStyle = g; cx.fillRect(0,0,W,H);
+  // light rays
+  cx.save(); cx.globalAlpha = 0.06 + 0.06*p;
+  for (let i=0;i<6;i++){
+    const x = ((i*190 - cam*0.2) % (W+300) + W+300) % (W+300) - 150, sw = 40+Math.sin(time*0.6+i)*20;
+    cx.fillStyle = '#ffffff'; cx.beginPath(); cx.moveTo(x,0); cx.lineTo(x+sw,0); cx.lineTo(x+sw+160,H); cx.lineTo(x+120,H); cx.fill();
+  }
+  cx.restore();
+  // far rocks (parallax)
+  cx.fillStyle = mix('#1c2329','#0b3f5f',p);
+  for (let i=-1;i<12;i++){
+    const bx = i*140 - (cam*0.35 % 140);
+    cx.beginPath(); cx.ellipse(bx, H-40, 90, 70+((i*37)%40), 0, Math.PI, 0); cx.fill();
+  }
+  // ambient bubbles
+  cx.strokeStyle = 'rgba(255,255,255,0.25)';
+  for (const b of bubbles){ cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 6.283); cx.stroke(); }
+}
+
+function drawTile(c, x, y, tx, ty){
+  const p = progress();
+  if (c==='#'){
+    cx.fillStyle = mix('#4a4f55','#5b4636',p); cx.fillRect(x,y,T,T);
+    cx.fillStyle = mix('#5d636a','#7a5c44',p); cx.fillRect(x+2,y+2,T-4,T-4);
+    cx.fillStyle = 'rgba(0,0,0,0.18)'; cx.fillRect(x+((tx*7+ty*3)%18)+3, y+((tx*5+ty*11)%16)+4, 6, 4);
+    if (tileAt(tx,ty-1)!=='#' && !solid(tileAt(tx,ty-1))){ // sandy / mossy top
+      cx.fillStyle = mix('#8a8f86','#e8cf8f',p); cx.fillRect(x,y,T,5);
+      if ((tx*13+ty)%4===0){ // seaweed decor
+        cx.strokeStyle = mix('#6f7a70','#2fd17a',p); cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x+15,y);
+        for (let k=1;k<=4;k++) cx.lineTo(x+15+Math.sin(time*2+tx+k)*5, y-k*8); cx.stroke();
+      }
+    }
+  } else if (ORDER.includes(c)){
+    if (woken.has(c)){
+      cx.fillStyle = COL[c]; cx.fillRect(x+1,y+1,T-2,T-2);
+      cx.fillStyle = 'rgba(255,255,255,0.35)'; cx.beginPath(); cx.arc(x+9,y+9,4,0,6.283); cx.arc(x+20,y+17,3,0,6.283); cx.fill();
+      cx.fillStyle = 'rgba(0,0,0,0.15)'; cx.fillRect(x+1,y+T-6,T-2,5);
+    } else {
+      cx.strokeStyle = 'rgba(200,210,220,0.28)'; cx.setLineDash([4,4]); cx.lineWidth = 1.5;
+      cx.strokeRect(x+3,y+3,T-6,T-6); cx.setLineDash([]);
+      cx.fillStyle = COL[c]; cx.globalAlpha = 0.18; cx.fillRect(x+12,y+12,6,6); cx.globalAlpha = 1;
+    }
+  } else if (GATE[c]){
+    if (!woken.has(GATE[c])){
+      cx.fillStyle = '#3a3f48'; cx.fillRect(x,y,T,T);
+      cx.strokeStyle = COL[GATE[c]]; cx.lineWidth = 2; cx.strokeRect(x+3,y+3,T-6,T-6);
+      cx.fillStyle = COL[GATE[c]]; cx.globalAlpha = 0.5+0.2*Math.sin(time*3); cx.beginPath(); cx.arc(x+15,y+15,4,0,6.283); cx.fill(); cx.globalAlpha = 1;
+    }
+  } else if (c==='^'){
+    cx.fillStyle = '#2a1b3a'; cx.beginPath(); cx.arc(x+15,y+24,9,0,6.283); cx.fill();
+    cx.strokeStyle = '#7b5a9c'; cx.lineWidth = 2;
+    for (let a=0;a<12;a++){ const an = Math.PI + a*Math.PI/11; cx.beginPath(); cx.moveTo(x+15+Math.cos(an)*8,y+24+Math.sin(an)*8); cx.lineTo(x+15+Math.cos(an)*15,y+24+Math.sin(an)*15); cx.stroke(); }
+  } else if (c==='k'){
+    cx.strokeStyle = '#2fd17a'; cx.lineWidth = 4;
+    for (let s=-1;s<=1;s++){ cx.beginPath(); cx.moveTo(x+15+s*7,y+T);
+      for (let k=1;k<=5;k++) cx.lineTo(x+15+s*7+Math.sin(time*4+k+s)*3, y+T-k*5); cx.stroke(); }
+    cx.fillStyle = '#9dffc4'; cx.beginPath(); cx.arc(x+15,y+6,4+Math.sin(time*5),0,6.283); cx.fill();
+  }
+}
+
+function drawFish(){
+  const f = fish; if (deathT > 0) return;
+  const x = f.x+f.w/2 - cam, y = f.y+f.h/2 + Math.sin(time*3)*1.2;
+  cx.save(); cx.translate(x,y); cx.scale(f.face,1);
+  const tail = Math.sin(f.wig)*0.35;
+  // tail
+  cx.save(); cx.translate(-11,0); cx.rotate(tail);
+  cx.fillStyle = woken.size ? COL[[...woken].pop()] : '#b8c2cc';
+  cx.beginPath(); cx.moveTo(0,0); cx.lineTo(-12,-9); cx.quadraticCurveTo(-8,0,-12,9); cx.closePath(); cx.fill(); cx.restore();
+  // body
+  cx.beginPath(); cx.ellipse(0,0,14,10,0,0,6.283); cx.save(); cx.clip();
+  cx.fillStyle = '#c9d3dc'; cx.fillRect(-16,-12,32,24);
+  const got = ORDER.filter(c => woken.has(c));
+  got.forEach((c,i) => { cx.fillStyle = COL[c]; cx.fillRect(-12 + i*(22/Math.max(got.length,1)), -12, 22/Math.max(got.length,1)+0.5, 24); });
+  cx.fillStyle = 'rgba(255,255,255,0.35)'; cx.beginPath(); cx.ellipse(2,-5,10,3,0,0,6.283); cx.fill();
+  cx.restore();
+  cx.strokeStyle = 'rgba(0,0,0,0.25)'; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(0,0,14,10,0,0,6.283); cx.stroke();
+  // fin
+  cx.fillStyle = 'rgba(255,255,255,0.6)'; cx.beginPath(); cx.moveTo(-2,-9); cx.quadraticCurveTo(2,-17+Math.sin(f.wig)*2,7,-8); cx.fill();
+  // eye
+  cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(7,-2,4,0,6.283); cx.fill();
+  cx.fillStyle = '#10202c'; cx.beginPath(); cx.arc(8,-2,2.2,0,6.283); cx.fill();
+  // smile
+  cx.strokeStyle = '#10202c'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(10,3,2.5,0.2,1.8); cx.stroke();
+  cx.restore();
+}
+
+function drawWorld(){
+  const tx0 = Math.floor(cam/T), tx1 = Math.ceil((cam+W)/T);
+  for (let ty=0; ty<ROWS; ty++) for (let tx=tx0; tx<=tx1; tx++){
+    const c = tileAt(tx,ty); if (c==='.') continue;
+    drawTile(c, tx*T - cam, ty*T, tx, ty);
+  }
+  // lanterns (glowing anemones)
+  for (const l of lv.lanterns){
+    const x = l.x*T - cam + 15, y = l.y*T + T;
+    cx.strokeStyle = l.lit ? '#ff8fd1' : '#7b8590'; cx.lineWidth = 3;
+    for (let k=-2;k<=2;k++){ cx.beginPath(); cx.moveTo(x,y); cx.quadraticCurveTo(x+k*6, y-14, x+k*7+Math.sin(time*3+k)*2, y-22); cx.stroke(); }
+    if (l.lit){ cx.fillStyle = 'rgba(159,243,255,0.25)'; cx.beginPath(); cx.arc(x,y-14,22,0,6.283); cx.fill(); }
+  }
+  // door: giant clam
+  const d = lv.door, open = need.every(c => woken.has(c));
+  const dx = d.x*T - cam + 15, dy = d.y*T + T;
+  if (open){ cx.fillStyle = 'rgba(255,255,220,0.25)'; cx.beginPath(); cx.arc(dx, dy-24, 38+Math.sin(time*4)*3, 0, 6.283); cx.fill(); }
+  cx.fillStyle = open ? '#f6c9e6' : '#8c949c';
+  cx.beginPath(); cx.ellipse(dx, dy-6, 26, 8, 0, 0, Math.PI*2); cx.fill();
+  cx.save(); cx.translate(dx-26, dy-8); cx.rotate(open ? -0.9 : 0);
+  cx.fillStyle = open ? '#ffb3df' : '#a3abb3';
+  cx.beginPath(); cx.ellipse(26, 0, 26, 18, 0, Math.PI, 0); cx.fill();
+  cx.strokeStyle = 'rgba(0,0,0,0.2)'; cx.lineWidth = 1.5;
+  for (let k=-2;k<=2;k++){ cx.beginPath(); cx.moveTo(26,0); cx.lineTo(26+k*10, -15+Math.abs(k)*3); cx.stroke(); }
+  cx.restore();
+  if (open){ cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(dx, dy-12, 6, 0, 6.283); cx.fill(); }
+  // pearls
+  const nxt = nextNeeded();
+  for (const p of pearls){
+    if (p.got) continue;
+    const x = p.x - cam, y = p.y + Math.sin(time*2.5 + p.x)*3, isNext = p.c===nxt;
+    if (isNext){ cx.fillStyle = COL[p.c]; cx.globalAlpha = 0.25+0.15*Math.sin(time*5); cx.beginPath(); cx.arc(x,y,16,0,6.283); cx.fill(); cx.globalAlpha = 1; }
+    const g = cx.createRadialGradient(x-3,y-3,1,x,y,9);
+    g.addColorStop(0,'#fff'); g.addColorStop(1, isNext ? COL[p.c] : mix(COL[p.c],'#7a828a',0.6));
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x,y,8,0,6.283); cx.fill();
+  }
+  drawFish();
+  for (const p of particles){
+    cx.globalAlpha = Math.min(1, p.life*2);
+    if (p.c==='bub'){ cx.strokeStyle = '#ffffffaa'; cx.lineWidth = 1; cx.beginPath(); cx.arc(p.x-cam,p.y,p.r,0,6.283); cx.stroke(); }
+    else { cx.fillStyle = p.c; cx.fillRect(p.x-cam-2,p.y-2,4,4); }
+  }
+  cx.globalAlpha = 1;
+}
+
+function text(s,x,y,size=20,align='center',col='#eaf6ff'){
+  cx.font = `700 ${size}px system-ui,-apple-system,Segoe UI,sans-serif`; cx.textAlign = align; cx.textBaseline = 'middle';
+  cx.fillStyle = 'rgba(0,0,0,0.45)'; cx.fillText(s,x+2,y+2); cx.fillStyle = col; cx.fillText(s,x,y);
+}
+function drawHUD(){
+  text(`${levelIdx+1}. ${lv.name}`, 16, 22, 18, 'left');
+  // pearl order
+  const n = need.length, sx = W/2 - (n-1)*16, nxt = nextNeeded();
+  need.forEach((c,i) => {
+    const x = sx + i*32, y = 24, got = woken.has(c);
+    cx.beginPath(); cx.arc(x,y,got?11:9,0,6.283);
+    cx.fillStyle = got ? COL[c] : 'rgba(0,0,0,0.35)'; cx.fill();
+    cx.lineWidth = c===nxt ? 3 : 2; cx.strokeStyle = c===nxt ? '#fff' : COL[c]; cx.stroke();
+    if (i<n-1){ cx.fillStyle = '#ffffff66'; cx.fillRect(x+12,y-1,8,2); }
+  });
+  if (timerOn){ text(`⏱ ${timer.toFixed(1)}`, W-16, 22, 22, 'right', timer < 5 ? '#ff6b6b' : '#fff'); }
+  else text(muted ? 'M: sound off' : 'M: sound on', W-16, 22, 13, 'right', '#ffffffaa');
+  if (msgT > 0){ cx.globalAlpha = Math.min(1, msgT); text(msg, W/2, 64, 18); cx.globalAlpha = 1; }
+}
+function panel(title, lines){
+  cx.fillStyle = 'rgba(3,20,32,0.72)'; cx.fillRect(0,0,W,H);
+  text(title, W/2, H/2-90, 48);
+  lines.forEach((l,i) => text(l, W/2, H/2-20+i*32, 18, 'center', '#cfe9f7'));
+}
+function drawTitle(){
+  drawBackground();
+  // a big decorative fish swimming by
+  const prev = fish, pw = woken;
+  woken = new Set(ORDER); fish = {x:W/2-12+Math.sin(time)*120, y:H/2+40, w:24, h:18, face:Math.cos(time)>0?1:-1, wig:time*12};
+  cx.save(); cx.translate(W/2,H/2+50); cx.scale(3,3); cx.translate(-W/2,-(H/2+50)); const c0 = cam; cam = 0; drawFish(); cam = c0; cx.restore();
+  fish = prev; woken = pw;
+  const t = 'RAINBOW REEF';
+  cx.font = '900 64px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  let x = W/2 - cx.measureText(t).width/2;
+  [...t].forEach((ch,i) => { cx.textAlign='left'; const w = cx.measureText(ch).width; cx.fillStyle = 'rgba(0,0,0,0.4)'; cx.fillText(ch, x+3, 120+3+Math.sin(time*3+i*0.5)*5); cx.fillStyle = COL[ORDER[i%7]]; cx.fillText(ch, x, 120+Math.sin(time*3+i*0.5)*5); x += w; });
+  text('The reef has lost its colours. Collect the pearls in order to wake them up!', W/2, 190, 18, 'center', '#cfe9f7');
+  text('◀ ▶ / A D  move     Space / W / ▲  swim (twice in mid-water, kick off walls)', W/2, H-110, 16, 'center', '#cfe9f7');
+  text('R restart   P pause   M mute', W/2, H-80, 16, 'center', '#cfe9f7');
+  if (Math.sin(time*4) > -0.3) text(unlocked ? `Press Space or tap to continue (level ${unlocked+1})` : 'Press Space or tap to start', W/2, H-36, 22);
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.033, (now-last)/1000); last = now;
+  if (state==='play') update(dt); else { time += dt; updateFx(dt); }
+  if (state==='title') drawTitle();
+  else {
+    drawBackground(); drawWorld(); drawHUD();
+    if (state==='pause') panel('Paused', ['Press P or Esc to keep swimming']);
+    if (state==='clear') panel('Colour restored!', [`${lv.name} is glowing again.`, levelIdx+1<LEVELS.length ? 'Press Space or tap for the next reef' : 'Press Space or tap']);
+    if (state==='end') panel('The whole reef shines!', ['You woke every colour of the rainbow.', 'Thanks for playing Rainbow Reef', 'Press Space or tap to play again']);
+  }
+  requestAnimationFrame(frame);
+}
+function fit(){ const s = Math.min(innerWidth/W, innerHeight/H); cv.style.width = W*s+'px'; cv.style.height = H*s+'px'; }
+addEventListener('resize', fit); fit();
+requestAnimationFrame(frame);
+// test hook
+window.__rr = { step:update, set state(v){state=v;}, get state(){return state;}, get fish(){return fish;}, get woken(){return woken;}, loadLevel, keys, press(){ jumpPressed = true; }, get lv(){return lv;}, get levelIdx(){return levelIdx;}, LEVELS };
+</script>
+</body>
+</html>
