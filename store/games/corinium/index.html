@@ -1,0 +1,1900 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"/><script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Princess of Corinium by Jasper Renow-Clarke (picosonic), 2023. MIT licence (see LICENSE.txt).
+ https://github.com/picosonic/js13k-2023
+ Pixel art from Kenney.nl "Tiny Town" and "Tiny Dungeon" (CC0 public domain).
+ Changes for this store: files inlined into one page; localStorage shim; the ending text
+ says "reopen the game" instead of "refresh the page".
+-->
+<title>Princess of Corinium</title><style>*
+{
+  margin:0px;
+  padding:0px;
+
+  user-select:none; /* Chrome and Opera */
+  -webkit-user-select:none; /* Safari */
+  -moz-user-select:none; /* Firefox */
+
+  touch-action:none; /* disable panning/zooming gestures */
+}
+
+body
+{
+  overflow:hidden;
+  background:#000;
+}
+
+#wrapper
+{
+  position:absolute;
+  left:0px;
+  top:0px;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
+
+canvas
+{
+  position:absolute;
+
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+
+  cursor:none;
+}
+</style><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/><script>
+// 4x8 font
+//   ranging from 32 " " to 126 "~"
+const font_width = 4;
+const font_height = 8;
+const font_8bit = 
+[
+,,,, /* SPACE */
+68,68,64,64, /* ! */
+170,160,,, /* " */
+85,245,245,80, /* # */
+78,142,46,64, /* $ */
+162,68,138,, /* % */
+234,136,72,224, /* & */
+68,128,,, /* ' */
+104,136,136,96, /* ( */
+194,34,34,192, /* ) */
+4,228,228,, /* * */
+4,78,68,, /* + */
+,,68,128, /* , */
+,14,,, /* - */
+,,4,64, /* . */
+34,68,136,, /* / */
+74,170,170,64, /* 0 */
+76,68,68,224, /* 1 */
+234,46,136,224, /* 2 */
+234,36,42,224, /* 3 */
+136,170,226,32, /* 4 */
+232,226,42,224, /* 5 */
+234,142,170,224, /* 6 */
+226,34,34,32, /* 7 */
+234,164,170,224, /* 8 */
+234,174,42,224, /* 9 */
+4,64,4,64, /* : */
+4,64,4,72, /* ; */
+2,72,66,, /* < */
+,224,224,, /* = */
+8,66,72,, /* > */
+234,38,64,64, /* ? */
+234,162,234,224, /* @ */
+234,174,170,160, /* A */
+202,172,170,192, /* B */
+234,136,138,224, /* C */
+202,170,170,192, /* D */
+234,140,138,224, /* E */
+234,140,136,128, /* F */
+234,138,170,224, /* G */
+170,174,170,160, /* H */
+228,68,68,224, /* I */
+226,34,42,224, /* J */
+170,204,170,160, /* K */
+136,136,138,224, /* L */
+174,234,170,160, /* M */
+170,238,234,160, /* N */
+234,170,170,224, /* O */
+234,174,136,128, /* P */
+234,170,172,32, /* Q */
+234,174,202,160, /* R */
+234,142,42,224, /* S */
+228,68,68,64, /* T */
+170,170,170,224, /* U */
+170,170,170,64, /* V */
+170,170,238,160, /* W */
+170,68,74,160, /* X */
+170,228,68,64, /* Y */
+234,36,138,224, /* Z */
+232,136,136,224, /* [ */
+8,132,66,32, /* \ */
+226,34,34,224, /* ] */
+78,160,,, /* ^ */
+,,,14, /* _ */
+136,64,,, /* ` */
+,226,234,224, /* a */
+136,234,170,224, /* b */
+,234,138,224, /* c */
+34,234,170,224, /* d */
+,234,232,224, /* e */
+,232,200,128, /* f */
+,234,174,46, /* g */
+136,234,170,160, /* h */
+64,196,68,224, /* i */
+32,98,34,174, /* j */
+136,170,202,160, /* k */
+196,68,68,224, /* l */
+,174,234,160, /* m */
+,234,170,160, /* n */
+,234,170,224, /* o */
+,234,174,136, /* p */
+,234,174,34, /* q */
+,234,136,128, /* r */
+,232,226,224, /* s */
+68,228,68,96, /* t */
+,170,170,224, /* u */
+,170,164,64, /* v */
+,170,238,160, /* w */
+,170,74,160, /* x */
+,170,174,46, /* y */
+,226,72,224, /* z */
+2,100,196,98, /* { */
+4,68,4,68, /* | */
+8,196,100,200, /* } */
+10,232,,, /* ~ */
+];
+
+;
+// Text writer
+function write(ctx, x, y, text, size, style)
+{
+  ctx.save();
+
+  // Set fill style
+  ctx.fillStyle=style;
+
+  // Iterate through characters to write
+  for (var i=0; i<text.length; i++)
+  {
+    var offs=(text.charCodeAt(i)-32);
+
+    // Don't try to draw characters outside our font set
+    if ((offs<0) || (offs>94))
+      continue;
+
+    // Draw "pixels"
+    var px=0;
+    var py=0;
+
+    // Iterate through the 4 bytes (columns) used to define character
+    for (var j=0; j<font_width; j++)
+    {
+      var dual=font_8bit[(offs*font_width)+j]||0;
+
+      // Iterate through bits in byte
+      for (var k=0; k<font_height; k++)
+      {
+        if (dual&(1<<(font_height-k)))
+          ctx.fillRect(Math.floor(x+(i*font_width*size)+(px*size)), Math.floor(y+(size*py)), Math.ceil(size), Math.ceil(size));
+
+        px++;
+        if (px==font_width)
+        {
+          px=0;
+          py++;
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function shadowwrite(ctx, x, y, text, size, style)
+{
+  write(ctx, x+(size/2), y+(size/2), text, size, "rgba(64,64,64,0.5)");
+  write(ctx, x, y, text, size, style);
+}
+
+;
+const tilemap="data:image/png;base64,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";
+
+;
+var levels=[{width:36,height:24,title:"World",door:"0,0",ladder:"",tiles:[,,,,,,,,,,,,,,,32,31,20,33,31,20,20,20,33,,,,,,,,,,,,31,,8,8,,49,52,51,82,83,,49,50,52,51,,,,32,,,32,32,32,,,,,49,52,51,,164,,,,48,19,20,20,21,61,64,63,,,,61,62,62,63,,,,,,,,,,,,162,,61,62,63,,,,,164,60,7,20,33,,73,,76,82,83,,73,85,74,76,49,52,51,,81,53,56,54,54,54,55,83,,73,85,76,164,,164,,,72,20,33,,,,,,29,,,73,74,85,76,61,62,64,,,65,66,66,66,68,67,,,73,74,76,,,,,,,32,,,,,,,,,,73,74,74,74,73,74,,83,,77,78,89,78,,80,83,,73,85,76,,164,,164,164,,46,46,46,46,46,46,46,46,83,,,,,,,,,,,5,,167,,,,,,73,74,76,,164,,5,164,,,,,,,,,,,,,,6,,5,,,,,17,,,,,,,45,73,,76,47,,,17,,,29,29,,,,,,,,,,,,,17,,,,,,,,,,,93,57,,,,72,163,,,,5,,,,,,,,,,,,,,,,,,,162,,,,28,5,,105,57,,,,,,,,,17,29,29,,,,,,,,,,,,,,,5,162,162,162,,,,17,,,57,,,,48,,,,,,9,,,,,,,,,,,,6,,,8,17,,,,,,,,,,69,46,46,46,71,163,,,29,7,33,45,82,46,82,46,82,46,82,46,82,46,82,47,7,20,9,,,,,,,,,,,,,,,,,,6,31,93,57,,,,,5,,5,,5,,5,59,31,20,20,21,,,,53,56,55,,,53,56,55,,,53,56,55,,,105,57,,,,,17,,17,,17,,17,59,6,32,32,,,,,65,66,67,,,65,66,67,,,65,66,67,,,,69,46,46,83,,,,,,,,,69,82,46,82,46,82,47,,77,90,80,,,77,90,80,,,77,90,80,,,,,,,,,,,,,,,,,,,,,,60,,,,,,,,,,,,,,,,,,48,,,,,103,,,103,,,103,,,103,,,,60,,,,,,,,,,,,,,,,93,,60,,,,,101,98,98,101,98,98,101,98,98,101,,,,60,,,,,,,,,,,,,,,,105,,60,,,,97,101,122,122,101,122,122,101,122,122,101,99,,,60,5,5,5,,,,49,50,50,50,50,50,52,51,83,,,57,,,,121,100,114,115,100,112,113,102,115,114,102,123,,81,71,17,17,17,,,,61,62,62,62,62,62,62,63,,,,57,,,,100,100,114,114,100,124,125,102,114,114,102,102,,,,,,,,,5,73,85,74,74,,74,85,74,83,,,57,,,,,,,,,,,,,,,,,81,47,5,5,5,,,17,,,,,,,,,,,9,57,,,,,167,,,,,,,,,,,,,60,17,17,17,,,,,,,,,,,,,7],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,,,154,,,,,,94,,,,,94,,,,30,,,,,,,,,,,,,,,,94,,,,,,,,,95,2,,,,,,118,,,,,,,,,,,,,,,,,,,,,,,,,84,,86,,,,,,,,,,,,,,,,,,,,,2,,,,,,,,,,,,95,,137,44,18,,95,,,,,,,,,,,,,,,,,95,2,,,,,,,,,,,18,94,,,44,44,44,44,44,,,,,,,86,,,,,,,90,,,2,,,,,,,,,149,,,,96,,96,,96,,44,44,44,44,44,,84,,136,,,,,84,2,145,,94,,,,104,,,,,94,94,30,13,14,14,14,14,14,15,,,,,44,,,,,,,,,,,,,,,86,,,151,,,,,,,25,26,26,26,26,26,41,14,14,14,15,44,,,,,,,18,,,,3,,,156,,84,,,,,,,144,,25,26,26,26,26,26,26,26,26,26,27,44,,,,,,94,,,,,,,,,142,,2,2,2,,,,,,25,26,26,26,26,26,42,38,38,38,39,84,,,,,,,,,,,,44,,,,,,2,,,,30,,94,37,38,38,38,38,38,39,,,94,,,,,,131,156,,,,2,44,44,44,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,95,95,95,,,156,,156,,156,,,,,,,,,,,,,,,,,,,,,,,,94,,,44,44,44,2,,2,,2,,2,,,,,,94,,,,,,,156,,,,,156,2,,,,156,,,,,,,,,,,150,,,,,,,,,,,,,,,2,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,153,,,,44,,,,,44,,,,,44,,,,94,,18,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,94,,,,,,,104,,,,104,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,139,,,,,,,,,,,,,,,,,,,,84,,,,,,,,,,,95,,,,,,106,,,,,,,,,,,,,,,,,,,,,,,,,,86,,,,,,118,,,,,,,,29,141,44,44,141,29,,,,,,,,,,,,,156,,,30,44,18,,,,,,,,,,140,,,,,,,,,,,,94,94,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Beekeeper's house",door:"5,3",ladder:"",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,99,,,,,,,,,,,,,,109,,,,,,111,,,,,,,,,,,,,,109,,,,,,111,,,,,,,,,,,,,,109,,,,,,111,,,,,,,,,,,,,,109,,,,,,111,,,,,,,,,,,,,,109,,,,,,111,,,,,,,,,,,,,,121,122,122,,122,122,123,,,,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,95,156,95,156,,,,,,,,,,,,,,,,,,,,153,,,,,,,,,,,,,,,,156,,156,,156,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,,144,,156,,,,,,,,,,,,,,,,,,79,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Wizard's shop",door:"16,5",ladder:"7,5",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,98,98,98,98,98,98,99,,,,,109,,,,115,,,136,,115,162,,,,,111,,,,,109,,,,127,78,78,78,78,127,162,,,,,111,,,,,109,,,127,115,,,,,115,162,,81,82,83,111,,,,,109,,,,,,,,,,,,,,,111,,,,,109,,,,115,,,,,115,,,,,,111,,,,,121,122,122,122,122,122,122,122,122,122,122,122,122,122,,123,,,,,,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,108,107,107,,,,,,,,156,156,108,156,,,,,,,108,,107,,,,,,,,,,,,,,,,,,104,,,,159,158,160,157,,,,,,,,,,,,,,,,,,,,,,,,,58,,,,,,,,131,132,161,,117,119,120,94,,84,,,,144,,,,,,,,,,,,,,,,,,,,79,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Blacksmith's house",door:"23,5",ladder:"",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,98,98,98,98,98,98,99,,,,,109,,,127,,,,,,,165,,,,,111,,,,,109,,,127,,,,,,,165,,,,,111,,,,,109,,,127,165,165,165,,165,,165,,165,165,,111,,,,,109,,,127,165,,165,,165,,165,,165,,,111,,,,,109,,,,,,,,165,,,,165,,,111,,,,,121,122,122,122,122,122,122,122,122,122,122,122,122,122,,123,,,,,,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,156,156,156,156,,,118,128,130,161,,,,,,,119,,,,,,,,,,,,,,,,,,,,120,,,,,,,,,,,,,,,,,,,,116,,,,156,,,,,,,,,,,,,,,,117,,,,,,,,,,,,,144,,,,,,,,,,,,,,,,,,,,79,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Wizard's attic",door:"",ladder:"3,5",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,99,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,165,166,,,,,,111,,,,,,,,,,,121,122,122,122,122,122,122,122,122,123,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,156,156,156,156,156,156,156,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,104,144,30,18,18,18,,159,,,,,,,,,,,,,,,18,18,18,30,158,157,,,,,,,,,,,,,18,,,,118,18,30,160,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Cloisters",door:"28,7",ladder:"14,5",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,99,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,127,127,127,114,127,127,,111,,,,,,,,,,,109,,,,,,,127,,111,,,,,,,,,,,109,,127,115,127,127,115,127,,111,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,121,122,122,122,,122,122,122,122,123,,,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,118,,,,,,,,,,,,,,,156,,,,,,,156,,,,,,,,,,,,,,104,94,94,94,94,,,,,,,,,,,,,,,156,,,,,,,156,,,,,,,,,,,,,,,,144,,,,,,,,,,,,,,,,,,,,79,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Spire",door:"",ladder:"8,5",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,99,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,,,,,,,,,111,,,,,,,,,,,109,165,,,,162,,,,111,,,,,,,,,,,109,165,,,162,,162,162,163,111,,,,,,,,,,,109,165,,,,,,,164,111,,,,,,,,,,,121,122,122,122,122,122,122,122,122,123,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,,156,,156,,156,,,,,,,,,,,,,161,,,,,,,,,,,,,,,,,,,,,166,,151,,,144,104,,,,,,,,,,,,,,166,149,,94,,,,,,,,,,,,,,,,,166,,94,,118,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},{width:20,height:11,title:"Hero's house",door:"30,21",ladder:"",tiles:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,97,98,98,98,98,98,98,98,98,98,98,98,98,98,98,99,,,,,109,,,,,115,166,165,166,115,,,,,,111,,,,,109,,,,,,,,,,,,,,,111,,,,,109,,,,45,82,82,47,,,45,82,82,83,,111,,,,,109,,,,72,,,59,,,57,162,,,,111,,,,,109,,,,,,,59,,,57,162,162,162,,111,,,,,121,122,122,122,122,122,122,122,,122,122,122,122,122,122,123,,,,,,,,,,,,,1,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],chars:[,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,156,156,118,120,,,,,,161,119,118,156,156,,,,,,,,,,,,,,,,,,,,,,,,,,,97,99,158,,,,,,107,,,,,159,,,,,,,121,123,157,,156,156,,,107,,,94,94,160,,,,,,,132,131,,94,94,94,,144,107,,,,,96,,,,,,,,,,,,,,79,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,],},];
+;
+// A* algorithm from pseudocode in Wireframe magazine issue 48
+// by Paul Roberts
+function pathfinder(src, dest)
+{
+  var openlist=[]; // List of node ids yet to visit
+  var closedlist=[]; // List of visited node ids
+  const dx=Math.floor(dest%gs.width); // Destination X grid position
+  const dy=Math.floor(dest/gs.width); // Destination Y grid position
+
+  var n={}; // Next node
+  const nx=Math.floor(src%gs.width); // Next node X grid position
+  const ny=Math.floor(src/gs.width); // Next node Y grid position
+  var c=-1; // Check node id
+  var cx=-1; // Check node X grid position
+  var cy=-1; // Check node Y grid position
+
+  // Check if this grid position is solid (out of bounds to path)
+  function issolid(x, y)
+  {
+    // Out of bounds check
+    if ((x<0) || (x>=gs.width) || (y<0) || (y>=gs.height))
+      return true;
+  
+    // Solid check
+    return (gs.tiles[(y*gs.width)+x]||0!=0);
+  }
+
+  // Determine cost (rough distance) from x1,y1 to x2,y2
+  function manhattan_cost(x1, y1, x2, y2)
+  {
+    return (Math.abs(x1-x2)+Math.abs(y1-y2));
+  }
+
+  // Add node to open list
+  function addnode(id, x, y, prev, acc)
+  {
+    var g=acc; // Cost to get here
+    var h=manhattan_cost(x, y, dx, dy);
+    var f=g+h; // Final cost
+  
+    openlist.push({id:id, x:x, y:y, p:prev, g:g, h:h, f:f});
+  }
+
+  // Find the node on the open list with the lowest value
+  function findcheapestopenlist()
+  {
+    var cost=-1;
+    var idx=-1;
+  
+    for (var i=0; i<openlist.length; i++)
+    {
+      if ((cost==-1) || (openlist[i].f<cost))
+      {
+        cost=openlist[i].f;
+        idx=i;
+      }
+    }
+  
+    return openlist[idx];
+  }
+
+  // Get index to node id on given list
+  function getidx(givenlist, id)
+  {
+    for (var i=0; i<givenlist.length; i++)
+    if (givenlist[i].id==id) return i;
+
+    return -1;
+  }
+
+  // Is given node id on the openlist
+  function isopen(id)
+  {
+    for (var i=0; i<openlist.length; i++)
+      if (openlist[i].id==id) return true;
+
+    return false;
+  }
+
+  // Is given node id on the closedlist
+  function isclosed(id)
+  {
+    for (var i=0; i<closedlist.length; i++)
+      if (closedlist[i].id==id) return true;
+
+    return false;
+  }
+
+  // Move given node from open to closed list
+  function movetoclosedlist(id)
+  {
+    // Find id in openlist list
+    for (var i=0; i<openlist.length; i++)
+      if (openlist[i].id==id)
+      {
+        closedlist.push(JSON.parse(JSON.stringify(openlist[i])));
+        openlist.splice(i, 1);
+  
+        return;
+      }
+  }
+
+  // Find parent of given node, to backtrace path
+  function findparent(id)
+  {
+    var i;
+  
+    for (i=0; i<closedlist.length; i++)
+      if (closedlist[i].id==id)
+        return closedlist[i].p;
+  
+    for (i=0; i<openlist.length; i++)
+      if (openlist[i].id==id)
+        return openlist[i].p;
+  
+    return -1;
+  }
+
+  // Retrace path back to start position
+  function retracepath(dest)
+  {
+    var finalpath=[];
+
+    // Check for path being found
+    if (n.id==dest)
+    {
+      var prev=findparent(dest);
+      finalpath.unshift(dest);
+
+      while (prev!=-1)
+      {
+        finalpath.unshift(prev);
+
+        prev=findparent(prev);
+      }
+    }
+
+    return finalpath;
+  }
+
+  // Add source to openlist list
+  addnode(src, nx, ny, -1, 0);
+  n=findcheapestopenlist();
+
+  // While openlist list has nodes to search
+  while ((n.id!=dest) && (openlist.length>0))
+  {
+    // Set n to cheapest node from openlist list
+    n=findcheapestopenlist();
+
+    // Check if n is the target node
+    if (n.id==dest) break;
+
+    // Check for unexplored nodes connecting to n
+    [
+      [0, -1], // Above
+      [1, 0],  // Right
+      [0, 1],  // Below
+      [-1 , 0] // Left
+    ].forEach(function(dir)
+    {
+      c=n.id+(dir[0]+(dir[1]*gs.width));
+      cx=n.x+dir[0];
+      cy=n.y+dir[1];
+
+      // If it's a valid square, not solid, nor on any list, then add it
+      if (!issolid(cx, cy) && (!isopen(c)) && (!isclosed(c)))
+        addnode(c, cx, cy, n.id, n.f+1); // Add to open list
+
+      // NOTE : No cheaper path replacements done. This is when a cheaper path
+      // is found to get to a certain point already visited. If found the costs
+      // and parent data should be updated.
+    });
+
+    // Move n to the closedlist list
+    movetoclosedlist(n.id);
+  }
+
+  return retracepath(dest);
+}
+
+;
+// Input processing
+
+///////////
+// Mouse
+///////////
+
+// Set a position on the map to try to navigate to
+function settarget(e)
+{
+  // e.button (0=left, 1=wheel/middle, 2=right)
+  // e.offsetX/Y (target relative)
+  // e.pageX/Y (document relative)
+  // e.screenX/Y (screen relative)
+  // e.layerX/Y (original element relative - scaled)
+
+  if (e.button!=0) return;
+
+  // If game was completed, do nothing
+  if (gs.state==STATECOMPLETE)
+    return;
+
+  var myx=Math.floor((e.clientX-e.target.getBoundingClientRect().left)/gs.scale)+gs.xoffset;
+  var myy=Math.floor((e.clientY-e.target.getBoundingClientRect().top)/gs.scale)+gs.yoffset;
+  //console.log(myx+", "+myy);
+
+  gs.path=pathfinder(
+    (Math.floor(gs.y/TILESIZE)*gs.width)+Math.floor(gs.x/TILESIZE), // Current pos
+    (Math.floor(myy/TILESIZE)*gs.width)+Math.floor(myx/TILESIZE));  // Clicked pos
+}
+
+// Move the pointer position
+function pointerpos(e)
+{
+  if (e.target==gs.scanvas)
+  {
+    gs.cursorx=e.offsetX-(TILESIZE/2);
+    gs.cursory=e.offsetY-(TILESIZE/2);
+  
+    if (!gs.touch)
+      gs.cursor=true;
+  }
+  else
+    gs.cursor=false;
+}
+
+;
+const signs=[
+{"loc":"-1,-1","txt":"[117]Door is locked\nfind a key"},
+{"loc":"-2,-2","txt":"[93]You don't have\nenough money\nto buy this potion"},
+{"loc":"-3,-3","txt":"Congratulations you have saved the village\nReopen the game to play again"},
+{"loc":"13,10","txt":"Find/buy potions to cure villagers\n\nFind all the treasure and defeat\nall the enemies"},
+{"loc":"3,3","txt":"Beekeeper's house"},
+{"loc":"15,6","txt":"Wizard's shop"},
+{"loc":"22,6","txt":"Blacksmith's house"},
+{"loc":"29,8","txt":"Church"},
+{"loc":"23,20","txt":"Castle"},
+{"loc":"12,7","txt":"Welcome to the shop\n\n2 - Coloured potion\n5 - White potion"}
+];
+
+;
+// JS 13k 2023 entry
+
+// Global constants
+const XMAX=320;
+const YMAX=180;
+const TILESIZE=16;
+const TILESPERROW=12;
+const BGCOLOUR="#80c768";
+const BGCOLOURROOM="#8d9bb4";
+
+const STATEPLAYING=0;
+const STATECOMPLETE=1;
+
+// Tile ids
+const TILE_MUSROOM=29;
+const TILE_CART=57;
+const TILE_DOOR1=74;
+const TILE_DOOR2=78;
+const TILE_SIGN=83;
+const TILE_DOOR3=85;
+const TILE_DOOR4=86;
+const TILE_DOOR5=87;
+const TILE_DOOR6=89;
+const TILE_DOOR7=90;
+const TILE_DOOR8=91;
+const TILE_COIN=93;
+const TILE_HIVE=94;
+const TILE_LADDER=103;
+const TILE_BOMB=105;
+const TILE_PICKAXE=115;
+const TILE_FORK=116;
+const TILE_KEY=117;
+const TILE_BOW=118;
+const TILE_ARROW=119;
+const TILE_AXE=127;
+const TILE_SPADE=128;
+const TILE_SCITHE=129;
+const TILE_BUCKET=130;
+const TILE_BUCKETFULL=131;
+const TILE_CURSOR=132;
+const TILE_WIZARD=135;
+const TILE_VILLAGER1=136;
+const TILE_VILLAGER2=137;
+const TILE_VILLAGER3=138;
+const TILE_VILLAGER4=139;
+const TILE_KNIGHT1=140;
+const TILE_KNIGHT2=141;
+const TILE_KNIGHT3=142;
+const TILE_PLAYER=143;
+const TILE_BLACKSMITH=144;
+const TILE_GHOUL=145;
+const TILE_CYCLOPS=146;
+const TILE_CRAB=147;
+const TILE_MONK=148;
+const TILE_WOODMAN=149;
+const TILE_BAT=150;
+const TILE_GHOST=151;
+const TILE_SPIDER=152;
+const TILE_RAT=153;
+const TILE_RAT2=154;
+const TILE_CHEST=155;
+const TILE_POTIONWHITE=156;
+const TILE_POTIONGREEN=157;
+const TILE_POTIONRED=158;
+const TILE_POTIONBLUE=159;
+const TILE_SWORD=160;
+const TILE_CHESTOPEN=167;
+
+// Game state
+var gs={
+  // animation frame of reference
+  step:(1/60), // target step time @ 60 fps
+  acc:0, // accumulated time since last frame
+  lasttime:0, // time of last frame
+  fps:0, // current FPS
+  frametimes:[], // array of frame times
+
+  // physics in pixels per frame @ 60fps
+  gravity:0.05,
+  terminalvelocity:10,
+  friction:1,
+
+  // Canvas
+  canvas:null, // Tiles
+  ctx:null,
+  scanvas:null, // Sprites
+  sctx:null,
+  scale:1, // Changes when resizing window
+
+  // Cursor
+  cursor:false, // Should cursor be shown
+  cursorx:0, // x position of cursor
+  cursory:0, // y position of cursor
+  touch:false, // touchscreen - hide mouse
+
+  // Tilemap image
+  tilemap:null,
+  tilemapflip:null,
+
+  // Main character
+  x:0, // x position
+  y:0, // y position
+  vs:0, // vertical speed
+  hs:0, // horizontal speed
+  tileid:TILE_PLAYER, // current player tile
+  flip:false, // if player is horizontally flipped
+  path:[], // path player is following when moving
+  coins:0, // coins collected
+  keys:0, // keys collected
+  potions:[], // potions collected
+  dwell:0, // how long since an action occured
+  health:100, // player health percentage
+
+  // Level attributes
+  level:-1, // Level number (0 based)
+  width:0, // Width in tiles
+  height:0, // height in tiles
+  xoffset:0, // current view offset from left (horizontal scroll)
+  yoffset:0, // current view offset from top (vertical scroll)
+  signpost:"", // when not empty holds coordinates of signpost we're over
+
+  // Tiles
+  tiles:[], // copy of current level (to allow destruction)
+
+  // Characters
+  chars:[],
+  anim:8, // time until next character animation frame
+
+  // Particles
+  particles:[], // an array of particles for explosion frage, footprint / jump dust
+
+  // Game state
+  state:STATEPLAYING // state machine, 0=playing, 1=complete
+};
+
+var origlevels={};
+
+// Random number generator
+function rng()
+{
+  return Math.random();
+}
+
+// Handle resize events
+function playfieldsize()
+{
+  var height=window.innerHeight;
+  var ratio=XMAX/YMAX;
+  var width=Math.floor(height*ratio);
+  var top=0;
+  var left=Math.floor((window.innerWidth/2)-(width/2));
+
+  if (width>window.innerWidth)
+  {
+    width=window.innerWidth;
+    ratio=YMAX/XMAX;
+    height=Math.floor(width*ratio);
+
+    left=0;
+    top=Math.floor((window.innerHeight/2)-(height/2));
+  }
+  
+  gs.scale=(height/YMAX);
+
+  // Tiles
+  gs.canvas.style.top=top+"px";
+  gs.canvas.style.left=left+"px";
+  gs.canvas.style.transformOrigin='0 0';
+  gs.canvas.style.transform='scale('+gs.scale+')';
+
+  // Sprites
+  gs.scanvas.style.top=top+"px";
+  gs.scanvas.style.left=left+"px";
+  gs.scanvas.style.transformOrigin='0 0';
+  gs.scanvas.style.transform='scale('+gs.scale+')';
+}
+
+// Draw tile
+function drawtile(tileid, x, y)
+{
+  // Don't draw tile 0 (background)
+  if (tileid==0) return;
+
+  // Clip to what's visible
+  if (((x-gs.xoffset)<-TILESIZE) && // clip left
+      ((x-gs.xoffset)>XMAX) && // clip right
+      ((y-gs.yoffset)<-TILESIZE) && // clip top
+      ((y-gs.yoffset)>YMAX))   // clip bottom
+    return;
+
+  gs.ctx.drawImage(gs.tilemap, (tileid*TILESIZE) % (TILESPERROW*TILESIZE), Math.floor((tileid*TILESIZE) / (TILESPERROW*TILESIZE))*TILESIZE, TILESIZE, TILESIZE, x-gs.xoffset, y-gs.yoffset, TILESIZE, TILESIZE);
+}
+
+// Draw sprite
+function drawsprite(sprite)
+{
+  // Don't draw sprite 0 (background)
+  if (sprite.id==0) return;
+
+  // Clip to what's visible
+  if (((Math.floor(sprite.x)-gs.xoffset)<-TILESIZE) && // clip left
+      ((Math.floor(sprite.x)-gs.xoffset)>XMAX) && // clip right
+      ((Math.floor(sprite.y)-gs.yoffset)<-TILESIZE) && // clip top
+      ((Math.floor(sprite.y)-gs.yoffset)>YMAX))   // clip bottom
+    return;
+
+  if (sprite.flip)
+    gs.sctx.drawImage(gs.tilemapflip, ((TILESPERROW*TILESIZE)-((sprite.id*TILESIZE) % (TILESPERROW*TILESIZE)))-TILESIZE, Math.floor((sprite.id*TILESIZE) / (TILESPERROW*TILESIZE))*TILESIZE, TILESIZE, TILESIZE,
+      Math.floor(sprite.x)-gs.xoffset, Math.floor(sprite.y)-gs.yoffset, TILESIZE, TILESIZE);
+  else
+    gs.sctx.drawImage(gs.tilemap, (sprite.id*TILESIZE) % (TILESPERROW*TILESIZE), Math.floor((sprite.id*TILESIZE) / (TILESPERROW*TILESIZE))*TILESIZE, TILESIZE, TILESIZE,
+      Math.floor(sprite.x)-gs.xoffset, Math.floor(sprite.y)-gs.yoffset, TILESIZE, TILESIZE);
+}
+
+// Draw single particle
+function drawparticle(particle)
+{
+  var x=particle.x+(particle.t*Math.cos(particle.ang));
+  var y=particle.y+(particle.t*Math.sin(particle.ang));
+
+  // Clip to what's visible
+    if (((Math.floor(x)-gs.xoffset)<0) && // clip left
+    ((Math.floor(x)-gs.xoffset)>XMAX) && // clip right
+    ((Math.floor(y)-gs.yoffset)<0) && // clip top
+    ((Math.floor(y)-gs.yoffset)>YMAX))   // clip bottom
+  return;
+
+  gs.sctx.fillStyle="rgba("+particle.r+","+particle.g+","+particle.b+","+particle.a+")";
+  gs.sctx.fillRect(Math.floor(x)-gs.xoffset, Math.floor(y)-gs.yoffset, particle.s, particle.s);
+}
+
+// Draw particles
+function drawparticles()
+{
+  for (var i=0; i<gs.particles.length; i++)
+    drawparticle(gs.particles[i]);
+}
+
+// Generate some particles around an origin
+function generateparticles(cx, cy, mt, count, rgb)
+{
+  for (var i=0; i<count; i++)
+  {
+    var ang=(Math.floor(rng()*360)); // angle to eminate from
+    var t=Math.floor(rng()*mt); // travel from centre
+    var r=rgb.r||(rng()*255);
+    var g=rgb.g||(rng()*255);
+    var b=rgb.b||(rng()*255);
+
+    gs.particles.push({x:cx, y:cy, ang:ang, t:t, r:r, g:g, b:b, a:1.0, s:(rng()<0.05)?2:1});
+  }
+}
+
+// Do processing for particles
+function particlecheck()
+{
+  var i=0;
+
+  // Process particles
+  for (i=0; i<gs.particles.length; i++)
+  {
+    // Move particle
+    gs.particles[i].t+=0.5;
+    gs.particles[i].y+=(gs.gravity*2);
+
+    // Decay particle
+    gs.particles[i].a-=0.007;
+  }
+
+  // Remove particles which have decayed
+  i=gs.particles.length;
+  while (i--)
+  {
+    if (gs.particles[i].a<=0)
+      gs.particles.splice(i, 1);
+  }
+}
+
+// Move character around
+function updateMovements()
+{
+  var speed=1;
+
+  // Countdown since an action
+  if (gs.dwell>0)
+    gs.dwell--;
+
+  // Move main character if a path is set
+  if (gs.path.length>0)
+  {
+    var nextx=Math.floor(gs.path[0]%gs.width)*TILESIZE;
+    var nexty=Math.floor(gs.path[0]/gs.width)*TILESIZE;
+    var deltax=Math.abs(nextx-gs.x);
+    var deltay=Math.abs(nexty-gs.y);
+
+    // Check if we have arrived at the current path node
+    if ((deltax==0) && (deltay==0))
+    {
+      // We are here, so move on to next path node
+      gs.path.shift();
+
+      // Generate some "dust" as we move
+      if (gs.level==0)
+        generateparticles(gs.x+(TILESIZE/2), gs.y+TILESIZE, 1, 1, {r:1, g:170, b:1});
+      else
+        generateparticles(gs.x+(TILESIZE/2), gs.y+TILESIZE, 1, 1, {r:128, g:128, b:128});
+    }
+    else
+    {
+      // Move onwards, following path
+      if (deltax!=0)
+      {
+        gs.flip=(nextx<gs.x);
+        gs.hs=gs.flip?-speed:speed;
+        gs.x+=gs.hs;
+
+        if (gs.x<0)
+          gs.x=0;
+      }
+
+      if (deltay!=0)
+      {
+        gs.y+=(nexty<gs.y)?-speed:speed;
+
+        if (gs.y<0)
+          gs.y=0;
+      }
+    }
+  }
+
+  // Check for particle usage
+  particlecheck();
+}
+
+// Load level
+function loadlevel(level)
+{
+  // Make sure it exists
+  if ((level>=0) && (levels.length-1<level)) return;
+
+  // Save current level back to maintain state
+  if (gs.level!=-1)
+    levels[gs.level].chars=JSON.parse(JSON.stringify(gs.chars));
+
+  // Set current level to new one
+  gs.level=level;
+
+  // Deep copy tiles list to allow changes
+  gs.tiles=JSON.parse(JSON.stringify(levels[gs.level].tiles));
+
+  // Get width/height of new level
+  gs.width=parseInt(levels[gs.level].width, 10);
+  gs.height=parseInt(levels[gs.level].height, 10);
+
+  // Populate chars (non solid tiles)
+  if (levels[gs.level].minified==undefined)
+  {
+    gs.chars=[];
+
+    for (var y=0; y<gs.height; y++)
+    {
+      for (var x=0; x<gs.width; x++)
+      {
+        var tile=parseInt(levels[gs.level].chars[(y*gs.width)+x]||0, 10);
+
+        if (tile!=0)
+        {
+          var obj={id:(tile-1), x:(x*TILESIZE), y:(y*TILESIZE), sx:(x*TILESIZE), sy:(y*TILESIZE), flip:false, hs:0, vs:0, dwell:0, path:[], health:100, cure:0, del:false};
+
+          switch (tile-1)
+          {
+            case TILE_PLAYER: // Player
+              gs.x=obj.x; // Set current position
+              gs.y=obj.y;
+
+              levels[gs.level].sx=obj.x; // Set start position
+              levels[gs.level].sy=obj.y;
+
+              gs.vs=0; // Start not moving
+              gs.hs=0;
+              gs.flip=false;
+              break;
+
+            default:
+              gs.chars.push(obj); // Everything else
+              break;
+          }
+        }
+      }
+    }
+
+    levels[gs.level].minified=true;
+  }
+  else
+  {
+    // Use cached copy of modified level
+    gs.chars=levels[gs.level].chars;
+
+    // Set up player
+    gs.x=levels[gs.level].sx;
+    gs.y=levels[gs.level].sy;
+  }
+
+  gs.path=[]; // Clear any path being followed
+  gs.particles=[]; // Clear any leftover particles
+
+  // Sort chars such sprites are at the end (so are drawn last, i.e on top)
+  gs.chars.sort(sortChars);
+}
+
+// Draw level
+function drawlevel()
+{
+  for (var y=0; y<gs.height; y++)
+  {
+    for (var x=0; x<gs.width; x++)
+    {
+      var tile=parseInt(gs.tiles[(y*gs.width)+x]||1, 10);
+      drawtile(tile-1, x*TILESIZE, y*TILESIZE);
+    }
+  }
+}
+
+// Draw chars
+function drawchars()
+{
+  for (var id=0; id<gs.chars.length; id++)
+  {
+    drawsprite(gs.chars[id]);
+
+    // Draw health bar when hurt
+    if (((gs.chars[id].health||0)>0) && (gs.chars[id].health<100))
+    {
+      gs.sctx.fillStyle="rgba(0,255,0,0.75)";
+      gs.sctx.fillRect(gs.chars[id].x-gs.xoffset, gs.chars[id].y-gs.yoffset, Math.ceil(TILESIZE*(gs.chars[id].health/100)), 2);
+      gs.sctx.stroke();
+    }
+  
+    // If health is below 80% spout some blood
+    if (((gs.chars[id].health||0)>0) && (gs.chars[id].health<80))
+    {
+      var blood={r:1, g:1, b:1};
+
+      switch (gs.chars[id].blood||0)
+      {
+        case TILE_POTIONGREEN:
+          blood.g=255;
+          break;
+
+        case TILE_POTIONRED:
+          blood.r=255;
+          break;
+
+        case TILE_POTIONBLUE:
+          blood.b=255;
+          break;
+
+        default:
+          break;
+      }
+
+      generateparticles(gs.chars[id].x+(TILESIZE/2), gs.chars[id].y+TILESIZE, 1, 1, blood);
+    }
+  }
+}
+
+// Check for game being completed
+function isgamecompleted()
+{
+  // This is defined as ..
+  //   no closed treasure chests
+  //   no coins
+  //   no potions
+  var count=0;
+
+  for (var level=0; level<levels.length; level++)
+  {
+    // Don't count what's in the shop because some potions in there can't be collected
+    if (level!=2)
+      count+=countcharsonlevel([TILE_CHEST, TILE_COIN, TILE_POTIONBLUE, TILE_POTIONGREEN, TILE_POTIONRED, TILE_POTIONWHITE], level);
+  }
+
+  return (count==0);
+}
+
+// Scroll level to player
+function scrolltoplayer(dampened)
+{
+  var xmiddle=Math.floor((XMAX-TILESIZE)/2);
+  var ymiddle=Math.floor((YMAX-TILESIZE)/2);
+  var maxxoffs=((gs.width*TILESIZE)-XMAX);
+  var maxyoffs=((gs.height*TILESIZE)-YMAX);
+
+  // Work out where x and y offsets should be
+  var newxoffs=gs.x-xmiddle;
+  var newyoffs=gs.y-ymiddle;
+
+  if (newxoffs>maxxoffs) newxoffs=maxxoffs;
+  if (newyoffs>maxyoffs) newyoffs=maxyoffs;
+
+  if (newxoffs<0) newxoffs=0;
+  if (newyoffs<0) newyoffs=0;
+
+  // Determine if xoffset should be changed
+  if (newxoffs!=gs.xoffset)
+  {
+    if (dampened)
+    {
+      var xdelta=1;
+
+      if (Math.abs(gs.xoffset-newxoffs)>(XMAX/5)) xdelta=4;
+
+      gs.xoffset+=newxoffs>gs.xoffset?xdelta:-xdelta;
+    }
+    else
+      gs.xoffset=newxoffs;
+  }
+
+  // Determine if xoffset should be changed
+  if (newyoffs!=gs.yoffset)
+  {
+    if (dampened)
+    {
+      var ydelta=1;
+
+      if (Math.abs(gs.yoffset-newyoffs)>(YMAX/5)) ydelta=4;
+
+      gs.yoffset+=newyoffs>gs.yoffset?ydelta:-ydelta;
+    }
+    else
+      gs.yoffset=newyoffs;
+  }
+}
+
+// https://stackoverflow.com/questions/1255512/how-to-draw-a-rounded-rectangle-using-html-canvas
+CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r)
+{
+  if (w<(2*r)) r=w/2;
+  if (h<(2*r)) r=h/2;
+
+  this.beginPath();
+  this.moveTo(x+r, y);
+  this.arcTo(x+w, y,   x+w, y+h, r);
+  this.arcTo(x+w, y+h, x,   y+h, r);
+  this.arcTo(x,   y+h, x,   y,   r);
+  this.arcTo(x,   y,   x+w, y,   r);
+  this.closePath();
+
+  return this;
+};
+
+// Draw the statusbar
+function drawstatusbar()
+{
+  var fontsize=1;
+  var boxheight=0;
+  var boxypos=0;
+
+  // Display coin count when we have some
+  if (gs.coins>0)
+    boxheight+=TILESIZE;
+
+  // Display key when collected
+  if (gs.keys>0)
+    boxheight+=TILESIZE;
+
+  // Display potions when collected
+  if (gs.potions.includes(TILE_POTIONWHITE)) boxheight+=TILESIZE;
+  if (gs.potions.includes(TILE_POTIONGREEN)) boxheight+=TILESIZE;
+  if (gs.potions.includes(TILE_POTIONRED)) boxheight+=TILESIZE;
+  if (gs.potions.includes(TILE_POTIONBLUE)) boxheight+=TILESIZE;
+
+  // Don't draw empty box
+  if (boxheight==0) return;
+
+  // Draw box
+  gs.sctx.fillStyle="rgba(255,255,255,0.55)";
+  gs.sctx.strokeStyle="rgba(0,0,0,0)";
+  gs.sctx.roundRect(10, 10, (TILESIZE*2)+5, 5+boxheight, 5).fill();
+
+  // Show how many coins have been collected
+  if (gs.coins>0)
+  {
+    drawsprite({id:TILE_COIN, x:12+gs.xoffset, y:12+boxypos+gs.yoffset, flip:false});
+    write(gs.sctx, 15+TILESIZE, 16+boxypos, ""+gs.coins, 1, "rgb(0,0,0)");
+
+    boxypos+=TILESIZE;
+  }
+
+  // Show how many keys we've collected
+  if (gs.keys>0)
+  {
+    drawsprite({id:TILE_KEY, x:12+gs.xoffset, y:12+boxypos+gs.yoffset, flip:false});
+
+    if (gs.keys>1)
+      write(gs.sctx, 15+TILESIZE, 16+boxypos, ""+gs.keys, 1, "rgb(0,0,0)");
+  
+    boxypos+=TILESIZE;
+  }
+
+  // Show which and how many of each potion we have
+  if (gs.potions.length>0)
+  {
+    for (var potion of [TILE_POTIONWHITE, TILE_POTIONGREEN, TILE_POTIONRED, TILE_POTIONBLUE])
+    {
+      if (gs.potions.includes(potion))
+      {
+        const initialvalue=0;
+        const potioncounter=gs.potions.reduce((accumulator, curpotion) => accumulator + (curpotion==potion?1:0), initialvalue);
+
+        drawsprite({id:potion, x:12+gs.xoffset, y:12+boxypos+gs.yoffset, flip:false});
+
+        if (potioncounter>1)
+          write(gs.sctx, 15+TILESIZE, 16+boxypos, ""+potioncounter, 1, "rgb(0,0,0)");
+
+        boxypos+=TILESIZE;
+      }
+    }    
+  }
+}
+
+// Draw text from a sign
+function drawsign()
+{
+  var fontsize=1;
+  var i;
+  var width=0;
+  var height=0;
+  var top=0;
+  var icon=TILE_SIGN;
+  const boxborder=1;
+
+  // Find text for signpost
+  for (i=0; i<signs.length; i++)
+  {
+    if (signs[i].loc==gs.signpost)
+      break;
+  }
+  if (i==signs.length) // See if nothing found
+    return;
+
+  // Draw box
+  // Split on \n
+  const txtlines=(signs[i].txt).split("\n");
+
+  // Determine width (length of longest string + border)
+  for (i=0; i<txtlines.length; i++)
+  {
+    // Check for and remove icon from first line
+    if ((i==0) && (txtlines[i].indexOf("[")==0))
+    {
+      var endbracket=txtlines[i].indexOf("]");
+      if (endbracket!=-1)
+      {
+        icon=parseInt(txtlines[i].substring(1, endbracket), 10);
+        txtlines[i]=txtlines[i].substring(endbracket+1);
+      }
+    }
+
+    if (txtlines[i].length>width)
+      width=txtlines[i].length;
+  }
+
+  width+=(boxborder*2);
+
+  // Determine height (number of lines + border)
+  height=txtlines.length+(boxborder*2);
+
+  // Convert width/height into pixels
+  width*=font_width;
+  height*=(font_height+1);
+
+  // Add space if sprite is to be drawn
+  if (icon!=-1)
+  {
+    // Check for centering text when only one line and icon pads height
+    if (txtlines.length==1)
+      top=0.5;
+
+    width+=(TILESIZE+(font_width*2));
+
+    if (height<(TILESIZE+(2*font_height)))
+      height=TILESIZE+(2*font_height);
+  }
+
+  // Draw box
+  gs.sctx.fillStyle="rgba(255,255,255,0.75)";
+  gs.sctx.strokeStyle="rgba(0,0,0,0)";
+  gs.sctx.roundRect(XMAX-(width+(boxborder*font_width)), 1*font_height, width, height, font_width).fill();
+
+    // Draw optional sprite
+    if (icon!=-1)
+      drawsprite({id:icon, x:(XMAX-width)+gs.xoffset, y:((boxborder*2)*font_height)+gs.yoffset, flip:false});
+
+  // Draw text //
+  for (i=0; i<txtlines.length; i++)
+    write(gs.sctx, XMAX-width+(icon==-1?0:TILESIZE+font_width), (i+(boxborder*2)+top)*(font_height+1), txtlines[i], 1, "rgba(0,0,0,0.75)");
+}
+
+// Redraw the game world
+function redraw()
+{
+  // Scroll to keep player in view
+  scrolltoplayer(true);
+
+  // Clear the tile canvas
+  gs.ctx.fillStyle=(gs.level==0?BGCOLOUR:BGCOLOURROOM);
+  gs.ctx.fillRect(0, 0, gs.canvas.width, gs.canvas.height);
+
+  // Draw the level
+  drawlevel();
+
+  // Clear the sprites canvas
+  gs.sctx.clearRect(0, 0, gs.scanvas.width, gs.scanvas.height);
+
+  // Draw the chars
+  drawchars();
+
+  // Draw the player
+  drawsprite({id:gs.tileid, x:gs.x, y:gs.y+((gs.x%TILESIZE)==8?1:0), flip:gs.flip});
+  // Draw player health bar when hurt
+  if (gs.health<100)
+  {
+    gs.sctx.fillStyle="rgba(0,255,0,0.75)";
+    gs.sctx.fillRect(gs.x-gs.xoffset, gs.y-gs.yoffset, Math.ceil(TILESIZE*(gs.health/100)), 2);
+    gs.sctx.stroke();
+  }
+ 
+  // Draw the particles
+  drawparticles();
+
+  // Draw the cursor
+  if ((gs.cursor) && (!gs.touch))
+    drawsprite({id:TILE_CURSOR, x:gs.cursorx+gs.xoffset, y:gs.cursory+gs.yoffset, flip:false});
+
+  // Draw the statusbar
+  drawstatusbar();
+
+  // Draw sign if we're over one
+  if (gs.signpost!="")
+    drawsign();
+
+  // Draw the room name
+  if (gs.level>0)
+  {
+    var roomname=levels[gs.level].title;
+    var fontsize=2;
+
+    write(gs.sctx, (XMAX/2)-((roomname.length/2)*font_width*fontsize), 10, roomname, fontsize, "rgb(0,0,0)");
+  }
+}
+
+// Check if area a overlaps with area b
+function overlap(ax, ay, aw, ah, bx, by, bw, bh)
+{
+  // Check horizontally
+  if ((ax<bx) && ((ax+aw))<=bx) return false; // a too far left of b
+  if ((ax>bx) && ((bx+bw))<=ax) return false; // a too far right of b
+
+  // Check vertically
+  if ((ay<by) && ((ay+ah))<=by) return false; // a too far above b
+  if ((ay>by) && ((by+bh))<=ay) return false; // a too far below b
+
+  return true;
+}
+
+// Collision check with player hitbox
+function checkcollide()
+{
+  // Generate player hitbox
+  var px=gs.x+(TILESIZE/3);
+  var py=gs.y+((TILESIZE/5)*2);
+  var pw=(TILESIZE/3);
+  var ph=(TILESIZE/5)*3;
+  var id=0;
+  var newitem={};
+
+  gs.signpost="";
+
+  // Iterate over all chars on the map
+  for (id=0; id<gs.chars.length; id++)
+  {
+    // Check for collision with this char
+    if (overlap(px, py, pw, ph, gs.chars[id].x, gs.chars[id].y, TILESIZE, TILESIZE))
+    {
+      switch (gs.chars[id].id)
+      {
+        case TILE_COIN:
+          gs.chars[id].del=true; // Remove coin from map
+          gs.coins++;
+          break;
+
+        case TILE_KEY:
+          gs.chars[id].del=true; // Remove key from map
+          gs.keys++;
+          break;
+
+        // For villagers who can be infected see if we can cure them when we collide
+        case TILE_VILLAGER1:
+        case TILE_VILLAGER2:
+        case TILE_VILLAGER3:
+        case TILE_VILLAGER4:
+          if (((gs.chars[id].health||0)>0) && (gs.chars[id].health<80) && ((gs.chars[id].blood||0)>0))
+          {
+            // Try for an exact match first
+            if (gs.potions.includes(gs.chars[id].blood))
+            {
+              gs.chars[id].health=100; // Put villager back to full health
+              gs.potions.splice(gs.potions.indexOf(gs.chars[id].blood), 1); // Remove matching potion from list
+            }
+            else
+            {
+              // Try white potion
+              if (gs.potions.includes(TILE_POTIONWHITE))
+              {
+                gs.chars[id].health=100; // Put villager back to full health
+                gs.potions.splice(gs.potions.indexOf(TILE_POTIONWHITE), 1); // Remove white potion from list
+              }
+            }
+          }
+          break;
+
+        case TILE_CYCLOPS:
+        case TILE_BAT:
+        case TILE_GHOST:
+        case TILE_SPIDER:
+          if (gs.health>0) gs.health--;
+          break;
+
+        case TILE_POTIONWHITE:
+        case TILE_POTIONGREEN:
+        case TILE_POTIONRED:
+        case TILE_POTIONBLUE:
+          if (gs.level==2)
+          {
+            // We're in the shop
+
+            // Make sure we are at the end of a walk
+            if (gs.path.length==0)
+            {
+              if (gs.chars[id].id==TILE_POTIONWHITE)
+              {
+                if (gs.coins>=5)
+                {
+                  if (gs.dwell==0)
+                  {
+                    gs.coins-=5;
+                    gs.potions.push(gs.chars[id].id);
+                  }
+                }
+                else
+                  gs.signpost="-2,-2";
+              }
+              else
+              {
+                if (gs.coins>=2)
+                {
+                  if (gs.dwell==0)
+                  {
+                    gs.coins-=2;
+                    gs.potions.push(gs.chars[id].id);
+                  }
+                }
+                else
+                  gs.signpost="-2,-2";
+              }
+
+              // Prevent all the money being spent on the same potion
+              gs.dwell=3*60;
+            }
+          }
+          else
+          {
+            gs.chars[id].del=true; // Remove potion from map
+            gs.potions.push(gs.chars[id].id);
+          }
+          break;
+
+        case TILE_LADDER:
+          if (gs.path.length==0)
+          {
+            // Load the level corresponding to this ladder
+            var laddername=""+Math.floor(gs.x/TILESIZE)+","+Math.floor(gs.y/TILESIZE);
+            for (var ladderlevel=0; ladderlevel<levels.length; ladderlevel++)
+            {
+              if (levels[ladderlevel].ladder==laddername)
+              {
+                loadlevel(ladderlevel);
+                break;
+              }
+            }
+
+            // Quickly get player in view
+            scrolltoplayer(false);
+          }
+          break;
+
+        case TILE_DOOR1:
+        case TILE_DOOR2:
+        case TILE_DOOR3:
+        case TILE_DOOR4:
+        case TILE_DOOR5:
+        case TILE_DOOR6:
+        case TILE_DOOR7:
+        case TILE_DOOR8:
+          if (gs.path.length==0)
+          {
+            if (gs.level==0)
+            {
+              if ((gs.chars[id].open||false) || (gs.keys>0))
+              {
+                // If door was locked, unlock it
+                if ((gs.chars[id].open||false)==false)
+                {
+                  // Unlock door
+                  gs.chars[id].open=true;
+
+                  // Remove the key we just used
+                  gs.keys--;
+                }
+
+                // Remember where we were
+                gs.doorx=gs.x;
+                gs.doory=gs.y;
+
+                // Load the level corresponding to this door
+                var doorname=""+Math.floor(gs.x/TILESIZE)+","+Math.floor(gs.y/TILESIZE);
+                for (var doorlevel=0; doorlevel<levels.length; doorlevel++)
+                {
+                  if (levels[doorlevel].door==doorname)
+                  {
+                    loadlevel(doorlevel);
+                    break;
+                  }
+                }
+
+                // Quickly get player in view
+                scrolltoplayer(false);
+              }
+              else
+                gs.signpost="-1,-1";
+            }
+            else
+            {
+              // Got back to main level
+              loadlevel(0);
+
+              // Reset player position to below door
+              gs.x=gs.doorx;
+              gs.y=gs.doory+TILESIZE;
+
+              // Quickly get player in view
+              scrolltoplayer(false);
+            }
+          }
+          break;
+
+        case TILE_SIGN:
+          gs.signpost=""+Math.floor(gs.x/TILESIZE)+","+Math.floor(gs.y/TILESIZE);
+          break;
+
+        case TILE_CHEST:
+          if (gs.path.length==0)
+          {
+            // Open the chest
+            gs.chars[id].id=TILE_CHESTOPEN;
+
+            // Duplicate chest object, change it to a reward
+            newitem=JSON.parse(JSON.stringify(gs.chars[id]));
+
+            // Randomise item spawned from chest
+            var spawnitem=Math.floor(rng()*100);
+
+            if (spawnitem<50)
+              newitem.id=TILE_COIN;
+            else if (spawnitem<60)
+              newitem.id=TILE_KEY;
+            else if (spawnitem<70)
+              newitem.id=TILE_POTIONBLUE;
+            else if (spawnitem<80)
+              newitem.id=TILE_POTIONRED;
+            else if (spawnitem<90)
+              newitem.id=TILE_POTIONGREEN;
+            else if (spawnitem<=100)
+              newitem.id=TILE_POTIONWHITE;
+  
+            // Only spawn coins in the shop
+            if (gs.level==2) newitem.id=TILE_COIN;
+            
+            // If below chest position is solid, spawn above, otherwise spawn below
+            if (gs.tiles[((Math.floor(newitem.y/TILESIZE)+1)*gs.width)+Math.floor(newitem.x/TILESIZE)]||0!=0)
+              newitem.y-=TILESIZE;
+            else
+              newitem.y+=TILESIZE;
+  
+            // Spawn reward into game
+            gs.chars.push(newitem);
+
+            // Draw rainbow particles
+            generateparticles(gs.chars[id].x+(TILESIZE/2), gs.chars[id].y+(TILESIZE/2), 16, 64, {});
+          }
+          break;
+
+        default:
+          break;
+      }
+    }
+  }
+}
+
+// Determine distance (Hypotenuse) between two lengths in 2D space (using Pythagoras)
+function calcHypotenuse(a, b)
+{
+  return(Math.sqrt((a * a) + (b * b)));
+}
+
+// Find the nearst char of type included in tileids to given x, y point or -1
+function findnearestchar(x, y, tileids)
+{
+  var closest=(gs.width*gs.height*TILESIZE);
+  var charid=-1;
+  var dist;
+
+  for (var id=0; id<gs.chars.length; id++)
+  {
+    if (tileids.includes(gs.chars[id].id))
+    {
+      dist=calcHypotenuse(Math.abs(x-gs.chars[id].x), Math.abs(y-gs.chars[id].y));
+
+      if (dist<closest)
+      {
+        charid=id;
+        closest=dist;
+      }
+    }
+  }
+
+  return charid;
+}
+
+function countcharsonlevel(tileids, level)
+{
+  var found=0;
+  var id=0;
+
+  if (level==gs.level)
+  {
+    for (id=0; id<gs.chars.length; id++)
+      if (tileids.includes(gs.chars[id].id))
+        found++;
+  }
+  else
+  {
+    for (id=0; id<levels[level].chars.length; id++)
+    {
+      if (levels[level].minified==undefined)
+      {
+        if (tileids.includes((levels[level].chars[id]||0)-1))
+          found++;
+      }
+      else
+      {
+        if (tileids.includes(levels[level].chars[id].id))
+          found++;
+      }
+    }
+  }
+
+  return found;
+}
+
+function countchars(tileids)
+{
+  return countcharsonlevel(tileids, gs.level);
+}
+
+// Sort the chars so sprites are last (so they appear in front of non-solid tiles)
+function sortChars(a, b)
+{
+  if (a.id!=b.id) // extra processing if they are different ids
+  {
+    var aspr=(((a.id>=135) && (a.id<=154)) || ((a.id>=156) && (a.id<=160))); // see if a is a sprite
+    var bspr=(((b.id>=135) && (b.id<=154)) || ((b.id>=156) && (b.id<=160))); // see if b is a sprite
+
+    if (aspr==bspr) return 0; // both sprites, so don't swap
+
+    if (aspr)
+      return 1; // sort a after b
+    else
+      return -1; // sort a before b
+  }
+
+  return 0; // same id
+}
+
+// Update movement and logic of characters
+function updatecharAI()
+{
+  var id=0;
+  var tid=-1; // Target id
+
+  for (id=0; id<gs.chars.length; id++)
+  {
+    // Check if dwelling
+    if (gs.chars[id].dwell>0)
+    {
+      gs.chars[id].dwell--;
+      continue;
+    }
+
+    // Check for collision
+    for (var id2=0; id2<gs.chars.length; id2++)
+    {
+      // Has a collision taken place between this and another character
+      if (overlap(gs.chars[id].x, gs.chars[id].y, TILESIZE, TILESIZE, gs.chars[id2].x, gs.chars[id2].y, TILESIZE, TILESIZE))
+      {
+        // Determine what to do based on current character
+        switch (gs.chars[id].id)
+        {
+          case TILE_RAT:
+          case TILE_RAT2:
+            if ([TILE_VILLAGER1, TILE_VILLAGER2, TILE_VILLAGER3, TILE_VILLAGER4].includes(gs.chars[id2].id))
+            {
+              if (gs.chars[id2].health>0)
+              {
+                // If health is dropping below 80% then assign random blood colour
+                if ((gs.chars[id2].health==80) && (gs.chars[id2].blood==undefined))
+                {
+                  // Assign random blood colour
+                  gs.chars[id2].blood=Math.floor(rng()*3)+TILE_POTIONGREEN;
+                }
+
+                gs.chars[id2].health--;
+
+                // If they have run out of health turn them into a ghost
+                if (gs.chars[id2].health==0)
+                  gs.chars[id2].id=TILE_GHOUL;
+              }
+            }
+            break;
+
+          default:
+            break;
+        }
+      }
+    }
+
+    // Check if moving
+    if (gs.chars[id].path.length>0)
+    {
+      var nextx=Math.floor(gs.chars[id].path[0]%gs.width)*TILESIZE;
+      var nexty=Math.floor(gs.chars[id].path[0]/gs.width)*TILESIZE;
+      var deltax=Math.abs(nextx-gs.chars[id].x);
+      var deltay=Math.abs(nexty-gs.chars[id].y);
+      var nx, ny;
+
+      // Check if we have arrived at the current path node
+      if ((deltax==0) && (deltay==0))
+      {
+        // We are here, so move on to next path node
+        gs.chars[id].path.shift();
+
+        // Check for being at end of path
+        if (gs.chars[id].path.length==0)
+        {
+          // Following a move, wait a bit here
+          gs.chars[id].dwell=(2*60);
+        }
+      }
+      else
+      {
+        var charspeed=1;
+
+        // Move onwards, following path
+        if (deltax!=0)
+        {
+          gs.chars[id].hs=(nextx<gs.chars[id].x)?-charspeed:charspeed;
+          gs.chars[id].x+=gs.chars[id].hs;
+          gs.chars[id].flip=(gs.chars[id].hs<0);
+
+          if (gs.chars[id].x<0)
+            gs.chars[id].x=0;
+        }
+
+        if (deltay!=0)
+        {
+          gs.chars[id].y+=(nexty<gs.chars[id].y)?-charspeed:charspeed;
+
+          if (gs.chars[id].x<0)
+            gs.chars[id].x=0;
+        }
+      }
+
+      continue;
+    }
+
+    // For things which are not dwelling or moving, decide what to do next.
+    switch (gs.chars[id].id)
+    {
+      case TILE_RAT:
+      case TILE_RAT2:
+        tid=findnearestchar(gs.chars[id].x, gs.chars[id].y, [TILE_VILLAGER1, TILE_VILLAGER2, TILE_VILLAGER3, TILE_VILLAGER4]);
+
+        // If we found something, plot a route to it
+        if (tid!=-1)
+        {
+          gs.chars[id].path=pathfinder(
+            (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+            ,
+            (Math.floor(gs.chars[tid].y/TILESIZE)*gs.width)+Math.floor(gs.chars[tid].x/TILESIZE)
+            );
+        }
+        break;
+
+      case TILE_GHOUL:
+        // Pick somewhere random to go to around the church
+        nx=Math.floor((21+(rng()*15))*TILESIZE);
+        ny=Math.floor(( 0+(rng()*13))*TILESIZE);
+
+        gs.chars[id].path=pathfinder(
+          (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+          ,
+          (Math.floor(ny/TILESIZE)*gs.width)+Math.floor(nx/TILESIZE)
+          );
+        break;
+
+      // Characters who chase us when we are nearby
+      case TILE_CYCLOPS:
+      case TILE_BAT:
+      case TILE_GHOST:
+      case TILE_SPIDER:
+        if (calcHypotenuse(Math.abs(gs.x-gs.chars[id].x), Math.abs(gs.y-gs.chars[id].y))<(5*TILESIZE))
+        {
+          gs.chars[id].path=pathfinder(
+            (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+            ,
+            (Math.floor(gs.y/TILESIZE)*gs.width)+Math.floor(gs.x/TILESIZE)
+            );
+        }
+        break;
+
+      // Characters who run away from us when we are nearby
+      case TILE_CRAB:
+      case TILE_MONK:
+      case TILE_WOODMAN:
+        if (calcHypotenuse(Math.abs(gs.x-gs.chars[id].x), Math.abs(gs.y-gs.chars[id].y))<(5*TILESIZE))
+        {
+          // Pick somewhere random to run away to
+          nx=Math.floor(rng()*gs.width*TILESIZE);
+          ny=Math.floor(rng()*gs.height*TILESIZE);
+
+          gs.chars[id].path=pathfinder(
+            (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+            ,
+            (Math.floor(ny/TILESIZE)*gs.width)+Math.floor(nx/TILESIZE)
+            );
+        }
+        break;
+
+      case TILE_VILLAGER1: // Beekeeper
+      case TILE_VILLAGER2:
+      case TILE_VILLAGER3:
+      case TILE_VILLAGER4:
+        // If there is a threat nearby, run away, otherwise stay home
+        tid=findnearestchar(gs.chars[id].x, gs.chars[id].y, [TILE_RAT, TILE_RAT2]);
+        if (tid!=-1)
+        {
+          if (calcHypotenuse(Math.abs(gs.chars[tid].x-gs.chars[id].x), Math.abs(gs.chars[tid].y-gs.chars[id].y))<(5*TILESIZE))
+          {
+            // Pick somewhere random to run away to
+            nx=Math.floor(rng()*gs.width*TILESIZE);
+            ny=Math.floor(rng()*gs.height*TILESIZE);
+
+            gs.chars[id].path=pathfinder(
+              (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+              ,
+              (Math.floor(ny/TILESIZE)*gs.width)+Math.floor(nx/TILESIZE)
+              );
+          }
+          else
+          {
+            // Go back to level start position
+            gs.chars[id].path=pathfinder(
+              (Math.floor(gs.chars[id].y/TILESIZE)*gs.width)+Math.floor(gs.chars[id].x/TILESIZE)
+              ,
+              (Math.floor(gs.chars[id].sy/TILESIZE)*gs.width)+Math.floor(gs.chars[id].sx/TILESIZE)
+              );
+          }
+        }
+        break;
+        
+      default:
+        break;
+    }
+  }
+
+  // Remove anything marked for deletion
+  id=gs.chars.length;
+  while (id--)
+  {
+    if (gs.chars[id].del)
+      gs.chars.splice(id, 1);
+  }
+}
+
+// Run an update step to the game state
+function update()
+{
+  // Move player
+  updateMovements();
+
+  // Update the AI of all the characters
+  updatecharAI();
+
+  // Check for player collision
+  checkcollide();
+
+  // Check for game being completed
+  if (isgamecompleted())
+    gs.state=STATECOMPLETE; // Stop playing
+}
+
+function rafcallback(timestamp)
+{
+  // First time round, just save epoch
+  if (gs.lasttime>0)
+  {
+    // Determine accumulated time since last call
+    gs.acc+=((timestamp-gs.lasttime) / 1000);
+
+    // If it's more than 15 seconds since last call, reset
+    if ((gs.acc>gs.step) && ((gs.acc/gs.step)>(60*15)))
+      gs.acc=gs.step*2;
+
+    // Process "steps" since last call
+    while (gs.acc>gs.step)
+    {
+      update();
+      gs.acc-=gs.step;
+    }
+
+    redraw();
+
+    // If we're done then draw congrats message
+    if (gs.state==STATECOMPLETE)
+    {
+      gs.signpost="-3,-3";
+
+      drawsign();
+    }
+
+    // If the update took us out of play state then stop now
+    if (gs.state!=STATEPLAYING)
+      return;
+  }
+
+  // Remember when we were last called
+  gs.lasttime=timestamp;
+
+  window.requestAnimationFrame(rafcallback);
+}
+
+// New level
+function newlevel(level)
+{
+  if ((level<0) || (level>=levels.length))
+    return;
+
+    loadlevel(level);
+
+    // Start frame callbacks
+    window.requestAnimationFrame(rafcallback);
+}
+
+// Entry point
+function init()
+{
+  // Initialise stuff
+  document.onkeydown=function(e)
+  {
+    e = e || window.event;
+    e.preventDefault();
+  };
+
+  // Stop things from being dragged around
+  window.ondragstart=function(e)
+  {
+    e = e || window.event;
+    e.preventDefault();
+  };
+
+  // Set up tiles canvas
+  gs.canvas=document.getElementById("tiles");
+  gs.ctx=gs.canvas.getContext("2d");
+
+  // Set up sprites canvas
+  gs.scanvas=document.getElementById("sprites");
+  gs.sctx=gs.scanvas.getContext("2d");
+
+  gs.scanvas.onmousedown=function(e)
+  {
+    e = e || window.event;
+    settarget(e);
+  };
+
+  // Mouse pointer events
+  window.addEventListener("mousemove", (e) => { pointerpos(e); } );
+  window.addEventListener("mouseout", function() { gs.cursor=false; });
+
+  // Touchscreen events
+  window.addEventListener("touchstart", function() { gs.touch=true; });
+  window.addEventListener("touchend", function() { gs.touch=true; });
+  window.addEventListener("touchcancel", function() { gs.touch=true; });
+  window.addEventListener("touchmove", function() { gs.touch=true; });
+
+  window.addEventListener("resize", function() { playfieldsize(); });
+
+  playfieldsize();
+
+  // Make a deep copy of the levels as they were before changes
+  origlevels=JSON.parse(JSON.stringify(levels));
+
+  // Load tilemap
+  gs.tilemap=new Image;
+  gs.tilemap.onload=function()
+  {
+    // Create a horizontally flipped version of the spritesheet
+    // https://stackoverflow.com/questions/21610321/javascript-horizontally-flip-an-image-object-and-save-it-into-a-new-image-objec
+    var c=document.createElement('canvas');
+    var ctx=c.getContext('2d');
+    c.width=gs.tilemap.width;
+    c.height=gs.tilemap.height;
+    ctx.scale(-1, 1);
+    ctx.drawImage(gs.tilemap, -gs.tilemap.width, 0);
+
+    gs.tilemapflip=new Image;
+    gs.tilemapflip.onload=function()
+    {
+      newlevel(0);
+    };
+    gs.tilemapflip.src=c.toDataURL();
+  };
+  gs.tilemap.src=tilemap;
+}
+
+// Run the init() once page has loaded
+window.onload=function() { init(); };
+
+</script></head><body><div id="wrapper"><canvas id="tiles" width="320" height="180"></canvas><canvas id="sprites" width="320" height="180"></canvas></div></body></html>

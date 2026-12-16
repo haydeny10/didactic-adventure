@@ -1,0 +1,2894 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Super Backpacking Adventure, by David Brad (dbrad), js13k 2019. MIT licence (see LICENSE.txt).
+ https://github.com/js13kGames/super-backpacking-adventure   Uses ZzFX by Frank Force (MIT).
+ Changes for this store: compiled and inlined into one page with the sprite sheet; the
+ web-monetization tag and debug code were removed; sound wakes on the first click; the mouse no longer has to be locked to the game.
+-->
+<title>Super Backpacking Adventure</title>
+<style>body,
+html {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: #1f2f33;
+}
+
+#stage {
+  padding: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  -webkit-transform-origin: 0 0;
+  user-select: none;
+  -webkit-user-select: none;
+  display: inline-block;
+  border: 1px solid white;
+}
+
+canvas {
+  background-color: rgb(13, 13, 13);
+  /*border: 1px solid #bbb;*/
+  border-radius: 1px;
+}
+
+canvas,
+img {
+  padding: 0;
+  margin: 0;
+  image-rendering: optimizeSpeed;
+  /* Older versions of FF          */
+  image-rendering: -moz-crisp-edges;
+  /* FF 6.0+                       */
+  image-rendering: -webkit-optimize-contrast;
+  /* Safari                        */
+  image-rendering: -o-crisp-edges;
+  /* OS X & Windows Opera (12.02+) */
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  /* Awesome future-browsers       */
+  -ms-interpolation-mode: nearest-neighbor;
+  /* IE                            */
+}
+</style></head>
+<body>
+<div id="stage"><canvas></canvas></div>
+<script>
+// ZzFXmicro - Zuper Zmall Zound Zynth - MIT License - Copyright 2019 Frank Force
+zzfx_v=.5;zzfx_x=new AudioContext;zzfx=(e,f,a,b=1,d=.1,g=0,h=0,k=0,l=0)=>{let S=44100,P=Math.PI;a*=2*P/S;a*=1+f*(2*Math.random()-1);g*=1E3*P/(S**2);b=0<b?S*(10<b?10:b)|0:1;d*=b|0;k*=2*P/S;l*=P;f=[];for(var m=0,n=0,c=0;c<b;++c)f[c]=e*zzfx_v*Math.cos(m*a*Math.cos(n*k+l))*(c<d?c/d:1-(c-d)/(b-d)),m+=1+h*(2*Math.random()-1),n+=1+h*(2*Math.random()-1),a+=g;e=zzfx_x.createBuffer(1,b,S);a=zzfx_x.createBufferSource();e.getChannelData(0).set(f);a.buffer=e;a.connect(zzfx_x.destination);a.start();return a}
+const SCREEN_WIDTH = 800;
+const SCREEN_HEIGHT = 450;
+function shuffle(array) {
+    let currentIndex = array.length, temporaryValue, randomIndex;
+    const arr = array.slice();
+    while (0 !== currentIndex) {
+        randomIndex = ~~(Math.random() * currentIndex);
+        currentIndex -= 1;
+        temporaryValue = arr[currentIndex];
+        arr[currentIndex] = arr[randomIndex];
+        arr[randomIndex] = temporaryValue;
+    }
+    return arr;
+}
+function rand(min, max) {
+    return ~~(Math.random() * (max - min + 1)) + min;
+}
+function sum(...values) {
+    let result = 0;
+    for (const value of values) {
+        result += value;
+    }
+    return result;
+}
+function inside(pt, topleft, size) {
+    return (pt.x > topleft.x && pt.x <= topleft.x + size.x && pt.y > topleft.y && pt.y <= topleft.y + size.y);
+}
+function colourToHex(a, b, g, r) {
+    let out = 0x0;
+    out = ((out | (a & 0xff)) << 8) >>> 0;
+    out = ((out | (b & 0xff)) << 8) >>> 0;
+    out = ((out | (g & 0xff)) << 8) >>> 0;
+    out = ((out | (r & 0xff))) >>> 0;
+    return out;
+}
+const white = 0xFFFFFFFF;
+const red = 0xFF3326BE;
+const green = 0xFF1A8944;
+const blue = 0xFF845700;
+const gold = 0xFF32AAEB;
+const brown = 0xFF2264A4;
+/// <reference path="./util.ts" />
+var gl;
+(function (gl) {
+    let ctx;
+    let width;
+    let height;
+    // xy + uv + argb
+    const VERTEX_SIZE = (4 * 2) + (4 * 2) + (4);
+    const MAX_BATCH = 10922;
+    const VERTICES_PER_QUAD = 6;
+    const VERTEX_DATA_SIZE = VERTEX_SIZE * MAX_BATCH * 4;
+    const INDEX_DATA_SIZE = MAX_BATCH * (2 * VERTICES_PER_QUAD);
+    const vertexData = new ArrayBuffer(VERTEX_DATA_SIZE);
+    const vPositionData = new Float32Array(vertexData);
+    const vColorData = new Uint32Array(vertexData);
+    const vIndexData = new Uint16Array(INDEX_DATA_SIZE);
+    const mat = new Float32Array([1, 0, 0, 1, 0, 0]);
+    const stack = new Float32Array(60);
+    let indexBuffer;
+    let vertexBuffer;
+    let count = 0;
+    let stackp = 0;
+    let currentTexture = null;
+    let vertexAttr;
+    let textureAttr;
+    let colourAttr;
+    let c = white; // AABBGGRR
+    function _init(canvas) {
+        width = canvas.width;
+        height = canvas.height;
+        ctx = canvas.getContext("webgl");
+        function compileShader(source, type) {
+            const glShader = ctx.createShader(type);
+            ctx.shaderSource(glShader, source);
+            ctx.compileShader(glShader);
+            return glShader;
+        }
+        function createShaderProgram(vsSource, fsSource) {
+            const program = ctx.createProgram();
+            const vShader = compileShader(vsSource, ctx.VERTEX_SHADER);
+            const fShader = compileShader(fsSource, ctx.FRAGMENT_SHADER);
+            ctx.attachShader(program, vShader);
+            ctx.attachShader(program, fShader);
+            ctx.linkProgram(program);
+            return program;
+        }
+        function createBuffer(bufferType, size, usage) {
+            const buffer = ctx.createBuffer();
+            ctx.bindBuffer(bufferType, buffer);
+            ctx.bufferData(bufferType, size, usage);
+            return buffer;
+        }
+        const shader = createShaderProgram(`precision lowp float;attribute vec2 v,t;attribute vec4 c;varying vec2 uv;varying vec4 col;uniform mat4 m;void main() {gl_Position = m * vec4(v, 1.0, 1.0);uv = t;col = c;}`, `precision lowp float;varying vec2 uv;varying vec4 col;uniform sampler2D s;void main() {gl_FragColor = texture2D(s, uv) * col;}`);
+        indexBuffer = createBuffer(ctx.ELEMENT_ARRAY_BUFFER, vIndexData.byteLength, ctx.STATIC_DRAW);
+        vertexBuffer = createBuffer(ctx.ARRAY_BUFFER, vertexData.byteLength, ctx.DYNAMIC_DRAW);
+        ctx.blendFunc(ctx.SRC_ALPHA, ctx.ONE_MINUS_SRC_ALPHA);
+        ctx.enable(ctx.BLEND);
+        ctx.useProgram(shader);
+        ctx.bindBuffer(ctx.ELEMENT_ARRAY_BUFFER, indexBuffer);
+        for (let indexA = 0, indexB = 0; indexA < MAX_BATCH * VERTICES_PER_QUAD; indexA += VERTICES_PER_QUAD, indexB += 4) {
+            vIndexData[indexA + 0] = indexB;
+            vIndexData[indexA + 1] = indexB + 1;
+            vIndexData[indexA + 2] = indexB + 2;
+            vIndexData[indexA + 3] = indexB + 0;
+            vIndexData[indexA + 4] = indexB + 3;
+            vIndexData[indexA + 5] = indexB + 1;
+        }
+        ctx.bufferSubData(ctx.ELEMENT_ARRAY_BUFFER, 0, vIndexData);
+        ctx.bindBuffer(ctx.ARRAY_BUFFER, vertexBuffer);
+        vertexAttr = ctx.getAttribLocation(shader, "v");
+        textureAttr = ctx.getAttribLocation(shader, "t");
+        colourAttr = ctx.getAttribLocation(shader, "c");
+        ctx.enableVertexAttribArray(vertexAttr);
+        ctx.vertexAttribPointer(vertexAttr, 2, ctx.FLOAT, false, VERTEX_SIZE, 0);
+        ctx.enableVertexAttribArray(textureAttr);
+        ctx.vertexAttribPointer(textureAttr, 2, ctx.FLOAT, false, VERTEX_SIZE, 8);
+        ctx.enableVertexAttribArray(colourAttr);
+        ctx.vertexAttribPointer(colourAttr, 4, ctx.UNSIGNED_BYTE, true, VERTEX_SIZE, 16);
+        ctx.uniformMatrix4fv(ctx.getUniformLocation(shader, "m"), false, new Float32Array([2 / width, 0, 0, 0, 0, -2 / height, 0, 0, 0, 0, 1, 1, -1, 1, 0, 0]));
+        ctx.activeTexture(ctx.TEXTURE0);
+    }
+    gl._init = _init;
+    function _createTexture(image) {
+        const texture = ctx.createTexture();
+        ctx.bindTexture(ctx.TEXTURE_2D, texture);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_S, ctx.CLAMP_TO_EDGE);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_WRAP_T, ctx.CLAMP_TO_EDGE);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.NEAREST);
+        ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.NEAREST);
+        ctx.texImage2D(ctx.TEXTURE_2D, 0, ctx.RGBA, ctx.RGBA, ctx.UNSIGNED_BYTE, image);
+        ctx.bindTexture(ctx.TEXTURE_2D, null);
+        return texture;
+    }
+    gl._createTexture = _createTexture;
+    function _col(AABBGGRR) {
+        c = AABBGGRR;
+    }
+    gl._col = _col;
+    function _bkg(r, g, b) {
+        ctx.clearColor(r, g, b, 1);
+    }
+    gl._bkg = _bkg;
+    function _cls() {
+        ctx.clear(ctx.COLOR_BUFFER_BIT);
+    }
+    gl._cls = _cls;
+    function _tran(x, y) {
+        mat[4] = mat[0] * x + mat[2] * y + mat[4];
+        mat[5] = mat[1] * x + mat[3] * y + mat[5];
+    }
+    gl._tran = _tran;
+    function _scale(x, y) {
+        mat[0] = mat[0] * x;
+        mat[1] = mat[1] * x;
+        mat[2] = mat[2] * y;
+        mat[3] = mat[3] * y;
+    }
+    gl._scale = _scale;
+    function _rot(r) {
+        const sr = Math.sin(r);
+        const cr = Math.cos(r);
+        mat[0] = mat[0] * cr + mat[2] * sr;
+        mat[1] = mat[1] * cr + mat[3] * sr;
+        mat[2] = mat[0] * -sr + mat[2] * cr;
+        mat[3] = mat[1] * -sr + mat[3] * cr;
+    }
+    gl._rot = _rot;
+    function _push() {
+        stack[stackp + 0] = mat[0];
+        stack[stackp + 1] = mat[1];
+        stack[stackp + 2] = mat[2];
+        stack[stackp + 3] = mat[3];
+        stack[stackp + 4] = mat[4];
+        stack[stackp + 5] = mat[5];
+        stackp += 6;
+    }
+    gl._push = _push;
+    function _pop() {
+        stackp -= 6;
+        mat[0] = stack[stackp + 0];
+        mat[1] = stack[stackp + 1];
+        mat[2] = stack[stackp + 2];
+        mat[3] = stack[stackp + 3];
+        mat[4] = stack[stackp + 4];
+        mat[5] = stack[stackp + 5];
+    }
+    gl._pop = _pop;
+    function _draw(texture, x, y, w, h, u0, v0, u1, v1) {
+        const x0 = x;
+        const y0 = y;
+        const x1 = x + w;
+        const y1 = y + h;
+        const x2 = x;
+        const y2 = y + h;
+        const x3 = x + w;
+        const y3 = y;
+        const mat0 = mat[0];
+        const mat1 = mat[1];
+        const mat2 = mat[2];
+        const mat3 = mat[3];
+        const mat4 = mat[4];
+        const mat5 = mat[5];
+        const argb = c;
+        if (texture !== currentTexture || count + 1 >= MAX_BATCH) {
+            ctx.bufferSubData(ctx.ARRAY_BUFFER, 0, vertexData);
+            ctx.drawElements(4, count * VERTICES_PER_QUAD, ctx.UNSIGNED_SHORT, 0);
+            count = 0;
+            if (currentTexture !== texture) {
+                currentTexture = texture;
+                ctx.bindTexture(ctx.TEXTURE_2D, currentTexture);
+            }
+        }
+        let offset = count * VERTEX_SIZE;
+        // Vertex Order
+        // Vertex Position | UV | ARGB
+        // Vertex 1
+        vPositionData[offset++] = x0 * mat0 + y0 * mat2 + mat4;
+        vPositionData[offset++] = x0 * mat1 + y0 * mat3 + mat5;
+        vPositionData[offset++] = u0;
+        vPositionData[offset++] = v0;
+        vColorData[offset++] = argb;
+        // Vertex 2
+        vPositionData[offset++] = x1 * mat0 + y1 * mat2 + mat4;
+        vPositionData[offset++] = x1 * mat1 + y1 * mat3 + mat5;
+        vPositionData[offset++] = u1;
+        vPositionData[offset++] = v1;
+        vColorData[offset++] = argb;
+        // Vertex 3
+        vPositionData[offset++] = x2 * mat0 + y2 * mat2 + mat4;
+        vPositionData[offset++] = x2 * mat1 + y2 * mat3 + mat5;
+        vPositionData[offset++] = u0;
+        vPositionData[offset++] = v1;
+        vColorData[offset++] = argb;
+        // Vertex 4
+        vPositionData[offset++] = x3 * mat0 + y3 * mat2 + mat4;
+        vPositionData[offset++] = x3 * mat1 + y3 * mat3 + mat5;
+        vPositionData[offset++] = u1;
+        vPositionData[offset++] = v0;
+        vColorData[offset++] = argb;
+        if (++count >= MAX_BATCH) {
+            ctx.bufferSubData(ctx.ARRAY_BUFFER, 0, vertexData);
+            ctx.drawElements(4, count * VERTICES_PER_QUAD, ctx.UNSIGNED_SHORT, 0);
+            count = 0;
+        }
+    }
+    gl._draw = _draw;
+    function _flush() {
+        if (count === 0) {
+            return;
+        }
+        ctx.bufferSubData(ctx.ARRAY_BUFFER, 0, vPositionData.subarray(0, count * VERTEX_SIZE));
+        ctx.drawElements(4, count * VERTICES_PER_QUAD, ctx.UNSIGNED_SHORT, 0);
+        count = 0;
+    }
+    gl._flush = _flush;
+})(gl || (gl = {}));
+/// <reference path="./gl.ts" />
+/// <reference path="./util.ts" />
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+const ATLAS_STORE = new Map();
+const TEXTURE_STORE = new Map();
+function load(url) {
+    return __awaiter(this, void 0, void 0, function* () {
+        const sheet = {
+            "name": "sheet",
+            "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJAAAAA6CAYAAABfwdAwAAAAAXNSR0IArs4c6QAACWNJREFUeJztXE1oVFcUPk9iNYtoF2bjRhpJIkRoY7IRImIw2Ci6qC5akzY6ky5agoKVprTLIjS1SJGhLpo3mpoBodaFReMfBmvAjT8UDETTBle6GKHYtKht4XYRz8x5N+fed+99b35C3gfDvLnvnHP/vnfuuT/zPAAAIYSAV/A8z6O/MU2W46CSU9nk8kUbaIeTU5VF1pXT5Hu2+Zq0i2maDmH1iCNNl6cMuX3m3ZR/m6SZ6qoKbWpPJ0/TOVldHvRbLrdpG0RJM61nmL2wb9P20EEnU2NimHv6TDPUPZGcvE0+qnx1T5MKnCfS5UF1TORUaXGDq4eqbib1DUMNZkCNqtJMwRVKV1DaESb5qipOOyoKicJkVPcwX5q/ijQ2ZaQ26bdpGXRypvmr7tXoMpANmHgqlRxXKNunGSutIhxnS9WBqkZRdZKqfHJZZBmdni5/WU4mhVxH1X0uH1Xb6ORDySZXUhCEpcn6Nrpxp6nKwtWXS7dBmA1T+6ryhcnalJ/rX509ej+0rXQCYZULK4guzdaeLk0wsMnXVsakI03awaZ8tu1qYsvUpiqfJQDqqW4U45x+KJMt86Cgrpt+m4J70lSNLAQfpJrk4xq0ynna5i3rqtqJy8eoblGeDJM0U8a7ypXLA8XtMUrhgUzJHIfeEqoY5jFsPEiUioWVg5PTeaAoZbGZObnM4lQ6XF6yrMpbuHg5qmdDcs/3/cDNdDrt5GIzmYwVewcGBkqyDpKgvKgBAEilUjRNANgRKZPJiAtnTlhlnMlkBCVRLpezImBPT0+gfIl+NP3rTW1W+p0P73gAzDoQIZMRkVzIAwBw4cyJAolyuZzYu3evrQmBjZDoR9NH8iApwnC9qU1cb2oTnQ/veMqFREok12EtgR0wdFGFHKW8b0Oezod3PCTdknQ67WWzWZqJR4OwVCoFcpxUzfA8DxxiyJLrR7VbCfi+L2jfI3mojNID2axtJIgHYc1d6vsUvu8XRh7f98UbQ9+xXqoGoBDniFQqVZjOIXmy2azzzKwSiMr5Uukv9GdRNcQt4RKrhTyVdvsLLf8weVN7OGzRIUwVxhQIJMdClSZPgsrj7MljcPbkMa1MIAbCoYxcVxSVdvsLLf84YyBTzAuiq4E4pUDYFDcufZVc1PwrgT37D4XKKGdhCcqPSq4DIa43tYlOCyeyaAhUrtnZQp6Fces8YVg0BFoIqOQ6kA156L5ZLPGOy37Yjnc/gmQztXr0XTdTYwuYk+McCRIkSJCgvGCHke6OFnY4GpuYTIadBAGEzsJ+2Pla4bp+wsxoQsDFA5ZAlDQAAKs+vQtPv97glIELARMsHAQINNrfwHoOW/LEScAE1Y0CgUb7G0RuqhYAAHpndweEWncceHW1QmssLgIitg6tFtcGHy+aYa+7o0Xs2X9oQe1HKmOg1h0H4N6F48aG4iAgYuvQagEAcGD3JAC0OJPIloDdHS2iZ91z6B2eKXsHxnFsuBIELBCod3jGoySIClsCcjj+UwsA2BPBlYA9654DQNCTbmtcCZennxWu6wfvKW25ELC7o0VcvHkfstks1G9+B/I3zrFkCiNFpc6tKz3QlSeboR52q27PQ5wEpB2OZHCBDQFH+xvEis/uwJ9ftQFAkThIHgCAy9PPYLS/QagI4kLAizfvF67zN84py4cEkYkUFwFdETjSip0/Wpeda6y6LIzWZeGTX96CgX9/tDJ85cnm+EppiWuDjz38hMk+OnhUYIcjeQAgQJxtjSsDOihPiYIElHU4AlJb2zeth+2b1ptVDOZ7GhsClsJLxbqQiHr4JFK83PiF9VNAvY9LHGSi/+jgUTHx9wno+f53yH241sguetve4RkP9XWgXoizAVCMX0yBbYlt7qIbB5QEksnCpakQx0JiOcgDUPwDgSl5clO1gXpEJSBNp2SQzyIjQdLptMcNZ64EjIqSnQfiCOhiR+5824BajqdkXfwTJfWeXByHXlWu15pvD8MaOGxFQABgA+2xiUkPy0HzkduOkojqAhwzJiD931cUVP2BMjmItvVGpkG4qvOKmJthyTAlIN5z2c5BclAPw3W+vg5FfY6ArmD/F1YN4Iji6nlc9ClMpue0w8YmJj36AeDjQi4fbh3HdH3HRj+uISyykSjTbERfVx0AAIxcnS38xmvTTqdPVFjjnP/tD7Fz7evKl1CFvZyKk1usiMUD5cfbIT/e7iw7cnW2QJj8eHuASCbwfV8su3UE8MO5Z5w+I3nonyjD3sgl8yThTRGxEKh+y22o33Ib+rrq2E6n6ShL78m2OBun7zaLrUOrBf0+fbdZIHkw7shN1bIk2ta4MkAe9FKULOPNRWJLr5ILlGUh/MOiXCjbELZvejkAAJxqfBFIx+Gqr6sOvvm8OUAuWYbDe6u+hGW3jgDAHHkw1uDWnfJDreL8qoFAOhKFkmfLg7kykJdvB0iDv5MhrIRBtDxMnWp8USAP9TBIjJGrswXyoC6NjfC6r6tu3n2AInm4GdBof4PID7WK+sF73q6nGfbUAJIGvykSD6SG8gkyffkmeiDsVM6D6IDeJT/ezurK6fLva4OPPRzGEJz30e1hcYEyfWNp4oHUYBvA930hvXhT+bYOfJrp0LRvevm8oYqCkg1nWThVxpXeN9/eJeRYSZ6l9XXVwfsbHhRegoSyLlPUZBbmhsgLiRxRxMdLoQ+WKuMWztOMTUx6PeuKQ8uvl8573X+RFdiu/wqX6LFGoGgn6rqGigzlIgk+QAD8KnW1oiQr0TJxTIc31RZC7/CMNzbvUON5gEv6czA6UnFrQZXCnBd/Lv1WgyNYpQhYlq0M27ioOJzxpJJx9uSxwEpvbqpWuzvNrQVVGvQsUhjkeC4OArqCJRB90ZSUFgrO23AxkW5qDmBGHATGTvT7pUKWWwuqMMS2xpVw2ZA8CJlEUQgYBUoP5Nq4nLfh4iSOPLhvRHefTTcfKXlkYINVIXkgP9Qa1UQsBHRF5CFM3seKSzZOqFahqwEf/PzPq6uixzXZeEUPHQMBIyEygWQyqFacOVkOc+eq9ccibFE/eM/LQ6fISqvQ1QDduSmTc0lRCRgVsQTRdHFPtf5DZVQk4w7lh7laPNuiWkgc7W8QeJg9P5QRcY7/pYbJobyoBIyKWAhkMsuiMhzJujtaRG5q7pp6n9xUbehxWiTRno0ALyEYv9HzyLq/5FQTuDPUJvdkGY5cJvo2+B9pqWErZvkcgAAAAABJRU5ErkJggg==",
+            "textures": [
+                {
+                    "t": "s",
+                    "n": "cursor",
+                    "x": 0,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_s",
+                    "x": 16,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_1",
+                    "x": 32,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_2",
+                    "x": 48,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_3",
+                    "x": 64,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_4",
+                    "x": 80,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_5",
+                    "x": 96,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_6",
+                    "x": 112,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "d_l",
+                    "x": 128,
+                    "y": 10,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "solid",
+                    "x": 1,
+                    "y": 0,
+                    "w": 1,
+                    "h": 1
+                },
+                {
+                    "t": "s",
+                    "n": "g_0",
+                    "x": 0,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "g_1",
+                    "x": 16,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "s_0",
+                    "x": 32,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "s_1",
+                    "x": 48,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "b_0",
+                    "x": 64,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "b_1",
+                    "x": 80,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "w_0",
+                    "x": 96,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "w_1",
+                    "x": 112,
+                    "y": 26,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "br_0",
+                    "x": 96,
+                    "y": 42,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "br_1",
+                    "x": 112,
+                    "y": 42,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "node",
+                    "x": 0,
+                    "y": 42,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "gr_0",
+                    "x": 16,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "gr_1",
+                    "x": 24,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "gr_2",
+                    "x": 16,
+                    "y": 50,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "gr_3",
+                    "x": 24,
+                    "y": 50,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "tree",
+                    "x": 32,
+                    "y": 42,
+                    "w": 16,
+                    "h": 16
+                },
+                {
+                    "t": "s",
+                    "n": "buc",
+                    "x": 48,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "sh",
+                    "x": 48,
+                    "y": 50,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "dag",
+                    "x": 56,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "sw",
+                    "x": 56,
+                    "y": 50,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "heal",
+                    "x": 64,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "s",
+                    "n": "die",
+                    "x": 72,
+                    "y": 42,
+                    "w": 8,
+                    "h": 8
+                },
+                {
+                    "t": "r",
+                    "n": [
+                        "a",
+                        "b",
+                        "c",
+                        "d",
+                        "e",
+                        "f",
+                        "g",
+                        "h",
+                        "i",
+                        "j",
+                        "k",
+                        "l",
+                        "m",
+                        "n",
+                        "o",
+                        "p",
+                        "q",
+                        "r",
+                        "s",
+                        "t",
+                        "u",
+                        "v",
+                        "w",
+                        "x",
+                        "y",
+                        "z",
+                        ".",
+                        "!",
+                    ],
+                    "x": 0,
+                    "y": 0,
+                    "w": 5,
+                    "h": 5
+                },
+                {
+                    "t": "r",
+                    "n": [
+                        "1",
+                        "2",
+                        "3",
+                        "4",
+                        "5",
+                        "6",
+                        "7",
+                        "8",
+                        "9",
+                        "0",
+                        "#",
+                        "[",
+                        "]",
+                        "-",
+                        "+",
+                        "/",
+                        "\\",
+                        "|",
+                        ":",
+                        "(",
+                        ")",
+                        "<",
+                        ">",
+                        ",",
+                        "'",
+                        '"',
+                        "%",
+                        "?"
+                    ],
+                    "x": 0,
+                    "y": 5,
+                    "w": 5,
+                    "h": 5
+                }
+            ]
+        };
+        const image = new Image();
+        return new Promise((resolve, reject) => {
+            try {
+                image.addEventListener("load", () => {
+                    const glTexture = gl._createTexture(image);
+                    ATLAS_STORE.set(sheet.name, glTexture);
+                    for (const texture of sheet.textures) {
+                        if (texture.t === "s") {
+                            TEXTURE_STORE.set(texture.n, {
+                                atlas: glTexture,
+                                w: texture.w,
+                                h: texture.h,
+                                u0: texture.x / image.width,
+                                v0: texture.y / image.height,
+                                u1: (texture.x + texture.w) / image.width,
+                                v1: (texture.y + texture.h) / image.height
+                            });
+                        }
+                        else {
+                            for (let ox = texture.x, i = 0; ox < image.width; ox += texture.w) {
+                                TEXTURE_STORE.set(texture.n[i], {
+                                    atlas: glTexture,
+                                    w: texture.w,
+                                    h: texture.h,
+                                    u0: ox / image.width,
+                                    v0: texture.y / image.height,
+                                    u1: (ox + texture.w) / image.width,
+                                    v1: (texture.y + texture.h) / image.height
+                                });
+                                i++;
+                            }
+                        }
+                    }
+                    resolve();
+                });
+                image.src = sheet.url;
+            }
+            catch (err) {
+                reject(err);
+            }
+        });
+    });
+}
+/// <reference path="./gl.ts" />
+/// <reference path="./assets.ts" />
+/// <reference path="./util.ts" />
+function drawTexture(textureName, x, y, sx = 1, sy = 1) {
+    const t = TEXTURE_STORE.get(textureName);
+    gl._push();
+    gl._tran(x, y);
+    gl._scale(sx, sy);
+    gl._draw(t.atlas, 0, 0, t.w, t.h, t.u0, t.v0, t.u1, t.v1);
+    gl._pop();
+}
+var Align;
+(function (Align) {
+    Align[Align["L"] = 0] = "L";
+    Align[Align["C"] = 1] = "C";
+    Align[Align["R"] = 2] = "R";
+})(Align || (Align = {}));
+function drawText(text, x, y, params = { _colour: white, _textAlign: Align.L, _scale: 1, _wrap: 0 }) {
+    params._colour = params._colour || white;
+    params._textAlign = params._textAlign || Align.L;
+    params._scale = params._scale || 1;
+    params._wrap = params._wrap || 0;
+    const words = text.toLowerCase().split(" ");
+    const orgx = x;
+    let offx = 0;
+    const lineLength = params._wrap === 0 ? text.split("").length * 6 : params._wrap;
+    let alignmentOffset = 0;
+    if (params._textAlign === Align.C) {
+        alignmentOffset = ~~(-lineLength / 2);
+    }
+    else if (params._textAlign === Align.R) {
+        alignmentOffset = ~~-lineLength;
+    }
+    gl._col(params._colour);
+    for (const word of words) {
+        if (params._wrap !== 0 && offx + word.length * 6 > params._wrap) {
+            y += 6 * params._scale;
+            offx = 0;
+        }
+        for (const letter of word.split("")) {
+            const t = TEXTURE_STORE.get(letter);
+            x = orgx + offx;
+            gl._push();
+            gl._tran(x, y);
+            gl._scale(params._scale, params._scale);
+            gl._draw(t.atlas, alignmentOffset, 0, t.w, t.h, t.u0, t.v0, t.u1, t.v1);
+            gl._pop();
+            offx += 6 * params._scale;
+        }
+        offx += 6 * params._scale;
+    }
+    gl._col(white);
+}
+function drawLine(start, end, color = white) {
+    let dx = Math.abs(end.x - start.x);
+    let dy = Math.abs(end.y - start.y);
+    let x = start.x;
+    let y = start.y;
+    let n = 1 + dx + dy;
+    const xInc = (start.x < end.x ? 1 : -1);
+    const yInc = (start.y < end.y ? 1 : -1);
+    let e = dx - dy;
+    dx *= 2;
+    dy *= 2;
+    gl._col(color);
+    while (n > 0) {
+        drawTexture("solid", x, y);
+        if (e > 0) {
+            x += xInc;
+            e -= dy;
+        }
+        else {
+            y += yInc;
+            e += dx;
+        }
+        n -= 1;
+    }
+    gl._col(white);
+}
+var V2;
+(function (V2) {
+    function copy(v2) {
+        return { x: v2.x, y: v2.y };
+    }
+    V2.copy = copy;
+    function set(a, b) {
+        a.x = b.x;
+        a.y = b.y;
+    }
+    V2.set = set;
+    function add(a, b) {
+        const result = copy(a);
+        result.x += b.x;
+        result.y += b.y;
+        return result;
+    }
+    V2.add = add;
+})(V2 || (V2 = {}));
+const events = new Map();
+function subscribe(eventName, observerName, handler) {
+    if (!events.has(eventName)) {
+        events.set(eventName, new Map());
+    }
+    events.get(eventName).set(observerName, handler);
+}
+function unsubscribe(eventName, observerName) {
+    events.get(eventName).delete(observerName);
+}
+function unsubscribeAll(eventName) {
+    events.get(eventName).clear();
+}
+function emit(eventName, ...params) {
+    const handlers = events.get(eventName);
+    if (handlers) {
+        for (const [observerName, handler] of handlers) {
+            setTimeout(handler, 0, ...params);
+        }
+    }
+}
+/// <reference path="./v2.ts" />
+/// <reference path="./events.ts" />
+var mouse;
+(function (mouse) {
+    mouse._position = { x: 400, y: 225 };
+    mouse._over = new Map();
+    mouse._inputDisabled = true;
+    let mdown = false;
+    // store copy: the original locked the mouse pointer, which the store's game frame
+    // does not allow. This version reads the normal mouse position instead.
+    function _initialize(canvas) {
+        mouse._inputDisabled = false;
+        canvas.style.cursor = "none";
+        canvas.addEventListener("click", () => {
+            if (!mouse._inputDisabled) {
+                emit("mclick", V2.copy(mouse._position));
+            }
+        });
+        canvas.addEventListener("mousedown", (e) => {
+            updatePosition(e);
+            if (!mouse._inputDisabled) {
+                mdown = true;
+                emit("mdown", V2.copy(mouse._position));
+            }
+        });
+        canvas.addEventListener("mouseup", (e) => {
+            updatePosition(e);
+            if (!mouse._inputDisabled) {
+                mdown = false;
+                emit("mup", V2.copy(mouse._position));
+            }
+        });
+        function updatePosition(e) {
+            const r = canvas.getBoundingClientRect();
+            mouse._position.x = (e.clientX - r.left) / r.width * canvas.width;
+            mouse._position.y = (e.clientY - r.top) / r.height * canvas.height;
+            if (mouse._position.x >= 800) {
+                mouse._position.x = 800 - 1;
+            }
+            if (mouse._position.y >= SCREEN_HEIGHT) {
+                mouse._position.y = SCREEN_HEIGHT - 1;
+            }
+            if (mouse._position.x < 0) {
+                mouse._position.x = 0;
+            }
+            if (mouse._position.y < 0) {
+                mouse._position.y = 0;
+            }
+        }
+        canvas.addEventListener("mousemove", (e) => {
+            updatePosition(e);
+            emit("mmove", V2.copy(mouse._position), mdown);
+        }, false);
+    }
+    mouse._initialize = _initialize;
+})(mouse || (mouse = {}));
+const easeInBack = (t) => {
+    const s = 1.70158;
+    return (t) * t * ((s + 1) * t - s);
+};
+function* Interpolator(duration, easingFn = (t) => t) {
+    const start = yield 0;
+    let now = start;
+    while (now - start < duration) {
+        const val = easingFn((now - start) / duration);
+        now = yield val;
+    }
+    if (now - start >= duration) {
+        return 1;
+    }
+}
+/// <reference path="./interpolator.ts" />
+/// <reference path="./util.ts" />
+let idGen = 0;
+class SceneNode {
+    constructor(scene = null) {
+        this._nodes = new Map();
+        this._rel = { x: 0, y: 0 };
+        this._anchor = { x: 0, y: 0 };
+        this._anim = null;
+        this._size = { x: 0, y: 0 };
+        this._enabled = true;
+        this._visible = true;
+        this._id = idGen++;
+        this._SCENE = scene;
+    }
+    get _scene() {
+        if (this._SCENE === null) {
+            return this._parent._scene;
+        }
+        return this._SCENE;
+    }
+    get _abs() {
+        return {
+            x: this._anchor.x + (this._parent ? this._parent._abs.x + this._rel.x : this._rel.x),
+            y: this._anchor.y + (this._parent ? this._parent._abs.y + this._rel.y : this._rel.y)
+        };
+    }
+    _add(...nodes) {
+        for (const node of nodes) {
+            if (node._parent) {
+                node._parent._remove(node);
+            }
+            this._nodes.set(node._id, node);
+            node._parent = this;
+        }
+    }
+    _remove(node) {
+        node._parent = null;
+        this._nodes.delete(node._id);
+    }
+    _destroy() {
+        // Remove this from it's parent
+        if (this._parent) {
+            this._parent._remove(this);
+        }
+        // Destroy all chidlren
+        if (this._nodes) {
+            for (const [id, node] of this._nodes) {
+                node._destroy();
+            }
+        }
+        // Wipe internals
+        this._id = null;
+        this._parent = null;
+        this._nodes = null;
+        this._rel = null;
+        this._size = null;
+        this._enabled = false;
+        this._visible = false;
+    }
+    _nodesAt(pt) {
+        const result = [];
+        if (this._rel && inside(pt, this._abs, this._size)) {
+            result.push(this);
+            for (const [id, child] of this._nodes) {
+                result.push(...child._nodesAt(pt));
+            }
+        }
+        return result;
+    }
+    _moveTo(dest, duration = 0, callback = null, easingFn = (t) => t) {
+        const o = V2.copy(this._rel);
+        const d = V2.copy(dest);
+        if (o.x === d.x && o.y === d.y) {
+            return;
+        }
+        if (duration === 0) {
+            this._rel = V2.copy(dest);
+            return;
+        }
+        const interp = Interpolator(duration, easingFn);
+        this._anim = (now) => {
+            const i = interp.next(now);
+            this._rel.x = o.x + Math.round((d.x - o.x) * i.value);
+            this._rel.y = o.y + Math.round((d.y - o.y) * i.value);
+            if (i.done) {
+                this._rel.x = d.x;
+                this._rel.y = d.y;
+                if (callback) {
+                    window.setTimeout(callback, 0);
+                }
+            }
+            return i.done;
+        };
+    }
+    _update(delta, now) {
+        if (this._anim) {
+            if (this._anim(now)) {
+                this._anim = null;
+            }
+        }
+        if (this._enabled) {
+            for (const [id, node] of this._nodes) {
+                node._update(delta, now);
+            }
+        }
+    }
+    _draw(delta, now) {
+        if (this._visible && this._enabled) {
+            for (const [id, node] of this._nodes) {
+                node._draw(delta, now);
+            }
+        }
+    }
+}
+/// <reference path="./scene-node.ts" />
+/// <reference path="./mouse.ts" />
+/// <reference path="./util.ts" />
+var SceneManager;
+(function (SceneManager) {
+    const scenes = new Map();
+    const stack = [];
+    function _register(scene) {
+        scenes.set(scene._name, scene);
+    }
+    SceneManager._register = _register;
+    function _push(name) {
+        const newScene = scenes.get(name);
+        if (stack.length > 0) {
+            stack[stack.length - 1]._transitionOut();
+        }
+        stack.push(newScene);
+        stack[stack.length - 1]._transitionIn();
+    }
+    SceneManager._push = _push;
+    function _pop() {
+        stack[stack.length - 1]._transitionOut();
+        stack.pop();
+        if (stack.length > 0) {
+            stack[stack.length - 1]._transitionIn();
+        }
+    }
+    SceneManager._pop = _pop;
+    function _update(delta, now) {
+        stack[stack.length - 1]._update(delta, now);
+    }
+    SceneManager._update = _update;
+    function _draw(delta, now) {
+        stack[stack.length - 1]._draw(delta, now);
+    }
+    SceneManager._draw = _draw;
+})(SceneManager || (SceneManager = {}));
+class Scene {
+    constructor(name, transitionIn = null, transitionOut = null, update = null, draw = null) {
+        this._name = name;
+        this._tranIn = transitionIn;
+        this._tranOut = transitionOut;
+        this._updateFn = update;
+        this._drawFn = draw;
+    }
+    _transitionIn() {
+        this._root = new SceneNode(this);
+        this._root._rel = { x: 0, y: 0 };
+        this._root._size = { x: SCREEN_WIDTH, y: SCREEN_HEIGHT };
+        this._cursor = new Sprite([
+            { _tex: "cursor", _duration: 0 }
+        ], V2.copy(mouse._position));
+        this._root._add(this._cursor);
+        if (this._tranIn) {
+            this._tranIn();
+        }
+        subscribe("mmove", this._name, (pos) => {
+            if (this._cursor._enabled) {
+                V2.set(this._cursor._rel, pos);
+                mouse._over.clear();
+                const nodes = this._root._nodesAt(pos);
+                for (let i = 0; i < nodes.length; i++) {
+                    mouse._over.set(nodes[i]._id, nodes[i]);
+                }
+            }
+        });
+        emit("mmove", V2.copy(mouse._position), false);
+    }
+    _transitionOut() {
+        unsubscribe("mmove", this._name);
+        mouse._over.clear();
+        if (this._tranOut) {
+            this._tranOut();
+        }
+        this._root._destroy();
+    }
+    _update(delta, now) {
+        if (this._updateFn) {
+            this._updateFn(delta, now);
+        }
+        this._root._update(delta, now);
+    }
+    _draw(delta, now) {
+        this._root._draw(delta, now);
+        if (this._drawFn) {
+            this._drawFn(delta, now);
+        }
+        this._cursor._draw(delta, now);
+    }
+}
+/// <reference path="./events.ts" />
+/// <reference path="./v2.ts" />
+/// <reference path="./gl.ts" />
+/// <reference path="./draw.ts" />
+/// <reference path="./scene-node.ts" />
+/// <reference path="./zzfx.d.ts" />
+/// <reference path="./util.ts" />
+class Button extends SceneNode {
+    constructor(text, x, y, w, h, onClick, colourNormal = 0xFF3326be, colourHover = 0xFF3d2bd9, colourPressed = 0xFF271c8c, shadow = 0x99000000) {
+        super();
+        this._down = false;
+        this._hover = false;
+        this._text = text;
+        this._rel = { x, y };
+        this._size = { x: w, y: h };
+        this._onClick = onClick;
+        this._colour = colourNormal;
+        this._colourNormal = colourNormal;
+        this._colourHover = colourHover;
+        this._colourPressed = colourPressed;
+        this._shadow = shadow;
+        subscribe("mmove", `btn_${this._id}`, (pos, mdown) => {
+            if (this._enabled && !mdown && (!this._parent || this._parent._enabled)) {
+                if (mouse._over.has(this._id)) {
+                    this._colour = this._colourHover;
+                    if (!this._hover) {
+                        zzfx(1, .02, 440, .05, .55, 0, 0, 0, .1);
+                    }
+                    this._hover = true;
+                }
+                else {
+                    this._colour = this._colourNormal;
+                    this._hover = false;
+                }
+            }
+        });
+        subscribe("mdown", `btn_${this._id}`, (pos) => {
+            if (this._enabled && (!this._parent || this._parent._enabled)) {
+                if (mouse._over.has(this._id)) {
+                    this._colour = this._colourPressed;
+                    this._rel.x += 1;
+                    this._rel.y += 1;
+                    if (!this._down) {
+                        zzfx(1, .02, 220, .05, .55, 0, 0, 0, .1); // ZzFX 0
+                    }
+                    this._down = true;
+                }
+            }
+        });
+        subscribe("mup", `btn_${this._id}`, (pos) => {
+            if (this._enabled && (!this._parent || this._parent._enabled)) {
+                if (this._down) {
+                    this._colour = this._colourNormal;
+                    this._rel.x -= 1;
+                    this._rel.y -= 1;
+                    this._down = false;
+                }
+                if (mouse._over.has(this._id)) {
+                    zzfx(1, .02, 330, .05, .55, 0, 0, 0, .1); // ZzFX 0
+                    this._onClick(this);
+                    this._colour = this._colourHover;
+                }
+            }
+        });
+    }
+    _destroy() {
+        unsubscribe("mmove", `btn_${this._id}`);
+        unsubscribe("mdown", `btn_${this._id}`);
+        unsubscribe("mup", `btn_${this._id}`);
+        super._destroy();
+    }
+    _draw(delta, now) {
+        if (this._visible) {
+            if (!this._down) {
+                gl._col(this._shadow);
+                drawTexture("solid", this._abs.x + 1, this._abs.y + 1, this._size.x + 1, this._size.y + 1);
+            }
+            gl._col(this._colour);
+            drawTexture("solid", this._abs.x, this._abs.y, this._size.x, this._size.y);
+            gl._col(white);
+            drawText(this._text, this._abs.x + ~~(this._size.x / 2), this._abs.y - 2 + ~~(this._size.y / 2), { _textAlign: Align.C });
+            super._draw(delta, now);
+        }
+    }
+}
+/// <reference path="./scene-node.ts" />
+/// <reference path="./assets.ts" />
+/// <reference path="./draw.ts" />
+/// <reference path="./v2.ts" />
+/// <reference path="./util.ts" />
+class Sprite extends SceneNode {
+    constructor(frames, position, scale = { x: 1, y: 1 }, colour = white) {
+        super();
+        this._progress = 0;
+        this._loop = false;
+        this._durationTimer = -1;
+        const texture = TEXTURE_STORE.get(frames[0]._tex);
+        this._frames = frames;
+        this._rel = V2.copy(position);
+        this._scale = V2.copy(scale);
+        this._size = { x: texture.w * this._scale.x, y: texture.h * this._scale.y };
+        this._colour = colour;
+    }
+    _destroy() {
+        super._destroy();
+    }
+    get _currentFrame() {
+        if (this._duration === 0) {
+            return this._frames[0];
+        }
+        else {
+            let totalDuration = 0;
+            for (const frame of this._frames) {
+                totalDuration += frame._duration;
+                if (this._progress <= totalDuration) {
+                    return frame;
+                }
+            }
+            return this._frames[this._frames.length - 1];
+        }
+    }
+    get _duration() {
+        if (this._durationTimer === -1) {
+            this._durationTimer = 0;
+            for (const frame of this._frames) {
+                this._durationTimer += frame._duration;
+            }
+        }
+        return this._durationTimer;
+    }
+    _update(delta, now) {
+        if (this._duration === 0) {
+            return;
+        }
+        else {
+            this._progress += delta;
+            if (this._progress > this._duration) {
+                if (this._loop) {
+                    this._progress = 0;
+                }
+                else {
+                    this._progress = 0;
+                }
+            }
+        }
+    }
+    _draw(delta, now) {
+        gl._col(this._colour);
+        drawTexture(this._currentFrame._tex, this._abs.x, this._abs.y, this._scale.x, this._scale.y);
+        gl._col(white);
+        super._draw(delta, now);
+    }
+}
+/// <reference path="../button.ts" />
+/// <reference path="../consts.ts" />
+/// <reference path="../scene.ts" />
+/// <reference path="../sprite.ts" />
+/// <reference path="../util.ts" />
+const mainMenuScene = new Scene("MainMenu", () => {
+    mainMenuScene._root
+        ._add(new Button("begin adventure", SCREEN_WIDTH / 2 - 100, SCREEN_HEIGHT / 2 + 50, 200, 40, () => {
+        SceneManager._push("GameSetup");
+    }));
+}, () => {
+}, (delta) => { }, (delta) => {
+    drawText("js13k 2019", 5, 5, { _textAlign: Align.L, _scale: 3, _colour: 0xFF3326be });
+    drawText("theme: back", 5, 25, { _textAlign: Align.L, _scale: 2 });
+    drawText("super", 398, 125, { _textAlign: Align.R, _scale: 7, _colour: red });
+    drawText("backpacking", 402, 140, { _textAlign: Align.L, _scale: 4, _colour: 0xFF2264A4 });
+    drawText("adventure", 400, 165, { _textAlign: Align.C, _scale: 3 });
+    drawTexture("solid", 0, 40, 800, 1);
+    drawTexture("solid", 0, 435, 800, 1);
+    drawText(`(c) 2019 david brad`, 5, 440, { _textAlign: Align.L, _scale: 1 });
+});
+/// <reference path="./scene-node.ts" />
+/// <reference path="./util.ts" />
+/// <reference path="./events.ts" />
+class Dice extends SceneNode {
+    constructor(values = [1, 2, 3, 4, 5, 6], colour = white, scale = 2) {
+        super();
+        this._value = 1;
+        this._rolling = false;
+        this._rollStart = 0;
+        this._rollDuration = 0;
+        this._held = false;
+        this._used = false;
+        this._lock = false;
+        this._values = values;
+        this._colour = colour;
+        this._scale = scale;
+        this._size = { x: 16 * scale, y: 16 * scale };
+        subscribe("mdown", `dice_${this._id}`, (pos) => {
+            if (!this._used && !this._lock &&
+                mouse._over.has(this._id) && !this._rolling) {
+                this._scene._cursor._add(this);
+                this._rel = { x: -8 * scale, y: -8 * scale };
+                this._held = true;
+            }
+        });
+        subscribe("mup", `dice_${this._id}`, (pos) => {
+            if (this._held) {
+                this._held = false;
+                for (const [id, node] of mouse._over) {
+                    if (node instanceof ActionSlot && node._nodes.size === 0) {
+                        this._rel = { x: 0, y: 0 };
+                        node._add(this);
+                        if (node._onDrop()) {
+                            return;
+                        }
+                    }
+                }
+                gameState._tray._add(this);
+            }
+        });
+    }
+    _destroy() {
+        unsubscribe("mdown", `dice_${this._id}`);
+        unsubscribe("mup", `dice_${this._id}`);
+        super._destroy();
+    }
+    _update(delta, now) {
+        if (this._rolling) {
+            this._roll(now);
+        }
+    }
+    _roll(now) {
+        if (!this._rolling) {
+            this._rolling = true;
+            this._rollStart = now;
+            this._rollDuration = rand(222, 1111);
+        }
+        if (this._rolling && now - this._rollStart >= this._rollDuration) {
+            this._rolling = false;
+            zzfx(1, .02, 330, .05, .55, 0, 0, 0, .1); // ZzFX 0
+            return;
+        }
+        this._value = this._values[rand(0, 5)];
+    }
+    _draw(delta, now) {
+        gl._col(this._colour);
+        drawTexture(`d_${this._value}`, this._abs.x, this._abs.y, this._scale, this._scale);
+        gl._col(white);
+        if (this._lock) {
+            drawTexture(`d_l`, this._abs.x, this._abs.y, this._scale, this._scale);
+        }
+        super._draw(delta, now);
+    }
+}
+class DiceTray extends SceneNode {
+    constructor() {
+        super();
+        this._dice = [];
+        this._size.x = 40;
+        this._size.y = 40;
+    }
+    _lock(num) {
+        for (let i = 0; i < num; i++) {
+            if (this._dice[i]) {
+                this._dice[i]._lock = true;
+            }
+        }
+    }
+    _restock(now) {
+        this._nodes.clear();
+        for (const def of this._dice) {
+            const die = new Dice(def._values, def._colour);
+            die._roll(now + 500);
+            die._lock = def._lock || false;
+            def._lock = false;
+            this._add(die);
+        }
+    }
+    _update(delta, now) {
+        let xOff = 4;
+        for (const [id, child] of this._nodes) {
+            if (child instanceof Dice) {
+                child._rel = { x: xOff, y: 4 };
+                xOff += 36;
+            }
+        }
+        this._size.x = this._dice.length * 36 + 4;
+        super._update(delta, now);
+    }
+    _draw(delta, now) {
+        gl._col(white);
+        super._draw(delta, now);
+    }
+}
+/// <reference path="./dice.ts" />
+/// <reference path="./scene-node.ts" />
+/// <reference path="./interpolator.ts" />
+/// <reference path="./util.ts" />
+class Enemy extends SceneNode {
+    constructor(die) {
+        super();
+        this._name = "";
+        this._desc = [];
+        this._maxHp = 0;
+        this._hp = 0;
+        this._size = { x: 80, y: 80 };
+        const dice = new Dice(die, white, 1);
+        dice._used = true;
+        dice._rel.x = -16;
+        this._add(dice);
+    }
+    get _dice() {
+        return Array.from(this._nodes, ([id, die]) => die).filter((d) => d instanceof Dice);
+    }
+    _roll(now) {
+        for (const die of this._dice) {
+            die._roll(now);
+        }
+    }
+    get _dmg() {
+        return this._dice.reduce((acc, die) => acc + die._value, 0);
+    }
+    get _isDead() {
+        return this._hp <= 0;
+    }
+    _draw(delta, now) {
+        drawText(this._name, this._abs.x, this._abs.y + 17, { _textAlign: Align.R, _scale: 2 });
+        for (let i = 0; i < this._desc.length; i++) {
+            drawText(this._desc[i], this._abs.x, this._abs.y + 28 + i * 6, { _textAlign: Align.R });
+        }
+        drawText(`${this._hp <= 0 ? 0 : this._hp}/${this._maxHp}`, 600, 330, { _textAlign: Align.R, _scale: 2 });
+        super._draw(delta, now);
+    }
+}
+/// <reference path="./scene-node.ts" />
+/// <reference path="./mouse.ts" />
+/// <reference path="./draw.ts" />
+var ItemType;
+(function (ItemType) {
+    ItemType[ItemType["combat"] = 0] = "combat";
+    ItemType[ItemType["dice"] = 1] = "dice";
+    ItemType[ItemType["any"] = 2] = "any";
+})(ItemType || (ItemType = {}));
+class Item extends SceneNode {
+    constructor(name, type, action, spriteName, colour = white) {
+        super();
+        this._name = "";
+        this._name = name;
+        this._type = type;
+        this._action = action;
+        this._size = { x: 16, y: 16 };
+        this._add(new Sprite([{ _tex: spriteName, _duration: 0 }], { x: 0, y: 0 }, { x: 2, y: 2 }, colour));
+    }
+    _update(delta, now) {
+        if (mouse._over.has(this._id)) {
+            drawText(this._name, this._abs.x + 9, this._abs.y - 9, { _textAlign: Align.C });
+        }
+        super._update(delta, now);
+    }
+}
+/// <reference path="./dice.ts" />
+/// <reference path="./encounter.ts" />
+/// <reference path="./item.ts" />
+var Dif;
+(function (Dif) {
+    Dif[Dif["None"] = 0] = "None";
+    Dif[Dif["Easy"] = 1] = "Easy";
+    Dif[Dif["Medium"] = 2] = "Medium";
+    Dif[Dif["Hard"] = 3] = "Hard";
+})(Dif || (Dif = {}));
+var GameLen;
+(function (GameLen) {
+    GameLen[GameLen["None"] = 0] = "None";
+    GameLen[GameLen["Short"] = 1] = "Short";
+    GameLen[GameLen["Medium"] = 2] = "Medium";
+    GameLen[GameLen["Long"] = 3] = "Long";
+})(GameLen || (GameLen = {}));
+const gameState = {
+    _food: 0,
+    _hp: 0,
+    _maxHp: 0,
+    _def: 0,
+    _diff: Dif.None,
+    _gameLength: GameLen.None,
+    _tray: null,
+    _map: null,
+    _mapLength: 0,
+    _encounter: null,
+    _debuffs: [],
+    _inventory: [],
+    _lootDeck: []
+};
+function attackPlayer(val) {
+    if (gameState._def > 0) {
+        val -= gameState._def;
+    }
+    if (val > 0) {
+        gameState._hp -= val;
+    }
+}
+function heal(val) {
+    gameState._hp += val;
+    if (gameState._hp > gameState._maxHp) {
+        gameState._hp = gameState._maxHp;
+    }
+}
+function getInventoryActions() {
+    for (const item of gameState._inventory) {
+        if (item._type === ItemType.combat &&
+            (gameState._encounter._type === EncounterType.Fight || gameState._encounter._type === EncounterType.Boss)) {
+            gameState._encounter._add(item._action());
+        }
+        if (item._type === ItemType.any) {
+            gameState._encounter._add(item._action());
+        }
+    }
+}
+/// <reference path="./scene-node.ts" />
+/// <reference path="./draw.ts" />
+/// <reference path="./enemy.ts" />
+/// <reference path="./dice.ts" />
+/// <reference path="./sprite.ts" />
+/// <reference path="./consts.ts" />
+/// <reference path="./game-state.ts" />
+/// <reference path="./util.ts" />
+var EncounterType;
+(function (EncounterType) {
+    EncounterType[EncounterType["Empty"] = 0] = "Empty";
+    EncounterType[EncounterType["Camp"] = 1] = "Camp";
+    EncounterType[EncounterType["Loot"] = 2] = "Loot";
+    EncounterType[EncounterType["Fight"] = 3] = "Fight";
+    EncounterType[EncounterType["Boss"] = 4] = "Boss";
+})(EncounterType || (EncounterType = {}));
+class Encounter extends SceneNode {
+    constructor() {
+        super();
+        this._tips = [];
+        this._isComplete = false;
+        this._onComplete = () => { };
+        this._rel = { x: 0, y: 0 };
+        this._size = { x: 800, y: 350 };
+    }
+    _empty() {
+        for (const [id, child] of this._nodes) {
+            if (child instanceof ActionCard) {
+                child._destroy();
+            }
+        }
+        if (this._enemy) {
+            this._remove(this._enemy);
+            this._enemy = null;
+        }
+    }
+    _removeActionCards(name) {
+        for (const [id, child] of this._nodes) {
+            if (child instanceof ActionCard && child._name === name) {
+                child._visible = false;
+                child._destroy();
+            }
+        }
+    }
+    _update(delta, now) {
+        let actionCount = 0;
+        let row = 0;
+        let col = 0;
+        for (const [id, child] of this._nodes) {
+            if (child instanceof ActionCard) {
+                actionCount++;
+                if (child._enabled && !child._anim) {
+                    if (row > 2) {
+                        row = 0;
+                        col++;
+                    }
+                    child._moveTo({ x: 6 + (child._size.x + 4) * col, y: 2 + row * (child._size.y + 4) }, 250);
+                    row++;
+                }
+            }
+        }
+        if (!this._isComplete) {
+            if ((actionCount === 0 && !this._enemy) ||
+                (this._enemy && this._enemy._isDead)) {
+                this._isComplete = true;
+                this._onComplete();
+            }
+        }
+        super._update(delta, now);
+    }
+    _draw(delta, now) {
+        drawText("tips", 400, 210, { _textAlign: Align.C, _scale: 2, _colour: 0xFF262417 });
+        let tipY = 222;
+        for (const tip of this._tips) {
+            drawText(tip, 400, tipY, { _textAlign: Align.C, _colour: 0xFF262417 });
+            tipY += 12;
+        }
+        super._draw(delta, now);
+    }
+}
+class EncounterMap extends SceneNode {
+    constructor() {
+        super();
+        this._rel.x = 0;
+        this._rel.y = 350;
+        this._size.x = 800;
+        this._size.y = 100;
+        for (let x = 0; x < 100; x++) {
+            for (let y = 0; y < 13; y++) {
+                this._add(new Sprite([
+                    { _tex: `gr_${rand(0, 3)}`, _duration: 0 }
+                ], { x: x * 8, y: y * 8 }, { x: 1, y: 1 }, 0xFF33aa33));
+            }
+        }
+        for (let t = 0; t < 100; t++) {
+            this._add(new Sprite([
+                { _tex: `tree`, _duration: 0 }
+            ], { x: rand(0, 800), y: rand(0, 25) }));
+        }
+        this._player = new Sprite([
+            { _tex: "g_0", _duration: 250 },
+            { _tex: "g_1", _duration: 250 }
+        ], { x: 0, y: 26 });
+        this._add(this._player);
+        for (let t = 0; t < 100; t++) {
+            this._add(new Sprite([
+                { _tex: `tree`, _duration: 0 }
+            ], { x: rand(0, 800), y: rand(55, 100) }));
+        }
+    }
+    _destroy() { }
+    _update(delta, now) {
+        this._player._rel.x = this._playerNode._rel.x;
+        super._update(delta, now);
+    }
+    _draw(delta, now) {
+        super._draw(delta, now);
+        gl._col(white);
+        drawTexture("solid", this._abs.x, this._abs.y, 800, 1);
+        gl._col(0Xaa000000);
+        drawTexture("solid", this._abs.x + this._size.x / 2 - 100, this._abs.y + 2, 200, 12);
+        if (this._playerNode._encounter) {
+            drawText(this._playerNode._encounter._name, this._abs.x + this._size.x / 2, this._abs.y + 2, { _textAlign: Align.C, _scale: 2 });
+        }
+        else {
+            drawText("forest entrance", this._abs.x + this._size.x / 2, this._abs.y + 2, { _textAlign: Align.C, _scale: 2 });
+        }
+    }
+}
+class EncounterNode extends SceneNode {
+    constructor(encounter = emptyEncounter()) {
+        super();
+        this._next = null;
+        this._previous = null;
+        this._encounter = null;
+        this._size = { x: 16, y: 16 };
+        this._encounter = encounter;
+    }
+    _destroy() { }
+    _draw(delta, now) {
+        if (this._next) {
+            gl._col(white);
+            const origin = V2.add(this._abs, { x: 8, y: 8 });
+            drawLine(origin, V2.add(origin, { x: 16, y: 0 }));
+        }
+        if (!this._encounter || this._encounter._type === EncounterType.Empty) {
+            gl._col(0xFFff8888);
+        }
+        else if (this._encounter._type === EncounterType.Camp) {
+            //gl._col(0xFF22ff22);
+            gl._col(0xFFff8888);
+        }
+        else if (this._encounter._type === EncounterType.Loot) {
+            gl._col(0xFF22ffff);
+        }
+        else if (this._encounter._type === EncounterType.Fight) {
+            //gl._col(0xFF3399ff);
+            gl._col(0xFFff8888);
+        }
+        else if (this._encounter._type === EncounterType.Boss) {
+            gl._col(0xFF2222ff);
+        }
+        drawTexture("node", this._abs.x, this._abs.y);
+        gl._col(white);
+        super._draw(delta, now);
+    }
+}
+/// <reference path="./item.ts" />
+/// <reference path="./util.ts" />
+function daggerItem() {
+    return new Item(daggerName, ItemType.combat, daggerAction, "dag");
+}
+function swordItem() {
+    return new Item(swordName, ItemType.combat, swordAction, "sw");
+}
+function bucklerItem() {
+    return new Item(bucklerName, ItemType.combat, bucklerAction, "buc");
+}
+function shieldItem() {
+    return new Item(shieldName, ItemType.combat, shieldAction, "sh");
+}
+function bandageItem() {
+    return new Item(bandageName, ItemType.any, bandageAction, "heal");
+}
+function firstAidItem() {
+    return new Item(firstAidName, ItemType.any, firstAidAction, "heal");
+}
+function diceItem() {
+    return new Item("normal die", ItemType.dice, null, "die");
+}
+function riskyDiceItem() {
+    return new Item("risky die", ItemType.dice, null, "die", 0xFF8888FF);
+}
+function midDiceItem() {
+    return new Item("middle die", ItemType.dice, null, "die", 0xFFFF8888);
+}
+/// <reference path="../consts.ts" />
+/// <reference path="../scene.ts" />
+/// <reference path="../util.ts" />
+/// <reference path="../dice.ts" />
+/// <reference path="../button.ts" />
+/// <reference path="../encounter.ts" />
+/// <reference path="../game-state.ts" />
+/// <reference path="../item.ts" />
+/// <reference path="../item-factory.ts" />
+let gameDifficultyContainer;
+let gameLengthContainer;
+const gameSetupScene = new Scene("GameSetup", () => {
+    gameState._tray = new DiceTray();
+    gameState._tray._dice.push({ _values: [1, 2, 3, 4, 5, 6], _colour: white });
+    gameState._tray._dice.push({ _values: [1, 2, 3, 4, 5, 6], _colour: white });
+    gameState._food = 5;
+    gameState._hp = 10;
+    gameState._maxHp = 10;
+    gameState._diff = Dif.None;
+    gameState._gameLength = GameLen.None;
+    gameDifficultyContainer = new SceneNode();
+    gameDifficultyContainer._rel.x = SCREEN_WIDTH / 2 - 100;
+    gameDifficultyContainer._rel.y = SCREEN_HEIGHT / 2 - 65;
+    gameDifficultyContainer._size.x = 200;
+    gameDifficultyContainer._size.y = 130;
+    gameLengthContainer = new SceneNode();
+    gameLengthContainer._rel.x = SCREEN_WIDTH / 2 - 100;
+    gameLengthContainer._rel.y = SCREEN_HEIGHT / 2 - 65;
+    gameLengthContainer._size.x = 200;
+    gameLengthContainer._size.y = 130;
+    gameSetupScene._root._add(gameDifficultyContainer);
+    gameSetupScene._root._add(gameLengthContainer);
+    gameDifficultyContainer
+        ._add(new Button("easy", 0, 0, 200, 30, () => {
+        gameState._diff = Dif.Easy;
+    }));
+    gameDifficultyContainer
+        ._add(new Button("medium", 0, 50, 200, 30, () => {
+        gameState._diff = Dif.Medium;
+    }));
+    gameDifficultyContainer
+        ._add(new Button("hard", 0, 100, 200, 30, () => {
+        gameState._diff = Dif.Hard;
+    }));
+    gameLengthContainer._add(new Button("short", 0, 0, 200, 30, () => {
+        gameState._gameLength = GameLen.Short;
+        setup();
+        SceneManager._pop();
+        SceneManager._push("Game");
+    }));
+    gameLengthContainer._add(new Button("medium", 0, 50, 200, 30, () => {
+        gameState._gameLength = GameLen.Medium;
+        setup();
+        SceneManager._pop();
+        SceneManager._push("Game");
+    }));
+    gameLengthContainer._add(new Button("long", 0, 100, 200, 30, () => {
+        gameState._gameLength = GameLen.Long;
+        setup();
+        SceneManager._pop();
+        SceneManager._push("Game");
+    }));
+}, () => {
+}, (delta) => {
+    if (gameState._diff === Dif.None) {
+        gameDifficultyContainer._enabled = true;
+        gameDifficultyContainer._visible = true;
+        gameLengthContainer._enabled = false;
+        gameLengthContainer._visible = false;
+    }
+    else {
+        gameDifficultyContainer._enabled = false;
+        gameDifficultyContainer._visible = false;
+        gameLengthContainer._enabled = true;
+        gameLengthContainer._visible = true;
+    }
+}, (delta) => {
+    if (gameState._diff === Dif.None) {
+        drawText("select game difficulty", SCREEN_WIDTH / 2, 100, { _textAlign: Align.C, _scale: 5 });
+    }
+    else {
+        drawText("select game length", SCREEN_WIDTH / 2, 100, { _textAlign: Align.C, _scale: 5 });
+    }
+});
+function setup() {
+    gameState._inventory.length = 0;
+    gameState._lootDeck.length = 0;
+    gameState._lootDeck.push(daggerItem());
+    gameState._lootDeck.push(daggerItem());
+    gameState._lootDeck.push(swordItem());
+    gameState._lootDeck.push(bucklerItem());
+    gameState._lootDeck.push(bucklerItem());
+    gameState._lootDeck.push(shieldItem());
+    gameState._lootDeck.push(bandageItem());
+    gameState._lootDeck.push(bandageItem());
+    gameState._lootDeck.push(firstAidItem());
+    gameState._lootDeck = shuffle(gameState._lootDeck);
+    gameState._encounter = null;
+    gameState._map = new EncounterMap();
+    const gameMap = [];
+    const firstNode = new EncounterNode(null);
+    gameState._map._playerNode = firstNode;
+    gameMap.push(firstNode);
+    gameMap.push(...generateEncounterNodeDeck(Dif.Easy, gameMap[gameMap.length - 1], true));
+    if (gameState._gameLength !== GameLen.Short) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Easy, gameMap[gameMap.length - 1], true));
+    }
+    if (gameState._diff === Dif.Easy) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Easy, gameMap[gameMap.length - 1], true));
+    }
+    const camp1 = new EncounterNode(campEncounter());
+    gameMap[gameMap.length - 1]._next = camp1;
+    camp1._previous = gameMap[gameMap.length - 1];
+    gameMap.push(camp1);
+    const firstBoss = new EncounterNode(bossEncounter(Dif.Easy));
+    gameMap[gameMap.length - 1]._next = firstBoss;
+    firstBoss._previous = gameMap[gameMap.length - 1];
+    gameMap.push(firstBoss);
+    if (gameState._diff === Dif.Medium) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Medium, gameMap[gameMap.length - 1], true));
+    }
+    gameMap.push(...generateEncounterNodeDeck(Dif.Medium, gameMap[gameMap.length - 1], true));
+    if (gameState._gameLength !== GameLen.Short) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Medium, gameMap[gameMap.length - 1]));
+    }
+    if (gameState._gameLength === GameLen.Long) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Medium, gameMap[gameMap.length - 1]));
+    }
+    const camp2 = new EncounterNode(campEncounter());
+    gameMap[gameMap.length - 1]._next = camp2;
+    camp2._previous = gameMap[gameMap.length - 1];
+    gameMap.push(camp2);
+    const secondboss = new EncounterNode(bossEncounter(Dif.Medium));
+    gameMap[gameMap.length - 1]._next = secondboss;
+    secondboss._previous = gameMap[gameMap.length - 1];
+    gameMap.push(secondboss);
+    if (gameState._diff === Dif.Hard) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Hard, gameMap[gameMap.length - 1], true));
+    }
+    if (gameState._gameLength === GameLen.Long) {
+        gameMap.push(...generateEncounterNodeDeck(Dif.Hard, gameMap[gameMap.length - 1]));
+    }
+    gameMap.push(...generateEncounterNodeDeck(Dif.Hard, gameMap[gameMap.length - 1], true));
+    const camp3 = new EncounterNode(campEncounter());
+    gameMap[gameMap.length - 1]._next = camp3;
+    camp3._previous = gameMap[gameMap.length - 1];
+    gameMap.push(camp3);
+    const finalBossNode = new EncounterNode(bossEncounter(Dif.Hard, true));
+    gameMap[gameMap.length - 1]._next = finalBossNode;
+    finalBossNode._previous = gameMap[gameMap.length - 1];
+    gameMap.push(finalBossNode);
+    gameState._mapLength = gameMap.length;
+    gameState._map._add(...gameMap);
+    let currentNode = gameState._map._playerNode;
+    const startingX = (SCREEN_WIDTH / 2) - (16 * ~~(gameState._mapLength / 2)) - (16 * (gameState._mapLength % 2));
+    const drawPos = { x: startingX, y: 42 };
+    while (currentNode !== null) {
+        currentNode._rel = V2.copy(drawPos);
+        drawPos.x += 16;
+        currentNode = currentNode._next;
+    }
+}
+function generateEncounterNodeDeck(difficulty, connectingNode, loot = false) {
+    const nodes = [];
+    nodes.push(new EncounterNode());
+    nodes.push(new EncounterNode(enemyEncounter(difficulty, undefined, difficulty === Dif.Hard)));
+    nodes.push(new EncounterNode(enemyEncounter(difficulty, undefined, difficulty === Dif.Hard)));
+    if (loot) {
+        nodes.push(new EncounterNode(lootEncounter()));
+    }
+    const deck = shuffle(nodes);
+    for (let i = 0; i < deck.length; i++) {
+        if (i !== deck.length - 1) {
+            deck[i]._next = deck[i + 1];
+        }
+        if (i !== 0) {
+            deck[i]._previous = deck[i - 1];
+        }
+        else {
+            connectingNode._next = deck[i];
+            deck[i]._previous = connectingNode;
+        }
+    }
+    return deck;
+}
+/// <reference path="./zzfx.d.ts" />
+const healSound = () => { zzfx(1, .1, 40, .3, .3, .3, 0, 9.5, .45); };
+const getSound = () => { zzfx(1, .1, 475, .1, .1, 7.3, .4, 5.9, .9); };
+const dmgSound = () => { zzfx(1, .1, 1000, .2, .15, .3, 3, 1, 0); };
+const defSound = () => { zzfx(1, .1, 10000, .2, .07, .9, .8, 0, .28); };
+/// <reference path="./scene-node.ts" />
+/// <reference path="./gl.ts" />
+/// <reference path="./draw.ts" />
+/// <reference path="./interpolator.ts" />
+/// <reference path="./util.ts" />
+class ActionSlot extends SceneNode {
+    constructor(text, condition) {
+        super();
+        this._text = "";
+        this._text = text;
+        this._condition = condition;
+        this._size = { x: 32, y: 32 };
+    }
+    get _total() {
+        const values = Array.from(this._nodes, ([id, die]) => die._value);
+        return sum(...values);
+    }
+    _reset() {
+        const dice = Array.from(this._nodes, ([id, die]) => die);
+        for (const die of dice) {
+            gameState._tray._add(die);
+            die._used = false;
+        }
+    }
+    _onDrop() {
+        if (this._condition && this._condition()) {
+            return this._parent._onDrop();
+        }
+        zzfx(1, .1, 281, .3, .2, 0, .4, 31.1, .56);
+        return false;
+    }
+    _update(delta, now) {
+    }
+    _draw(delta, now) {
+        gl._col(white);
+        drawTexture("d_s", this._abs.x, this._abs.y, 2, 2);
+        drawText(this._text, this._abs.x + 17, this._abs.y + 34, { _textAlign: Align.C, _colour: 0Xffeeeeee });
+        super._draw(delta, now);
+    }
+}
+class ActionCard extends SceneNode {
+    constructor(name, desc, cost, colour, condition, onComplete) {
+        super();
+        this._name = "";
+        this._cost = "";
+        this._desc = [];
+        this._colour = 0xFF000000;
+        this._numSlots = 0;
+        this._name = name;
+        this._desc = desc;
+        this._cost = cost;
+        this._colour = colour;
+        this._condition = condition;
+        this._onComplete = onComplete;
+        this._size = { x: 260, y: 64 };
+    }
+    _add(...nodes) {
+        for (const node of nodes) {
+            if (node instanceof ActionSlot) {
+                this._numSlots++;
+                node._rel = { x: this._size.x - (this._numSlots * 37), y: 16 };
+            }
+        }
+        super._add(...nodes);
+    }
+    get _dice() {
+        return this._slots
+            .reduce((a, s) => {
+            a.push(...Array.from(s._nodes, ([id, n]) => n));
+            return a;
+        }, new Array())
+            .filter((d) => d instanceof Dice);
+    }
+    get _slots() {
+        return Array.from(this._nodes, ([id, node]) => node).filter((s) => s instanceof ActionSlot);
+    }
+    get _total() {
+        const values = Array.from(this._nodes, ([id, s]) => s._total);
+        return sum(...values);
+    }
+    get _full() {
+        const values = Array.from(this._nodes, ([id, s]) => s._total);
+        return values.reduce((acc, cur) => acc && (cur > 0), true);
+    }
+    _onDrop() {
+        if (this._full) {
+            if (this._condition && this._condition()) {
+                this._onComplete();
+                for (const die of this._dice) {
+                    die._used = true;
+                }
+                return true;
+            }
+            zzfx(1, .1, 281, .3, .2, 0, .4, 31.1, .56);
+            return false;
+        }
+        return true;
+    }
+    _reset() {
+        const slots = Array.from(this._nodes, ([id, s]) => s);
+        for (const slot of slots) {
+            for (const [id, child] of slot._nodes) {
+                child._destroy();
+            }
+        }
+        this._enabled = true;
+    }
+    _hide(reset) {
+        this._moveTo({ x: -265, y: this._rel.y }, 250, () => { this._enabled = false; if (reset) {
+            this._reset();
+        } }, easeInBack);
+    }
+    _destroy() {
+        this._moveTo({ x: -265, y: this._rel.y }, 250, () => { super._destroy(); }, easeInBack);
+    }
+    _update(delta, now) {
+        super._update(delta, now);
+    }
+    _draw(delta, now) {
+        // Shadow
+        gl._col(0x99000000);
+        drawTexture("solid", this._abs.x + 1, this._abs.y + 1, this._size.x, this._size.y);
+        // Box
+        gl._col(this._colour);
+        drawTexture("solid", this._abs.x, this._abs.y, this._size.x, this._size.y);
+        // Body
+        gl._col(white);
+        drawText(this._name, this._abs.x + 5, this._abs.y + 3, { _scale: 2 });
+        drawTexture("solid", this._abs.x + 5, this._abs.y + 14, this._size.x - 10, 1);
+        drawText(`cost: ${this._cost}`, this._abs.x + 5, this._abs.y + 16);
+        let dy = this._abs.y + 22;
+        for (const d of this._desc) {
+            drawText(d, this._abs.x + 5, dy, { _wrap: 160 });
+            dy += 6;
+        }
+        super._draw(delta, now);
+    }
+}
+/// <reference path="./audio.ts" />
+/// <reference path="./action.ts" />
+/// <reference path="./util.ts" />
+/// <reference path="./game-state.ts" />
+/// <reference path="./scenes/game-scene.ts" />
+// Empty Encounter Actions
+function restAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("rest", ["heal 10% hp"], "any dice + 1 food", green, () => {
+        return childrenValid(action) && gameState._food > 0 && gameState._hp < gameState._maxHp;
+    }, () => {
+        gameState._food--;
+        heal(~~(gameState._maxHp * 0.10));
+        healSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function forageAction() {
+    const slot = new ActionSlot("min 2", () => {
+        return slot._total > 1;
+    });
+    const action = new ActionCard("forage", ["gather food equal to half the dice value, rounded down"], "min 2", green, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._food += ~~(action._total / 2);
+        getSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+// Camp Encounter Actions
+function eatAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("eat", ["gain max hp equal to half the dice value, rounded up"], "any dice + 2 food", green, () => {
+        return childrenValid(action) && gameState._food >= 2;
+    }, () => {
+        gameState._food -= 2;
+        gameState._hp += Math.ceil(action._total / 2);
+        gameState._maxHp += Math.ceil(action._total / 2);
+        healSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function sleepAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("sleep", ["heal for dice value + 10% hp"], "any dice", green, () => {
+        return childrenValid(action) && gameState._hp < gameState._maxHp;
+    }, () => {
+        heal(Math.ceil(action._total + ~~(gameState._maxHp * 0.10)));
+        healSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function harvestAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("harvest", ["gather food equal to the dice value"], anyCost, green, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._food += action._total;
+        getSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+// Default Fight Actions
+function attackAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("attack", ["attack for dice value"], "any dice", red, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._encounter._enemy._hp -= action._total;
+        dmgSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+function defendAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("defend", ["defend for half the dice value, rounded up"], "any dice", blue, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._def += Math.ceil(action._total / 2);
+        defSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+// Loot Actions
+// Loot - any 1 dice, Take the Item
+function obtainAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const item = gameState._lootDeck.pop();
+    const tempAction = item._action();
+    const action = new ActionCard("obtain", [
+        `obtain a [${item._name}]`,
+        ``,
+        `item:`,
+        tempAction._cost,
+        ...tempAction._desc
+    ], "any dice", gold, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._inventory.push(item);
+        addItem(item);
+        getSound();
+        gameState._encounter._removeActionCards("abstain");
+        gameState._encounter._removeActionCards("sustain");
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function abstainAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("abstain", [`skip this item, but gain 3 more max hp`], "any dice", gold, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._maxHp += 2;
+        gameState._hp += 2;
+        healSound();
+        gameState._encounter._removeActionCards("obtain");
+        gameState._encounter._removeActionCards("sustain");
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function sustainAction() {
+    const slot = new ActionSlot(anyCost, () => {
+        return slot._total > 0;
+    });
+    const action = new ActionCard("sustain", [`skip this item, but gain 5 more food`], "any dice", gold, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._food += 5;
+        getSound();
+        gameState._encounter._removeActionCards("obtain");
+        gameState._encounter._removeActionCards("abstain");
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+// Train - any 2 dice, get a new normal Dice (123456)
+function trainAction() {
+    const slot1 = new ActionSlot(anyCost, () => {
+        return slot1._total > 0;
+    });
+    const slot2 = new ActionSlot(anyCost, () => {
+        return slot2._total > 0;
+    });
+    const item = diceItem();
+    const action = new ActionCard("train", [`gain a [normal die]`, `values: 1 2 3 4 5 6`], "any 2 dice", brown, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._inventory.push(item);
+        const dice = new Dice([1, 2, 3, 4, 5, 6]);
+        dice._lock = true;
+        gameState._tray._dice.push({ _values: [1, 2, 3, 4, 5, 6], _colour: white });
+        addItem(item);
+        getSound();
+        gameState._encounter._removeActionCards("meditate");
+        gameState._encounter._removeActionCards("take a risk");
+        action._destroy();
+    });
+    action._add(slot1);
+    action._add(slot2);
+    return action;
+}
+// Take a Risk - any 2 dice, get a risk reward dice (111666)
+function riskyAction() {
+    const slot1 = new ActionSlot("1 or 6", () => {
+        return slot1._total === 1 || slot1._total === 6;
+    });
+    const slot2 = new ActionSlot("1 or 6", () => {
+        return slot2._total === 1 || slot2._total === 6;
+    });
+    const item = riskyDiceItem();
+    const action = new ActionCard("take a risk", [`gain a [risky die]`, `values: 1 1 1 6 6 6`], "2 dice valued at 1 or 6", brown, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._inventory.push(item);
+        gameState._tray._dice.push({ _values: [1, 1, 1, 6, 6, 6], _colour: 0xFF8888FF });
+        addItem(item);
+        getSound();
+        gameState._encounter._removeActionCards("meditate");
+        gameState._encounter._removeActionCards("train");
+        action._destroy();
+    });
+    action._add(slot1);
+    action._add(slot2);
+    return action;
+}
+// Meditate - any 2 dice, get a middle of the road (233445)
+function middlingAction() {
+    const slot1 = new ActionSlot("3 or 4", () => {
+        return slot1._total === 3 || slot1._total === 4;
+    });
+    const slot2 = new ActionSlot("3 or 4", () => {
+        return slot2._total === 3 || slot2._total === 4;
+    });
+    const item = midDiceItem();
+    const action = new ActionCard("meditate", [`gain a [middling die]`, `values: 2 3 3 4 4 5`], "2 dice valued at 3 or 4", brown, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._inventory.push(item);
+        gameState._tray._dice.push({ _values: [2, 3, 3, 4, 4, 5], _colour: 0xFFFF8888 });
+        addItem(item);
+        getSound();
+        gameState._encounter._removeActionCards("train");
+        gameState._encounter._removeActionCards("take a risk");
+        action._destroy();
+    });
+    action._add(slot1);
+    action._add(slot2);
+    return action;
+}
+// Item Actions
+function daggerAction() {
+    const slot = new ActionSlot("max 3", () => {
+        return slot._total <= 3;
+    });
+    const action = new ActionCard(daggerName, [daggerDesc], daggerCost, red, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._encounter._enemy._hp -= action._total + 1;
+        dmgSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+function swordAction() {
+    const slot1 = new ActionSlot(anyCost, () => {
+        return slot1._total > 0;
+    });
+    const slot2 = new ActionSlot(anyCost, () => {
+        return slot2._total > 0;
+    });
+    const action = new ActionCard(swordName, [swordDesc], swordCost, red, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._encounter._enemy._hp -= action._total;
+        dmgSound();
+        action._hide(false);
+    });
+    action._add(slot1);
+    action._add(slot2);
+    return action;
+}
+function bucklerAction() {
+    const slot = new ActionSlot("max 3", () => {
+        return slot._total <= 3;
+    });
+    const action = new ActionCard(bucklerName, [bucklerDesc], bucklerCost, blue, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._def += action._total + 1;
+        defSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+function shieldAction() {
+    const slot = new ActionSlot("min 4", () => {
+        return slot._total >= 4;
+    });
+    const action = new ActionCard(shieldName, [shieldDesc], shieldCost, blue, () => {
+        return childrenValid(action);
+    }, () => {
+        gameState._def += action._total;
+        defSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+function bandageAction() {
+    const slot = new ActionSlot("max 2", () => {
+        return slot._total <= 2;
+    });
+    const action = new ActionCard(bandageName, [bandageDesc], bandageCost, green, () => {
+        return childrenValid(action);
+    }, () => {
+        heal(action._total);
+        healSound();
+        action._hide(false);
+    });
+    action._add(slot);
+    return action;
+}
+function firstAidAction() {
+    const slot = new ActionSlot("max 3", () => {
+        return slot._total <= 3;
+    });
+    const action = new ActionCard(firstAidName, [firstAidDesc], firstAidCost, green, () => {
+        return childrenValid(action);
+    }, () => {
+        heal(action._total + 1);
+        healSound();
+        action._destroy();
+    });
+    action._add(slot);
+    return action;
+}
+function childrenValid(action) {
+    const slots = Array.from(action._nodes, ([id, s]) => s);
+    const conditions = slots.map(s => s._condition());
+    const result = conditions.reduce((acc, value) => { return acc = acc && value; }, true);
+    return result;
+}
+/// <reference path="./sprite.ts" />
+/// <reference path="./enemy.ts" />
+/// <reference path="./util.ts" />
+function snakeEnemy() {
+    const enemy = new Enemy([1, 1, 2, 2, 3, 3]);
+    enemy._name = "snake";
+    enemy._desc.push("1-3 dmg");
+    if (gameState._diff === Dif.Easy) {
+        enemy._maxHp = enemy._hp = rand(7, 8);
+    }
+    else {
+        enemy._maxHp = enemy._hp = rand(9, 10);
+    }
+    enemy._add(new Sprite([
+        { _tex: "s_0", _duration: 250 },
+        { _tex: "s_1", _duration: 250 }
+    ], { x: 0, y: 0 }, { x: 5, y: 5 }));
+    enemy._size = { x: 80, y: 80 };
+    enemy._turn = () => {
+        attackPlayer(enemy._dmg);
+        const org = V2.copy(enemy._rel);
+        enemy._moveTo(V2.add(enemy._rel, { x: -10, y: 0 }), 100, () => { zzfx(.1, .1, 440, .7, .4, 10, 2, 60, 0); enemy._moveTo(org, 50, null); }, easeInBack);
+    };
+    return enemy;
+}
+function boarEnemy() {
+    const enemy = new Enemy([2, 2, 3, 3, 4, 5]);
+    enemy._name = "boar";
+    enemy._desc.push("2-4 dmg");
+    enemy._desc.push("+stun");
+    if (gameState._diff === Dif.Easy) {
+        enemy._maxHp = enemy._hp = rand(10, 12);
+    }
+    else {
+        enemy._maxHp = enemy._hp = rand(12, 15);
+    }
+    enemy._add(new Sprite([
+        { _tex: "b_0", _duration: 250 },
+        { _tex: "b_1", _duration: 250 }
+    ], { x: 0, y: 0 }, { x: 5, y: 5 }));
+    enemy._size = { x: 80, y: 80 };
+    enemy._turn = () => {
+        attackPlayer(enemy._dmg);
+        gameState._debuffs.push("stun");
+        const org = V2.copy(enemy._rel);
+        enemy._moveTo(V2.add(enemy._rel, { x: -10, y: 0 }), 100, () => { zzfx(1, .1, 2, .2, .1, 1.5, .4, 22, .62); enemy._moveTo(org, 50, null); }, easeInBack);
+    };
+    return enemy;
+}
+function wolfEnemy(thridAct) {
+    const enemy = new Enemy([2, 2, 3, 3, 4, 4]);
+    if (thridAct) {
+        enemy._name = "greater wolf";
+    }
+    else {
+        enemy._name = "lesser wolf";
+    }
+    enemy._desc.push("2-4 dmg");
+    enemy._desc.push("+bleed");
+    if (thridAct) {
+        enemy._desc.push("+bleed");
+        enemy._desc.push("+stun");
+    }
+    if (gameState._diff === Dif.Easy) {
+        if (thridAct) {
+            enemy._maxHp = enemy._hp = rand(15, 20);
+        }
+        else {
+            enemy._maxHp = enemy._hp = rand(10, 12);
+        }
+    }
+    else {
+        if (thridAct) {
+            enemy._maxHp = enemy._hp = rand(20, 25);
+        }
+        else {
+            enemy._maxHp = enemy._hp = rand(12, 15);
+        }
+    }
+    enemy._add(new Sprite([
+        { _tex: "w_0", _duration: 250 },
+        { _tex: "w_1", _duration: 250 }
+    ], { x: 0, y: 0 }, { x: 5, y: 5 }));
+    enemy._size = { x: 80, y: 80 };
+    enemy._turn = () => {
+        attackPlayer(enemy._dmg);
+        gameState._debuffs.push("bleed");
+        if (thridAct) {
+            gameState._debuffs.push("bleed");
+            gameState._debuffs.push("stun");
+        }
+        const org = V2.copy(enemy._rel);
+        enemy._moveTo(V2.add(enemy._rel, { x: -10, y: 0 }), 100, () => { zzfx(1, .1, 468, .6, .51, .1, 0, 0, .79); enemy._moveTo(org, 50, null); }, easeInBack);
+    };
+    return enemy;
+}
+function bearEnemy() {
+    const enemy = new Enemy([3, 3, 4, 4, 5, 5]);
+    enemy._name = "bear";
+    enemy._desc.push("3-5 dmg");
+    enemy._desc.push("+stun");
+    enemy._desc.push("+stun");
+    enemy._desc.push("+bleed");
+    if (gameState._diff === Dif.Easy) {
+        enemy._maxHp = enemy._hp = rand(15, 20);
+    }
+    else {
+        enemy._maxHp = enemy._hp = rand(20, 25);
+    }
+    enemy._add(new Sprite([
+        { _tex: "br_0", _duration: 250 },
+        { _tex: "br_1", _duration: 250 }
+    ], { x: 0, y: 0 }, { x: 5, y: 5 }));
+    enemy._size = { x: 80, y: 80 };
+    enemy._turn = () => {
+        attackPlayer(enemy._dmg);
+        gameState._debuffs.push("stun");
+        gameState._debuffs.push("stun");
+        gameState._debuffs.push("bleed");
+        const org = V2.copy(enemy._rel);
+        enemy._moveTo(V2.add(enemy._rel, { x: -10, y: 0 }), 100, () => { zzfx(.8, .1, 100, .9, .1, 0, 3, 0, 0); enemy._moveTo(org, 50, null); }, easeInBack);
+    };
+    return enemy;
+}
+const daggerName = "dagger";
+const daggerCost = "3 or lower";
+const daggerDesc = "attack for dice value + 1";
+const swordName = "sword";
+const swordCost = "any 2 dice";
+const swordDesc = "attack for the combined dice values";
+const bucklerName = "buckler";
+const bucklerCost = "3 or lower";
+const bucklerDesc = "defend for dice value + 1";
+const shieldName = "shield";
+const shieldCost = "4 or higher";
+const shieldDesc = "defend for the dice value";
+const bandageName = "bandage";
+const bandageCost = "2 or lower";
+const bandageDesc = "heal for dice value";
+const firstAidName = "first aid kit";
+const firstAidCost = "3 or lower";
+const firstAidDesc = "heal for dice value + 1 (once per encounter)";
+const anyCost = "any";
+const bleedTip = "beware! each bleed effect will cause you to take 1 damage, regardless of your defense.";
+const stunTip = "beware! each stun effect will lock one of you dice on your next turn";
+/// <reference path="./encounter.ts" />
+/// <reference path="./action-factory.ts" />
+/// <reference path="./enemy-factory.ts" />
+/// <reference path="./util.ts" />
+/// <reference path="./text.ts" />
+/// <reference path="./game-state.ts" />
+/// <reference path="./scenes/game-scene.ts" />
+function emptyEncounter(encounter = new Encounter()) {
+    encounter._empty();
+    encounter._name = "clearing";
+    encounter._tips.length = 0;
+    encounter._tips.push("be sure to forage food at every clearing");
+    encounter._tips.push("if you run out of food, you will take damage each time you move forward");
+    encounter._type = EncounterType.Empty;
+    encounter._add(restAction());
+    encounter._add(forageAction());
+    return encounter;
+}
+function campEncounter() {
+    const encounter = new Encounter();
+    encounter._name = "camp";
+    encounter._tips.push("camps are a great spot to gather food, and heal up");
+    encounter._tips.push("increasing your max hp is helpful, but make sure it doesn't leave you starving!");
+    encounter._type = EncounterType.Camp;
+    encounter._add(eatAction());
+    encounter._add(sleepAction());
+    encounter._add(harvestAction());
+    return encounter;
+}
+function enemyEncounter(difficulty, encounter = new Encounter(), thirdAct = false) {
+    encounter._type = EncounterType.Fight;
+    encounter._name = "enemy";
+    switch (difficulty) {
+        case Dif.Medium:
+            const rm = rand(0, 5);
+            if (rm < 3) {
+                encounter._enemy = boarEnemy();
+                encounter._tips.push(stunTip);
+            }
+            else {
+                encounter._enemy = wolfEnemy(thirdAct);
+                encounter._tips.push(bleedTip);
+            }
+            break;
+        case Dif.Hard:
+            const rh = rand(0, 5);
+            if (rh < 3) {
+                encounter._enemy = wolfEnemy(thirdAct);
+                encounter._tips.push(bleedTip);
+            }
+            else {
+                encounter._enemy = bearEnemy();
+                encounter._tips.push(stunTip);
+                encounter._tips.push(bleedTip);
+            }
+            break;
+        case Dif.Easy:
+        default:
+            encounter._enemy = snakeEnemy();
+            encounter._tips.push("your defense goes back to zero after each turn");
+            encounter._tips.push("after defeating an enemy, this area will turn into a clearing");
+            encounter._tips.push("any remaining dice you have can be spent at this clearing");
+    }
+    encounter._add(encounter._enemy);
+    encounter._enemy._rel = { x: encounter._size.x - 200, y: 270 };
+    encounter._onComplete = () => {
+        emptyEncounter(encounter);
+        getInventoryActions();
+    };
+    encounter._add(attackAction());
+    encounter._add(defendAction());
+    return encounter;
+}
+function lootEncounter(encounter = new Encounter()) {
+    encounter._empty();
+    encounter._name = "treasure";
+    encounter._tips.length = 0;
+    encounter._tips.push("read item descriptions carefully, sometimes food or hp will be better for you");
+    encounter._tips.push("you can only have 6 dice total");
+    encounter._type = EncounterType.Loot;
+    encounter._add(obtainAction());
+    encounter._add(abstainAction());
+    encounter._add(sustainAction());
+    encounter._add(trainAction());
+    encounter._add(riskyAction());
+    encounter._add(middlingAction());
+    encounter._onComplete = () => { };
+    return encounter;
+}
+function bossEncounter(difficulty, thirdAct = false) {
+    const encounter = enemyEncounter(difficulty, undefined, thirdAct);
+    encounter._name = "boss fight";
+    encounter._tips.push("boss enemies are twice as strong as their regular counterparts");
+    encounter._enemy._desc[0] = `${encounter._enemy._desc[0]} + ${encounter._enemy._desc[0]}`;
+    encounter._type = EncounterType.Boss;
+    encounter._enemy._name = `boss ${encounter._enemy._name}`;
+    encounter._enemy._hp = encounter._enemy._maxHp = ~~(encounter._enemy._maxHp * 2);
+    const dice = new Dice(encounter._enemy._dice[0]._values, white, 1);
+    dice._used = true;
+    dice._rel.x = -33;
+    encounter._enemy._add(dice);
+    encounter._onComplete = () => {
+        if (!thirdAct) {
+            phase = Phase.Begin;
+            lootEncounter(encounter);
+        }
+        else {
+            phase = Phase.GameOver;
+        }
+    };
+    return encounter;
+}
+/// <reference path="../consts.ts" />
+/// <reference path="../scene.ts" />
+/// <reference path="../button.ts" />
+/// <reference path="../sprite.ts" />
+/// <reference path="../dice.ts" />
+/// <reference path="../encounter-factory.ts" />
+/// <reference path="../scene-node.ts" />
+/// <reference path="../util.ts" />
+var Phase;
+(function (Phase) {
+    Phase[Phase["Begin"] = 0] = "Begin";
+    Phase[Phase["Rolling"] = 1] = "Rolling";
+    Phase[Phase["Player"] = 2] = "Player";
+    Phase[Phase["Enemy"] = 3] = "Enemy";
+    Phase[Phase["Restock"] = 4] = "Restock";
+    Phase[Phase["Victory"] = 5] = "Victory";
+    Phase[Phase["GameOver"] = 6] = "GameOver";
+})(Phase || (Phase = {}));
+let fwdBtn;
+let endBtn;
+let phase;
+let go_c;
+let itemX;
+const gameScene = new Scene("Game", () => {
+    go_c = 0;
+    itemX = 195;
+    phase = Phase.GameOver;
+    const root = gameScene._root;
+    // store copy: the web-monetization subscriber bonus was removed
+    root._add(gameState._tray);
+    gameState._tray._rel = { x: 80, y: 280 };
+    root._add(new Sprite([
+        { _tex: "g_0", _duration: 250 },
+        { _tex: "g_1", _duration: 250 }
+    ], { x: 0, y: 270 }, { x: 5, y: 5 }));
+    fwdBtn = new Button("forward!", root._size.x - 120, root._size.y - 150, 100, 30, (self) => {
+        if (gameState._encounter) {
+            gameScene._root._remove(gameState._encounter);
+        }
+        gameState._map._playerNode = gameState._map._playerNode._next;
+        gameState._encounter = gameState._map._playerNode._encounter;
+        gameScene._root._add(gameState._encounter);
+        phase = Phase.Begin;
+        if (gameState._food > 0) {
+            gameState._food--;
+        }
+        else {
+            gameState._hp--;
+            if (gameState._hp <= 0) {
+                phase = Phase.GameOver;
+            }
+        }
+        self._enabled = self._visible = false;
+        endBtn._enabled = endBtn._visible = false;
+    }, 0xFF1A8944, 0xFF1FA150, 0xFF156E37);
+    root._add(fwdBtn);
+    endBtn = new Button("end turn", root._size.x - 120, root._size.y - 150, 100, 30, (self) => {
+        if (phase === Phase.Player) {
+            phase = Phase.Enemy;
+        }
+        self._enabled = self._visible = false;
+    });
+    root._add(endBtn);
+    root._add(gameState._map);
+}, () => {
+}, (delta, now) => {
+    if ((!gameState._encounter) && gameState._map._playerNode._next) {
+        fwdBtn._enabled = fwdBtn._visible = true;
+        endBtn._enabled = endBtn._visible = false;
+    }
+    else {
+        if (phase === Phase.GameOver) {
+            if (go_c >= 280) {
+                SceneManager._pop();
+                SceneManager._push("GameOver");
+            }
+            else {
+                go_c += 4;
+            }
+        }
+        else if (phase === Phase.Begin) {
+            gameState._def = 0;
+            gameState._debuffs.length = 0;
+            if (gameState._encounter && gameState._encounter._type !== EncounterType.Loot) {
+                getInventoryActions();
+            }
+            else if (gameState._encounter && gameState._encounter._type === EncounterType.Loot) {
+                // limit player to 6 dice
+                if (gameState._tray._dice.length >= 6) {
+                    gameState._encounter._removeActionCards("train");
+                    gameState._encounter._removeActionCards("take a risk");
+                    gameState._encounter._removeActionCards("meditate");
+                }
+            }
+            phase = Phase.Rolling;
+        }
+        else if (phase === Phase.Restock) {
+            for (const [id, child] of gameState._encounter._nodes) {
+                if (child instanceof ActionCard) {
+                    child._reset();
+                }
+            }
+            gameState._def = 0;
+            let stuns = 0;
+            for (const debuff of gameState._debuffs) {
+                switch (debuff) {
+                    case "stun":
+                        stuns++;
+                        break;
+                    case "bleed":
+                        gameState._hp -= 1;
+                        break;
+                    default:
+                }
+            }
+            gameState._tray._lock(stuns);
+            gameState._debuffs.length = 0;
+            phase = Phase.Rolling;
+        }
+        else if (phase === Phase.Rolling) {
+            if (gameState._encounter._enemy) {
+                gameState._encounter._enemy._roll(now);
+            }
+            gameState._tray._restock(now);
+            phase = Phase.Player;
+            endBtn._enabled = endBtn._visible = true;
+        }
+        switch (gameState._encounter._type) {
+            case EncounterType.Boss:
+            case EncounterType.Fight:
+                if (phase === Phase.Player) {
+                    if (gameState._encounter._enemy && gameState._encounter._enemy._isDead && gameState._map._playerNode._next) {
+                        endBtn._enabled = endBtn._visible = false;
+                        fwdBtn._enabled = fwdBtn._visible = true;
+                    }
+                }
+                else if (phase === Phase.Enemy) {
+                    if (gameState._encounter._enemy) {
+                        gameState._encounter._enemy._turn();
+                    }
+                    if (gameState._hp <= 0) {
+                        phase = Phase.GameOver;
+                    }
+                    else {
+                        phase = Phase.Restock;
+                    }
+                }
+                break;
+            case EncounterType.Loot:
+            case EncounterType.Camp:
+            case EncounterType.Empty:
+            default:
+                if (gameState._map._playerNode._next) {
+                    fwdBtn._enabled = fwdBtn._visible = true;
+                    endBtn._enabled = endBtn._visible = false;
+                }
+                else {
+                    fwdBtn._enabled = fwdBtn._visible = false;
+                }
+                break;
+        }
+    }
+}, (delta) => {
+    const root = gameScene._root;
+    drawText(`food ${gameState._food}`, root._size.x - 70, root._size.y - 115, { _textAlign: Align.C, _scale: 2 });
+    drawText(`def ${gameState._def}`, 80, 320, { _scale: 2, _colour: 0xFFF2A231 });
+    drawText(`hp  ${gameState._hp > 0 ? gameState._hp : 0}/${gameState._maxHp}`, 80, 335, { _scale: 2, _colour: 0xFF3326BE });
+    if (phase === Phase.GameOver) {
+        gl._col(colourToHex(go_c > 255 ? 255 : go_c, 78, 72, 47));
+        drawTexture("solid", 0, 0, 800, 450);
+    }
+});
+function addItem(item) {
+    gameScene._root._add(item);
+    item._rel = { x: itemX, y: 330 };
+    itemX += 17;
+}
+/// <reference path="../button.ts" />
+/// <reference path="../consts.ts" />
+/// <reference path="../scene.ts" />
+/// <reference path="../sprite.ts" />
+/// <reference path="../util.ts" />
+const gameOverScene = new Scene("GameOver", () => {
+    gameOverScene._root
+        ._add(new Button("adventure again", SCREEN_WIDTH / 2 - 100, SCREEN_HEIGHT / 2 + 100, 200, 40, () => {
+        SceneManager._pop();
+    }));
+}, () => {
+}, (delta) => { }, (delta) => {
+    drawText("your adventure comes to an end", SCREEN_WIDTH / 2, 165, { _textAlign: Align.C, _scale: 2 });
+    drawText("but it's really about the journey, isn't it?", SCREEN_WIDTH / 2, 181, { _textAlign: Align.C, _scale: 2 });
+});
+/// <reference path="./consts.ts" />
+/// <reference path="./gl.ts" />
+/// <reference path="./assets.ts" />
+/// <reference path="./draw.ts" />
+/// <reference path="./mouse.ts" />
+/// <reference path="./stats.ts" />
+/// <reference path="./util.ts" />
+/// <reference path="./scene.ts" />
+/// <reference path="./scenes/main-menu-scene.ts" />
+/// <reference path="./scenes/game-setup-scene.ts" />
+/// <reference path="./scenes/game-scene.ts" />
+/// <reference path="./scenes/game-over-scene.ts" />
+window.addEventListener("load", () => __awaiter(this, void 0, void 0, function* () {
+    let then = 0;
+    function tick(now) {
+        const delta = now - then;
+        then = now;
+        SceneManager._update(delta, now);
+        gl._cls();
+        SceneManager._draw(delta, now);
+        // if we lose mouse focus, put up an overlay
+        if (mouse._inputDisabled) {
+            gl._col(0xAA222222);
+            drawTexture("solid", 0, 0, SCREEN_WIDTH + 1, SCREEN_HEIGHT + 1);
+            gl._col(white);
+            drawText("click to focus game", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, { _textAlign: Align.C, _scale: 4 });
+        }
+        gl._flush();
+        gl._col(white);
+        requestAnimationFrame(tick);
+    }
+    const stage = document.querySelector("#stage");
+    const canvas = document.querySelector("canvas");
+    canvas.width = SCREEN_WIDTH;
+    canvas.height = SCREEN_HEIGHT;
+    window.addEventListener("resize", () => {
+        const scaleX = window.innerWidth / canvas.width;
+        const scaleY = window.innerHeight / canvas.height;
+        let scaleToFit = ~~(Math.min(scaleX, scaleY) / .25) * .25;
+        scaleToFit = scaleToFit < 1 ? 1 : scaleToFit;
+        const size = [canvas.width * scaleToFit, canvas.height * scaleToFit];
+        const offset = [(window.innerWidth - size[0]) / 2, (window.innerHeight - size[1]) / 2];
+        const rule = "translate(" + offset[0] + "px, " + offset[1] + "px) scale(" + scaleToFit + ")";
+        stage.style.transform = rule;
+        stage.style.webkitTransform = rule;
+    });
+    gl._init(canvas);
+    gl._bkg(47 / 255, 72 / 255, 78 / 255);
+    yield load("sheet.json");
+    mouse._initialize(canvas);
+    SceneManager._register(mainMenuScene);
+    SceneManager._register(gameSetupScene);
+    SceneManager._register(gameScene);
+    SceneManager._register(gameOverScene);
+    SceneManager._push(mainMenuScene._name);
+    requestAnimationFrame(tick);
+    window.dispatchEvent(new Event("resize"));
+}));
+
+/* store copy: wake the sound and give keyboard focus on the first click */
+window.addEventListener("pointerdown",function(){try{zzfx_x.resume()}catch(e){}window.focus()},true);
+
+</script>
+</body></html>

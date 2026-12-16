@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Coding Golf - Broken Links, by Jasper Renow-Clarke (picosonic), 2020. MIT licence (see LICENSE.txt).
+ https://github.com/picosonic/js13k-2020   Some shapes based on Kenney.nl "Minigolf Kit" (CC0).
+ Changes for this store: files inlined into one page; localStorage shim; clicking gives keyboard focus;
+ the music was removed (its note data may come from an old commercial game), so the game is silent.
+-->
+
+  <meta http-equiv="Content-Type" content="text/html;charset=utf-8"/>
+  <title>Coding Golf - Broken Links</title>
+  <style>body
+{
+  overflow:hidden;
+  background:#000;
+}
+
+#wrapper
+{
+  position:absolute;
+  background:#444;
+  left:0px;
+  top:0px;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+}
+
+canvas
+{
+  position:absolute;
+  left:0px;
+  top:0px;
+  width:1280px;
+  height:720px;
+
+  padding:0px;
+  margin:0px;
+  overflow:hidden;
+
+  image-rendering:-moz-crisp-edges;
+  image-rendering:-webkit-crisp-edges;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+
+  z-index:1;
+}
+
+#course
+{
+  background:rgb(17,34,102);
+  background:radial-gradient(circle, rgba(17,34,102,1) 35%, rgba(3,17,75,1) 100%);
+
+  z-index:1;
+}
+
+#canvas
+{
+  z-index:2;
+}
+
+#threedee
+{
+  z-index:3;
+}
+
+#hud
+{
+  z-index:4;
+}
+
+#fx
+{
+  z-index:5;
+}
+
+</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+</head>
+<body>
+  <div id="wrapper">
+    <canvas id="course" width="1280" height="720"></canvas>
+    <canvas id="canvas" width="1280" height="720"></canvas>
+    <canvas id="hud" width="1280" height="720"></canvas>
+    <canvas id="fx" width="1280" height="720"></canvas>
+    <canvas id="threedee" width="1280" height="720"></canvas>
+  </div>
+<script>
+// Wichmann-Hill pseudorandom number generator
+function rng()
+{
+  // Create/initialise static seeds if they don't exist
+  if (typeof rng.s1=='undefined')
+  {
+    // Ideally these should be fairly random, based on clock or higher entropy source
+    //   these are from GC sploosh kaboom
+    rng.s1=100;
+    rng.s2=100;
+    rng.s3=100;
+  }
+
+  // Advance linear congruential generators
+  rng.s1=(171*rng.s1) % 30269;
+  rng.s2=(172*rng.s2) % 30307;
+  rng.s3=(170*rng.s3) % 30323;
+
+  // Sum the generators to get a fractional number between 0 and 1
+  //   from a pseudorandom sequence with a period of 6,953,607,871,644 cycles
+  return ((rng.s1/30269) + (rng.s2/30307) + (rng.s3/30323)) % 1;
+}
+
+;
+// 4x8 font
+//   ranging from 32 " " to 126 "~"
+var font_8bit = 
+[
+,,,, /* SPACE */
+68,68,64,64, /* ! */
+170,160,,, /* " */
+85,245,245,80, /* # */
+78,142,46,64, /* $ */
+162,68,138,, /* % */
+234,136,72,224, /* & */
+68,128,,, /* ' */
+104,136,136,96, /* ( */
+194,34,34,192, /* ) */
+4,228,228,, /* * */
+4,78,68,, /* + */
+,,68,128, /* , */
+,14,,, /* - */
+,,4,64, /* . */
+34,68,136,, /* / */
+74,170,170,64, /* 0 */
+76,68,68,224, /* 1 */
+234,46,136,224, /* 2 */
+234,36,42,224, /* 3 */
+136,170,226,32, /* 4 */
+232,226,42,224, /* 5 */
+234,142,170,224, /* 6 */
+226,34,34,32, /* 7 */
+234,164,170,224, /* 8 */
+234,174,42,224, /* 9 */
+4,64,4,64, /* : */
+4,64,4,72, /* ; */
+2,72,66,, /* < */
+,224,224,, /* = */
+8,66,72,, /* > */
+234,38,64,64, /* ? */
+234,162,234,224, /* @ */
+234,174,170,160, /* A */
+202,172,170,192, /* B */
+234,136,138,224, /* C */
+202,170,170,192, /* D */
+234,140,138,224, /* E */
+234,140,136,128, /* F */
+234,138,170,224, /* G */
+170,174,170,160, /* H */
+228,68,68,224, /* I */
+226,34,42,224, /* J */
+170,204,170,160, /* K */
+136,136,138,224, /* L */
+174,234,170,160, /* M */
+170,238,234,160, /* N */
+234,170,170,224, /* O */
+234,174,136,128, /* P */
+234,170,172,32, /* Q */
+234,174,202,160, /* R */
+234,142,42,224, /* S */
+228,68,68,64, /* T */
+170,170,170,224, /* U */
+170,170,170,64, /* V */
+170,170,238,160, /* W */
+170,68,74,160, /* X */
+170,228,68,64, /* Y */
+234,36,138,224, /* Z */
+232,136,136,224, /* [ */
+8,132,66,32, /* \ */
+226,34,34,224, /* ] */
+78,160,,, /* ^ */
+,,,14, /* _ */
+136,64,,, /* ` */
+,226,234,224, /* a */
+136,234,170,224, /* b */
+,234,138,224, /* c */
+34,234,170,224, /* d */
+,234,232,224, /* e */
+,232,200,128, /* f */
+,234,174,46, /* g */
+136,234,170,160, /* h */
+64,196,68,224, /* i */
+32,98,34,174, /* j */
+136,170,202,160, /* k */
+196,68,68,224, /* l */
+,174,234,160, /* m */
+,234,170,160, /* n */
+,234,170,224, /* o */
+,234,174,136, /* p */
+,234,174,34, /* q */
+,234,136,128, /* r */
+,232,226,224, /* s */
+68,228,68,96, /* t */
+,170,170,224, /* u */
+,170,164,64, /* v */
+,170,238,160, /* w */
+,170,74,160, /* x */
+,170,174,46, /* y */
+,226,72,224, /* z */
+2,100,196,98, /* { */
+4,68,4,68, /* | */
+8,196,100,200, /* } */
+10,232,,, /* ~ */
+]
+
+;
+// Text writer
+function write(ctx, x, y, text, size, style)
+{
+  ctx.save();
+
+  // Set fill style
+  ctx.fillStyle=style;
+
+  // Iterate through characters to write
+  for (var i=0; i<text.length; i++)
+  {
+    var offs=(text.charCodeAt(i)-32);
+
+    // Don't try to draw characters outside our font set
+    if ((offs<0) || (offs>94))
+      continue;
+
+    // Draw "pixels"
+    var px=0;
+    var py=0;
+
+    // Iterate through the 4 bytes used to define character
+    for (var j=0; j<4; j++)
+    {
+      var dual=font_8bit[(offs*4)+j]||0;
+
+      // Iterate through bits in byte
+      for (var k=0; k<8; k++)
+      {
+        if (dual&(1<<(8-k)))
+          ctx.fillRect(Math.floor(x+(i*4*size)+(px*size)), Math.floor(y+(size*py)), Math.ceil(size), Math.ceil(size));
+
+        px++;
+        if (px==4)
+        {
+          px=0;
+          py++;
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function shadowwrite(ctx, x, y, text, size, style)
+{
+  write(ctx, x+(size/2), y+(size/2), text, size, "rgba(64,64,64,0.5)");
+  write(ctx, x, y, text, size, style);
+}
+
+;
+var padstate=0;
+var padcache=0;
+var gamepad=-1;
+var gamepadbuttons=[]; // Button mapping
+var gamepadaxes=[0, 0, 0, 0, 0]; // Axes mapping
+var gamepadaxesval=[0, 0, 0, 0, 0]; // Axes values
+
+// Scan for any connected gamepads
+function gamepadscan()
+{
+  var gamepads=navigator.getGamepads();
+  var found=0;
+
+  var gleft=false;
+  var gright=false;
+  var gup=false;
+  var gdown=false;
+  var gjump=false;
+
+  for (var padid=0; padid<gamepads.length; padid++)
+  {
+    // Only support first found gamepad
+    if ((found==0) && (gamepads[padid] && gamepads[padid].connected))
+    {
+      found++;
+
+      // If we don't already have this one, add mapping for it
+      if (gamepad!=padid)
+      {
+        console.log("Found new gamepad "+padid+" '"+gamepads[padid].id+"'");
+
+        gamepad=padid;
+
+        if (gamepads[padid].mapping==="standard")
+        {
+          gamepadbuttons[0]=14; // left (left) d-left
+          gamepadbuttons[1]=15; // right (left) d-right
+          gamepadbuttons[2]=12; // top (left) d-up
+          gamepadbuttons[3]=13; // bottom (left) d-down
+          gamepadbuttons[4]=0;  // bottom button (right) x
+
+          gamepadaxes[0]=0; // left/right axis
+          gamepadaxes[1]=1; // up/down axis
+          gamepadaxes[2]=2; // cam left/right axis
+          gamepadaxes[3]=3; // cam up/down axis
+        }
+        else
+        if (gamepads[padid].id=="054c-0268-Sony PLAYSTATION(R)3 Controller")
+        {
+          // PS3
+          gamepadbuttons[0]=15; // left (left) d-left
+          gamepadbuttons[1]=16; // right (left) d-right
+          gamepadbuttons[2]=13; // top (left) d-up
+          gamepadbuttons[3]=14; // bottom (left) d-down
+          gamepadbuttons[4]=0;  // bottom button (right) x
+
+          gamepadaxes[0]=0; // left/right axis
+          gamepadaxes[1]=1; // up/down axis
+          gamepadaxes[2]=3; // cam left/right axis
+          gamepadaxes[3]=4; // cam up/down axis
+        }
+        else
+        if (gamepads[padid].id=="045e-028e-Microsoft X-Box 360 pad")
+        {
+          // XBOX 360
+          gamepadbuttons[0]=-1; // left (left) d-left
+          gamepadbuttons[1]=-1; // right (left) d-right
+          gamepadbuttons[2]=-1; // top (left) d-up
+          gamepadbuttons[3]=-1; // bottom (left) d-down
+          gamepadbuttons[4]=0;  // bottom button (right) x
+
+          gamepadaxes[0]=6; // left/right axis
+          gamepadaxes[1]=7; // up/down axis
+          gamepadaxes[2]=3; // cam left/right axis
+          gamepadaxes[3]=4; // cam up/down axis
+        }
+        else
+        if (gamepads[padid].id=="0f0d-00c1-  Switch Controller")
+        {
+          // Nintendo Switch
+          gamepadbuttons[0]=-1; // left (left) d-left
+          gamepadbuttons[1]=-1; // right (left) d-right
+          gamepadbuttons[2]=-1; // top (left) d-up
+          gamepadbuttons[3]=-1; // bottom (left) d-down
+          gamepadbuttons[4]=1;  // bottom button (right) x
+
+          gamepadaxes[0]=4; // left/right axis
+          gamepadaxes[1]=5; // up/down axis
+          gamepadaxes[2]=2; // cam left/right axis
+          gamepadaxes[3]=3; // cam up/down axis
+        }
+        else
+        if (gamepads[padid].id=="054c-05c4-Sony Computer Entertainment Wireless Controller")
+        {
+          // PS4
+          gamepadbuttons[0]=-1; // left (left) d-left
+          gamepadbuttons[1]=-1; // right (left) d-right
+          gamepadbuttons[2]=-1; // top (left) d-up
+          gamepadbuttons[3]=-1; // bottom (left) d-down
+          gamepadbuttons[4]=0;  // bottom button (right) x
+
+          gamepadaxes[0]=0; // left/right axis
+          gamepadaxes[1]=1; // up/down axis
+          gamepadaxes[2]=3; // cam left/right axis
+          gamepadaxes[3]=4; // cam up/down axis
+        }
+        else
+        {
+          // Unknown non-"standard" mapping
+          gamepadbuttons[0]=-1; // left (left) d-left
+          gamepadbuttons[1]=-1; // right (left) d-right
+          gamepadbuttons[2]=-1; // top (left) d-up
+          gamepadbuttons[3]=-1; // bottom (left) d-down
+          gamepadbuttons[4]=-1;  // bottom button (right) x
+
+          gamepadaxes[0]=-1; // left/right axis
+          gamepadaxes[1]=-1; // up/down axis
+          gamepadaxes[2]=-1; // cam left/right axis
+          gamepadaxes[3]=-1; // cam up/down axis
+        }
+      }
+
+      // Check analog axes
+      for (var i=0; i<gamepads[padid].axes.length; i++)
+      {
+        var val=gamepads[padid].axes[i];
+
+        if (i==gamepadaxes[0])
+        {
+          gamepadaxesval[0]=val;
+
+          if (val<-0.5) // Left
+            gleft=true;
+
+          if (val>0.5) // Right
+            gright=true;
+        }
+
+        if (i==gamepadaxes[1])
+        {
+          gamepadaxesval[1]=val;
+
+          if (val<-0.5) // Up
+            gup=true;
+
+          if (val>0.5) // Down
+            gdown=true;
+        }
+
+        if (i==gamepadaxes[2])
+          gamepadaxesval[2]=val;
+
+        if (i==gamepadaxes[3])
+          gamepadaxesval[3]=val;
+      }
+
+      // Check buttons
+      for (i=0; i<gamepads[padid].buttons.length; i++)
+      {
+        var val=gamepads[padid].buttons[i];
+        var pressed=val==1.0;
+
+        if (typeof(val)=="object")
+        {
+          pressed=val.pressed;
+          val=val.value;
+        }
+
+        if (pressed)
+        {
+          switch (i)
+          {
+            case gamepadbuttons[0]: gleft=true; break;
+            case gamepadbuttons[1]: gright=true; break;
+            case gamepadbuttons[2]: gup=true; break;
+            case gamepadbuttons[3]: gdown=true; break;
+            case gamepadbuttons[4]: gjump=true; break;
+            default: break;
+          }
+        }
+      }
+
+      // Update padstate
+      if (gup)
+      {
+        if ((padcache&2)==0)
+          padstate|=2;
+      }
+      else
+        padstate&=~2;
+
+      if (gdown)
+      {
+        if ((padcache&8)==0)
+          padstate|=8;
+      }
+      else
+        padstate&=~8;
+
+      if (gleft)
+        padstate|=1;
+      else
+        padstate&=~1;
+
+      if (gright)
+        padstate|=4;
+      else
+        padstate&=~4;
+
+      if (gjump)
+      {
+        if ((padcache&16)==0)
+          padstate|=16;
+      }
+      else
+        padstate&=~16;
+    }
+  }
+
+  padcache=padstate;
+
+  // Detect disconnect
+  if ((found==0) && (gamepad!=-1))
+  {
+    console.log("Disconnected gamepad "+padid);
+
+    gamepad=-1;
+  }
+}
+
+;
+var keystate=0;
+var thiskey=0;
+
+function updatekeystate(e, dir)
+{
+  // Filter out repeats
+  if (e.repeat) return;
+
+  switch (e.which)
+  {
+    case 37: // cursor left
+      if (dir==1)
+        keystate|=1;
+      else
+        keystate&=~1;
+      e.preventDefault();
+      break;
+
+    case 38: // cursor up
+      if (dir==1)
+        keystate|=2;
+      else
+        keystate&=~2;
+      e.preventDefault();
+      break;
+
+    case 39: // cursor right
+      if (dir==1)
+        keystate|=4;
+      else
+        keystate&=~4;
+      e.preventDefault();
+      break;
+
+    case 40: // cursor down
+      if (dir==1)
+        keystate|=8;
+      else
+        keystate&=~8;
+      e.preventDefault();
+      break;
+
+    case 13: // enter
+    case 32: // space
+      if (dir==1)
+        keystate|=16;
+      else
+        keystate&=~16;
+      e.preventDefault();
+      break;
+
+    case 65: // A
+    case 90: // Z
+      if (dir==1)
+        keystate|=32;
+      else
+        keystate&=~32;
+      e.preventDefault();
+      break;
+
+    case 87: // W
+    case 59: // semicolon
+      if (dir==1)
+        keystate|=64;
+      else
+        keystate&=~64;
+      e.preventDefault();
+      break;
+
+    case 68: // D
+    case 88: // X
+      if (dir==1)
+        keystate|=128;
+      else
+        keystate&=~128;
+      e.preventDefault();
+      break;
+
+    case 83: // S
+    case 190: // dot
+      if (dir==1)
+        keystate|=256;
+      else
+        keystate&=~256;
+      e.preventDefault();
+      break;
+
+
+    case 27: // escape
+      e.preventDefault();
+      break;
+
+    default:
+      break;
+  }
+
+  if (dir==1)
+    thiskey=e.which;
+}
+
+;
+// Timeline object
+class timelineobj
+{
+
+  constructor()
+  {
+    this.timeline=[]; // Array of actions
+    this.timelinepos=0; // Point in time of last update
+    this.timelineepoch=0; // Epoch when timeline was started
+    this.callback=null; // Optional callback on each timeline "tick"
+    this.running=false; // Start in non-running state
+    this.looped=0; // Completed iterations
+    this.loop=1; // Number of times to loop, 0 means infinite
+  }
+
+  // Add a new function to timeline with a given start time
+  add(itemstart, newitem)
+  {
+    var newobj={start:itemstart, item:newitem, done:false};
+
+    this.timeline.push(newobj);
+
+    // Keep timeline sorted by start time of items
+    this.timeline.sort(function(a,b) {return ((b.start<a.start)?1:(b.start==a.start)?0:-1)});
+  }
+
+  // Add a timeline callback
+  addcallback(item)
+  {
+    this.callback=item;
+  }
+
+  // Animation frame callback
+  timelineraf(timestamp)
+  {
+    var remain=0;
+
+    // Stop further processing if we're not running
+    if (!this.running) return;
+
+    // If this is the first call then just record the epoch
+    if (this.timelinepos==0)
+    {
+      this.timelineepoch=timestamp;
+    }
+    else
+    {
+      // Calculate delta time since timeline start
+      var delta=timestamp-this.timelineepoch;
+
+      // Look through timeline array for jobs not run which should have
+      for (var i=0; i<this.timeline.length; i++)
+      {
+        if ((!this.timeline[i].done) && (this.timeline[i].start<delta))
+        {
+          this.timeline[i].done=true;
+          this.timeline[i].item();
+        }
+
+        // Keep a count of all remaining jobs
+        if (!this.timeline[i].done)
+          remain++;
+      }
+
+      // If a callback was requested, then call it
+      if (this.callback!=null)
+        this.callback();
+    }
+
+    // Record new timeline position
+    this.timelinepos=timestamp;
+
+    // If there is more jobs then request another callback
+    if ((this.timelinepos==this.timelineepoch) || (remain>0))
+    {
+      window.requestAnimationFrame(this.timelineraf.bind(this));
+    }
+    else
+    {
+      this.looped++;
+
+      // Check for more iterations
+      if ((this.loop==0) || (this.looped<this.loop))
+      {
+        this.running=false; // Prevent running until we've reset
+
+        this.timelinepos=0;
+        this.timelineepoch=0;
+
+        // Look through timeline, resetting done flag
+        for (var i=0; i<this.timeline.length; i++)
+          this.timeline[i].done=false;
+
+        this.running=true; // Start next iteration
+        window.requestAnimationFrame(this.timelineraf.bind(this));
+      }
+    }
+  }
+
+  // Start the timeline running
+  begin(loop)
+  {
+    this.looped=0;
+    this.loop=(loop==undefined?1:loop);
+
+    this.running=true;
+
+    window.requestAnimationFrame(this.timelineraf.bind(this));
+  }
+
+  // Stop the timeline running
+  end()
+  {
+    this.running=false;
+  }
+
+  // Reset the timeline to be used again
+  reset()
+  {
+    this.running=false; // Start in non-running state
+
+    this.timeline=[]; // Array of actions
+    this.timelinepos=0; // Point in time of last update
+    this.timelineepoch=0; // Epoch when timeline was started
+    this.callback=null; // Optional callback on each timeline "tick"
+    this.looped=0; // Completed iterations
+    this.loop=1; // Number of times to loop, 0 means infinite
+  }
+}
+
+;
+// 3D models
+var models=[
+{
+  t:"coriolis",
+  v:[[1,0,1],[0,1,1],[-1,0,1],[0,-1,1],[1,-1,0],[1,0,1],[0,-1,1],[1,0,1],[1,1,0],[0,1,1],[0,1,1],[-1,1,0],[-1,0,1],[-1,0,1],[-1,-1,0],[0,-1,1],[1,-1,0],[0,-1,1],[-1,-1,0],[0,-1,-1],[1,0,-1],[1,1,0],[1,0,1],[1,-1,0],[-1,0,-1],[-1,-1,0],[-1,0,1],[-1,1,0],[0,1,1],[1,1,0],[0,1,-1],[-1,1,0],[0,-1,-1],[-1,-1,0],[-1,0,-1],[0,-1,-1],[1,0,-1],[1,-1,0],[0,1,-1],[1,1,0],[1,0,-1],[-1,0,-1],[-1,1,0],[0,1,-1],[0,-1,-1],[-1,0,-1],[0,1,-1],[1,0,-1]],
+  f:[[1,2,3],[1,3,4],[5,6,7],[8,9,10],[11,12,13],[14,15,16],[17,18,19],[17,19,20],[21,22,23],[21,23,24],[25,26,27],[25,27,28],[29,30,31],[29,31,32],[33,34,35],[36,37,38],[39,40,41],[42,43,44],[45,46,47],[45,47,48]],
+  c:[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7],
+  s:3
+},
+{
+  t:"club",
+  v:[[50,-691,-13],[54,-690,-13],[50,-691,13],[54,-690,13],[58,-690,-13],[58,-690,13],[80,-707,13],[79,-703,13],[80,-707,-13],[79,-703,-13],[81,-714,13],[81,-710,13],[81,-714,-13],[81,-710,-13],[-103,-770,13],[-103,-770,-13],[-103,-766,13],[-103,-766,-13],[61,-690,-13],[65,-691,-13],[61,-690,13],[65,-691,13],[-102,-761,13],[-102,-761,-13],[19,-701,13],[19,-648,13],[19,-701,-13],[19,-648,-13],[-101,-757,13],[-101,-757,-13],[68,-693,-13],[72,-695,-13],[68,-693,13],[72,-695,13],[74,-697,-13],[74,-697,13],[77,-700,13],[77,-700,-13],[-99,-752,13],[-99,-752,-13],[-97,-748,13],[-97,-748,-13],[-95,-745,13],[-95,-745,-13],[-92,-741,13],[-92,-741,-13],[-89,-738,-13],[-89,-738,13],[-85,-735,-13],[-85,-735,13],[-81,-733,-13],[-81,-733,13],[-77,-731,-13],[-77,-731,13],[-6,-648,-6],[-19,-648,-13],[-19,-648,13],[-6,-648,6],[6,-648,6],[6,-648,-6],[-103,-790,13],[81,-745,13],[-73,-729,13],[-19,-713,13],[-73,-729,-13],[-19,-713,-13],[81,-745,-13],[-103,-790,-13],[-17,200,-17],[-13,-200,-13],[17,200,-17],[13,-200,-13],[-13,-200,13],[-17,200,17],[13,-200,13],[17,200,17],[6,-200,-6],[6,-200,6],[-6,-200,6],[-6,-200,-6]],
+  f:[[3,2,1],[2,3,4],[4,5,2],[5,4,6],[9,8,7],[8,9,10],[13,12,11],[12,13,14],[17,16,15],[16,17,18],[21,20,19],[20,21,22],[23,18,17],[18,23,24],[27,26,25],[26,27,28],[29,24,23],[24,29,30],[25,1,27],[1,25,3],[33,32,31],[32,33,34],[34,35,32],[35,34,36],[38,36,37],[36,38,35],[20,33,31],[33,20,22],[10,37,8],[37,10,38],[6,19,5],[19,6,21],[14,7,12],[7,14,9],[39,30,29],[30,39,40],[41,40,39],[40,41,42],[45,44,43],[44,45,46],[45,47,46],[47,45,48],[48,49,47],[49,48,50],[50,51,49],[51,50,52],[43,42,41],[42,43,44],[52,53,51],[53,52,54],[56,55,28],[55,56,57],[55,57,58],[58,57,59],[60,28,55],[28,60,26],[26,60,59],[26,59,57],[62,15,61],[15,62,17],[17,62,23],[23,62,29],[29,62,39],[39,62,41],[41,62,43],[43,62,45],[45,62,48],[48,62,50],[50,62,52],[52,62,54],[54,62,63],[63,62,64],[64,62,25],[64,25,57],[25,62,3],[3,62,4],[4,62,6],[6,62,21],[21,62,22],[22,62,33],[33,62,34],[34,62,36],[36,62,37],[37,62,8],[8,62,7],[7,62,12],[12,62,11],[26,57,25],[54,65,53],[65,54,63],[57,66,64],[66,57,56],[28,66,56],[66,28,27],[67,66,27],[67,65,66],[67,53,65],[67,51,53],[67,49,51],[67,47,49],[67,46,47],[67,44,46],[67,42,44],[67,40,42],[67,30,40],[67,24,30],[67,18,24],[68,18,67],[18,68,16],[67,27,1],[67,1,2],[67,2,5],[67,5,19],[67,19,20],[67,20,31],[67,31,32],[67,32,35],[67,35,38],[67,38,10],[67,10,9],[67,9,14],[67,14,13],[67,61,68],[61,67,62],[63,66,65],[66,63,64],[15,68,61],[68,15,16],[67,11,62],[11,67,13],[71,70,69],[70,71,72],[74,70,73],[70,74,69],[72,76,75],[76,72,71],[73,76,74],[76,73,75],[74,71,69],[71,74,76],[72,77,70],[77,72,75],[77,75,78],[78,75,79],[80,70,77],[70,80,73],[73,80,79],[73,79,75],[78,80,77],[80,78,79],[79,55,58],[55,79,80],[60,78,59],[78,60,77],[77,55,80],[55,77,60],[59,79,58],[79,59,78]],
+  c:[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,10,7,7,7,7,7,7,7,7],
+  s:0.01
+},
+{
+  t:"flag",
+  v:[[17,0,-17],[-17,0,-17],[17,0,17],[-17,0,17],[-17,1050,-17],[17,1050,-17],[-17,1050,17],[17,1050,17],[-8,797,17],[8,797,17],[8,1042,17],[-8,1042,17],[0,919,350]],
+  f:[[3,2,1],[2,3,4],[7,6,5],[6,7,8],[6,3,1],[3,6,8],[6,2,5],[2,6,1],[7,2,4],[2,7,5],[3,7,4],[7,3,9],[9,3,10],[10,3,11],[12,7,9],[7,12,8],[8,12,11],[8,11,3],[13,11,12],[13,9,10],[12,9,13],[11,13,10]],
+  c:[7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,7,1,1,1,1],
+  s:0.005
+}
+];
+
+;
+/* store copy: the original tunes were note data in an old home-computer format,
+   possibly taken from a commercial game's arrangement, so they were removed. The game is silent. */
+var music={audioCtx:null};
+function music_init(){}
+function music_play(){}
+
+;
+// Based on tutorial at https://www.youtube.com/watch?v=XgMWc6LumG4 by @Javidx9
+// Part #2 - Normals, Culling, Lighting & Mesh Loading
+
+// OpenGL default palette
+var palette=[
+  [102, 102, 102], // 0 "darkgrey"
+  [255, 0, 0], // 1 "red"
+  [0, 255, 0], // 2 "green"
+  [0, 0, 255], // 3 "blue"
+  [0, 255, 255], // 4 "cyan"
+  [255, 0, 255], // 5 "magenta"
+  [255, 255, 0], // 6 "yellow"
+  [255, 255, 255], // 7 "white"
+  [0, 0, 0], // 8 "black"
+  [127, 0, 0], // 9 "darkred"
+  [0, 127, 0], // 10 "darkgreen"
+  [0, 0, 127], // 11 "darkblue"
+  [0, 127, 127], // 12 "darkcyan"
+  [127, 0, 127], // 13 "darkmagenta"
+  [127, 127, 0], // 14 "darkyellow"
+  [204, 204, 204] // 15 "lightgrey"
+];
+
+// Projection matrix values
+var fnear=0.1; // Near plane (Z)
+var ffar=1000; // Far plane (Z)
+var ffov=90; // Field of view in degrees
+var faspectratio=720/1280; // Screen aspect ratio
+var ffovrad=1/Math.tan((ffov/2)/(180*Math.PI)); // Tangent of field of view calculation in radians
+var run3d=false;
+
+var gsthreedee=null;
+var tl=new timelineobj();
+
+// Deep clone an object
+function deepclone(obj)
+{
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// ***************************************************************************
+
+// Single vertex
+class vec3d
+{
+  constructor(x, y, z)
+  {
+    this.x=x||0;
+    this.y=y||0;
+    this.z=z||0;
+  }
+
+  set(x, y, z)
+  {
+    this.x=x||0;
+    this.y=y||0;
+    this.z=z||0;
+  }
+}
+
+// Simplest 3D primative, contains 3 vertices
+class triangle
+{
+  constructor(a=undefined, b=undefined, c=undefined, red=255, green=255, blue=255)
+  {
+    this.p=new Array(3);
+    this.shade=1; // How illuminated the triangle is 1=100%
+
+    this.r=red;
+    this.g=green;
+    this.b=blue;
+
+    if ((a==undefined) && (b==undefined) && (c==undefined))
+    {
+      var tri=new vec3d(0, 0, 0);
+
+      this.p[0]=deepclone(tri);
+      this.p[1]=deepclone(tri);
+      this.p[2]=deepclone(tri);
+    }
+    else
+    {
+      this.p[0]=deepclone(a);
+      this.p[1]=deepclone(b);
+      this.p[2]=deepclone(c);
+    }
+  }
+}
+
+// Contains a collection of triangles
+class mesh
+{
+  constructor()
+  {
+    this.tris=[];
+  }
+
+  cleartris()
+  {
+    this.tris=[];
+  }
+
+  addtri(tri)
+  {
+    this.tris.push(deepclone(tri));
+  }
+
+  addface(x1, y1, z1, x2, y2, z2, x3, y3, z3, r, g, b)
+  {
+    var t1=new vec3d(x1, y1, z1);
+    var t2=new vec3d(x2, y2, z2);
+    var t3=new vec3d(x3, y3, z3);
+    var tri=new triangle(t1, t2, t3, r, g, b);
+
+    this.addtri(tri);
+  }
+
+  len()
+  {
+    return this.tris.length;
+  }
+
+  get(n)
+  {
+    return this.tris[n];
+  }
+
+  loadfromobject(obj)
+  {
+    for (var i=0; i<obj.f.length; i++)
+    {
+      var v1=obj.f[i][0];
+      var v2=obj.f[i][1];
+      var v3=obj.f[i][2];
+      var r=255;
+      var g=255;
+      var b=255;
+
+      // Use face colour from object if available
+      if ((obj.c!=undefined) && (obj.c[i]!=undefined) && (palette[obj.c[i]]!=undefined))
+      {
+        r=palette[obj.c[i]][0];
+        g=palette[obj.c[i]][1];
+        b=palette[obj.c[i]][2];
+      }
+
+      this.addface(obj.v[v1-1][0]*obj.s, obj.v[v1-1][1]*obj.s, obj.v[v1-1][2]*obj.s,
+                   obj.v[v2-1][0]*obj.s, obj.v[v2-1][1]*obj.s, obj.v[v2-1][2]*obj.s,
+                   obj.v[v3-1][0]*obj.s, obj.v[v3-1][1]*obj.s, obj.v[v3-1][2]*obj.s,
+                   r, g, b);
+    }
+  }
+}
+
+class mat4x4
+{
+  constructor()
+  {
+    this.m=new Array(4*4);
+    this.m.fill(0);
+  }
+
+  set(x, y, value)
+  {
+    this.m[(y*4)+x]=value;
+  }
+
+  get(x, y)
+  {
+    return this.m[(y*4)+x];
+  }
+}
+
+class engine3D
+{
+  constructor()
+  {
+    // Save canvas object and 2d context for it
+    this.canvas=document.getElementById('threedee');
+    this.ctx=this.canvas.getContext('2d');
+
+    // Timestamp for start of render
+    this.starttime=null;
+
+    this.meshcube=new mesh();
+    this.matproj=new mat4x4();
+
+    // Position camera in 3D space always 0,0,0
+    this.vcamera=new vec3d(0, 0, 0);
+
+    this.theta=0;
+
+    this.matproj.set(0, 0, faspectratio*ffovrad);
+    this.matproj.set(1, 1, ffovrad);
+    this.matproj.set(2, 2, ffar/(ffar-fnear));
+    this.matproj.set(3, 2, (-ffar*fnear)/(ffar-fnear));
+    this.matproj.set(2, 3, 1);
+    this.matproj.set(3, 3, 0);
+
+    this.model=0;
+    this.meshcube.cleartris();
+    this.meshcube.loadfromobject(this.findmodel("club"));
+  }
+
+  // Find 3D model by name
+  findmodel(name)
+  {
+    for (var i=0; i<models.length; i++)
+      if (models[i].t==name)
+        return models[i];
+
+    return {};
+  }
+
+  // Start engine running
+  start()
+  {
+    run3d=true;
+    window.requestAnimationFrame(this.drawframe.bind(this));
+  }
+
+  // Switch model
+  nextmodel()
+  {
+    var name="club";
+
+    this.model++;
+    if (this.model>=models.length) this.model=0;
+
+    switch (this.model)
+    {
+      case 0:
+        name="club";
+        break;
+
+      case 1:
+        name="flag";
+        break;
+
+      case 2:
+        name="coriolis";
+        break;
+
+      case 3:
+        name="trophy";
+        break;
+
+      default:
+        break;
+    }
+
+    this.meshcube.cleartris();
+    this.meshcube.loadfromobject(this.findmodel(name));
+  }
+
+  // Stop engine
+  stop()
+  {
+    run3d=false;
+  }
+
+  // Draw triangle
+  drawtriangle(tri)
+  {
+    this.ctx.fillStyle=tri.shade;
+    this.ctx.strokeStyle=tri.shade;
+
+    this.ctx.beginPath();
+
+    for (var j=0; j<3; j++)
+      this.ctx.lineTo(tri.p[j].x, tri.p[j].y);
+
+    this.ctx.lineTo(tri.p[0].x, tri.p[0].y);
+
+    this.ctx.fill();
+    this.ctx.stroke();
+  }
+
+  // Draw the whole frame
+  drawframe(timestamp)
+  {
+    if (!this.starttime) this.starttime=timestamp;
+    var progress=(timestamp-this.starttime)/5000;
+
+    // Clear screen
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Set up rotation matrices
+    var matrotz=new mat4x4();
+    var matrotx=new mat4x4();
+    this.theta+=0.05;
+    this.theta%=(4*Math.PI);
+
+    // Rotation Z
+    matrotz.set(0, 0, Math.cos(this.theta));
+    matrotz.set(0, 1, Math.sin(this.theta));
+    matrotz.set(1, 0, -Math.sin(this.theta));
+    matrotz.set(1, 1, Math.cos(this.theta));
+    matrotz.set(2, 2, 1);
+    matrotz.set(3, 3, 1);
+
+    // Rotation X
+    matrotx.set(0, 0, 1);
+    matrotx.set(1, 1, Math.cos(this.theta/2));
+    matrotx.set(1, 2, Math.sin(this.theta/2));
+    matrotx.set(2, 1, -Math.sin(this.theta/2));
+    matrotx.set(2, 2, Math.cos(this.theta/2));
+    matrotx.set(3, 3, 1);
+
+    var trianglestoraster=new Array();
+
+    // Draw triangles
+    for (var i=0; i<this.meshcube.len(); i++)
+    {
+      var tri=this.meshcube.get(i);
+      var trirotatedz=new triangle();
+      var trirotatedzx=new triangle();
+      var triprojected=deepclone(tri);
+      var tritranslated;
+
+      // Rotate in Z-Axis
+      this.multiplymatrixvector(tri.p[0], trirotatedz.p[0], matrotz);
+      this.multiplymatrixvector(tri.p[1], trirotatedz.p[1], matrotz);
+      this.multiplymatrixvector(tri.p[2], trirotatedz.p[2], matrotz);
+
+      // Rotate in X-Axis
+      this.multiplymatrixvector(trirotatedz.p[0], trirotatedzx.p[0], matrotx);
+      this.multiplymatrixvector(trirotatedz.p[1], trirotatedzx.p[1], matrotx);
+      this.multiplymatrixvector(trirotatedz.p[2], trirotatedzx.p[2], matrotx);
+
+      // Offset into the screen
+      tritranslated=deepclone(trirotatedzx);
+      tritranslated.p[0].z=trirotatedzx.p[0].z+70;
+      tritranslated.p[1].z=trirotatedzx.p[1].z+70;
+      tritranslated.p[2].z=trirotatedzx.p[2].z+70;
+
+      // Use cross product to get surface normal
+      var line1=new vec3d(tritranslated.p[1].x-tritranslated.p[0].x, tritranslated.p[1].y-tritranslated.p[0].y, tritranslated.p[1].z-tritranslated.p[0].z);
+      var line2=new vec3d(tritranslated.p[2].x-tritranslated.p[0].x, tritranslated.p[2].y-tritranslated.p[0].y, tritranslated.p[2].z-tritranslated.p[0].z);
+      var normal=new vec3d((line1.y*line2.z) - (line1.z*line2.y), (line1.z*line2.x) - (line1.x*line2.z), (line1.x*line2.y) - (line1.y*line2.x));
+
+      // Normalise the normal (give it a length of 1)
+      var l=Math.sqrt((normal.x*normal.x) + (normal.y*normal.y) + (normal.z*normal.z));
+      normal.x/=l;
+      normal.y/=l;
+      normal.z/=l;
+
+      // Only render triangles which face viewer (using cross product)
+      if ((normal.x * (tritranslated.p[0].x - this.vcamera.x) + 
+           normal.y * (tritranslated.p[0].y - this.vcamera.y) +
+           normal.z * (tritranslated.p[0].z - this.vcamera.z)) < 0)
+      {
+        // Illumination
+        var lightdir=new vec3d(0, -1, -1); // light comes from above
+        l=Math.sqrt((lightdir.x*lightdir.x) + (lightdir.y*lightdir.y) + (lightdir.z*lightdir.z));
+        lightdir.x/=l;
+        lightdir.y/=l;
+        lightdir.z/=l;
+
+        // Dot product between surface normal and light direction
+        var dp=(normal.x*lightdir.x) + (normal.y*lightdir.y) + (normal.z*lightdir.z);
+        var ambient=0.1; // 33% minimum light
+        var equiv=Math.round(ambient+(dp*255));
+        if (equiv>255) equiv=255;
+        if (equiv<0) equiv=0;
+        equiv=equiv/255;
+        triprojected.shade="rgb("+(triprojected.r*equiv)+","+(triprojected.g*equiv)+","+(triprojected.b*equiv)+")";
+
+        // Project triangles from 3D --> 2D
+        this.multiplymatrixvector(tritranslated.p[0], triprojected.p[0], this.matproj);
+        this.multiplymatrixvector(tritranslated.p[1], triprojected.p[1], this.matproj);
+        this.multiplymatrixvector(tritranslated.p[2], triprojected.p[2], this.matproj);
+
+        // Scale into view
+        triprojected.p[0].x+=1; triprojected.p[0].y+=1;
+        triprojected.p[1].x+=1; triprojected.p[1].y+=1;
+        triprojected.p[2].x+=1; triprojected.p[2].y+=1;
+        triprojected.p[0].x*=xmax/2;
+        triprojected.p[0].y*=ymax/2;
+        triprojected.p[1].x*=xmax/2;
+        triprojected.p[1].y*=ymax/2;
+        triprojected.p[2].x*=xmax/2;
+        triprojected.p[2].y*=ymax/2;
+
+        // Store triangle for Z sorting
+        trianglestoraster.push(triprojected);
+      }
+    }
+
+    // Sort triangles from back to front (using average Z value)
+    trianglestoraster.sort(function(t1,t2){return ((t2.p[0].z+t2.p[1].z+t2.p[2].z)/3)-((t1.p[0].z+t1.p[1].z+t1.p[2].z)/3)});
+
+    // Rasterise sorted visible triangles
+    for (var i=0; i<trianglestoraster.length; i++)
+      this.drawtriangle(trianglestoraster[i]);
+
+    // Ask to be called again on the next frame
+    if (run3d)
+      window.requestAnimationFrame(this.drawframe.bind(this));
+    else
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  // Matrix vector multiplication from input triangle to output triangle using 4x4 matrix
+  multiplymatrixvector(i, o, m)
+  {
+    o.x = i.x * m.get(0, 0) + i.y * m.get(1, 0) + i.z * m.get(2, 0) + m.get(3, 0);
+    o.y = i.x * m.get(0, 1) + i.y * m.get(1, 1) + i.z * m.get(2, 1) + m.get(3, 1);
+    o.z = i.x * m.get(0, 2) + i.y * m.get(1, 2) + i.z * m.get(2, 2) + m.get(3, 2);
+
+    // Fourth element for 4x4 matrix
+    var w = i.x * m.get(0, 3) + i.y * m.get(1, 3) + i.z * m.get(2, 3) + m.get(3, 3);
+
+    // Convert from 4D to 3D cartesian coordinates when w is not 0
+    if (w!=0)
+    {
+      o.x/=w;
+      o.y/=w;
+      o.z/=w;
+    }
+  }
+}
+
+// Make a 3D trophy model using "Solids of Revolution" - Beebug Vol.8 No.7 December 1989
+function maketrophy()
+{
+  var obj={t:"trophy", v:[], f:[], c:[], s:0.05}; // Empty model
+  var points=[
+    [0, 139], // Base
+    [43, 139],
+    [43, 123],
+    [8, 116], // Handle
+    [11, 71],
+    [47, 67], // Cup
+    [54, 31],
+    [69, 28],
+    [48, 28], // Inside
+    [42, 62],
+    [0, 69]
+  ]; // 2D points for X,Y
+  var vnum=0;
+  var sectors=10;
+
+  // Work through each point to generate 3D vertexes
+  for (var i=0; i<points.length; i++)
+  {
+    for (var deg=0; deg<=360; deg+=(360/sectors))
+    {
+      var rad=(deg%360)*PIOVER180;
+      var v=[Math.floor(points[i][0]*Math.cos(rad)), Math.floor(points[i][0]*Math.sin(rad)), points[i][1]-50];
+      obj.v.push(v);
+      vnum++;
+
+      // Generate faces
+      if ((i>0) && (deg>0))
+      {
+        obj.f.push([vnum-1, vnum, vnum-sectors-2]);
+        obj.c.push(14);
+        obj.f.push([vnum, vnum-sectors-1, vnum-sectors-2]);
+        obj.c.push(14);
+      }
+    }
+  }
+
+  models.push(obj);
+}
+
+// ***************************************************************************
+
+function threedeeinit()
+{
+  gsthreedee=new engine3D;
+
+  maketrophy();
+
+  tl.reset();
+  tl.add(5000, function(){gsthreedee.nextmodel();});
+  tl.begin(0);
+}
+
+;
+// Global constants
+const xmax=1280;
+const ymax=720;
+
+const PIOVER180=(Math.PI/180); // lookup for converting degrees to radians
+
+const YARDSPERPIXEL=0.5; // Number of yards in a pixel
+
+// Game state is global to prevent it going out of scope
+var gs={
+  // Animation frame of reference
+  step:(1/60), // target step time @ 60 fps
+  acc:0, // accumulated time since last frame
+  lasttime:0, // time of last frame
+
+  // physics in pixels per frame @ 60fps
+  gravity:0.1,
+  terminalvelocity:25,
+  airresistance:0.00001,
+  friction:0.1,
+  wind:{
+    vx:(rng()-0.5)*0.01,
+    vy:0
+  },
+
+  // Canvas object
+  canvas:null,
+  ctx:null,
+
+  // Offscreen canvas
+  offcanvas:null,
+  offctx:null,
+
+  // HUD canvas
+  hudcanvas:null,
+  hudctx:null,
+
+  // Effects canvas
+  fxcanvas:null,
+  fxctx:null,
+
+  // Swing meter
+  swingstage:1, // 0=hidden, 1=idle, 2=power, 3=accuracy, 4=done
+  swingpoint:0, // point within swing to draw paddle
+  swingpower:0, // selected power %
+  swingaccuracy:0, // selected accuracy (hook, perfect, slice)
+  swingspeed:0, // movement per frame as a percentage
+
+  hole:1, // Current hole
+  holes:18, // Total holes
+
+  par:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  strokes:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+
+  // Ball as shown on 2D course
+  ballabove:{
+    // Current position
+    x:0,
+    y:0,
+
+    // Last position
+    lastx:0,
+    lasty:0
+  },
+
+  // Ball as shown side on (with physics)
+  ballside:{
+    // Current position
+    x:0,
+    y:ymax,
+
+    // Velocity
+    vx:0,
+    vy:0
+  },
+
+  // Course data for all the holes
+  courses:[],
+
+  // Heading - direction of travel for ball when hit
+  heading:90,
+
+  // Selected club
+  club:0,
+
+  clubs:[
+    // Woods / Drivers
+    {name:"1 Wood", dist:278, loft:14},
+    {name:"2 Wood", dist:244, loft:16},
+    {name:"3 Wood", dist:222, loft:18},
+    {name:"4 Wood", dist:200, loft:20},
+    {name:"5 Wood", dist:178, loft:22},
+
+    // Irons
+    {name:"1 Iron", dist:211, loft:14},
+    {name:"2 Iron", dist:200, loft:16},
+    {name:"3 Iron", dist:189, loft:20},
+    {name:"4 Iron", dist:178, loft:25},
+    {name:"5 Iron", dist:167, loft:29},
+    {name:"6 Iron", dist:156, loft:31},
+    {name:"7 Iron", dist:145, loft:34},
+    {name:"8 Iron", dist:134, loft:37},
+    {name:"9 Iron", dist:123, loft:41},
+
+    // Wedges
+    {name:"Pitching", dist:115, loft:50},
+    {name:"Gap", dist:106, loft:54},
+    {name:"Sand", dist:70, loft:58},
+    {name:"Lob", dist:30, loft:64},
+
+    // Putter
+    {name:"Putter", dist:10, loft:4},
+  ],
+
+  timeline:new timelineobj(),
+  txttimeline:new timelineobj(),
+  showscoreboard:false,
+  state:0, // 0=title, 1=playing, 2=completed
+  music:false,
+  completed:false
+};
+
+// OS13k trophies
+function addtrophy(icon, name, msg)
+{
+  try
+  {
+    var emoji="😕";
+
+    switch (icon)
+    {
+      case 0:
+        emoji="⛳";
+        break;
+
+      case 1:
+        emoji="🏌️";
+        break;
+
+      case 2:
+        emoji="🏆";
+        break;
+
+      case 3:
+        emoji="🌊";
+        break;
+
+      case 4:
+        emoji="🐦";
+        break;
+
+      case 5:
+        emoji="🦅";
+        break;
+
+      default:
+        emoji="😕";
+        break;
+    }
+
+    window.localStorage['OS13kTrophy,'+emoji+',Coding Golf,'+name]=msg;
+  }
+
+  catch (e) {}
+}
+
+// Calculate Par for hole
+function calculatepar(distance)
+{
+  if (distance<251)
+    return 3;
+
+  if (distance<451)
+    return 4;
+
+  if (distance<691)
+    return 5;
+
+  return 6;
+}
+
+// Convert strokes to score text
+function strokeresult(hole)
+{
+  var strokes=gs.strokes[hole-1];
+  var delta=strokes-gs.par[hole-1];
+
+  switch (delta)
+  {
+    case -3:
+      return "Double Eagle";
+      break;
+
+    case -2:
+      addtrophy(5, "Eagle Eyed", "2 under par");
+      return "Eagle";
+      break;
+
+    case -1:
+      addtrophy(4, "Birdie Song", "1 under par");
+      return "Birdie";
+      break;
+
+    case 0:
+      return "Par";
+      break;
+
+    case 1:
+      return "Bogey";
+      break;
+
+    case 2:
+      return "Double Bogey";
+      break;
+
+    case 3:
+      return "Triple Bogey";
+      break;
+
+    default:
+      if (strokes==1)
+        return "Hole In One";
+      else
+        return ""+Math.abs(delta)+((delta>0)?" over":" under")+" par";
+      break;
+  }
+}
+
+// Check if the ball is currently moving
+function ballmoving()
+{
+  return ((Math.abs(gs.ballside.vx)>0.08) || (Math.abs(gs.ballside.vy)>0.08));
+}
+
+// Move the ball onwards
+function moveball()
+{
+  var ax, bx, distance, ay, by;
+
+  // Apply gravity
+  if ((gs.ballside.y<ymax) && (gs.ballside.vy<gs.terminalvelocity))
+    gs.ballside.vy+=gs.gravity;
+
+  // Apply wind when off ground
+  if (gs.ballside.y<ymax)
+    gs.ballside.vx+=gs.wind.vx;
+
+  // Slow ball down by air resistance or friction
+  if (gs.ballside.vx>0)
+  {
+    if (gs.ballside.y<ymax)
+      gs.ballside.vx-=gs.airresistance;
+    else
+      gs.ballside.vx-=gs.friction;
+
+    // Stop it going backwards
+    if (gs.ballside.vx<0)
+      gs.ballside.vx=0;
+  }
+
+  gs.ballside.x+=gs.ballside.vx;
+  gs.ballside.y+=gs.ballside.vy;
+
+  // Stop it going off screen
+  if (gs.ballside.x>xmax)
+    gs.ballside.x=xmax;
+
+  // Determine distance from hole in yards
+  ax=Math.abs(gs.courses[gs.hole-1].segments[gs.courses[gs.hole-1].segments.length-1].x-gs.ballabove.x);
+  ay=Math.abs(gs.courses[gs.hole-1].segments[gs.courses[gs.hole-1].segments.length-1].y-gs.ballabove.y);
+  distance=Math.floor(Math.sqrt((ax*ax)+(ay*ay))*YARDSPERPIXEL);
+
+  // When it hits the ground reverse to half it's vertical velocity
+  if ((ballmoving()) && (gs.ballside.y>ymax))
+  {
+    if (gs.swingstage==0)
+    {
+      // Check what type of ground we hit
+      var imagedata=gs.offctx.getImageData(gs.ballabove.x, gs.ballabove.y, 1, 1).data;
+      if ((imagedata[0]==0) && (imagedata[1]==0) && (imagedata[2]==0) && (imagedata[3]==0))
+      {
+        // This is in the water, put ball back where it came from
+        gs.ballabove.x=gs.ballabove.lastx;
+        gs.ballabove.y=gs.ballabove.lasty;
+
+        // Stop ball moving
+        gs.ballside.vx=0;
+        gs.ballside.vy=0;
+
+        // Place physics ball at bottom corner
+        gs.ballside.x=0;
+        gs.ballside.y=ymax;
+
+        // Loose a stroke
+        gs.strokes[gs.hole-1]++;
+
+        // Sploosh message
+        gs.txttimeline.reset();
+        gs.txttimeline.add(0, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); shadowwrite(gs.fxctx, 390, 200,"Sploosh", 20, "rgb(135,206,235)");});
+        gs.txttimeline.add(1000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height);});
+        gs.txttimeline.begin(1);
+
+        addtrophy(3, "Sploosh", "Lost your ball in the sea");
+
+        return;
+      }
+      else
+      if ((imagedata[0]==194) && (imagedata[1]==178) && (imagedata[2]==128))
+      {
+        // Stop ball moving
+        gs.ballside.vx=0;
+        gs.ballside.vy=0;
+
+        // Place physics ball at bottom corner
+        gs.ballside.x=0;
+        gs.ballside.y=ymax;
+
+        // Sand message
+        gs.txttimeline.reset();
+        gs.txttimeline.add(0, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); shadowwrite(gs.fxctx, 390, 200,"Sand Trap", 20, "rgb(194,178,128)");});
+        gs.txttimeline.add(1000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height);});
+        gs.txttimeline.begin(1);
+
+        return;
+      }
+
+      // Check if it has hit the hole, if so allow a "gimme"
+      if (distance<1)
+      {
+        gs.ballside.vx=0;
+        gs.ballside.vy=0;
+      }
+    }
+
+    gs.ballside.y=ymax;
+    gs.ballside.vy=-(gs.ballside.vy*0.5);
+  }
+
+  // If ball is only moving a tiny bit - stop it
+  if (!ballmoving())
+  {
+    gs.ballside.vx=0;
+    gs.ballside.vy=0;
+
+    if (gs.swingstage==0)
+    {
+      gs.swingstage=1;
+
+      gs.strokes[gs.hole-1]++;
+
+      // Change wind
+      gs.wind.vx=(rng()-0.5)*0.01;
+
+      if (distance<2)
+        nexthole();
+    }
+  }
+
+  // When side ball is moving, also move top down ball
+  if (ballmoving())
+  {
+    ax=gs.ballabove.lastx;
+    ay=gs.ballabove.lasty;
+
+    distance=(gs.clubs[gs.club].dist/YARDSPERPIXEL)*(gs.ballside.x/xmax);
+    bx=ax+(distance*Math.cos((gs.heading-90)*PIOVER180));
+    by=ay+(distance*Math.sin((gs.heading-90)*PIOVER180));
+
+    gs.ballabove.x=bx;
+    gs.ballabove.y=by;
+  }
+}
+
+function swingmeter()
+{
+  var point=32;
+
+  // Draw the swing meter
+  gs.hudctx.strokeStyle="rgba(255,255,255,0.6)";
+  gs.hudctx.lineWidth=40;
+
+  gs.hudctx.beginPath();
+  gs.hudctx.arc(640, 500, 160, (2*Math.PI)-0.2, Math.PI+0.2);
+  gs.hudctx.stroke();
+
+  // Draw the swing scale
+  gs.hudctx.strokeStyle="rgb(0,0,0)";
+  gs.hudctx.lineWidth=2;
+
+  for (var i=0; i<=100; i+=25)
+  {
+    write(gs.hudctx, 630+(205*Math.cos(i/point)), 500+(205*Math.sin(i/point)), ""+i, 2, "rgba(255,255,255,0.7)");
+
+    gs.hudctx.beginPath();
+    gs.hudctx.moveTo(640+(135*Math.cos(i/point)), 500+(135*Math.sin(i/point)));
+    gs.hudctx.lineTo(640+(185*Math.cos(i/point)), 500+(185*Math.sin(i/point)));
+    gs.hudctx.stroke();
+  }
+
+  // Add the text
+  write(gs.hudctx, 465, 430, ""+gs.clubs[gs.club].dist+"y", 3, "rgba(255,255,255,0.7)");
+  write(gs.hudctx, 765, 430, gs.clubs[gs.club].name, 3, "rgba(255,255,255,0.7)");
+
+  // Draw the swing power (if set)
+  if (gs.swingpower!=0)
+  {
+    gs.hudctx.strokeStyle="rgb(255,0,0)";
+    gs.hudctx.lineWidth=10;
+
+    gs.hudctx.beginPath();
+    gs.hudctx.moveTo(640+(135*Math.cos(gs.swingpower/point)), 500+(135*Math.sin(gs.swingpower/point)));
+    gs.hudctx.lineTo(640+(185*Math.cos(gs.swingpower/point)), 500+(185*Math.sin(gs.swingpower/point)));
+    gs.hudctx.stroke();
+  }
+
+  // Draw the paddle
+  gs.hudctx.strokeStyle="rgb(0,0,255)";
+  gs.hudctx.lineWidth=10;
+
+  gs.hudctx.beginPath();
+  gs.hudctx.moveTo(640+(135*Math.cos(gs.swingpoint/point)), 500+(135*Math.sin(gs.swingpoint/point)));
+  gs.hudctx.lineTo(640+(185*Math.cos(gs.swingpoint/point)), 500+(185*Math.sin(gs.swingpoint/point)));
+  gs.hudctx.stroke();
+}
+
+// Show scoreboard
+function scoreboard()
+{
+  var hole;
+  var cx=0;
+  var cy=0;
+  var total=0;
+
+  gs.hudctx.save();
+
+  // Whole screen shaded
+  gs.hudctx.fillStyle="rgba(0,0,0,0.6)";
+  gs.hudctx.strokeStyle="rgba(0,0,0,0.6)";
+  gs.hudctx.lineWidth=1;
+
+  gs.hudctx.fillRect(0, 0, gs.hudcanvas.width, gs.hudcanvas.height);
+
+  // Score board
+  gs.hudctx.fillStyle="rgba(150,111,51,0.8)";
+  gs.hudctx.strokeStyle="rgba(150,111,51,0.9)";
+  gs.hudctx.lineWidth=1;
+
+  gs.hudctx.fillRect(50, 50, gs.hudcanvas.width-100, gs.hudcanvas.height-100);
+
+  // Border lines
+
+  // Title
+  write(gs.hudctx, 200, 80, "Coding Golf - Broken Links", 8, "rgba(255,255,0,0.9)");
+
+  // Holes - Out
+  cx=280; cy=180;
+  write(gs.hudctx, 1000, cy, "Out", 6, "rgba(255,255,0,0.9)");
+  write(gs.hudctx, 60, cy+60, "Par", 6, "rgba(255,255,0,0.9)");
+  write(gs.hudctx, 60, cy+120, "Strokes", 6, "rgba(255,255,0,0.9)");
+  for (hole=0; hole<(gs.holes/2); hole++)
+  {
+    write(gs.hudctx, cx+(80*hole), cy, ""+(hole+1), 6, "rgba(255,255,255,0.9)");
+    write(gs.hudctx, cx+(80*hole), cy+60, ""+(gs.par[hole]), 5, "rgba(255,128,128,0.9)");
+    if (gs.hole-1>=hole)
+      write(gs.hudctx, cx+(80*hole), cy+120, gs.strokes[hole]==0?"-":""+(gs.strokes[hole]), 5, "rgba(128,255,128,0.9)");
+  }
+
+  // Holes - Home
+  cx=280; cy=400;
+  write(gs.hudctx, 1000, cy, "Home", 6, "rgba(255,255,0,0.9)");
+  write(gs.hudctx, 60, cy+60, "Par", 6, "rgba(255,255,0,0.9)");
+  write(gs.hudctx, 60, cy+120, "Strokes", 6, "rgba(255,255,0,0.9)");
+  for (hole=gs.holes/2; hole<gs.holes; hole++)
+  {
+    write(gs.hudctx, cx+(80*(hole-(gs.holes/2))), cy, ""+(hole+1), 6, "rgba(255,255,255,0.9)");
+    write(gs.hudctx, cx+(80*(hole-(gs.holes/2))), cy+60, ""+(gs.par[hole]), 5, "rgba(255,128,128,0.9)");
+    if (gs.hole-1>=hole)
+      write(gs.hudctx, cx+(80*(hole-(gs.holes/2))), cy+120, gs.strokes[hole]==0?"-":""+(gs.strokes[hole]), 5, "rgba(128,255,128,0.9)");
+  }
+
+  // Total
+  if (gs.completed)
+    write(gs.hudctx, 750, 600, "Final", 6, "rgba(255,255,0,0.9)");
+
+  write(gs.hudctx, 900, 600, "Total", 6, "rgba(255,255,0,0.9)");
+  for (hole=0; hole<gs.holes; hole++)
+    total+=gs.strokes[hole];
+  write(gs.hudctx, 1050, 600, ""+total, 6, "rgba(255,255,255,0.9)");
+
+  gs.hudctx.restore();
+}
+
+// Show wind direction and speed
+function windmeter()
+{
+  var cx=1200;
+  var cy=70;
+  var angle=0;
+  var size=100;
+  var windspeed=0;
+
+  gs.hudctx.fillStyle="rgba(255,255,255,0.2)";
+  gs.hudctx.strokeStyle="rgba(255,255,255,0.6)";
+
+  gs.hudctx.lineWidth=1;
+
+  gs.hudctx.fillRect(cx-(size/2), cy-(size/2), size, size);
+
+  gs.hudctx.fillStyle="rgba(255,255,255,0.6)";
+  gs.hudctx.strokeStyle="rgba(5,5,255,0.9)";
+
+  angle=Math.atan2(gs.wind.vy, gs.wind.vx)*180/Math.PI; // converted to degrees
+  windspeed=Math.abs(Math.sqrt((gs.wind.vx*gs.wind.vx)+(gs.wind.vy*gs.wind.vy))*1000).toFixed(0);
+
+  // Arrow
+  gs.hudctx.beginPath();
+  gs.hudctx.moveTo(cx+(40*Math.cos(angle)), cy+(40*Math.sin(angle)));
+  gs.hudctx.lineTo(cx+(40*Math.cos(angle-160)), cy+(40*Math.sin(angle-160)));
+  gs.hudctx.lineTo(cx+(40*Math.cos(angle+160)), cy+(40*Math.sin(angle+160)));
+  gs.hudctx.lineTo(cx+(40*Math.cos(angle)), cy+(40*Math.sin(angle)));
+  gs.hudctx.fill();
+  gs.hudctx.stroke();
+
+  write(gs.hudctx, 1150, 140, windspeed+"mph", 3, "rgba(255,255,255,0.7)");
+}
+
+// Show strokes/par/as-crow-files distance from ball to hole
+function showinfobox()
+{
+  var cx=20;
+  var cy=20;
+  var distance;
+  var dx=0;
+  var dy=0;
+
+  gs.hudctx.fillStyle="rgba(255,255,255,0.2)";
+  gs.hudctx.strokeStyle="rgba(255,255,255,0.6)";
+
+  gs.hudctx.lineWidth=2;
+
+  gs.hudctx.fillRect(cx, cy, 150, 155);
+
+  gs.hudctx.fillStyle="rgba(255,255,255,0.6)";
+  gs.hudctx.strokeStyle="rgba(155,155,255,0.9)";
+
+  // Calculate distance from ball to hole
+  dx=Math.abs(gs.courses[gs.hole-1].segments[gs.courses[gs.hole-1].segments.length-1].x-gs.ballabove.x);
+  dy=Math.abs(gs.courses[gs.hole-1].segments[gs.courses[gs.hole-1].segments.length-1].y-gs.ballabove.y);
+  distance=Math.floor(Math.sqrt((dx*dx)+(dy*dy))*YARDSPERPIXEL);
+
+  write(gs.hudctx, cx+15, cy+15, distance+" yds", 3, "rgba(255,255,255,0.7)");
+  write(gs.hudctx, cx+15, cy+50, "Stroke "+(gs.strokes[gs.hole-1]+1), 3, "rgba(255,255,255,0.7)");
+  write(gs.hudctx, cx+15, cy+85, "Par "+gs.par[gs.hole-1], 3, "rgba(255,255,255,0.7)");
+  write(gs.hudctx, cx+15, cy+120, gs.clubs[gs.club].name, 3, "rgba(255,255,255,0.7)");
+}
+
+// Draw a line from ball position to target
+function showheading()
+{
+  var ax, bx, distance, ay, by;
+
+  gs.hudctx.save();
+
+  gs.hudctx.strokeStyle="rgba(255,140,0,"+(((gs.lasttime%600))/600).toFixed(2)+")";
+  gs.hudctx.lineWidth=10;
+
+  ax=gs.ballabove.x;
+  ay=gs.ballabove.y;
+
+  distance=gs.clubs[gs.club].dist/YARDSPERPIXEL;
+  bx=ax+(distance*Math.cos((gs.heading-90)*PIOVER180));
+  by=ay+(distance*Math.sin((gs.heading-90)*PIOVER180));
+
+  gs.hudctx.beginPath();
+  gs.hudctx.moveTo(ax, ay);
+  gs.hudctx.lineTo(bx, by);
+
+  gs.hudctx.stroke();
+
+  gs.hudctx.restore();
+}
+
+// Render the current scene
+function render()
+{
+  switch (gs.state)
+  {
+    case 0: // Title
+      // Clear the screen
+      gs.ctx.clearRect(0, 0, gs.canvas.width, gs.canvas.height);
+      gs.offctx.clearRect(0, 0, gs.canvas.width, gs.canvas.height);
+
+      gs.hudctx.save();
+      gs.hudctx.clearRect(0, 0, gs.canvas.width, gs.canvas.height);
+      shadowwrite(gs.hudctx, 200, 20, "Coding Go f", 20, "rgba(255,255,255,0.9)");
+      shadowwrite(gs.hudctx, 400, 200, "Broken Links", 10, "rgba(255,255,0,0.9)");
+      shadowwrite(gs.hudctx, 250, 650, "Press Space/Enter/Mouse to play", 6, "rgba(255,255,0,"+(((gs.lasttime%1200))/1200).toFixed(2)+")");
+
+      gs.hudctx.fillStyle="rgb(255,255,255)";
+      gs.hudctx.strokeStyle="rgb(255,255,255)";
+      gs.hudctx.lineCap="square";
+      gs.hudctx.lineWidth=15;
+
+      var holex=960;
+      var holey=155;
+
+      gs.hudctx.beginPath();
+      gs.hudctx.moveTo(holex, holey);
+      gs.hudctx.lineTo(holex, holey-110);
+      gs.hudctx.stroke();
+
+      gs.hudctx.fillStyle="rgb(255,0,0)";
+      gs.hudctx.strokeStyle="rgb(255,0,0)";
+      gs.hudctx.beginPath();
+      gs.hudctx.moveTo(holex+7, holey-90);
+      gs.hudctx.lineTo(holex+24, holey-97.5);
+      gs.hudctx.lineTo(holex+7, holey-105);
+      gs.hudctx.closePath();
+      gs.hudctx.fill();
+      gs.hudctx.stroke();
+      gs.hudctx.restore();
+      break;
+
+    case 1: // In game
+    case 2: // Completed
+      // Clear the screen
+      gs.ctx.clearRect(0, 0, gs.canvas.width, gs.canvas.height);
+
+      // Draw the ball shadow
+      gs.ctx.save();
+      gs.ctx.fillStyle="rgba(0,0,0,0.2)";
+      gs.ctx.strokeStyle="rgba(0,0,0,0.2)";
+      gs.ctx.beginPath();
+      gs.ctx.arc(Math.floor(gs.ballabove.x)+10+((1-(gs.ballside.y/ymax))*20), Math.floor(gs.ballabove.y)+10+((1-(gs.ballside.y/ymax))*20), 10, 0, 2*Math.PI);
+      gs.ctx.fill();
+      gs.ctx.restore();
+
+      // Draw the ball
+      gs.ctx.beginPath();
+      gs.ctx.arc(Math.floor(gs.ballabove.x), Math.floor(gs.ballabove.y), 10+((1-(gs.ballside.y/ymax))*20), 0, 2*Math.PI);
+      gs.ctx.fill();
+
+      gs.hudctx.clearRect(0, 0, gs.hudcanvas.width, gs.hudcanvas.height);
+
+      if (gs.showscoreboard)
+      {
+        scoreboard();
+      }
+      else
+      {
+        shadowwrite(gs.hudctx, 520, 10, "Hole "+gs.hole, 10, "rgba(255,255,0,0.9)");
+
+        if (!ballmoving())
+          showheading();
+
+        if (gs.swingstage>0)
+          swingmeter();
+
+        windmeter();
+
+        showinfobox();
+      }
+      break;
+
+    default:
+      gs.state=0;
+      break;
+  }
+
+}
+
+// Update step
+function update()
+{
+  switch (gs.state)
+  {
+    case 0: // Title
+      if (ispressed(16)) // Action
+      {
+        clearinputstate();
+
+        // Stop the 3D renderer
+        gsthreedee.stop();
+
+        // Start at hole 1
+        gs.hole=1;
+
+        // Clear strokes from any previous game
+        for (var i=0; i<gs.strokes.length; i++)
+          gs.strokes[i]=0;
+
+        // Start game
+        gs.state=1;
+
+        // Set default heading
+        gs.heading=90;
+
+        // Draw current course
+        drawcourse(gs.hole-1);
+      }
+      else
+        return;
+      break;
+
+    case 1: // In game
+      // Do nothing
+      break;
+
+    case 2: // Completed
+      if (ispressed(16)) // Action
+      {
+        clearinputstate();
+
+        // Return to title screen
+        gs.state=0;
+      }
+      else
+        return;
+      break;
+
+    default:
+      gsthreedee.start();
+      gs.state=0;
+      break;
+  }
+
+  if (gs.showscoreboard)
+  {
+    if ((ispressed(256)) // S
+      || (ispressed(16))) // Action
+    {
+      clearinputstate();
+
+      gs.showscoreboard=false;
+
+      if (gs.completed)
+      {
+        // Return to title screen
+        gs.state=0;
+
+        gs.completed=false;
+      }
+      else
+        gsthreedee.stop();
+    }
+
+    return;
+  }
+
+  // Move the ball
+  moveball();
+
+  // Check for swing meter
+  switch (gs.swingstage)
+  {
+    case 0: // Hidden - do nothing
+      break;
+
+    case 1: // Idle - wait for keypress
+      if (ispressed(16))
+      {
+        clearinputstate();
+
+        gs.swingpower=0;
+        gs.swingaccuracy=0;
+
+        gs.swingspeed=1;
+        gs.swingpoint=0;
+
+        gs.swingstage=2;
+      }
+      break;
+
+    case 2: // Power - power from 0% to 100%
+      gs.swingpoint+=gs.swingspeed;
+
+      if (ispressed(16))
+      {
+        clearinputstate();
+
+        gs.swingpower=gs.swingpoint;
+        gs.swingstage=3;
+      }
+
+      if (gs.swingpoint>105)
+      {
+        gs.swingpoint=105;
+        gs.swingspeed*=1.2;
+
+        gs.swingpower=gs.swingpoint;
+        gs.swingstage=3;
+      }
+      break;
+
+    case 3: // Accuracy - aim for sweetspot
+      gs.swingpoint-=gs.swingspeed;
+
+      if (ispressed(16))
+      {
+        clearinputstate();
+
+        gs.swingaccuracy=gs.swingpoint;
+        gs.swingstage=4;
+      }
+
+      if (gs.swingpoint<-5)
+      {
+        gs.swingpoint=-5;
+        gs.swingaccuracy=gs.swingpoint;
+        gs.swingstage=4;
+      }
+      break;
+
+    case 4: // Done - strike the ball
+      clearinputstate();
+
+      // Cache position when hit
+      gs.ballabove.lastx=gs.ballabove.x;
+      gs.ballabove.lasty=gs.ballabove.y;
+
+      // Determine heading
+      if (gs.swingaccuracy>5) // Hook
+        gs.heading+=(rng()*2.5);
+
+      if (gs.swingaccuracy<0) // Slice
+        gs.heading-=(rng()*2.5);
+
+      if (gs.swingpower>100) // If overhit randomise heading +/- 5%
+        gs.heading+=((rng()*10)-5);
+
+      // Determine swing power
+      gs.ballside.vx=2.5*(gs.swingpower/70);
+
+      // Determine loft
+      gs.ballside.vy=-8*(gs.swingpower/70);
+
+      // If we're in sand, then further randomise some values
+      var imagedata=gs.offctx.getImageData(gs.ballabove.x, gs.ballabove.y, 1, 1).data;
+      if ((imagedata[0]==194) && (imagedata[1]==178) && (imagedata[2]==128))
+      {
+        // Alter heading by up to +/- 10%
+        gs.heading+=((rng()*20)-10);
+
+        // Reduce horizontal power
+        gs.ballside.vx*=(0.5-(rng()*0.25));
+      }
+
+      // Start side ball from bottom left
+      gs.ballside.x=0;
+      gs.ballside.y=ymax;
+
+      gs.txttimeline.reset();
+      gs.txttimeline.add(0, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); shadowwrite(gs.fxctx, 490, 200,"Fore", 20, "rgb(255,255,255)");});
+      gs.txttimeline.add(1000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); shadowwrite(gs.fxctx, 490, 200," Oh", 20, "rgb(255,255,255)");});
+      gs.txttimeline.add(2000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); shadowwrite(gs.fxctx, 490, 200,"Fore!", 20, "rgb(255,255,255)");});
+      gs.txttimeline.add(3000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height);});
+      gs.txttimeline.begin(1);
+
+      addtrophy(1, "Fore Oh Fore", "Struck Ball");
+
+      gs.swingstage=0;
+      break;
+
+    default:
+      clearinputstate();
+      gs.swingstage=0;
+      break;
+  }
+
+  // Check for changing club and rotating heading
+  if (gs.swingstage==1)
+  {
+    if (ispressed(2)) // Up
+    {
+      clearinputstate();
+
+      if (gs.club>0)
+        gs.club--;
+    }
+    else
+    if (ispressed(8)) // Down
+    {
+      clearinputstate();
+
+      if (gs.club<(gs.clubs.length-1))
+        gs.club++;
+    }
+
+    // Heading rotation
+    if (ispressed(1)) // Left
+    {
+      // Anti-clockwise
+      gs.heading-=0.8;
+    }
+    else
+    if (ispressed(4)) // Right
+    {
+      // Clockwise
+      gs.heading+=0.8;
+    }
+
+    // Normalise heading
+    if (gs.heading>=360) gs.heading-=360;
+    if (gs.heading<0) gs.heading=360-gs.heading;
+  }
+
+  // Scoreboard
+  if (ispressed(256)) // S
+  {
+    clearinputstate();
+
+    gs.showscoreboard=true;
+    gsthreedee.start();
+  }
+}
+
+// Called once per frame for animation updates
+function rafcallback(timestamp)
+{
+  // Apparently gamepad support only now works via https
+  //   see https://hacks.mozilla.org/2020/07/securing-gamepad-api/
+  if ((location.protocol=='https:') && (!!(navigator.getGamepads)))
+    gamepadscan();
+
+  // First time round, just save epoch
+  if (gs.lasttime>0)
+  {
+    // Determine accumulated time since last call
+    gs.acc+=((timestamp-gs.lasttime) / 1000);
+
+    // If it's more than 15 seconds since last call, reset
+    if ((gs.acc>gs.step) && ((gs.acc/gs.step)>(60*15)))
+      gs.acc=gs.step*2;
+
+    // Process the "steps" since last call
+    while (gs.acc>gs.step)
+      gs.acc-=gs.step;
+
+    update();
+  }
+
+  // Remember when we were last called
+  gs.lasttime=timestamp;
+
+  // Perform a render step
+  render();
+
+  // Request we are called on next frame
+  window.requestAnimationFrame(rafcallback);
+}
+
+// Handle screen resizing to maintain correctly centered display
+function resize()
+{
+  var height=window.innerHeight;
+  var ratio=xmax/ymax;
+  var width=Math.floor(height*ratio);
+  var top=0;
+  var left=Math.floor((window.innerWidth/2)-(width/2));
+
+  if (width>window.innerWidth)
+  {
+    width=window.innerWidth;
+    ratio=ymax/xmax;
+    height=Math.floor(width*ratio);
+
+    left=0;
+    top=Math.floor((window.innerHeight/2)-(height/2));
+  }
+
+  // Course canvas
+  gs.offcanvas.style.top=top+"px";
+  gs.offcanvas.style.left=left+"px";
+
+  gs.offcanvas.style.transformOrigin='0 0';
+  gs.offcanvas.style.transform='scale('+(width/xmax)+')';
+
+  // Play canvas
+  gs.canvas.style.top=top+"px";
+  gs.canvas.style.left=left+"px";
+
+  gs.canvas.style.transformOrigin='0 0';
+  gs.canvas.style.transform='scale('+(width/xmax)+')';
+
+  // FX
+  gs.fxcanvas.style.top=top+"px";
+  gs.fxcanvas.style.left=left+"px";
+
+  gs.fxcanvas.style.transformOrigin='0 0';
+  gs.fxcanvas.style.transform='scale('+(width/xmax)+')';
+
+  // HUD
+  gs.hudcanvas.style.top=top+"px";
+  gs.hudcanvas.style.left=left+"px";
+
+  gs.hudcanvas.style.transformOrigin='0 0';
+  gs.hudcanvas.style.transform='scale('+(width/xmax)+')';
+
+  // 3D
+  gs.d3canvas.style.top=top+"px";
+  gs.d3canvas.style.left=left+"px";
+
+  gs.d3canvas.style.transformOrigin='0 0';
+  gs.d3canvas.style.transform='scale('+(width/xmax)+')';
+}
+
+function generatecourses()
+{
+  var x, y, w, lastx, lasty, bias, distance, dx, dy;
+  var cminy, cmaxy, cadjy;
+  var segment;
+
+  for (var hole=0; hole<gs.holes; hole++)
+  {
+    x=0;
+    y=10*(ymax/20);
+    w=200;
+    lastx=x;
+    lasty=y;
+    bias=0;
+
+    // Init course vertical centering vars
+    cminy=ymax;
+    cmaxy=0;
+    cadjy=0;
+
+    // Create data structue if needed
+    if (gs.courses[hole]==undefined)
+      gs.courses[hole]={segments:[], numsegments:0, w:w};
+
+    // Clear segments for hole
+    gs.courses[hole].segments=[];
+    gs.courses[hole].numsegments=Math.floor(rng()*(hole/3))+13;
+
+    // Centre course horizontally in view
+    x=(xmax/2)-((gs.courses[hole].numsegments*(xmax/20))/2);
+
+    // Calculate segments
+    for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+    {
+      x+=(xmax/20);
+      y=lasty+((Math.floor((rng()*2)+(rng()*bias)))*(ymax/20));
+
+      // Cache extremties of course
+      if (y<cminy) cminy=y;
+      if (y>cmaxy) cmaxy=y;
+
+      gs.courses[hole].segments.push({x:x, y:y, w:w});
+
+      lastx=x;
+      lasty=y;
+      bias=(lasty>y?1:-1);
+    }
+
+    // Centre course vertically in view
+    cadjy=((cmaxy-cminy)/2);
+    for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+      gs.courses[hole].segments[segment].y-=cadjy;
+
+    // Length of course
+    dx=Math.abs(gs.courses[hole].segments[gs.courses[hole].segments.length-1].x-gs.courses[hole].segments[0].x);
+    dy=Math.abs(gs.courses[hole].segments[gs.courses[hole].segments.length-1].y-gs.courses[hole].segments[0].y);
+    distance=Math.floor(Math.sqrt((dx*dx)+(dy*dy))*YARDSPERPIXEL);
+
+    // Calculate par
+    gs.par[hole]=calculatepar(distance);
+  }
+}
+
+function drawcourse(hole)
+{
+  var segment=0;
+
+  gs.offctx.clearRect(0, 0, gs.offcanvas.width, gs.offcanvas.height);
+
+  gs.offctx.lineCap="round";
+
+  // Draw outer border
+  gs.offctx.save();
+  gs.offctx.fillStyle="rgb(0,78,0)";
+  gs.offctx.strokeStyle="rgb(0,78,0)";
+  gs.offctx.shadowColor="rgba(0,0,0,0.1)";
+  gs.offctx.shadowOffsetX=15;
+  gs.offctx.shadowOffsetY=15;
+  gs.offctx.lineWidth=gs.courses[hole].w*1.25;
+  gs.offctx.beginPath();
+  for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+  {
+    if (segment==0)
+      gs.offctx.moveTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+    else
+      gs.offctx.lineTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+  }
+  gs.offctx.stroke();
+
+  // Draw inner border
+  gs.offctx.fillStyle="rgb(0,98,0)";
+  gs.offctx.strokeStyle="rgb(0,98,0)";
+  gs.offctx.shadowOffsetX=5;
+  gs.offctx.shadowOffsetY=5;
+  gs.offctx.lineWidth=gs.courses[hole].w*1.15;
+  gs.offctx.beginPath();
+  for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+  {
+    if (segment==0)
+      gs.offctx.moveTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+    else
+      gs.offctx.lineTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+  }
+  gs.offctx.stroke();
+
+  // Draw fairway
+  gs.offctx.fillStyle="rgb(0,128,0)";
+  gs.offctx.strokeStyle="rgb(0,128,0)";
+  gs.offctx.lineWidth=gs.courses[hole].w;
+
+  gs.offctx.beginPath();
+  for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+  {
+    if (segment==0)
+      gs.offctx.moveTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+    else
+      gs.offctx.lineTo(Math.floor(gs.courses[hole].segments[segment].x), Math.floor(gs.courses[hole].segments[segment].y));
+  }
+  gs.offctx.stroke();
+  gs.offctx.restore();
+
+  // Draw all segment centre points
+  gs.offctx.fillStyle="rgba(0,0,0,0.05)";
+  gs.offctx.strokeStyle="rgba(0,0,0,0.05)";
+  gs.offctx.lineWidth=50;
+
+  for (segment=0; segment<gs.courses[hole].numsegments; segment++)
+  {
+    gs.offctx.beginPath();
+    gs.offctx.arc(gs.courses[hole].segments[segment].x, gs.courses[hole].segments[segment].y, 10, 0, 2*Math.PI);
+    gs.offctx.fill();
+  }
+
+  // Draw tee
+  gs.offctx.fillStyle="rgb(255,0,0)";
+  gs.offctx.strokeStyle="rgb(255,0,0)";
+  gs.offctx.lineCap="round";
+  gs.offctx.lineWidth=100;
+
+  gs.offctx.beginPath();
+  gs.offctx.arc(gs.courses[hole].segments[0].x, gs.courses[hole].segments[0].y, 10, 0, 2*Math.PI);
+  gs.offctx.fill();
+
+  // Draw green
+  gs.offctx.fillStyle="rgb(0,180,0)";
+  gs.offctx.strokeStyle="rgb(0,180,0)";
+
+  gs.offctx.beginPath();
+  gs.offctx.arc(gs.courses[hole].segments[gs.courses[hole].segments.length-1].x, gs.courses[hole].segments[gs.courses[hole].segments.length-1].y, gs.courses[hole].w*0.2, 0, 2*Math.PI);
+  gs.offctx.fill();
+
+  // Draw hole
+  gs.offctx.fillStyle="rgb(0,0,0)";
+  gs.offctx.strokeStyle="rgb(0,0,0)";
+  gs.offctx.lineCap="round";
+  gs.offctx.lineWidth=100;
+
+  gs.offctx.beginPath();
+  gs.offctx.arc(gs.courses[hole].segments[gs.courses[hole].segments.length-1].x, gs.courses[hole].segments[gs.courses[hole].segments.length-1].y, 10, 0, 2*Math.PI);
+  gs.offctx.fill();
+
+  // Draw flag
+  gs.offctx.fillStyle="rgb(255,255,255)";
+  gs.offctx.strokeStyle="rgb(255,255,255)";
+  gs.offctx.lineCap="square";
+  gs.offctx.lineWidth=5;
+
+  var holex=gs.courses[hole].segments[gs.courses[hole].segments.length-1].x;
+  var holey=gs.courses[hole].segments[gs.courses[hole].segments.length-1].y;
+
+  gs.offctx.beginPath();
+  gs.offctx.moveTo(holex, holey);
+  gs.offctx.lineTo(holex, holey-20);
+  gs.offctx.stroke();
+
+  gs.offctx.fillStyle="rgb(255,0,0)";
+  gs.offctx.strokeStyle="rgb(255,0,0)";
+  gs.offctx.beginPath();
+  gs.offctx.moveTo(holex, holey-20);
+  gs.offctx.lineTo(holex+8, holey-22.5);
+  gs.offctx.lineTo(holex, holey-25);
+  gs.offctx.closePath();
+  gs.offctx.fill();
+  gs.offctx.stroke();
+
+  // Add random sand trap
+  if (rng()<0.66)
+  {
+    gs.offctx.fillStyle="rgb(194,178,128)";
+    gs.offctx.strokeStyle="rgb(194,178,128)";
+    gs.offctx.lineCap="round";
+    gs.offctx.lineWidth=100;
+
+    gs.offctx.beginPath();
+    gs.offctx.arc(gs.courses[hole].segments[gs.courses[hole].segments.length-2].x, gs.courses[hole].segments[gs.courses[hole].segments.length-2].y, 20+(rng()*10), 0, 2*Math.PI);
+    gs.offctx.fill();
+  }
+
+  // Set initial ball position to be at tee
+  gs.ballabove.x=gs.courses[hole].segments[0].x;
+  gs.ballabove.y=gs.courses[hole].segments[0].y;
+}
+
+// Reset ball
+function nexthole()
+{
+  var resulttxt=strokeresult(gs.hole);
+  gs.showscoreboard=true;
+  gsthreedee.start();
+
+  addtrophy(0, "Completed Hole", "Hole "+gs.hole);
+
+  gs.txttimeline.reset();
+  gs.txttimeline.add(0, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height); gs.fxctx.fillStyle="rgba(0,0,0,0.8)"; gs.fxctx.fillRect(0, 0, gs.hudcanvas.width, gs.hudcanvas.height);shadowwrite(gs.fxctx, (xmax/2)-((resulttxt.length/2)*(20*4)), 200,resulttxt, 20, "rgb(255,255,255)");});
+  gs.txttimeline.add(2000, function(){gs.fxctx.clearRect(0, 0, gs.fxcanvas.width, gs.fxcanvas.height);});
+  gs.txttimeline.begin(1);
+
+  gs.hole++;
+  if (gs.hole>gs.holes)
+  {
+    gs.hole--;
+    gs.completed=true;
+    addtrophy(2, "Completed Course", "Broken Links");
+  }
+
+  // Draw the new course
+  drawcourse(gs.hole-1);
+
+  // Reset club to driver
+  gs.club=0;
+  gs.heading=90;
+
+  // Between -0.05 and +0.05
+  gs.wind.vx=(rng()-0.5)*0.01;
+}
+
+// Clear both keyboard and gamepad input state
+function clearinputstate()
+{
+  keystate=0;
+  padstate=0;
+}
+
+// Check if an input is set in either keyboard or gamepad input state
+function ispressed(keybit)
+{
+  return (((keystate&keybit)!=0) || ((padstate&keybit)!=0));
+}
+
+// Startup called once when page is loaded
+function startup()
+{
+  gs.canvas=document.getElementById('canvas');
+  gs.ctx=gs.canvas.getContext('2d');
+
+  gs.ctx.fillStyle="rgb(255,255,255)";
+  gs.ctx.strokeStyle="rgb(255,255,255)";
+  gs.ctx.lineWidth=1;
+
+  gs.offcanvas=document.getElementById('course');
+  gs.offcanvas.width=xmax;
+  gs.offcanvas.height=ymax;
+  gs.offctx=gs.offcanvas.getContext('2d');
+
+  gs.fxcanvas=document.getElementById('fx');
+  gs.fxcanvas.width=xmax;
+  gs.fxcanvas.height=ymax;
+  gs.fxctx=gs.fxcanvas.getContext('2d');
+
+  gs.hudcanvas=document.getElementById('hud');
+  gs.hudcanvas.width=xmax;
+  gs.hudcanvas.height=ymax;
+  gs.hudctx=gs.hudcanvas.getContext('2d');
+
+  gs.d3canvas=document.getElementById('threedee');
+  gs.d3canvas.width=xmax;
+  gs.d3canvas.height=ymax;
+  gs.d3ctx=gs.d3canvas.getContext('2d');
+
+  resize();
+  window.addEventListener("resize", resize);
+
+  document.onkeydown=function(e)
+  {
+    e = e || window.event;
+
+    updatekeystate(e, 1);
+
+    if (gs.music==false)
+    {
+      gs.music=true;
+      music_play();
+    }
+  };
+
+  document.onkeyup=function(e)
+  {
+    e = e || window.event;
+    updatekeystate(e, 0);
+  };
+
+  // Stop things from being dragged around
+  window.ondragstart=function(e)
+  {
+    e = e || window.event;
+    e.preventDefault();
+  };
+
+  window.onmousedown=function(e)
+  {
+    keystate|=16;
+    e.preventDefault();
+
+    if (gs.music==false)
+    {
+      gs.music=true;
+      music_play();
+    }
+  };
+
+  window.onmouseup=function(e)
+  {
+    keystate&=~16;
+    e.preventDefault();
+  };
+
+  window.onwheel=function(e)
+  {
+    gs.heading+=e.deltaY;
+    e.preventDefault();
+  };
+
+  // Generate all the courses
+  generatecourses();
+
+  window.requestAnimationFrame(rafcallback);
+
+  // Initialise 3D engine
+  threedeeinit();
+  gsthreedee.start();
+}
+
+// Run the startup() once page has loaded
+window.onload=function() { startup(); };
+
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("mousedown", function(){ window.focus(); }, true);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+    <meta name="viewport" content="user-scalable=no, initial-scale=1, maximum-scale=1, minimum-scale=1, width=device-width, height=device-height" />
+    <title>Billionaire Space Golf</title>
+    <!-- Billionaire Space Golf by Nelson Berg, Mio Berg and Niklas Berg, js13kGames 2021. MIT licence, see LICENSE.txt.
+         ZzFX by Frank Force (MIT). Background inspired by a Dwitter by another author, as credited by the game's makers.
+         Store copy: TypeScript sources bundled into one page; the NEAR blockchain leaderboard, the fullscreen prompt and
+         the external script it loaded are removed; the nine worlds have new names in place of ones borrowed from films and TV;
+         sound starts on your first key or tap. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        background-color: #000;
+        display: grid;
+        place-items: center;
+      }
+
+      #game {
+        max-width: 99vw;
+        max-height: 99vh;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+(() => {
+  // src/decentralization.ts
+  var getGames = () => [];
+  var sendGame = async (s, l) => {
+  };
+
+  // src/helpers.ts
+  var Clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+  // src/texture.ts
+  var textureCanvas = [];
+  var textureCtx = [];
+  var size = 300;
+  var CreateTextures = () => {
+    const thisCanvas = document.createElement("canvas");
+    thisCanvas.width = size;
+    thisCanvas.height = size;
+    const thisCtx = thisCanvas.getContext("2d");
+    for (let i = 0; i < 4; i++) {
+      textureCanvas[i] = document.createElement("canvas");
+      textureCanvas[i].width = size * 3;
+      textureCanvas[i].height = size * 3;
+      textureCtx[i] = textureCanvas[i].getContext("2d");
+      let texture = [];
+      for (let x = 0; x < size; x++) {
+        texture.push([]);
+        for (let y = 0; y < size; y++) {
+          texture[x].push(127);
+        }
+      }
+      for (let areaSize = size / 3; areaSize > 0; areaSize = Math.floor(areaSize / 2)) {
+        for (let adjust = 0; adjust <= areaSize / 2; adjust += areaSize / 2) {
+          for (let x = adjust; x < size - areaSize - adjust; x += areaSize) {
+            for (let y = adjust; y < size - areaSize - adjust; y += areaSize) {
+              let changePercent = (i == 0 ? Math.sqrt(areaSize / 50) : 1) * (0.5 - Math.random());
+              for (let X = Math.floor(x); X < x + areaSize; X++) {
+                for (let Y = Math.floor(y); Y < y + areaSize; Y++) {
+                  texture[X][Y] += texture[X][Y] * changePercent;
+                }
+              }
+            }
+          }
+        }
+      }
+      const colors = [
+        [
+          { s: 110, c: "#2C51B6" },
+          { s: 150, c: "#009933" },
+          { s: 220, c: "#555" },
+          { s: 300, c: "#AAA" }
+        ],
+        [
+          { s: 127, c: "#ffa500" },
+          { s: 300, c: "#ffd27f" }
+        ],
+        [
+          { s: 127, c: "#DB3700" },
+          { s: 150, c: "#000" },
+          { s: 190, c: "#db5800" },
+          { s: 300, c: "#db5800" }
+        ],
+        [
+          { s: 127, c: "#FFF" },
+          { s: 150, c: "#000" },
+          { s: 300, c: "#FFF" }
+        ]
+      ];
+      for (let x = 0; x < size; x++) {
+        for (let y = 0; y < size; y++) {
+          let v = texture[x][y] > 255 ? 255 : texture[x][y];
+          thisCtx.fillStyle = "rgba(1,1,1,255)";
+          const c = colors[i].find((col) => v < col.s);
+          thisCtx.fillStyle = c.c || "red";
+          thisCtx.fillRect(x, y, 1, 1);
+        }
+      }
+      for (let x = -1; x < 2; x++) {
+        for (let y = -1; y < 2; y++) {
+          thisCtx.save();
+          textureCtx[i].drawImage(
+            thisCanvas,
+            0,
+            0,
+            size * 0.9,
+            size * 0.9,
+            (x + 1) * size,
+            (y + 1) * size,
+            size,
+            size
+          );
+        }
+      }
+      textureCtx[i].drawImage(textureCanvas[i], 0, 0, size / 2, size / 2);
+      textureCtx[i].drawImage(
+        textureCanvas[i],
+        0,
+        0,
+        size / 2,
+        size / 2,
+        0,
+        0,
+        size * 3,
+        size * 3
+      );
+      if (i != 0) {
+        textureCtx[i].drawImage(textureCanvas[i], 0, 0, size * 2, size * 2);
+        textureCtx[i].drawImage(
+          textureCanvas[i],
+          0,
+          0,
+          size * 2,
+          size * 2,
+          0,
+          0,
+          size * 3,
+          size * 3
+        );
+      } else {
+        textureCtx[i].drawImage(
+          textureCanvas[i],
+          0,
+          0,
+          size * 2,
+          size * 2,
+          0,
+          0,
+          size * 3,
+          size * 3
+        );
+      }
+    }
+  };
+
+  // src/constants.ts
+  var width = 1920;
+  var height = 1080;
+  var planetSizeMultiplier = 12;
+  var white = "#FFF";
+  var MaxPower = 650;
+  var portalSize = 30;
+  var maxDrag = 650;
+
+  // src/graphics.ts
+  var screenCanvs = document.createElement("canvas");
+  var screenCtx = screenCanvs.getContext("2d");
+  var canvas = document.createElement("canvas");
+  var ctx = canvas.getContext("2d");
+  var liveCanvas = document.createElement("canvas");
+  var liveCtx = liveCanvas.getContext("2d");
+  var plotCanvas = document.createElement("canvas");
+  var plotCtx = plotCanvas.getContext("2d");
+  var plasmaCanvas = document.createElement("canvas");
+  var plasmaCtx = plasmaCanvas.getContext("2d");
+  var particleCanvas = document.createElement("canvas");
+  var particleCtx = particleCanvas.getContext("2d");
+  screenCanvs.id = "game";
+  screenCanvs.width = canvas.width = liveCanvas.width = plasmaCanvas.width = particleCanvas.width = plotCanvas.width = width;
+  screenCanvs.height = canvas.height = liveCanvas.height = plasmaCanvas.height = particleCanvas.height = plotCanvas.height = height;
+  document.body.appendChild(screenCanvs);
+  var plasmaTick = 0;
+  var UpdatePlasma = () => {
+    plasmaTick += 1;
+    if (plasmaTick % 10 != 0) {
+      return;
+    }
+    plasmaCanvas.width = 40;
+    plasmaCanvas.height = 40;
+    let div = 10;
+    let c = plasmaCanvas;
+    let x = plasmaCtx;
+    let w = plasmaCanvas.width;
+    let X = 0, Y = 0, t2 = plasmaTick / 99, m2 = 0;
+    let i = plasmaCanvas.width * plasmaCanvas.height;
+    let R = (r, g, b) => `rgb(${r / div},${g / div},${b / div})`;
+    let S = Math.sin;
+    let C = Math.cos;
+    for (c.width = w; i--; ) {
+      x.fillRect(X, Y, 1, 1);
+      x.fillRect(X, Y, 1, 1);
+      x.fillStyle = R(
+        m2 = i / 7 + S(t2 + (X = i % w) / 9) * C((Y = i / w | 0) / 9 + t2 * 4 - C(X / 9 + t2)) * 9 * 5,
+        m2 / (2 + C(t2)),
+        m2 * (2 + S(t2) / 2)
+      );
+    }
+  };
+  var ignorePlotCollision = 0;
+  var PlotCurve = (power2) => {
+    let p = state.position;
+    let bounce = 0;
+    let v = Vector2.Multiply(getVelocityFromAnge(power2), 25);
+    let v2 = Vector2.N(v);
+    ignorePlotCollision = 0;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    var hue = ((1 - power2 / 650) * 120).toString(10);
+    ctx.strokeStyle = ["hsl(", hue, ",100%,50%)"].join("");
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + v2.x * power2, p.y + v2.y * power2);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.strokeStyle = "yellow";
+    ctx.setLineDash([5, 15]);
+    ctx.moveTo(p.x, p.y);
+    for (var i = 0; i < 150; i++) {
+      v = UpdateVelocity(p, v);
+      p = UpdatePosition(p, v);
+      if (ignorePlotCollision-- < 0) {
+        state.level.planets.forEach((planet) => {
+          const col = GetCollisionPoint(p, 5, planet.position, planet.size, v);
+          if (col) {
+            ignorePlotCollision = 2;
+            p = col;
+            v = GetBounce(p, v, planet, false, false);
+            bounce++;
+          }
+        });
+      }
+      ctx.lineTo(p.x, p.y);
+      if (state.level.portals.some(
+        (portal) => GetCollisionPoint(p, 5, portal, portalSize, v)
+      ) || bounce > 2) {
+        break;
+      }
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    window.debug = false;
+    ctx.strokeStyle = "black";
+  };
+  var DrawFlag = () => {
+    const a = state.level.flagAngle;
+    let { x, y } = state.level.flagPosition;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.fillStyle = "#000";
+    ctx.rotate(a - Math.PI / 2);
+    ctx.arc(0, -4, 5, 0, 2 * Math.PI, false);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#FFF";
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 45);
+    ctx.stroke();
+    ctx.fillStyle = "#F55";
+    ctx.beginPath();
+    ctx.moveTo(0, 47);
+    ctx.lineTo(20, 37);
+    ctx.lineTo(0, 27);
+    ctx.fill();
+    ctx.restore();
+  };
+  var DrawBall = () => {
+    if (state.gameState != 3 /* Aiming */ && state.gameState != 4 /* Waiting */) {
+      return;
+    }
+    const { x, y } = state.position;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, 2 * Math.PI, false);
+    ctx.fillStyle = white;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#888";
+    ctx.stroke();
+    if (state.gameState == 4 /* Waiting */) {
+      plotCtx.beginPath();
+      plotCtx.arc(x, y, 2, 0, 2 * Math.PI, false);
+      plotCtx.fillStyle = "#FFF";
+      plotCtx.fill();
+      plotCtx.lineWidth = 1;
+      plotCtx.strokeStyle = "#888";
+      plotCtx.stroke();
+    }
+  };
+  var DrawPlanet = (planet, t2) => {
+    const { x, y } = planet.position;
+    const size2 = planet.size;
+    var gradient = ctx.createRadialGradient(x, y, 0, x, y, size2 + 40);
+    planet.type = Clamp(planet.type, 0, 3);
+    const halo = ["0,153,255", "255,255,143", "255,138,0", "255,255,255"][planet.type];
+    gradient.addColorStop(0, "rgba(" + halo + ",255)");
+    gradient.addColorStop(1, "rgba(" + halo + ",0)");
+    ctx.beginPath();
+    ctx.fillStyle = gradient;
+    ctx.arc(x, y, size2 + 40, 0, 2 * Math.PI, false);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, size2, 0, 2 * Math.PI, false);
+    ctx.fillStyle = ctx.createPattern(textureCanvas[planet.type], "repeat");
+    ctx.fill();
+    var gradient = ctx.createRadialGradient(x, y, size2 / 4, x, y, size2 * 1.1);
+    gradient.addColorStop(0, "rgba(" + halo + ",0)");
+    gradient.addColorStop(1, "rgba(" + halo + ",20)");
+    ctx.fillStyle = gradient;
+    ctx.arc(x, y, size2, 0, 2 * Math.PI, false);
+    ctx.fill();
+  };
+  var DrawPortals = (t2) => {
+    state.level.portals.forEach((p) => {
+      const { x, y } = p;
+      const size2 = portalSize + 5 * Math.cos(t2 / 20);
+      var gradient = ctx.createRadialGradient(x, y, 0, x, y, size2 + 40);
+      const halo = Math.abs(250 * Math.sin(t2 / 40)) + ",153,255";
+      gradient.addColorStop(0, "rgba(" + halo + ",255)");
+      gradient.addColorStop(1, "rgba(" + halo + ",0)");
+      ctx.beginPath();
+      ctx.fillStyle = gradient;
+      ctx.arc(x, y, size2 + 40, 0, 2 * Math.PI, false);
+      ctx.fill();
+    });
+  };
+
+  // src/stars.ts
+  var StarSky = document.createElement("canvas");
+  var starSkies = [];
+  var alphaIndex = [];
+  StarSky.width = width;
+  StarSky.height = height;
+  var initStars = () => {
+    for (let i = 0; i < 5; i++) {
+      starSkies[i] = document.createElement("canvas");
+      starSkies[i].width = width;
+      starSkies[i].height = height;
+      alphaIndex[i] = 90 * Math.random();
+      const ctx2 = starSkies[i].getContext("2d");
+      for (let s = 0; s < 100; s++) {
+        let size2 = 1 + 3 * Math.random();
+        let x = width * Math.random();
+        let y = height * Math.random();
+        let fillStyle = "";
+        for (let c = 0; c < 3; c++) {
+          fillStyle += `${156 + 99 * Math.random()},`;
+        }
+        ctx2.fillStyle = `rgba(${fillStyle}255)`;
+        ctx2.fillRect(x, y, size2, size2);
+      }
+    }
+  };
+  var isMoving = true;
+  var speed = 0;
+  var targetSpeed = 0;
+  var acc = 0;
+  var setSpeed = (s) => speed = s;
+  var setTargetSpeed = (s) => {
+    targetSpeed = s;
+    state.travelState = speed < targetSpeed ? 1 /* WarpUp */ : 2 /* WarpDown */;
+    acc = targetSpeed > 0 ? 0.1 : -0.1;
+    showScreen = targetSpeed > 0;
+    isMoving = true;
+    screenXStartPos = CalcXRaw(5);
+  };
+  var screenX = 0;
+  var screenXStartPos = 0;
+  var baseXPos = 0;
+  var showScreen = true;
+  var getScreenLayerPosition = () => screenX;
+  var CalcXRaw = (i) => -baseXPos * i;
+  var updateStarsCanvas = () => {
+    if (acc != 0 && state.travelState == 2 /* WarpDown */ && !showScreen) {
+      const xxxx = -speed / acc;
+      if (0.5 * acc * xxxx ** 2 + speed * xxxx <= width / 5) {
+        state.gameState = state.travelDestination != null ? state.travelDestination : state.gameState;
+        state.travelDestination = null;
+        screenXStartPos = -(width - CalcXRaw(5) - 49.5);
+        showScreen = true;
+      }
+      if (Math.sqrt(speed ** 2 - 2 * acc * width / 5) - (acc - 1) * speed <= 0 && !showScreen) {
+        showScreen = true;
+        screenXStartPos = 2 * width + CalcXRaw(5);
+      }
+    }
+    if (targetSpeed == 0 && Math.abs(speed) < 0.2) {
+      speed = 0;
+      isMoving = false;
+      state.travelState = 0 /* Stable */;
+    } else if (state.travelState != 0 /* Stable */) {
+      if (acc > 0 && targetSpeed > speed || acc < 0 && targetSpeed < speed) {
+        speed += acc;
+      } else {
+        screenXStartPos = width;
+        state.travelState = 0 /* Stable */;
+        state.gameState = 0 /* TransitionText */;
+        acc = 0;
+        speed = targetSpeed;
+      }
+    }
+    StarSky.width = width;
+    isMoving ? requestAnimationFrame(updateStarsCanvas) : setTimeout(() => requestAnimationFrame(updateStarsCanvas), 100);
+    const ctx2 = StarSky.getContext("2d");
+    ctx2.drawImage(plasmaCanvas, 0, 0, width, height);
+    baseXPos += speed;
+    screenX = CalcXRaw(5) - screenXStartPos;
+    if (screenX < 0 && state.travelState != 1 /* WarpUp */) {
+      screenX = 0;
+    }
+    if (screenX < -width && showScreen && state.travelState != 2 /* WarpDown */) {
+      showScreen = false;
+      canvas.width = width;
+    }
+    if (!showScreen) {
+      screenX = width;
+    }
+    for (let i = 0; i < 5; i++) {
+      let X = CalcXRaw(i);
+      X = X - width * Math.floor(X / width);
+      alphaIndex[i] += isMoving ? 0.05 : 0.2;
+      i < 3 && (!isMoving || speed < 7) && (ctx2.globalAlpha = (1.5 + Math.sin(alphaIndex[i])) / 2.5) || (ctx2.globalAlpha = 1 / (5 - i));
+      ctx2.drawImage(starSkies[i], X, 0);
+      ctx2.drawImage(starSkies[i], X - width, 0);
+      ctx2.globalAlpha = 1;
+    }
+    if (isMoving && speed > 12) {
+      for (let i = 0, r = Clamp(speed * Math.random() / 3, 0, 20); i < r; i++) {
+        ctx2.beginPath();
+        let X = width * Math.random() * 1.2 - 200;
+        let Y = height * Math.random();
+        ctx2.strokeStyle = "white";
+        ctx2.moveTo(X, Y);
+        ctx2.lineTo(X + 300 + 200 * Math.random(), Y);
+        ctx2.stroke();
+      }
+    }
+  };
+  initStars();
+  requestAnimationFrame(updateStarsCanvas);
+
+  // src/levels.ts
+  var data = `Azura,408020a233d1ddc882c80e335c846,c3d43e69
+Twin Suns,00b441316741ad02608f0572943940f7f7808a03215b48c256432,
+Cinder,64f031a44951dce2a0a96782320dc,be830cf0
+Sandsea,4eeb406ed160f28b41c92321dc5a73a6a7b,76ae604a
+Driftwell,4eeb51e9d320323e22f4f100528800f648e1596dc0564dc,14be3cf0
+Outpost 426,28804191cc50788282f5f7e0ba0a337e38b155032,cdeda41c
+Crystalia,7fa0532f67f1317dc2b707f3561e83532c80f1e3214177f,347a7182
+Bubbleworld,7f8030589b71546283f32960fc828,f05a283cf0912814
+Hivehold,5adc30b8ed20778371c13e41fbc8c2e377622867529b428159650,f1996e96`.split(
+    "\n"
+  );
+  var getSurfacePoint = (planet, angle2, ballHalfSize = 1) => ({
+    x: Math.round(
+      planet.position.x + (planet.size + ballHalfSize) * Math.cos(angle2)
+    ),
+    y: Math.round(
+      planet.position.y + (planet.size + ballHalfSize) * Math.sin(angle2)
+    )
+  });
+  var numFromHex = (hex, pos, lenght = 1, percentOf) => parseInt(hex.substring(pos, pos + lenght), 16) * (percentOf ? percentOf / (lenght == 1 ? 15 : 255) : 1);
+  var parseLevel = (d, i) => {
+    const parts = d.split(",");
+    const level = {
+      index: i,
+      name: parts[0],
+      startAngle: numFromHex(parts[1], 0, 2, 2 * Math.PI),
+      flagAngle: numFromHex(parts[1], 2, 2, 2 * Math.PI),
+      par: Clamp(numFromHex(parts[1], 4), 0, 5),
+      planets: [],
+      portals: []
+    };
+    for (let i2 = 5; i2 < parts[1].length; i2 += 6) {
+      level.planets.push({
+        type: numFromHex(parts[1], i2),
+        size: numFromHex(parts[1], i2 + 1) * planetSizeMultiplier,
+        position: {
+          x: numFromHex(parts[1], i2 + 2, 2, width),
+          y: numFromHex(parts[1], i2 + 4, 2, height)
+        },
+        baseColor: "#F00"
+      });
+    }
+    for (let i2 = 0; i2 < parts[2].length; i2 += 4) {
+      level.portals.push({
+        x: numFromHex(parts[2], i2, 2, width),
+        y: numFromHex(parts[2], i2 + 2, 2, height)
+      });
+    }
+    level.startPosition = getSurfacePoint(
+      level.planets[0],
+      level.startAngle,
+      2.5
+    );
+    level.flagPosition = getSurfacePoint(level.planets[1], level.flagAngle);
+    return level;
+  };
+  var ParseLevels = data.map(parseLevel);
+
+  // src/state.ts
+  var state = {
+    frame: 0,
+    input: null,
+    levels: ParseLevels,
+    singleLevel: -1,
+    hits: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    travelState: 0 /* Stable */,
+    travelDestination: 2 /* TitleScreen */
+  };
+  var LoadLevel = (level) => {
+    state.velocity = { x: 9, y: 9 };
+    state.level = ParseLevels[level];
+    state.position = { ...ParseLevels[level].startPosition };
+    state.lastStable = { ...ParseLevels[level].startPosition };
+    state.currentPlanet = { ...ParseLevels[level].planets[0] };
+    state.strikes = [];
+    state.autoPlay = false;
+    state.disabledCollider = 0;
+  };
+  var StateFromQuery = () => {
+    const p = new URLSearchParams(window.location.search);
+    const l = p.get("l");
+    const s = p.get("s");
+    if (!l || !s) {
+      setSpeed(3);
+      state.gameState = 2 /* TitleScreen */;
+      return;
+    }
+    GoToGame(l, s);
+  };
+  var GoToGame = (l, s) => {
+    LoadLevel(l);
+    state.singleLevel = l;
+    state.strikes = s.split(";");
+    state.autoPlay = true;
+    state.gameState = 3 /* Aiming */;
+  };
+
+  // src/particles.ts
+  var MaxParticles = 100;
+  var nextParticleIndex = 0;
+  var Particles = [];
+  var createParticle = (p, c, v) => {
+    let m2 = Vector2.Magnitude(v);
+    let n = Vector2.Multiply(Vector2.N(v), m2 * 0.6);
+    Particles[nextParticleIndex++] = {
+      p: { ...p },
+      c,
+      v: { x: n.x * (1 + Math.random()), y: n.y * (1 + Math.random()) }
+    };
+    nextParticleIndex = nextParticleIndex > MaxParticles ? 0 : nextParticleIndex;
+  };
+  var pc = 0;
+  var updateParticle = () => {
+    requestAnimationFrame(updateParticle);
+    if (pc % 2) {
+      return;
+    }
+    particleCanvas.width = width;
+    Particles.forEach((p, i) => {
+      if (!p) {
+        return;
+      }
+      p.p = UpdatePosition(p.p, p.v);
+      if (!state.level || state.level.planets.some(
+        (planet) => GetCollisionPoint(p.p, 1, planet.position, planet.size, p.v)
+      )) {
+        Particles[i] = null;
+        return;
+      }
+      p.v = UpdateVelocity(p.p, p.v);
+      particleCtx.fillStyle = "#" + p.c;
+      particleCtx.fillRect(p.p.x, p.p.y, 3, 3);
+    });
+  };
+
+  // src/audio.ts
+  var zzfx;
+  var zzfxV;
+  var zzfxX;
+  zzfxV = 0.3;
+  zzfx = (p = 1, k = 0.05, b = 220, e = 0, r = 0, t2 = 0.1, q = 0, D2 = 1, u = 0, y = 0, v = 0, z = 0, l = 0, E = 0, A = 0, F = 0, c = 0, w = 1, m2 = 0, B = 0) => {
+    zzfxX = zzfxX || new window.AudioContext();
+    let M = Math, R = 44100, d = 2 * M.PI, G2 = u *= 500 * d / R / R, C = b *= (1 - k + 2 * k * M.random(k = [])) * d / R, g = 0, H = 0, a = 0, n = 1, I = 0, J = 0, f = 0, x, h;
+    e = R * e + 9;
+    m2 *= R;
+    r *= R;
+    t2 *= R;
+    c *= R;
+    y *= 500 * d / R ** 3;
+    A *= d / R;
+    v *= d / R;
+    z *= R;
+    l = R * l | 0;
+    for (h = e + m2 + r + t2 + c | 0; a < h; k[a++] = f)
+      ++J % (100 * F | 0) || (f = q ? 1 < q ? 2 < q ? 3 < q ? M.sin((g % d) ** 3) : M.max(M.min(M.tan(g), 1), -1) : 1 - (2 * g / d % 2 + 2) % 2 : 1 - 4 * M.abs(M.round(g / d) - g / d) : M.sin(g), f = (l ? 1 - B + B * M.sin(d * a / l) : 1) * (0 < f ? 1 : -1) * M.abs(f) ** D2 * p * zzfxV * (a < e ? a / e : a < e + m2 ? 1 - (a - e) / m2 * (1 - w) : a < e + m2 + r ? w : a < h - c ? (h - a - c) / t2 * w : 0), f = c ? f / 2 + (c > a ? 0 : (a < h - c ? 1 : (h - a) / c) * k[a - c | 0] / 2) : f), x = (b += u += y) * M.cos(A * H++), g += x - x * E * (1 - 1e9 * (M.sin(a) + 1) % 2), n && ++n > z && (b += v, C += v, n = 0), !l || ++I % l || (b = C, u = G2, n = n || 1);
+    p = zzfxX.createBuffer(1, h, R);
+    p.getChannelData(0).set(k);
+    b = zzfxX.createBufferSource();
+    b.buffer = p;
+    b.connect(zzfxX.destination);
+    b.start();
+    return b;
+  };
+  var wakeAudio = () => {
+    try {
+      zzfxX = zzfxX || new window.AudioContext();
+      zzfxX.resume();
+    } catch (e) {
+    }
+  };
+  window.addEventListener("keydown", wakeAudio);
+  window.addEventListener("pointerdown", wakeAudio);
+  window.addEventListener("touchstart", wakeAudio);
+  var audioCool = {
+    bounce: 0
+  };
+  var PlaySound = (s) => zzfx(
+    ...[
+      [
+        ,
+        ,
+        80,
+        0.3,
+        0.4,
+        0.7,
+        2,
+        0.1,
+        -0.73,
+        3.42,
+        -430,
+        0.09,
+        0.17,
+        ,
+        ,
+        ,
+        0.19
+      ],
+      [
+        2.74,
+        0.2,
+        400,
+        ,
+        0.1,
+        0.03,
+        2,
+        1.5,
+        ,
+        ,
+        ,
+        ,
+        ,
+        0.3,
+        11,
+        0.3,
+        0.11,
+        ,
+        ,
+        0.09
+      ],
+      //[2.23,,123,,.06,.15,2,2.7,-0.6,-1,,,,.5,,,.02,.6,.03,.03],
+      [
+        1.26,
+        ,
+        441,
+        ,
+        0.08,
+        0.46,
+        2,
+        4.52,
+        0.1,
+        ,
+        ,
+        ,
+        ,
+        0.8,
+        ,
+        0.6,
+        ,
+        0.79,
+        0.01,
+        0.1
+      ],
+      [1.03, , 421, 0.01, 0.07, , 1, 1.81, -9.9, 1, , , , , , , , 0.87, 0.01],
+      [
+        1.83,
+        ,
+        367,
+        ,
+        ,
+        0.08,
+        3,
+        1.19,
+        8.9,
+        7.5,
+        ,
+        ,
+        ,
+        0.6,
+        ,
+        0.4,
+        0.08,
+        0.55,
+        0.09,
+        0.18
+      ],
+      //[1.05,,108,,.03,.14,4,2.03,9.2,1.9,,,,.1,,.1,,.54,.02],
+      [, , 1e3, , , 0.5, , , , , 99, 0.01, 0.03],
+      // Warp[,,539,0,.04,.29,1,1.92,,,567,.02,.02,,,,.04], //
+      [
+        2.04,
+        ,
+        155,
+        0.06,
+        0.18,
+        0.91,
+        ,
+        1.42,
+        ,
+        0.7,
+        152,
+        0.08,
+        0.08,
+        ,
+        ,
+        ,
+        0.13,
+        0.75,
+        0.09,
+        0.35
+      ],
+      [2, 0, 0, , , 0.6, 4, 0, 3, , , , , , , 0.05, 0.4, , 0.1],
+      //[2,0,0,.1,,1.5,4,0,333,,,,,,,.05,.27,,.17]
+      [, 0, 80, , , 0.6, , 2.32, 555, -54, 332, , , , -290, , , , 0.5, 0.01]
+    ][s]
+  );
+  var baseTone = [0.5, 0, 174.6141, , 0.1, , , 0, , , , , , , , , , 0.5, 0.1];
+  var sI = -1;
+  var earliest = Date.now();
+  var song = "GEGBGEGBBGEGBBAGEGBBB";
+  var tones = {
+    // D: 146.8324,
+    // 0: 92.499,
+    A: 220,
+    // 1: 69.296,
+    // 3: 116.541,
+    G: 195.9977,
+    E: 164.8138,
+    B: 246.9417,
+    4: 77.782
+  };
+  var playSong = (n) => {
+    if (n == 2) {
+      sI = -9;
+      earliest = Date.now() + 3e4;
+    }
+    if (n == 1) {
+      if (sI > -1 || Date.now() < earliest) {
+        return;
+      }
+      sI = 0;
+      earliest = Date.now() + 2e4;
+    }
+    if (sI < 0 || sI >= song.length) {
+      sI = -9;
+      return;
+    }
+    let tone = song.substr(sI, 1);
+    baseTone[2] = tones[tone];
+    document.hasFocus() && zzfx(...baseTone);
+    sI++;
+    setTimeout(() => playSong(), 500);
+  };
+
+  // src/text.ts
+  var txtCanvas = document.createElement("canvas");
+  var txtCtx = txtCanvas.getContext("2d");
+  txtCanvas.width = width;
+  txtCanvas.height = height;
+  var texts = [];
+  var dirty = false;
+  var AddText = (x, y, text, size2 = 8, t2 = null) => {
+    x ? texts.push({ text, x, y, size: size2, t: t2 }) : texts = [];
+    dirty = true;
+  };
+  var D;
+  var T;
+  var updateHudText = () => {
+    txtCtx.fillStyle = "#FFF";
+    txtCtx.font = "bold 50px Arial";
+    txtCtx.fillText(state.level.name, 10, 50);
+    txtCtx.font = "24px Arial";
+    [
+      `Strikes: ${state.hits[state.level.index]} (Par: ${state.level.par})`,
+      `Distance travelled: ${T}M km`,
+      `Last shot: ${D}M km`
+    ].forEach((t2, i) => {
+      txtCtx.fillText(t2, 10, 90 + i * 30);
+    });
+  };
+  var makeKM = (n, fast2 = true) => (n / 5e4).toFixed(1 + fast2);
+  var UpdateTexts = (d, t2, fast2) => {
+    if ((d || d === 0) && makeKM(d, fast2) != D) {
+      dirty = true;
+      D = makeKM(d);
+      T = makeKM(d + t2);
+    }
+    if (!dirty) {
+      return;
+    }
+    txtCanvas.width = width;
+    txtCtx.fillStyle = "#FFF";
+    txtCtx.strokeStyle = "#000";
+    (d || d === 0) && updateHudText();
+    texts = texts.filter((t3) => {
+      if (t3.t == null || t3.t-- > 0) {
+        return true;
+      }
+      dirty = true;
+      return false;
+    });
+    texts.forEach((t3) => {
+      txtCtx.lineWidth = t3.size / 4;
+      txtCtx.font = `bold ${t3.size * 8}px Arial`;
+      const w = txtCtx.measureText(t3.text).width;
+      txtCtx.fillText(
+        t3.text,
+        t3.x == -1 ? width / 2 - w / 2 : t3.x,
+        t3.y == -1 ? height / 2 : t3.y
+      );
+      txtCtx.strokeText(
+        t3.text,
+        t3.x == -1 ? width / 2 - w / 2 : t3.x,
+        t3.y == -1 ? height / 2 : t3.y
+      );
+    });
+  };
+  var getCanvasAndCtx = () => {
+    const tmpCanvas = document.createElement("canvas");
+    tmpCanvas.width = width;
+    tmpCanvas.height = height;
+    return [tmpCanvas, tmpCanvas.getContext("2d")];
+  };
+  var resetSpaceText = () => m = 1e3;
+  var m = 1e3;
+  var sI2 = 0;
+  var SpaceText = () => {
+    const fs = 150;
+    const target = 2;
+    const [tmpCanvas, tmpCtx] = getCanvasAndCtx();
+    tmpCtx.fillStyle = "yellow";
+    tmpCtx.font = "bold " + fs + "px Arial";
+    tmpCtx.textBaseline = "bottom";
+    tmpCtx.fillText("BILLIONAIRE", 0, fs);
+    tmpCtx.fillText("SPACE GOLF", 0, fs * 2);
+    const w = tmpCtx.measureText("SPACE GOLF").width;
+    txtCanvas.width = width;
+    txtCtx.globalAlpha = 1;
+    sI2++;
+    m /= 1.06;
+    for (let y = 0; y < fs * 2; y++) {
+      txtCtx.drawImage(
+        tmpCanvas,
+        0,
+        y,
+        w,
+        1,
+        w - (y + (m + 3) * Math.sin((m / 20 + sI2 + y) / 20)) * (target / 2) - fs * 2 + 40,
+        //*Math.sin((y+m)/20),
+        80 + y * target / 2,
+        w / 2 + y * target,
+        target / 4
+      );
+    }
+  };
+
+  // src/physics.ts
+  var G = 3;
+  var ballWeight = 1;
+  var bouncePower = 0.75;
+  var _Vector2 = class _Vector2 {
+    constructor(x, y) {
+      this.x = 0;
+      this.y = 0;
+      this.x = x;
+      this.y = y;
+    }
+  };
+  _Vector2._Add = (v1, v2, m2 = 1) => ({
+    x: v1.x + m2 * v2.x,
+    y: v1.y + m2 * v2.y
+  });
+  _Vector2.Add = (v1, v2) => _Vector2._Add(v1, v2);
+  _Vector2.Sub = (v1, v2) => _Vector2._Add(v1, v2, -1);
+  _Vector2.Multiply = (v1, v) => ({
+    x: v1.x * v,
+    y: v1.y * v
+  });
+  _Vector2.Dot = (v1, v2) => v1.x * v2.x + v1.y * v2.y;
+  // https://www.mathsisfun.com/algebra/vectors-dot-product.html
+  _Vector2.Det = (v1, v2) => v1.x * v2.y + v1.y * v2.x;
+  _Vector2.angle = (v1) => Math.atan2(
+    _Vector2.Det(v1, { x: 0, y: 1 }),
+    _Vector2.Dot(v1, { x: 0, y: 1 })
+  );
+  _Vector2.N = (v) => _Vector2.Multiply(v, 1 / Math.sqrt(v.x * v.x + v.y * v.y));
+  _Vector2.Magnitude = (v) => Math.sqrt(v.x * v.x + v.y * v.y);
+  var Vector2 = _Vector2;
+  var GetAttractionForce = (mass, distance) => G * mass * ballWeight / Math.pow(distance, 1.4);
+  var GetForce = (p) => {
+    const forces = state.level.planets.map((body) => {
+      const difference = Vector2.Sub(body.position, p);
+      const distance = Math.sqrt(
+        difference.x * difference.x + difference.y * difference.y
+      );
+      const direction = Vector2.Multiply(difference, 1 / distance);
+      const f = GetAttractionForce(body.size * 1e3, distance) * (body.type == 3 /* Negative */ ? -1 : 1);
+      return Vector2.Multiply(direction, f);
+    });
+    return forces.reduce((a, f) => Vector2.Add(a, f), { x: 0, y: 0 });
+  };
+  var UpdateVelocity = (p, v) => Vector2.Add(v, GetForce(p));
+  var UpdatePosition = (p, v) => Vector2.Add(p, Vector2.Multiply(v, 1e-3));
+  var GetCollisionPoint = (p1, s1, p2, s2, v) => {
+    let surfacePoint = null;
+    const steps = 100;
+    let stepsDone = 0;
+    let collided = false;
+    const V = Vector2.N(v);
+    while (stepsDone == 0 || collided) {
+      surfacePoint = Vector2.Sub(p1, Vector2.Multiply(V, stepsDone / steps));
+      const difference = Vector2.Sub(surfacePoint, p2);
+      const distance = Math.sqrt(
+        difference.x * difference.x + difference.y * difference.y
+      );
+      collided = distance < s1 + s2;
+      stepsDone++;
+    }
+    return stepsDone > 1 ? surfacePoint : null;
+  };
+  var GetSurfaceAngle = () => {
+    const a = 57 * Vector2.angle(Vector2.Sub(state.currentPlanet.position, state.position)) + 90;
+    return a > 360 ? a + 360 : a < 0 ? a - 360 : a;
+  };
+  var GetBounce = (point, velocity, planet, particles, real = true) => {
+    if (audioCool.bounce < 0) {
+      real && PlaySound(
+        planet.type == 1 /* Sand */ ? 1 /* Bunker */ : planet.type == 2 /* Sun */ ? 2 /* Lava */ : 3 /* Bounce */
+      );
+    }
+    audioCool.bounce = 10;
+    const suraceNormalUnitVector = Vector2.N(Vector2.Sub(point, planet.position));
+    const tmp = Vector2.Multiply(
+      suraceNormalUnitVector,
+      -2 * Vector2.Dot(suraceNormalUnitVector, velocity) * bouncePower
+    );
+    const collisionV = Vector2.Add(tmp, velocity);
+    if (real && particles) {
+      for (let i = 0; i < 20; i++) {
+        createParticle(
+          point,
+          ["99F", "DD0", "F00", "FFF"][planet.type],
+          collisionV
+        );
+      }
+    }
+    if (real && planet.type == 2 /* Sun */) {
+      AddText(-1, -1, "Melted ball", 10, 100);
+      killed();
+    }
+    if (planet.type == 1 /* Sand */ || planet.type == 2 /* Sun */) {
+      return { x: 0, y: 0 };
+    }
+    return collisionV;
+  };
+  var killed = () => {
+    state.gameState = 5 /* Dead */;
+    setTimeout(() => {
+      state.position = { ...state.lastStable };
+      state.gameState = 3 /* Aiming */;
+      PlaySound(6 /* Resurrect */);
+    }, 1e3);
+  };
+
+  // src/button.ts
+  var drawButtons = (clickableBoxes2, selected2) => {
+    clickableBoxes2.forEach((b, bI) => {
+      ctx.font = "bold 30px Arial";
+      ctx.textBaseline = "middle";
+      ctx.beginPath();
+      ctx.strokeStyle = "white";
+      const c = 50 + 50 * Math.sin(state.frame / 7);
+      ctx.fillStyle = bI == selected2 ? `rgba(${c / 2},0,${c},1)` : "rgba(0,0,0,0.9)";
+      let { x, y } = b;
+      b.w = b.w || 400;
+      b.h = b.h || 150;
+      b.hitBox = { x, y, x0: x + b.w, y0: y + b.h };
+      ctx.rect(x, y, b.w, b.h);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "white";
+      y += b.h / 2;
+      b.text.forEach((t2, i) => {
+        if (i == 1 && !b.doublefat) {
+          ctx.font = "20px Arial";
+        }
+        ctx.fillText(t2, x + b.w / 2, y - 10 * (b.text.length - 1 - i * 3));
+      });
+    });
+    ctx.strokeStyle = "white";
+  };
+  var getClickValue = (clickableBoxes2, pos) => clickableBoxes2.find(
+    (p) => pos.x > p.hitBox.x && pos.y > p.hitBox.y && pos.x < p.hitBox.x0 && pos.y < p.hitBox.y0
+  );
+
+  // src/localStorage.ts
+  var emptyPersistant = {
+    levels: [],
+    best: 0,
+    times: 0
+  };
+  for (let i = 0; i < 9; i++) {
+    emptyPersistant.levels.push({ times: 0, best: [], longest: { d: 0 } });
+  }
+  var loadStorage = () => {
+    try {
+      return JSON.parse(localStorage.getItem("bisgolf")) || emptyPersistant;
+    } catch (e) {
+      return emptyPersistant;
+    }
+  };
+  var Persistant = loadStorage();
+  var UpdatePersistant = () => localStorage.setItem("bisgolf", JSON.stringify(Persistant));
+
+  // src/statspage.ts
+  var buttons;
+  var selected = 0;
+  var keyReleased;
+  var replayLevel = (l, s) => {
+    try {
+      window.history.pushState(
+        "",
+        state.levels[l].name + " Best Game",
+        `${document.location.href.split("?")[0]}?l=${l}&s=${s}`
+      );
+    } catch (e) {
+    }
+    GoToGame(l, s);
+  };
+  var UpdateStatsPage = (type) => {
+    var _a;
+    SpaceText();
+    state.level = null;
+    const tx = 100 + (!type || type == 2 ? 175 : 0);
+    state.click && ((_a = getClickValue(buttons, Vector2.Sub(state.click, { x: tx, y: 400 }))) == null ? void 0 : _a.v());
+    ctx.textAlign = "center";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "white";
+    ctx.font = "Bold 30px Arial";
+    ctx.textBaseline = "middle";
+    ctx.save();
+    ctx.translate(tx, 400);
+    const header = !type ? ["World", "Par", "Best", "This game"] : type == 1 ? ["World", "Par", "Best", "Longest shot (Mkm)", "Games"] : ["Name", "World", "Strikes", "Date"];
+    buttons = [
+      {
+        text: ["Title screen"],
+        x: -tx + width - 410,
+        y: -400,
+        v: () => {
+          selected = 0;
+          state.gameState = 2 /* TitleScreen */;
+        }
+      }
+    ];
+    header.forEach((s, x) => {
+      drawBox(s, x, 0);
+    });
+    if (type == 2) {
+      getGames().forEach((g, y) => {
+        if (y > 9) {
+          return;
+        }
+        let [l, s, d] = g.text.split("!");
+        drawBox(g.sender, 0, y + 1);
+        drawBox(state.levels[l].name, 1, y + 1);
+        drawBox(s == null ? void 0 : s.split(";").length, 2, y + 1, () => replayLevel(l, s));
+        drawBox(d + "GMT", 3, y + 1);
+      });
+    } else {
+      state.levels.forEach((l, y) => {
+        var _a2;
+        drawBox(l.name, 0, y + 1);
+        drawBox(l.par, 1, y + 1);
+        drawBox(
+          ((_a2 = Persistant.levels[y].best) == null ? void 0 : _a2.length) || "-",
+          2,
+          y + 1,
+          () => replayLevel(y, Persistant.levels[y].best.join(";"))
+        );
+        if (type) {
+          drawBox(Persistant.levels[y].longest.d || "-", 3, y + 1);
+          drawBox(Persistant.levels[y].times, 4, y + 1);
+        } else {
+          drawBox(state.hits[y], 3, y + 1);
+        }
+      });
+      drawBox(type ? "Full tour" : "Total", 0, 10);
+      drawBox(
+        state.levels.reduce((a, l) => a + l.par, 0),
+        1,
+        10
+      );
+      drawBox(Persistant.best || "-", 2, 10);
+      drawBox(
+        type ? "-" : state.hits.reduce((a, b) => a + b, 0),
+        //Persistant.levels.reduce((a, l) => (l.longest.d > a ? l.longest.d : a), 0),
+        3,
+        10
+      );
+      type && drawBox(Persistant.times, 4, 10);
+    }
+    drawButtons(buttons, selected);
+    if (keyReleased) {
+      switch (state.input) {
+        case "ArrowUp" /* up */:
+          selected = selected > 0 ? selected - 1 : buttons.length - 1;
+          break;
+        case "ArrowDown" /* down */:
+          selected = selected < buttons.length - 1 ? selected + 1 : 0;
+          break;
+        case " " /* space */:
+          buttons[selected].v();
+          break;
+      }
+    }
+    keyReleased = !state.input;
+    ctx.restore();
+  };
+  var drawBox = (s = "-", x, y, v) => {
+    if (s == "-") {
+      v = null;
+    }
+    ctx.textAlign = x == 0 ? "left" : "center";
+    const w = 350;
+    const X = x * w;
+    const Y = y * 55;
+    ctx.strokeStyle = "white";
+    ctx.beginPath();
+    ctx.rect(X, Y, w, 55);
+    if (y == 0) {
+      ctx.fillStyle = "#303";
+      ctx.fill();
+    }
+    ctx.fillStyle = "#FFF";
+    ctx.fillText(s, X + (x > 0 ? w / 2 : 20), Y + 55 / 2);
+    ctx.stroke();
+    if (v) {
+      buttons.push({
+        text: ["View"],
+        h: 40,
+        w: 80,
+        v,
+        x: X + w - 85,
+        y: Y + 5
+      });
+    }
+  };
+
+  // src/touch.ts
+  var touchToOffset = (e) => {
+    const { target, targetTouches } = e;
+    const rect = target.getBoundingClientRect();
+    return {
+      x: targetTouches[0].pageX - rect.left,
+      y: targetTouches[0].pageY - rect.top
+    };
+  };
+  var resetTouch = () => {
+    touchState.startPos = null;
+    touchState.currentPos = null;
+    touchState.execute = null;
+    touchState.magnitude = null;
+    touchState.vector = null;
+  };
+  var touchState = {
+    wasTouched: false
+  };
+  resetTouch();
+  var fixXY = ({ x, y }) => ({
+    x: width * (x - screenCanvs.offsetLeft) / screenCanvs.scrollWidth,
+    y: height * (y - screenCanvs.offsetTop) / screenCanvs.scrollHeight
+  });
+  var startListenders = () => {
+    window.addEventListener(
+      "keydown",
+      (e) => state.input = e.key == "Enter" ? " " /* space */ : e.key
+    );
+    window.addEventListener("keyup", (e) => state.input = null);
+    const mouseDown = ({ x, y }) => {
+      touchState.wasTouched = true;
+      touchState.startPos = fixXY({ x, y });
+      mouseMove({ x, y });
+    };
+    screenCanvs.onmousedown = (e) => mouseDown({ x: e.offsetX, y: e.offsetY });
+    screenCanvs.ontouchstart = (e) => mouseDown(touchToOffset(e));
+    const mouseMove = ({ x, y }) => {
+      if (!touchState.startPos) {
+        return;
+      }
+      touchState.currentPos = fixXY({ x, y });
+      touchState.vector = Vector2.Sub(touchState.currentPos, touchState.startPos);
+      touchState.magnitude = Vector2.Magnitude(touchState.vector);
+    };
+    screenCanvs.onmousemove = (e) => {
+      e.preventDefault;
+      mouseMove({ x: e.offsetX, y: e.offsetY });
+    };
+    screenCanvs.addEventListener(
+      "touchmove",
+      (e) => mouseMove(touchToOffset(e)),
+      {
+        passive: false
+      }
+    );
+    const mouseUp = () => {
+      touchState.execute = touchState.startPos;
+      touchState.startPos = null;
+    };
+    screenCanvs.onmouseup = (e) => mouseUp();
+    screenCanvs.ontouchend = (e) => mouseUp();
+    screenCanvs.onmouseout = screenCanvs.ontouchcancel = () => {
+    };
+  };
+
+  // src/scaletofit.ts
+  var triedFullscreen = false;
+  var openFullscreen = () => {
+    triedFullscreen = true;
+  };
+
+  // src/titlescreen.ts
+  var selectionCoord = { x: 0, y: 0 };
+  var keyReleased2 = true;
+  var titleScreenStep = 0;
+  var updateTitleScreen = () => {
+    var _a;
+    playSong(1);
+    state.autoPlay = false;
+    if (titleScreenStep > 0 || state.travelState == 0 /* Stable */) {
+      if (titleScreenStep == 0) {
+        resetSpaceText();
+        titleScreenStep++;
+      }
+      SpaceText();
+    }
+    state.hits = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    state.level = null;
+    if (keyReleased2) {
+      switch (state.input) {
+        case "ArrowLeft" /* left */:
+          selectionCoord.x += selectionCoord.x > 0 ? -1 : 3;
+          break;
+        case "ArrowRight" /* right */:
+          selectionCoord.x += selectionCoord.x < 3 ? 1 : -3;
+          break;
+        case "ArrowUp" /* up */:
+          selectionCoord.y += selectionCoord.y > 0 ? -1 : 2;
+          break;
+        case "ArrowDown" /* down */:
+          selectionCoord.y += selectionCoord.y < 2 ? 1 : -2;
+          break;
+      }
+    }
+    keyReleased2 = !state.input;
+    let selected2 = selectionCoord.x + selectionCoord.y * 4;
+    if (state.input == " " /* space */) {
+      state.singleLevel = -1;
+      clickableBoxes[selected2].v();
+      state.input = null;
+      return;
+    }
+    const xM = width / 8;
+    const yM = xM * 0.45;
+    const space = width / 25;
+    ctx.strokeStyle = "white";
+    ctx.font = "bold 30px Arial";
+    let i = -1;
+    const sX = (width - 4 * (xM + space)) / 2;
+    ctx.clearRect(0, 0, width, height);
+    ctx.textAlign = "center";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "white";
+    ctx.fillText("\u24B82021 - Nelson Berg, Mio Berg & Niklas Berg", width / 2, 455);
+    ctx.fillText("Touch, click or use arrow keys + space", width / 2, 1050);
+    ctx.drawImage(txtCanvas, 0, 0);
+    ctx.save();
+    ctx.translate(120, 500);
+    ctx.textAlign = "center";
+    clickableBoxes[8].text = ["How to play", "Arrows aim and set power, Space shoots"];
+    clickableBoxes[8].v = () => {
+    };
+    drawButtons(clickableBoxes, selected2);
+    ctx.restore();
+    if (state.click) {
+      state.singleLevel = -1;
+      openFullscreen();
+      titleScreenStep = 0;
+      (_a = getClickValue(
+        clickableBoxes,
+        Vector2.Sub(state.click, { x: 120, y: 500 })
+      )) == null ? void 0 : _a.v();
+    }
+  };
+  var clickableBoxes = [];
+  for (let i = 0; i < 9; i++) {
+    const s = Persistant.levels[i];
+    clickableBoxes.push({
+      text: [
+        `${i + 1}. ${state.levels[i].name}`,
+        `Best: ${s.best ? s.best.length : "-"}  Par: ${state.levels[i].par}`
+      ],
+      v: () => {
+        setTargetSpeed(15);
+        state.travelDestination = 0 /* TransitionText */;
+        state.singleLevel = i;
+        playSong(2);
+      },
+      x: (1 + i % 3) * 420,
+      y: 170 * Math.floor(i / 3)
+    });
+  }
+  [
+    {
+      text: ["Play full Game", "Nine world course"],
+      v: () => {
+        setTargetSpeed(15);
+        playSong(2);
+        state.travelDestination = 0 /* TransitionText */;
+      }
+    },
+    {
+      text: ["Stats &", "sharables"],
+      v: () => state.gameState = 1 /* Stats */,
+      doublefat: true
+    },
+    {}
+  ].forEach(
+    (b, i) => clickableBoxes.splice(i * 4, 0, {
+      text: b.text,
+      v: b.v,
+      x: 0,
+      y: 170 * i
+    })
+  );
+
+  // src/hud.ts
+  var hudCanvas = document.createElement("canvas");
+  var hudCtx = hudCanvas.getContext("2d");
+  hudCanvas.width = width;
+  hudCanvas.height = height;
+
+  // src/index.ts
+  StateFromQuery();
+  startListenders();
+  var distanceTravelled = 0;
+  var totalDistanceTravelled = 0;
+  var basePower = 400;
+  var power = basePower;
+  var angle;
+  var surfaceAngle;
+  var fast = true;
+  var getVelocityFromAnge = (power2) => ({
+    x: power2 * Math.sin((angle + 90) / 57),
+    y: power2 * Math.cos((angle + 90) / 57)
+  });
+  var aimSpeed = 0;
+  var wasAiming = false;
+  var tickCnt = 0;
+  var lowsInARow = 0;
+  var Aim = (d) => {
+    wasAiming = true;
+    aimSpeed = Clamp(aimSpeed + 0.01, 0, 1);
+    if (angle == void 0) {
+      surfaceAngle = angle = GetSurfaceAngle();
+    }
+    angle += d * aimSpeed;
+  };
+  var Power = (d) => {
+    wasAiming = true;
+    aimSpeed = Clamp(aimSpeed + 0.01, 0, 1);
+    power += d * 10 * aimSpeed;
+    power = power < MaxPower / 20 ? MaxPower / 20 : power > MaxPower ? MaxPower : power;
+  };
+  fast && updateParticle();
+  var inPortal = false;
+  var t = 0;
+  var updateGameScreen = () => {
+    ctx.save();
+    ctx.scale(1, 1);
+    ctx.drawImage(plotCanvas, 0, 0);
+    ctx.drawImage(txtCanvas, 0, 0);
+    state.level.planets.forEach((p) => {
+      DrawPlanet(p, t);
+    });
+    DrawFlag();
+    DrawBall();
+    DrawPortals(t);
+    ctx.drawImage(particleCanvas, 0, 0);
+    if (state.gameState == 3 /* Aiming */) {
+      PlotCurve(power);
+    }
+    ctx.restore();
+    ctx.drawImage(hudCanvas, 0, 0);
+  };
+  var transitionStep = 0;
+  var prevNow = 0;
+  var accTime = 0;
+  var outOfBounds = 0;
+  var persistantLevel;
+  var autoplayTickDelay = 60;
+  var wasRotated = false;
+  var lastCalledTime = performance.now() - 1;
+  var fps = 0;
+  var slowTicks = 0;
+  function tick() {
+    var _a, _b;
+    requestAnimationFrame(tick);
+    tickCnt++;
+    if (window.innerHeight > window.innerWidth) {
+      AddText(-1, -1, "Rotate device", 20);
+      txtCtx.fillStyle = "rgb(0,0,0,0.5)";
+      txtCtx.fillRect(0, 0, width, height);
+      UpdateTexts();
+      wasRotated = true;
+      screenCtx.drawImage(txtCanvas, 0, 0);
+      return;
+    } else if (wasRotated) {
+      wasRotated = false;
+      AddText();
+    }
+    const delta = (performance.now() - lastCalledTime) / 1e3;
+    lastCalledTime = performance.now();
+    fps = 1 / delta;
+    let newNow = performance.now();
+    accTime += newNow - prevNow;
+    prevNow = newNow;
+    if (accTime < 13) {
+      return;
+    }
+    accTime = 0;
+    if (fast && state.gameState == 3 /* Aiming */ && tickCnt > 300 && fps < 45) {
+      if (slowTicks++ > 10) {
+        fast = false;
+      }
+    } else {
+      slowTicks = 0;
+    }
+    fast && UpdatePlasma();
+    state.gameState != 0 /* TransitionText */ && state.level ? UpdateTexts(distanceTravelled, totalDistanceTravelled, fast) : UpdateTexts();
+    state.frame++;
+    persistantLevel = state.level && Persistant.levels[state.level.index];
+    transitionStep = state.gameState == 0 /* TransitionText */ ? transitionStep : 0;
+    canvas.width = width;
+    state.click = null;
+    if (touchState.execute) {
+      if (touchState.magnitude < 9) {
+        state.click = touchState.execute;
+      }
+      resetTouch();
+    }
+    t++;
+    audioCool.bounce--;
+    screenCanvs.width = width;
+    let screenOffset = 0;
+    if (state.travelState != 0 /* Stable */) {
+      state.input = null;
+      touchState.startPos = null;
+    }
+    screenOffset = getScreenLayerPosition();
+    screenCtx.drawImage(StarSky, 0, 0);
+    lowsInARow = state.disabledCollider-- > -3 ? lowsInARow + 1 : 0;
+    if (distanceTravelled > 0 && state.gameState !== 4 /* Waiting */ && state.gameState !== 8 /* IDLE */) {
+    }
+    switch (state.gameState) {
+      case 5 /* Dead */:
+        checkLongestShot();
+        updateGameScreen();
+        break;
+      case 0 /* TransitionText */:
+        screenOffset = 0;
+        tickCnt = 0;
+        if (transitionStep == 0) {
+          totalDistanceTravelled = 0;
+          distanceTravelled = 0;
+          AddText();
+          let l = 0;
+          if (state.singleLevel > -1) {
+            if (state.singleLevel == ((_a = state.level) == null ? void 0 : _a.index)) {
+              state.travelDestination = 2 /* TitleScreen */;
+              transitionStep = 1;
+              setTargetSpeed(0);
+              return;
+            } else {
+              l = state.singleLevel;
+            }
+          } else if (state.level == void 0) {
+            l = 0;
+          } else {
+            l = state.level.index + 1;
+          }
+          if (l > 8) {
+            Persistant.times++;
+            const hits = state.hits.reduce((a, b) => a + b, 0);
+            Persistant.best = hits < Persistant.best || Persistant.best == 0 ? hits : Persistant.best;
+            UpdatePersistant();
+            state.travelDestination = 7 /* GameEnd */;
+            transitionStep = 1;
+            setTargetSpeed(0);
+            return;
+          }
+          persistantLevel = Persistant.levels[l];
+          persistantLevel.times++;
+          UpdatePersistant();
+          LoadLevel(l);
+          AddText(
+            -1,
+            height / 3 - 170,
+            state.singleLevel == -1 ? `World: ${l + 1} of 9` : "Practise trip"
+          );
+          AddText(-1, height / 3, state.level.name, 25);
+          AddText(-1, height / 3 + 130, `Par: ${state.level.par}`, 12);
+          AddText(
+            -1,
+            height / 3 + 220,
+            `Best: ${((_b = persistantLevel.best) == null ? void 0 : _b.length) > 0 ? persistantLevel.best.length : "-"}`,
+            12
+          );
+          AddText(-1, height / 3 + 310, `Click / Press Space / Touch`, 5);
+          AddText(
+            -1,
+            height / 3 + 610,
+            `Replay your best games from the stats page`,
+            5
+          );
+          angle = surfaceAngle = GetSurfaceAngle();
+          power = MaxPower * 0.7;
+          transitionStep = 1;
+          state.input = null;
+        }
+        if (state.travelDestination == 0 /* TransitionText */ && (state.input == " " /* space */ || state.click)) {
+          AddText();
+          setTargetSpeed(0);
+          state.travelDestination = 3 /* Aiming */;
+          state.input = null;
+        }
+        break;
+      case 9 /* NEAR */:
+        UpdateStatsPage(2);
+        break;
+      case 2 /* TitleScreen */:
+        updateTitleScreen();
+        break;
+      case 7 /* GameEnd */:
+        UpdateStatsPage();
+        break;
+      case 1 /* Stats */:
+        UpdateStatsPage(1);
+        break;
+      case 4 /* Waiting */:
+        updateGameScreen();
+        state.velocity = UpdateVelocity(state.position, state.velocity);
+        distanceTravelled += Vector2.Magnitude(state.velocity);
+        state.position = UpdatePosition(state.position, state.velocity);
+        outOfBounds = state.position.x < 0 || state.position.x > width || state.position.y < 0 || state.position.y > height ? outOfBounds + 1 : 0;
+        if (outOfBounds > 250) {
+          AddText(-1, -1, "Lost in space", 10, 100);
+          PlaySound(7 /* OB */);
+          killed();
+        }
+        lowsInARow = state.disabledCollider > -3 ? lowsInARow + 1 : 0;
+        if (lowsInARow > 20) {
+          checkLongestShot();
+          state.disabledCollider = -1e9;
+          state.gameState = 3 /* Aiming */;
+          if (state.currentPlanet.type == 1 /* Sand */) {
+            AddText(-1, -1, "Bunker planet", 10, 100);
+          }
+          power = basePower;
+          angle = surfaceAngle = GetSurfaceAngle();
+        } else if (state.disabledCollider-- < 0) {
+          let collision = false;
+          state.level.planets.forEach((planet) => {
+            if (collision) {
+              return;
+            }
+            const colPoint = GetCollisionPoint(
+              state.position,
+              5,
+              planet.position,
+              planet.size,
+              state.velocity
+            );
+            state.currentPlanet = planet;
+            if (!colPoint) {
+              return;
+            }
+            if (planet == state.level.planets[1]) {
+              const dist = Vector2.Magnitude(
+                Vector2.Sub(colPoint, state.level.flagPosition)
+              );
+              if (dist < 14) {
+                EndHole();
+              }
+            }
+            collision = true;
+            state.disabledCollider = 1;
+            state.position = colPoint;
+            state.velocity = GetBounce(
+              colPoint,
+              state.velocity,
+              planet,
+              lowsInARow < 3
+            );
+          });
+          let portal = state.level.portals.find(
+            (p) => GetCollisionPoint(state.position, 5, p, portalSize, state.velocity)
+          );
+          if (!inPortal && portal) {
+            let i = state.level.portals.indexOf(portal);
+            state.position = state.level.portals[i + (i % 2 == 0 ? 1 : -1)];
+            state.gameState = 8 /* IDLE */;
+            PlaySound(5 /* Portal */);
+            setTimeout(() => {
+              state.gameState = 4 /* Waiting */;
+              PlaySound(5 /* Portal */);
+            }, 1e3);
+          }
+          inPortal = !!portal;
+        }
+        break;
+      case 3 /* Aiming */: {
+        if (!power) {
+          power = MaxPower / 2;
+        }
+        if (!angle && angle !== 0) {
+          angle = surfaceAngle = GetSurfaceAngle();
+        }
+        const minPower = Clamp(
+          50 + state.currentPlanet.size * 1.2,
+          0,
+          MaxPower / 2
+        );
+        if (touchState.magnitude && !state.click) {
+          power = minPower + MaxPower * (Clamp(touchState.magnitude, 0, maxDrag) / maxDrag);
+          angle = 57 * Vector2.angle(touchState.vector) - 90;
+          angle = angle > 360 ? angle -= 360 : angle < 0 ? angle += 360 : angle;
+        }
+        power = Clamp(power, minPower, MaxPower);
+        updateGameScreen();
+        if (touchState.wasTouched && !touchState.startPos) {
+          ctx.beginPath();
+          ctx.font = "30px Arial";
+          ctx.lineWidth = 5;
+          ctx.fillStyle = ctx.strokeStyle = `rgba(255,255,255,${state.level.index == 0 ? 0.7 : 0.1} )`;
+          ctx.rect(width / 4, height / 4, width / 2, height / 2);
+          [
+            "1. Aim with arrow keys or drag inside the square with touch/mouse.",
+            "2. Tap, click or press space to shoot."
+          ].forEach((t2, i) => {
+            ctx.fillText(t2, width / 4 + 40, height / 2 - 20 + i * 40);
+          });
+          ctx.stroke();
+        }
+        if (state.hits[state.level.index] == 6) {
+          state.hits[state.level.index]++;
+          EndHole();
+        }
+        state.lastStable = { ...state.position };
+        if (state.autoPlay) {
+          if (state.strikes.length == state.hits[state.level.index]) {
+            state.autoPlay = false;
+            return;
+          }
+          const [a, p] = state.strikes[state.hits[state.level.index]].split(",");
+          power = parseFloat(p);
+          angle = parseFloat(a);
+        }
+        switch (state.input) {
+          case "ArrowLeft" /* left */:
+            Aim(1);
+            break;
+          case "ArrowRight" /* right */:
+            Aim(-1);
+            break;
+          case "ArrowUp" /* up */:
+            Power(1);
+            break;
+          case "ArrowDown" /* down */:
+            Power(-1);
+            break;
+        }
+        if (!wasAiming) {
+          aimSpeed = 0;
+        }
+        wasAiming = false;
+        if (state.input == " " /* space */ || state.click || state.autoPlay && autoplayTickDelay-- < 0) {
+          autoplayTickDelay = 60;
+          state.input = null;
+          totalDistanceTravelled += distanceTravelled;
+          distanceTravelled = 0;
+          state.velocity = Vector2.Multiply(getVelocityFromAnge(power), 25);
+          if (!state.autoPlay) {
+            state.strikes.push("" + angle + "," + power);
+          }
+          state.gameState = 4 /* Waiting */;
+          plotCanvas.width = width;
+          PlaySound(4 /* Strike */);
+          state.hits[state.level.index]++;
+        }
+        break;
+      }
+      default: {
+        updateGameScreen();
+      }
+    }
+    ctx.drawImage(txtCanvas, 0, 0);
+    screenCtx.drawImage(canvas, screenOffset, 0);
+    if (state.input == " " /* space */ || state.click) {
+      state.input = null;
+      resetTouch();
+    }
+  }
+  requestAnimationFrame(tick);
+  CreateTextures();
+  var EndHole = () => {
+    state.gameState = 6 /* Won */;
+    checkLongestShot(false);
+    const h = state.hits[state.level.index];
+    const p = state.level.par;
+    let text = "";
+    let result = "";
+    h > p ? PlaySound(8 /* Disaster */) : PlaySound(0 /* Win */);
+    if (state.autoPlay) {
+      setTimeout(() => {
+        setTargetSpeed(15);
+        state.travelDestination = 2 /* TitleScreen */;
+      }, 3e3);
+      return;
+    }
+    if (h == 1) {
+      text = "AMAZING!";
+      result = "Hole in One";
+    } else if (h < p) {
+      text = "Great!";
+      result = `${p - h} under par.`;
+    } else if (h == p) {
+      text = "Good Job!";
+      result = "You got par.";
+    } else if (h == 7) {
+      text = "Disaster";
+      result = "Reached 7 hit limit.";
+    } else {
+      text = "Level complete";
+      result = `${h - p} over par.`;
+    }
+    if (h < 7 && (persistantLevel.best.length == 0 || persistantLevel.best.length >= h)) {
+      persistantLevel.best = state.strikes;
+      AddText(-1, height / 2 + 99, "New record", 10);
+      UpdatePersistant();
+    }
+    sendGame(state.level.index, state.strikes.join(";"));
+    AddText(-1, height / 2 - 35, text, 10);
+    AddText(-1, height / 2 + 35, result, 10);
+    plotCanvas.width = width;
+    setTimeout(() => {
+      setTargetSpeed(15);
+      state.travelDestination = 0 /* TransitionText */;
+      AddText();
+    }, 3e3);
+  };
+  var checkLongestShot = (t2 = true) => {
+    if (state.autoPlay) {
+      return;
+    }
+    const d = Math.round(distanceTravelled / 5e4);
+    if (d <= persistantLevel.longest.d) {
+      return;
+    }
+    persistantLevel.longest = {
+      d,
+      p: state.lastStable,
+      s: state.strikes[state.strikes.length - 1]
+    };
+    UpdatePersistant();
+    if (!t2) {
+      return;
+    }
+    AddText(
+      -1,
+      height / 2 - 80,
+      (Persistant.levels.some((l) => l.longest.d > d) ? "World" : "All time") + " length record!",
+      10,
+      200
+    );
+  };
+})();
+//! ZzFXM (v2.0.3) | (C) Keith Clark | MIT | https://github.com/keithclark/ZzFXM
+
+    </script>
+  </body>
+</html>

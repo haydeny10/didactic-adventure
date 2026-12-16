@@ -1,0 +1,3831 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Battle Commander: Middle Ages, by Santi Herranz, js13k 2023. MIT licence (see LICENSE.txt).
+ https://github.com/santiHerranz/js13k2023-Battle-commander-Middle-ages
+ Uses ZzFX by Frank Force (MIT) and simplex-noise-ts by spissvinkel (MIT).
+ Changes for this store: built and inlined into one page; the Fullscreen menu button was removed; a bold fallback font is used where Impact is missing; sound wakes on the first click; two typos fixed.
+-->
+<title>Battle Commander: Middle Ages</title>
+<style>#c2d {
+    width: min(100vw, calc(100vh * 16/9));
+    position: absolute;
+    image-rendering: pixelated; /* You definitely want this if you are doing pixel art */
+    image-rendering: crisp-edges;
+}
+
+/* Get rid of any margins, set background black, use flexbox to center */
+html, body {
+    margin: 0;
+    background-color: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+
+</style></head>
+<body>
+<canvas id="c2d" width="1920" height="1080"></canvas>
+<script>
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // bcb/w/src/utils.ts
+  var i2c = (pt, size) => {
+    var cartPt = new Vector(0, 0);
+    cartPt.x = pt.x * size.x;
+    cartPt.y = pt.y * size.y;
+    return cartPt;
+  };
+  function randInt(min = 0, max = 0) {
+    return Math.floor(Math.random() * (max - min) + min);
+  }
+  var rand = (min = 1, max = 0) => {
+    return Math.random() * (max - min) + min;
+  };
+  var PI = Math.PI;
+  var ASSERT = (value) => {
+  };
+  var clamp = (v, max = 1, min = 0) => (ASSERT(max > min), v < min ? min : v > max ? max : v);
+  var percent = (v, max = 1, min = 0) => max - min ? clamp((v - min) / (max - min)) : 0;
+  var Timer = class {
+    constructor(timeLeft) {
+      __publicField(this, "time");
+      __publicField(this, "setTime");
+      this.time = timeLeft == void 0 ? void 0 : time + timeLeft;
+      this.setTime = timeLeft;
+    }
+    set(timeLeft = 0) {
+      this.time = time + timeLeft;
+      this.setTime = timeLeft;
+    }
+    unset() {
+      this.time = void 0;
+    }
+    isSet() {
+      return this.time != void 0;
+    }
+    active() {
+      if (this.time == void 0) return false;
+      return time <= this.time;
+    }
+    // is set and has no time left
+    elapsed() {
+      if (this.time == void 0) return false;
+      return time > this.time;
+    }
+    // is set and has time left
+    get() {
+      if (this.time == void 0) return 0;
+      return this.isSet() ? time - this.time : 0;
+    }
+    p100() {
+      if (this.time == void 0) return 0;
+      return this.isSet() ? percent(this.time - time, 0, this.setTime) : 0;
+    }
+  };
+
+  // bcb/w/src/core/vector.ts
+  var Vector = class _Vector {
+    constructor(x, y) {
+      __publicField(this, "x");
+      __publicField(this, "y");
+      this.x = x;
+      this.y = y;
+    }
+    get key() {
+      return this.x.toFixed(2) + "," + this.y.toFixed(2);
+    }
+    /**
+     * Add the provided vector to this one
+     */
+    add(vec) {
+      this.x += vec.x;
+      this.y += vec.y;
+      return this;
+    }
+    /**
+     * Subtract the provided vector from this one
+     */
+    subtract(vec) {
+      this.x -= vec.x;
+      this.y -= vec.y;
+      return this;
+    }
+    /**
+     * Check if the provided vector equal to this one
+     */
+    equals(vec) {
+      return vec.x === this.x && vec.y === this.y;
+    }
+    /**
+     * Multiply this vector by the provided vector
+     */
+    multiplyByVector(vec) {
+      this.x *= vec.x;
+      this.y *= vec.y;
+      return this;
+    }
+    /**
+     * Multiply this vector by the provided vector
+     */
+    mulV(vec) {
+      return this.multiplyByVector(vec);
+    }
+    /**
+     * Divide this vector by the provided vector
+     */
+    divideByVector(vec) {
+      this.x /= vec.x;
+      this.y /= vec.y;
+      return this;
+    }
+    /**
+     * Divide this vector by the provided vector
+     */
+    divV(v) {
+      return this.divideByVector(v);
+    }
+    /**
+     * Multiply this vector by the provided number
+     */
+    multiplyByScalar(n) {
+      this.x *= n;
+      this.y *= n;
+      return this;
+    }
+    /**
+    * Multiply this vector by the provided number
+    */
+    scale(n) {
+      return this.multiplyByScalar(n);
+    }
+    /**
+     * Multiply this vector by the provided number
+     */
+    mulS(n) {
+      return this.multiplyByScalar(n);
+    }
+    /**
+     * Divive this vector by the provided number
+     */
+    divideByScalar(n) {
+      this.x /= n;
+      this.y /= n;
+      return this;
+    }
+    /**
+     * Divive this vector by the provided number
+     */
+    divS(n) {
+      return this.divideByScalar(n);
+    }
+    /**
+     * Normalise this vector
+     */
+    normalise() {
+      return this.divideByScalar(this.magnitude());
+    }
+    /**
+     * For American spelling. Same as unit/normalise function
+     */
+    normalize() {
+      return this.normalise();
+    }
+    /**
+     * The same as normalise and normalize
+     */
+    unit() {
+      return this.normalise();
+    }
+    /**
+     * Returns the magnitude (length) of this vector
+     */
+    magnitude() {
+      const x = this.x;
+      const y = this.y;
+      return Math.sqrt(x * x + y * y);
+    }
+    /**
+     * Returns the magnitude (length) of this vector
+     */
+    length() {
+      return this.magnitude();
+    }
+    /**
+     * Returns the squred length of this vector
+     */
+    lengthSq() {
+      const x = this.x;
+      const y = this.y;
+      return x * x + y * y;
+    }
+    /**
+     * Returns the dot product of this vector by another
+     */
+    dot(vec) {
+      return vec.x * this.x + vec.y * this.y;
+    }
+    /**
+     * Returns the cross product of this vector by another.
+     */
+    cross(vec) {
+      return this.x * vec.y - this.y * vec.x;
+    }
+    /**
+     * Reverses this vector i.e multiplies it by -1
+     */
+    reverse() {
+      this.x = -this.x;
+      this.y = -this.y;
+      return this;
+    }
+    /**
+     * Set the vector axes values to absolute values
+     */
+    abs() {
+      this.x = Math.abs(this.x);
+      this.y = Math.abs(this.y);
+      return this;
+    }
+    /**
+     * Zeroes the vector i.e sets all axes to 0
+     */
+    zero() {
+      this.x = this.y = 0;
+      return this;
+    }
+    /**
+     * Returns the distance between this vector and another
+     */
+    distance(v) {
+      var x = this.x - v.x;
+      var y = this.y - v.y;
+      return Math.sqrt(x * x + y * y);
+    }
+    /**
+     * Rotates the vetor by provided radians
+     */
+    rotate(rads) {
+      const cos = Math.cos(rads);
+      const sin = Math.sin(rads);
+      const ox = this.x;
+      const oy = this.y;
+      this.x = ox * cos - oy * sin;
+      this.y = ox * sin + oy * cos;
+      return this;
+    }
+    // /**
+    //  * Rounds this vector to n decimal places
+    //  */
+    // round(n = 2) {
+    //     var p = precision[n]
+    //     // This performs waaay better than toFixed and give Float32 the edge again.
+    //     // http://www.dynamicguru.com/javascript/round-numbers-with-precision/
+    //     this.x = ((0.5 + this.x * p) << 0) / p
+    //     this.y = ((0.5 + this.y * p) << 0) / p
+    //     return this
+    // }
+    /**
+     * Returns a copy of this vector with this values
+     */
+    clone() {
+      return new _Vector(this.x, this.y);
+    }
+    static fromAngle(r, length) {
+      if (typeof length === "undefined") {
+        length = 1;
+      }
+      return new _Vector(length * Math.cos(r), length * Math.sin(r));
+    }
+    static subtract(a, b) {
+      return new _Vector(a.x - b.x, a.y - b.y);
+    }
+    heading() {
+      const h = Math.atan2(this.y, this.x);
+      return h;
+    }
+    //   static distance(a: Vector, b: Vector) {
+    //     return Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2));
+    //   }
+    static distance(a, b) {
+      return Math.sqrt(squaredDistance(a, b));
+    }
+    static rand() {
+      return new _Vector(rand(-1, 1), rand(-1, 1));
+    }
+  };
+  function squaredDistance(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    return dx * dx + dy * dy;
+  }
+
+  // bcb/w/src/core/draw-engine.ts
+  var DrawEngine = class {
+    constructor() {
+      __publicField(this, "context");
+      __publicField(this, "contextFogOfWar");
+      __publicField(this, "contextDeath");
+      __publicField(this, "contextBlood");
+      __publicField(this, "fogMemory", []);
+      this.context = c2d.getContext("2d");
+      this.contextFogOfWar = c2d.getContext("2d");
+    }
+    get canvasWidth() {
+      return this.context.canvas.width;
+    }
+    get canvasHeight() {
+      return this.context.canvas.height;
+    }
+    init() {
+      this.contextDeath = c2d.cloneNode().getContext("2d");
+      this.contextBlood = c2d.cloneNode().getContext("2d");
+    }
+    drawItems(items, ctx = drawEngine.context) {
+      items.sort((a, b) => {
+        return -((b.Position.y + b._z) * 1e4 + b.Position.x) + ((a.Position.y + a._z) * 1e4 + a.Position.x);
+      }).forEach((item) => {
+        item.draw(ctx);
+      });
+    }
+    drawText(text, fontSize, x, y, color = "white", textAlign = "center") {
+      const context = this.context;
+      context.font = `bold ${fontSize}px Impact, "Arial Black", sans-serif`;
+      context.textAlign = textAlign;
+      context.strokeStyle = "black";
+      context.lineWidth = 7;
+      context.miterLimit = 2;
+      context.strokeText(text, x, y);
+      context.fillStyle = color;
+      context.fillText(text, x, y);
+    }
+    drawImage(image, x, y) {
+      const context = this.context;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, x, y - 8, 64, 64);
+    }
+    drawRectangle(position, size, options = { stroke: "", fill: "" }) {
+      const ctx = this.context;
+      ctx.beginPath();
+      ctx.strokeStyle = options.stroke;
+      ctx.lineWidth = 3;
+      ctx.rect(position.x, position.y, size.x, size.y);
+      ctx.stroke();
+      if (options.fill != "") {
+        ctx.fillStyle = options.fill;
+        ctx.rect(position.x, position.y, size.x, size.y);
+        ctx.fill();
+      }
+    }
+    drawCircle(position, size = 10, options = { stroke: "", fill: "", lineWidth: 3 }) {
+      const ctx = this.context;
+      ctx.beginPath();
+      ctx.strokeStyle = options.stroke;
+      ctx.lineWidth = options.lineWidth;
+      ctx.arc(position.x, position.y, size / 2, 0, 2 * Math.PI);
+      ctx.stroke();
+      if (options.fill != "") {
+        ctx.fillStyle = options.fill;
+        ctx.arc(position.x, position.y, size / 2, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    drawLine(position, destination, options = { stroke: `rgba(127,255,212,0.85)`, fill: "" }) {
+      const ctx = this.context;
+      ctx.beginPath();
+      ctx.strokeStyle = options.stroke;
+      ctx.lineWidth = 3;
+      ctx.moveTo(position.x, position.y);
+      ctx.lineTo(destination.x, destination.y);
+      ctx.stroke();
+    }
+    drawBar(x, y, valueToShow, valueMax, Size = 400, color = "#ff0", background = "#ff0", lineWidth = 8, flip = true) {
+      const ctx = this.context;
+      let value = (valueMax - valueToShow) / valueMax;
+      ctx.save();
+      ctx.translate(x, y);
+      x = 0, y = 0;
+      ctx.beginPath();
+      ctx.strokeStyle = background;
+      ctx.lineWidth = lineWidth;
+      ctx.moveTo(x - Size / 2, y);
+      ctx.lineTo(x + Size / 2, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      if (flip) {
+        ctx.moveTo(x + Size / 2, y);
+        ctx.lineTo(x + Size / 2 - Size * value, y);
+      } else {
+        ctx.moveTo(x - Size / 2, y);
+        ctx.lineTo(x - Size / 2 + Size * value, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawQuadtree(node, ctx) {
+      if (node.nodes.length === 0) {
+        ctx.strokeStyle = `rgba(127,255,212,0.25)`;
+        ctx.strokeRect(node.bounds.x, node.bounds.y, node.bounds.width, node.bounds.height);
+      } else {
+        for (let i = 0; i < node.nodes.length; i = i + 1) {
+          this.drawQuadtree(node.nodes[i], ctx);
+        }
+      }
+    }
+    /**
+     * 
+     * @param points 
+     */
+    drawDynamicFogOfWar(points) {
+      let size = 800;
+      points = points.map((m) => {
+        return new Vector(100 * Math.floor(m.x / 100), 100 * Math.floor(m.y / 100));
+      });
+      const uniquePoints = [...new Map(points.map((item) => [item["key"], item])).values()];
+      this.fogMemory.push(uniquePoints);
+      if (this.fogMemory.length > 100)
+        this.fogMemory = this.fogMemory.slice(-1);
+      const lastFramesPoints = this.fogMemory.flat();
+      const memoryUniquePoints = [...new Map(lastFramesPoints.map((item) => [item["key"], item])).values()];
+      let ctx = c2d.cloneNode().getContext("2d");
+      this.contextFogOfWar = ctx;
+      ctx.fillStyle = "rgb(0,0,0,.95)";
+      memoryUniquePoints.forEach((point) => {
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, size / 2, 0, 2 * Math.PI);
+        ctx.fill();
+      });
+      ctx.filter = "blur(10px)";
+      this.context.globalCompositeOperation = "destination-in";
+      this.context.drawImage(ctx.canvas, 0, 0);
+      this.context.globalCompositeOperation = "source-over";
+    }
+  };
+  var drawEngine = new DrawEngine();
+
+  // bcb/w/src/core/state-machine.ts
+  var StateMachine = class {
+    constructor(initialState, ...enterArgs) {
+      __publicField(this, "currentState");
+      this.currentState = initialState;
+      this.currentState.onEnter?.(...enterArgs);
+      setTimeout(() => {
+        this.currentState.Active = true;
+      }, 200);
+    }
+    setState(newState, ...enterArgs) {
+      this.currentState.Active = false;
+      this.currentState.onLeave?.();
+      this.currentState = newState;
+      this.currentState.onEnter?.(...enterArgs);
+      setTimeout(() => {
+        this.currentState.Active = true;
+      }, 200);
+    }
+    getState() {
+      return this.currentState;
+    }
+  };
+
+  // bcb/w/src/game-state-machine.ts
+  var gameStateMachine;
+  function createGameStateMachine(initialState, ...initialArguments) {
+    gameStateMachine = new StateMachine(initialState, ...initialArguments);
+  }
+
+  // bcb/w/src/core/input-keyboard.ts
+  var InputKeyboard = class {
+    //isUp: this.isUp, isDown: this.isDown, isConfirm: this.isConfirm, 
+    constructor() {
+      // isUp = false;
+      // isDown = false;
+      // isLeft = false;
+      // isRight = false;
+      // isConfirm = false;
+      __publicField(this, "isEscape", false);
+      // inputDirection: DOMPoint;
+      __publicField(this, "keyMap", /* @__PURE__ */ new Map());
+      __publicField(this, "previousState", { isEscape: this.isEscape });
+      document.addEventListener("keydown", (event) => this.toggleKey(event, true));
+      document.addEventListener("keyup", (event) => this.toggleKey(event, false));
+    }
+    queryController() {
+      this.previousState.isEscape = this.isEscape;
+      this.isEscape = Boolean(this.keyMap.get("Escape"));
+    }
+    toggleKey(event, isPressed) {
+      this.keyMap.set(event.code, isPressed);
+    }
+  };
+  var inputKeyboard = new InputKeyboard();
+
+  // bcb/w/src/game/game-motion.ts
+  function goToPosition(unit, position = new Vector(0, 0)) {
+    let rotate = 0;
+    let move = 0;
+    let distanceToPoint = Vector.subtract(position, unit.Position);
+    const dist = distanceToPoint.magnitude();
+    if (dist > 1) {
+      rotate = distanceToPoint.heading() - unit.Heading;
+      move = unit.Radius;
+    }
+    return {
+      m: move,
+      r: rotate,
+      d: dist
+    };
+  }
+
+  // bcb/w/src/quadtree/Circle.ts
+  var Circle = class _Circle {
+    /**
+     * Circle Constructor
+     * @param props - Circle properties
+     * @typeParam CustomDataType - Type of the custom data property (optional, inferred automatically).
+     */
+    constructor(props) {
+      /**
+       * X center of the circle.
+       */
+      __publicField(this, "x");
+      /**
+       * Y center of the circle.
+       */
+      __publicField(this, "y");
+      /**
+       * Radius of the circle.
+       */
+      __publicField(this, "r");
+      /**
+       * Custom data.
+       */
+      __publicField(this, "data");
+      this.x = props.x;
+      this.y = props.y;
+      this.r = props.r;
+      this.data = props.data;
+    }
+    /**
+     * Determine which quadrant this circle belongs to.
+     * @param node - Quadtree node to be checked
+     * @returns Array containing indexes of intersecting subnodes (0-3 = top-right, top-left, bottom-left, bottom-right)
+     */
+    qtIndex(node) {
+      const indexes = [], w2 = node.width / 2, h2 = node.height / 2, x2 = node.x + w2, y2 = node.y + h2;
+      const nodes = [
+        [x2, node.y],
+        [node.x, node.y],
+        [node.x, y2],
+        [x2, y2]
+      ];
+      for (let i = 0; i < nodes.length; i++) {
+        if (_Circle.intersectRect(this.x, this.y, this.r, nodes[i][0], nodes[i][1], nodes[i][0] + w2, nodes[i][1] + h2)) {
+          indexes.push(i);
+        }
+      }
+      return indexes;
+    }
+    /**
+     * Check if a circle intersects an axis aligned rectangle.
+     * @beta
+     * @see https://yal.cc/rectangle-circle-intersection-test/
+     * @param x - circle center X
+     * @param y - circle center Y
+     * @param r - circle radius
+     * @param minX - rectangle start X
+     * @param minY - rectangle start Y
+     * @param maxX - rectangle end X
+     * @param maxY - rectangle end Y
+     * @returns true if circle intersects rectangle
+     *  
+     * @example Check if a circle intersects a rectangle:
+     * ```javascript
+     * const circ = { x: 10, y: 20, r: 30 };
+     * const rect = { x: 40, y: 50, width: 60, height: 70 };
+     * const intersect = Circle.intersectRect(
+     *   circ.x,
+     *   circ.y,
+     *   circ.r,
+     *   rect.x,
+     *   rect.y,
+     *   rect.x + rect.width,
+     *   rect.y + rect.height,
+     * );
+     * console.log(circle, rect, 'intersect?', intersect);
+     * ```
+     */
+    static intersectRect(x, y, r, minX, minY, maxX, maxY) {
+      const deltaX = x - Math.max(minX, Math.min(x, maxX));
+      const deltaY = y - Math.max(minY, Math.min(y, maxY));
+      return deltaX * deltaX + deltaY * deltaY < r * r;
+    }
+  };
+
+  // bcb/w/src/game/game-object.ts
+  var GameObject = class {
+    constructor(position, size, team) {
+      __publicField(this, "Active", true);
+      __publicField(this, "Team");
+      __publicField(this, "Size");
+      __publicField(this, "Position");
+      __publicField(this, "Velocity");
+      __publicField(this, "Acceleration");
+      __publicField(this, "Mass");
+      __publicField(this, "_z", 0);
+      __publicField(this, "_zv", 0);
+      // z velocity
+      __publicField(this, "_zgrav", 9.8);
+      // gravity
+      __publicField(this, "_rotation", 0);
+      __publicField(this, "_lifeSpan", -1);
+      __publicField(this, "_age", 0);
+      __publicField(this, "_opacity", 1);
+      __publicField(this, "healthPointsMax", 100);
+      __publicField(this, "healthPoints", 100);
+      __publicField(this, "armorPointsMax", 0);
+      __publicField(this, "armorPoints", 0);
+      __publicField(this, "attackDamagePoints", 0);
+      this.Position = position.clone();
+      this.Size = size.clone();
+      this.Velocity = new Vector(0, 0);
+      this.Acceleration = new Vector(0, 0);
+      this.Mass = 1;
+      this.Team = team;
+    }
+    qtIndex(node) {
+      return Circle.prototype.qtIndex.call({
+        x: this.Position.x,
+        y: this.Position.y,
+        r: this.Radius
+      }, node);
+    }
+    get Radius() {
+      return this.Size.length();
+    }
+    set Radius(value) {
+      let side = Math.sqrt(value * value);
+      this.Size = new Vector(side, side);
+    }
+    _update(dt) {
+      this._zv -= this._zgrav * 1 / dt;
+      this._z = Math.max(0, this._z + this._zv);
+      if (this._z < 1) {
+        this._zv = 0;
+      }
+    }
+    draw(ctx) {
+    }
+    destroy() {
+      this.Active = false;
+    }
+  };
+
+  // bcb/w/src/core/Animation.ts
+  var UnitAnimation = class {
+    constructor(tFrames, config, repeats = true) {
+      __publicField(this, "_totalFrames");
+      __publicField(this, "_currentTime", 0);
+      __publicField(this, "_currentFrame", 0);
+      __publicField(this, "_animations", []);
+      __publicField(this, "_repeats");
+      this._totalFrames = tFrames;
+      this._repeats = repeats;
+      ["s"].forEach((key) => {
+        var cKeyFrames = config[key] || [{ f: 0 }, { f: tFrames }];
+        for (var i = 1; i < cKeyFrames.length; i++) {
+          var prev = cKeyFrames[i - 1];
+          var curr = cKeyFrames[i];
+          var fDuration = curr.f - prev.f;
+          for (var j = 0; j < fDuration; j++) {
+            var t = j / fDuration;
+            var exists = this._animations[prev.f + j];
+            var frameData = exists || {};
+            var cFrameData = {};
+            if (prev.hasOwnProperty("p")) {
+              var nx = prev.p[0] + (curr.p[0] - prev.p[0]) * t;
+              var ny = prev.p[1] + (curr.p[1] - prev.p[1]) * t;
+              cFrameData._position = new Vector(nx, ny);
+            } else {
+              cFrameData._position = new Vector(0, 0);
+            }
+            if (prev.hasOwnProperty("r")) {
+              var nv = prev.r + (curr.r - prev.r) * t;
+              cFrameData.r = nv;
+            } else {
+              cFrameData.r = 0;
+            }
+            frameData[key] = cFrameData;
+            if (!exists) {
+              this._animations.push(frameData);
+            }
+          }
+        }
+      });
+    }
+    get _current() {
+      return this._animations[this._currentFrame];
+    }
+    get _finished() {
+      if (this._repeats) {
+        return false;
+      }
+      return this._currentFrame === this._totalFrames - 1;
+    }
+    _update(dt) {
+      this._currentTime += 1;
+      this._currentFrame = Math.floor(this._currentTime);
+      if (this._currentFrame > this._totalFrames - 1) {
+        this._currentFrame = 0;
+        this._currentTime = 0;
+      }
+    }
+  };
+
+  // bcb/w/src/game/AnimationConfigs.ts
+  var configSwordIdle = {
+    "s": [{ f: 0, r: -2.094, p: [0, 0] }, { f: 10, r: -2.094 - 0.045, p: [0, 0] }, { f: 20, r: -2.094, p: [0, 0] }]
+  };
+  var configSwordAttack = {
+    "s": [{ f: 0, r: -PI - 0.5, p: [0, -20] }, { f: 4, r: -PI + 1.5, p: [0, 0] }, { f: 16, r: -PI + 1.6, p: [0, 0] }]
+  };
+
+  // bcb/w/src/game/EntityType.ts
+  var getTeamColor = (team) => ["", "red", "blue"][team];
+  var unitTypes = [
+    0 /* Troop */,
+    // Note: Troop is 0 index, so keep order
+    1 /* Testudo */,
+    2 /* Archer */,
+    3 /* Knight */,
+    4 /* Artillery */,
+    5 /* Cavalry */
+  ];
+  var unitNames = [
+    "Troop",
+    "Testudo",
+    "Archer",
+    "Knight",
+    "Artillery",
+    "Cavalry"
+  ];
+
+  // bcb/w/src/game-database.ts
+  var allDataBase = [];
+  function createUnitsDatabase() {
+    const shootDamageArcher = 30;
+    const shootDamageArtillery = 1e3;
+    allDataBase.push({
+      type: 0 /* Troop */,
+      name: unitNames[0 /* Troop */],
+      cost: 100,
+      health: 100,
+      armor: 30,
+      speedFactor: 1,
+      attackCoolDown: 0.6,
+      attackDamage: 30,
+      attackRangeFactor: 2
+    });
+    allDataBase.push({
+      type: 1 /* Testudo */,
+      name: unitNames[1 /* Testudo */],
+      cost: 80,
+      health: 100,
+      armor: 200,
+      speedFactor: 0.1,
+      attackCoolDown: 1,
+      attackDamage: 20,
+      attackRangeFactor: 1
+    });
+    allDataBase.push({
+      type: 2 /* Archer */,
+      name: unitNames[2 /* Archer */],
+      cost: 120,
+      health: 100,
+      armor: 20,
+      speedFactor: 0.2,
+      attackCoolDown: 1,
+      attackDamage: 30,
+      attackRangeFactor: 12,
+      shootDamage: shootDamageArcher,
+      shootRangeFactor: 10,
+      shootCoolDown: 1.2
+    });
+    allDataBase.push({
+      type: 3 /* Knight */,
+      name: unitNames[3 /* Knight */],
+      cost: 250,
+      health: 100,
+      armor: 150,
+      speedFactor: 0.8,
+      attackCoolDown: 1,
+      attackDamage: 80,
+      attackRangeFactor: 3,
+      shootRangeFactor: 0
+    });
+    allDataBase.push({
+      type: 4 /* Artillery */,
+      name: unitNames[4 /* Artillery */],
+      cost: 1500,
+      health: 100,
+      armor: 40,
+      speedFactor: 0.2,
+      attackCoolDown: 1,
+      attackDamage: 20,
+      attackRangeFactor: 15,
+      shootDamage: shootDamageArtillery,
+      shootRangeFactor: 20,
+      shootCoolDown: 2.5
+    });
+    allDataBase.push({
+      type: 5 /* Cavalry */,
+      name: unitNames[5 /* Cavalry */],
+      cost: 1300,
+      health: 100,
+      armor: 180,
+      speedFactor: 1.8,
+      attackCoolDown: 0.5,
+      attackDamage: 200,
+      attackRangeFactor: 15
+    });
+    allDataBase.push({
+      type: 6 /* Arrow */,
+      name: "Arrow",
+      cost: 0,
+      health: 100,
+      armor: 0,
+      speedFactor: 0,
+      attackCoolDown: 0,
+      attackDamage: shootDamageArcher,
+      attackRangeFactor: 0
+    });
+    allDataBase.push({
+      type: 7 /* CannonBall */,
+      name: "CannonBall",
+      cost: 0,
+      health: 100,
+      armor: 0,
+      speedFactor: 0,
+      attackCoolDown: 0,
+      attackDamage: 100,
+      attackRangeFactor: 0
+    });
+    allDataBase.push({
+      type: 8 /* Explosion */,
+      name: "Explosion",
+      cost: 0,
+      health: 100,
+      armor: 0,
+      speedFactor: 0,
+      attackDamage: shootDamageArtillery,
+      attackRangeFactor: 0,
+      attackCoolDown: 0
+    });
+  }
+  var GameDatabase = class {
+    get unitsData() {
+      return allDataBase.filter((f) => ![6 /* Arrow */, 7 /* CannonBall */, 8 /* Explosion */].includes(f.type));
+    }
+    get data() {
+      return allDataBase;
+    }
+    getDataValues(type) {
+      const element = allDataBase.find((f) => f.type === type);
+      return element || {
+        type: -1 /* None */,
+        name: "",
+        cost: 0,
+        health: 0,
+        armor: 0,
+        attackDamage: 0,
+        speedFactor: 0,
+        shootCoolDown: 0,
+        attackRangeFactor: 0,
+        attackCoolDown: 0
+      };
+    }
+    getUnitSize(type) {
+      if (type == 6 /* Arrow */)
+        return new Vector(4, 4);
+      if (type == 7 /* CannonBall */)
+        return new Vector(8, 8);
+      return new Vector(20, 20);
+    }
+    getButtonStyle() {
+      let style = {
+        text: "#ccc",
+        color: transparent,
+        lineWidth: 0,
+        lineColor: transparent,
+        fontSize: 60
+      };
+      let styleHover = {
+        text: "white",
+        color: "rgb(150,150,150,.3)",
+        lineWidth: 0,
+        lineColor: transparent,
+        fontSize: 60
+      };
+      return { style, styleHover };
+    }
+  };
+  var gameDatabase = new GameDatabase();
+
+  // bcb/w/src/game/game-tile.ts
+  var GameTile = class {
+    constructor(isox, isoy, height = 0, tileType, tileSize) {
+      __publicField(this, "_isoPosition");
+      __publicField(this, "_position");
+      __publicField(this, "_tileSize");
+      __publicField(this, "_tileType");
+      __publicField(this, "height");
+      this._tileSize = tileSize;
+      this._isoPosition = new Vector(isox, isoy);
+      this._position = i2c(this._isoPosition, this._tileSize);
+      this._tileType = tileType;
+      this.height = height;
+    }
+  };
+
+  // bcb/w/src/core/simplex-noise.ts
+  var mkSimplexNoise = (random) => {
+    const tables = buildPermutationTables(random);
+    return {
+      noise2D: (x, y) => noise2D(tables, x, y)
+    };
+  };
+  var noise2D = (tables, x, y) => {
+    const { perm, permMod12 } = tables;
+    let n0 = 0, n1 = 0, n2 = 0;
+    var s = (x + y) * F2;
+    var i = Math.floor(x + s);
+    var j = Math.floor(y + s);
+    var t = (i + j) * G2;
+    const x00 = i - t;
+    const y00 = j - t;
+    const x0 = x - x00;
+    const y0 = y - y00;
+    const i1 = x0 > y0 ? 1 : 0;
+    const j1 = x0 > y0 ? 0 : 1;
+    const x1 = x0 - i1 + G2;
+    const y1 = y0 - j1 + G2;
+    const x2 = x0 - 1 + 2 * G2;
+    const y2 = y0 - 1 + 2 * G2;
+    const ii = i & 255;
+    const jj = j & 255;
+    let t0 = 0.5 - x0 * x0 - y0 * y0;
+    if (t0 >= 0) {
+      const gi0 = permMod12[ii + perm[jj]] * 3;
+      t0 *= t0;
+      n0 = t0 * t0 * (GRAD3[gi0] * x0 + GRAD3[gi0 + 1] * y0);
+    }
+    let t1 = 0.5 - x1 * x1 - y1 * y1;
+    if (t1 >= 0) {
+      const gi1 = permMod12[ii + i1 + perm[jj + j1]] * 3;
+      t1 *= t1;
+      n1 = t1 * t1 * (GRAD3[gi1] * x1 + GRAD3[gi1 + 1] * y1);
+    }
+    let t2 = 0.5 - x2 * x2 - y2 * y2;
+    if (t2 >= 0) {
+      const gi2 = permMod12[ii + 1 + perm[jj + 1]] * 3;
+      t2 *= t2;
+      n2 = t2 * t2 * (GRAD3[gi2] * x2 + GRAD3[gi2 + 1] * y2);
+    }
+    return 70 * (n0 + n1 + n2);
+  };
+  var buildPermutationTables = (random) => {
+    const perm = new Uint8Array(512);
+    const permMod12 = new Uint8Array(512);
+    const tmp = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) tmp[i] = i;
+    for (let i = 0; i < 255; i++) {
+      const r = i + ~~(random() * (256 - i));
+      const v2 = tmp[r];
+      tmp[r] = tmp[i];
+      perm[i] = perm[i + 256] = v2;
+      permMod12[i] = permMod12[i + 256] = v2 % 12;
+    }
+    const v = tmp[255];
+    perm[255] = perm[511] = v;
+    permMod12[255] = permMod12[511] = v % 12;
+    return { perm, permMod12 };
+  };
+  var F2 = 0.5 * (Math.sqrt(3) - 1);
+  var G2 = (3 - Math.sqrt(3)) / 6;
+  var GRAD3 = new Float32Array([
+    1,
+    1,
+    0,
+    -1,
+    1,
+    0,
+    1,
+    -1,
+    0,
+    -1,
+    -1,
+    0,
+    1,
+    0,
+    1,
+    -1,
+    0,
+    1,
+    1,
+    0,
+    -1,
+    -1,
+    0,
+    -1,
+    0,
+    1,
+    1,
+    0,
+    -1,
+    1,
+    0,
+    1,
+    -1,
+    0,
+    -1,
+    -1
+  ]);
+
+  // bcb/w/src/game/tilemap.ts
+  var TileMap = class {
+    constructor(dim = new Vector(60, 60), size = new Vector(5, 5), seed = 81962) {
+      __publicField(this, "_map", []);
+      __publicField(this, "_mapDim");
+      __publicField(this, "_tileSize");
+      let a = mkSimplexNoise(() => seed);
+      this._mapDim = dim;
+      this._tileSize = size;
+      const TILE_HEIGHT = 0;
+      for (var i = dim.y; i--; ) {
+        var tileMapRow = [];
+        for (var j = dim.x; j--; ) {
+          var tile;
+          var p = a.noise2D(i / 20, j / 20);
+          var tileType = 0;
+          if (p < 0) {
+            tileType = 1;
+          } else if (p < 0.35) {
+            tileType = 2;
+          } else if (p < 0.94) {
+            tileType = 3;
+          } else if (p < 1) {
+            tileType = 4;
+          }
+          tile = new GameTile(j, i, TILE_HEIGHT, tileType, this._tileSize);
+          tileMapRow.push(tile);
+        }
+        this._map.push(tileMapRow.reverse());
+      }
+      this._map.reverse();
+    }
+  };
+  var tilemap_default = TileMap;
+
+  // bcb/w/src/game/game-map.ts
+  var themeDef = { forest: 0, dessert: 1, other: 2, snow: 3 };
+  var themeCollection = [themeDef.forest, themeDef.dessert, themeDef.other, themeDef.snow];
+  var GameMap = class {
+    constructor(dim = new Vector(60, 60), size = new Vector(5, 5), seed = 81962, theme = themeDef.forest) {
+      __publicField(this, "tileMap");
+      __publicField(this, "imageCache");
+      __publicField(this, "theme", 0);
+      __publicField(this, "dim");
+      __publicField(this, "size");
+      __publicField(this, "seed");
+      this.dim = dim;
+      this.size = size;
+      this.seed = seed;
+      this.theme = theme;
+      this.tileMap = new tilemap_default(dim, size, seed);
+    }
+    Init() {
+      this.tileMap = new tilemap_default(this.dim, this.size, this.seed);
+      this.imageCache = void 0;
+    }
+    drawTileMap(ctx, blurValue = 15) {
+      var w = drawEngine.canvasWidth, h = drawEngine.canvasHeight;
+      if (!this.imageCache) {
+        var palette = [
+          ["#fff", "#28691e", "#38792e", "#48893e", "#564d40"],
+          // forest
+          ["#F0E2AE", "#F2CA9D", "#E7A885", "#CE8A7A", "#C37F7C"],
+          // dessert
+          ["#FE6927", "#FFD85F", "#FEE8AA", "#FCEC9C", "#FFE293"],
+          // other
+          ["#fff", "#ddd", "#bbb", "#999", "#777"]
+          // snow
+          // ["#A28654", "#1ba5e1", "#e5d9c2", "#48893e", "#564d40"], // sea
+        ];
+        var colors = palette[this.theme];
+        let ctx2 = c2d.cloneNode().getContext("2d");
+        this.tileMap._map.forEach((row) => {
+          row.forEach((tile) => {
+            ctx2.fillStyle = colors[tile._tileType];
+            ctx2.beginPath();
+            ctx2.rect(tile._position.x, tile._position.y, tile._tileSize.x, tile._tileSize.y);
+            ctx2.fill();
+          });
+        });
+        this.imageCache = ctx2;
+      } else {
+        var x = w / 2, y = h / 2;
+        ctx.filter = "contrast(120%) brightness(150%) saturated(200%)";
+        ctx.filter = "blur(" + blurValue + "px)";
+        ctx.globalAlpha = 0.8;
+        ctx.drawImage(this.imageCache.canvas, x - w / 2, y - h / 2);
+        ctx.filter = "none";
+        ctx.globalAlpha = 1;
+      }
+    }
+  };
+
+  // bcb/w/src/game/game-level.ts
+  var Level = class {
+    constructor() {
+      __publicField(this, "levelIndex", 0);
+      __publicField(this, "playerPosition", new Vector(1, 1));
+      __publicField(this, "playerInitCount", 0);
+      __publicField(this, "enemyPosition", new Vector(1, 1));
+      __publicField(this, "enemyInitCount", 0);
+      __publicField(this, "enemyUnitType");
+      __publicField(this, "levelTimer");
+      __publicField(this, "level", []);
+      __publicField(this, "levelSizefactor");
+      __publicField(this, "fogOfWar", false);
+      __publicField(this, "theme");
+      __publicField(this, "gold", 0);
+      __publicField(this, "playerTypes", []);
+      __publicField(this, "stars", 0);
+      __publicField(this, "finalLevelIndex", 12);
+      this.enemyUnitType = unitTypes[0];
+      this.levelSizefactor = 1;
+      this.levelTimer = new Timer(0);
+      this.theme = randInt(0, themeCollection.length + 1);
+      let dataTable = [
+        [10, 0 /* Troop */, themeDef.forest, 2, 0],
+        // level 1
+        [50, 2 /* Archer */, themeDef.dessert, 1.5, 0],
+        // level 2
+        [100, 3 /* Knight */, themeDef.forest, 1.5, 0],
+        // level 3
+        [20, 4 /* Artillery */, themeDef.dessert, 1.5, 0],
+        // level 4
+        [30, 5 /* Cavalry */, themeDef.snow, 1.2, 1],
+        // level 5
+        [100, -1 /* None */, themeDef.forest, 1.5, 1],
+        // level 6
+        [120, -1 /* None */, themeDef.forest, 1.3, 1],
+        // level 7
+        [140, -1 /* None */, themeDef.forest, 1.2, 1],
+        // level 8
+        [180, -1 /* None */, themeDef.forest, 1.1, 1],
+        // level 9
+        [200, -1 /* None */, themeDef.forest, 1, 1],
+        // level 10
+        [240, -1 /* None */, themeDef.forest, 0.9, 1],
+        // level 11
+        [300, -1 /* None */, themeDef.forest, 0.8, 1],
+        // level 12
+        [500, -1 /* None */, themeDef.dessert, 0.7, 0]
+        // level 13
+      ];
+      dataTable.forEach((data, index) => {
+        let types = [];
+        types.push(0 /* Troop */);
+        types.push(1 /* Testudo */);
+        types.push(2 /* Archer */);
+        if (index > 0)
+          types.push(3 /* Knight */);
+        if (index > 0)
+          types.push(4 /* Artillery */);
+        if (index > 1)
+          types.push(5 /* Cavalry */);
+        let i = 0;
+        this.level.push({
+          playerTypes: [...types],
+          enemyCount: data[i++],
+          enemyType: data[i++],
+          theme: data[i++],
+          sizeFactor: data[i++],
+          fogOfWar: data[i++] == 1 ? true : false,
+          //false, //
+          stars: 0,
+          highScore: 0
+        });
+      });
+      this.init(this.levelIndex);
+    }
+    init(level) {
+      this.playerPosition = new Vector(drawEngine.canvasWidth * 2 / 10, drawEngine.canvasHeight / 2);
+      this.enemyPosition = new Vector(drawEngine.canvasWidth * 0.82, drawEngine.canvasHeight * 0.6);
+      this.levelIndex = level;
+      const currentLevel = this.level[this.levelIndex];
+      this.playerTypes = currentLevel.playerTypes;
+      this.theme = currentLevel.theme;
+      this.levelSizefactor = currentLevel.sizeFactor;
+      this.fogOfWar = currentLevel.fogOfWar;
+      this.enemyInitCount = currentLevel.enemyCount;
+      this.enemyUnitType = currentLevel.enemyType;
+      this.levelTimer = new Timer(60);
+      this.stars = 0;
+    }
+    next() {
+      this.levelIndex = (this.levelIndex + 1) % this.level.length;
+    }
+  };
+  var gameLevel = new Level();
+
+  // bcb/w/src/game/unit.ts
+  var Unit = class _Unit extends GameObject {
+    constructor(position, sizeFactor = 1, team, type) {
+      let size = gameDatabase.getUnitSize(type).scale(sizeFactor);
+      super(position, size, team);
+      __publicField(this, "type", -1 /* None */);
+      __publicField(this, "dataValues");
+      __publicField(this, "name");
+      __publicField(this, "image", new Image());
+      __publicField(this, "imageSize", new Vector(32, 32));
+      __publicField(this, "targetPosition");
+      __publicField(this, "Heading", 0);
+      __publicField(this, "maxSpeed", 0);
+      __publicField(this, "targetDistance");
+      __publicField(this, "followPathGroup");
+      __publicField(this, "followOrder");
+      __publicField(this, "maxForce", 4);
+      __publicField(this, "VisionRange", 0);
+      __publicField(this, "LooktoRight", false);
+      __publicField(this, "attackAnim", 0);
+      // weapons
+      __publicField(this, "weapon");
+      __publicField(this, "_sizeSword", new Vector(10, 40));
+      __publicField(this, "_idleAnim");
+      __publicField(this, "_attackAnim");
+      __publicField(this, "_currentAnim");
+      __publicField(this, "_hasWeapon", true);
+      __publicField(this, "SizeRef");
+      __publicField(this, "attackRangeFactor", 0);
+      __publicField(this, "shootRangeFactor", 0);
+      __publicField(this, "shootRangeMinimun", 0);
+      __publicField(this, "attackCoolDownTimer", new Timer(0));
+      __publicField(this, "attackCoolDownValue", 0);
+      __publicField(this, "isKing", false);
+      __publicField(this, "killCount", 0);
+      __publicField(this, "friendKillCount", 0);
+      __publicField(this, "owner");
+      __publicField(this, "winner", false);
+      __publicField(this, "speedFactor", 1);
+      __publicField(this, "shootCoolDownValue", 0);
+      __publicField(this, "stuntTime", new Timer(0));
+      __publicField(this, "showBars", true);
+      this.dataValues = gameDatabase.getDataValues(type);
+      this.SizeRef = size;
+      this.name = "unit-" + Math.random().toString(36).substr(2, 5);
+      this.type = type;
+      this.getImage(type, team == 2 /* Bravo */);
+      this.loadProperties();
+      this._idleAnim = new UnitAnimation(20, configSwordIdle);
+      this._attackAnim = new UnitAnimation(16, configSwordAttack, false);
+      this._currentAnim = this._idleAnim;
+    }
+    get attackRange() {
+      return this.Radius * this.attackRangeFactor;
+    }
+    get shootRange() {
+      return this.Radius * this.shootRangeFactor;
+    }
+    loadProperties() {
+      this.healthPoints = this.healthPointsMax = this.dataValues.health;
+      this.armorPoints = this.armorPointsMax = this.dataValues.armor;
+      this.attackDamagePoints = this.dataValues.attackDamage;
+      this.attackRangeFactor = this.dataValues.attackRangeFactor;
+      this.attackCoolDownValue = this.dataValues.attackCoolDown;
+      this.dataValues.shootRangeFactor && (this.shootRangeFactor = this.dataValues.shootRangeFactor);
+      this.shootRangeMinimun = this.shootRangeFactor * 0.3;
+      this.shootCoolDownValue = this.dataValues.shootCoolDown;
+      this.speedFactor = this.dataValues.speedFactor;
+      this.maxSpeed = this.Radius * this.speedFactor / 200;
+      this.VisionRange = 0;
+    }
+    setActive(range) {
+      this.attackCoolDownTimer = new Timer(0);
+      this.VisionRange = range;
+    }
+    drawChilds(ctx, realSize) {
+    }
+    doJump() {
+      if (this._z == 0 && rand() > 0.5) {
+        this._zv += this.Size.y / 8;
+        this.jumping();
+      }
+    }
+    jumping() {
+    }
+    attack() {
+      this._currentAnim = this._attackAnim;
+    }
+    shootTo(position) {
+    }
+    scoreKill() {
+    }
+    deathHandler() {
+    }
+    destroy() {
+      this.deathHandler();
+      super.destroy();
+    }
+    _update(dt) {
+      this.setSizes();
+      this._currentAnim._update(dt);
+      if (this._currentAnim == this._attackAnim && this._currentAnim._finished) {
+        this._currentAnim = this._idleAnim;
+        this.Size = this.SizeRef.clone();
+      }
+      if (this.winner) {
+        this.doJump();
+      }
+      if (this.targetPosition) {
+        this._control(dt);
+      }
+      super._update(dt);
+      let canAttack = false;
+      if (this.targetPosition != void 0) {
+        let distance = this.Position.distance(this.targetPosition);
+        canAttack = distance < this.attackRange;
+      }
+      if (this.targetPosition && canAttack && this.attackCoolDownTimer.elapsed()) {
+        this._currentAnim = this._attackAnim;
+        this.attack();
+        this.attackCoolDownTimer.set(this.attackCoolDownValue);
+      }
+    }
+    setSizes() {
+      if (this.weapon) {
+        this.weapon._size = this.weapon._sizeRef.clone().scale(this.Size.clone().scale(1 / 32).y);
+        this.weapon._length = this.weapon._size.y;
+      }
+    }
+    _control(dt) {
+      if (this.targetPosition) {
+        let decision = goToPosition(this, this.targetPosition);
+        this._rotate(decision.r);
+        this._move(decision.m * 1 / dt);
+        if (decision.d < 4)
+          this.targetPosition = void 0;
+      }
+    }
+    _rotate(angle) {
+      this.Heading += angle;
+    }
+    _move(value) {
+      value = Math.min(this.maxSpeed, value);
+      this.Acceleration.add(Vector.fromAngle(this.Heading, value));
+    }
+    getImage(index = 0, mutate = false) {
+      this.image = _Unit.prepareImage(index, mutate);
+    }
+    static prepareImage(index = 0, mutate = false) {
+      const canvas = c2d.cloneNode();
+      canvas.width = 32;
+      canvas.height = 32;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      ctx.beginPath();
+      switch (index) {
+        case 3 /* Knight */:
+          index = 1;
+          break;
+        case 5 /* Cavalry */:
+          index = 2;
+          break;
+        default:
+          index = 0;
+      }
+      ctx.filter = "drop-shadow(1px 1px 1px #222)";
+      ctx.drawImage(appSprite, 0 + 32 * Math.floor(index % 8), 32 * Math.floor(index / 8), 32, 32, 0, 0, 32, 32);
+      if (mutate) {
+        const imageData2 = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData2.data;
+        const targetColor = [255, 0, 0, 255];
+        const newColor = [0, 0, 255, 255];
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] === targetColor[0] && data[i + 1] === targetColor[1] && data[i + 2] === targetColor[2]) {
+            data[i] = newColor[0];
+            data[i + 1] = newColor[1];
+            data[i + 2] = newColor[2];
+            data[i + 3] = newColor[3];
+          }
+        }
+        ctx.putImageData(imageData2, 0, 0);
+      }
+      let image = new Image();
+      image.src = canvas.toDataURL();
+      return image;
+    }
+    draw(ctx, dir = false) {
+      if (unitTypes.includes(this.type) && gameLevel.level[gameLevel.levelIndex].sizeFactor >= 1 && this.showBars) {
+        this.drawBar(ctx, +this.Radius * 0.9, this.armorPoints, this.armorPointsMax, ["", "#666", "#666"][this.Team], this.armorPoints > 0, 8);
+        this.drawBar(ctx, +this.Radius * 0.9, this.healthPoints, this.healthPointsMax, ["", "#f00", "#00f"][this.Team], this.armorPoints == 0 && this.healthPoints > 0);
+      }
+      if (!this.stuntTime.elapsed()) {
+        drawEngine.drawCircle(this.Position, this.Radius * 0.8, { stroke: transparent, fill: ["", "rgb(255,0,0,.4)", "rgb(0,0,255,.4)"][this.Team], lineWidth: 3 });
+      }
+      super.draw(ctx);
+    }
+    drawBar(ctx, offsetY, valueToShow, valueMax, color, condition, lineWidth = 6) {
+      if (condition) {
+        let value = valueToShow / valueMax;
+        ctx.beginPath();
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 8;
+        ctx.moveTo(this.Position.x - this.Size.x / 2, this.Position.y + offsetY);
+        ctx.lineTo(this.Position.x + this.Size.x / 2, this.Position.y + offsetY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.moveTo(this.Position.x - this.Size.x / 2, this.Position.y + offsetY);
+        ctx.lineTo(this.Position.x - this.Size.x / 2 + this.Size.x * value, this.Position.y + offsetY);
+        ctx.stroke();
+      }
+    }
+  };
+
+  // bcb/w/src/quadtree/Quadtree.ts
+  var Quadtree = class _Quadtree {
+    /**
+     * Quadtree Constructor
+     * @param props - bounds and properties of the node
+     * @param level - depth level (internal use only, required for subnodes)
+     */
+    constructor(props, level = 0) {
+      /**
+       * The numeric boundaries of this node.
+       * @readonly
+       */
+      __publicField(this, "bounds");
+      /**
+       * Max objects this node can hold before it splits.
+       * @defaultValue `10`
+       * @readonly
+       */
+      __publicField(this, "maxObjects");
+      /**
+       * Total max nesting levels of the root Quadtree node.
+       * @defaultValue `4`
+       * @readonly
+       */
+      __publicField(this, "maxLevels");
+      /**
+       * The level of this node.
+       * @defaultValue `0`
+       * @readonly
+       */
+      __publicField(this, "level");
+      /**
+       * Array of objects in this node.
+       * @defaultValue `[]`
+       * @readonly
+       */
+      __publicField(this, "objects");
+      /**
+       * Subnodes of this node
+       * @defaultValue `[]`
+       * @readonly
+       */
+      __publicField(this, "nodes");
+      this.bounds = {
+        x: props.x || 0,
+        y: props.y || 0,
+        width: props.width,
+        height: props.height
+      };
+      this.maxObjects = typeof props.maxObjects === "number" ? props.maxObjects : 10;
+      this.maxLevels = typeof props.maxLevels === "number" ? props.maxLevels : 4;
+      this.level = level;
+      this.objects = [];
+      this.nodes = [];
+    }
+    /**
+     * Get the quadrant (subnode indexes) an object belongs to.
+     * 
+     * @example Mostly for internal use but you can call it like so:
+     * ```typescript
+     * const tree = new Quadtree({ width: 100, height: 100 });
+     * const rectangle = new Rectangle({ x: 25, y: 25, width: 10, height: 10 });
+     * const indexes = tree.getIndex(rectangle);
+     * console.log(indexes); // [1]
+     * ```
+     * 
+     * @param obj - object to be checked
+     * @returns Array containing indexes of intersecting subnodes (0-3 = top-right, top-left, bottom-left, bottom-right).
+     */
+    getIndex(obj) {
+      return obj.qtIndex(this.bounds);
+    }
+    /**
+     * Split the node into 4 subnodes.
+     * @internal
+     * 
+     * @example Mostly for internal use! You should only call this yourself if you know what you are doing:
+     * ```typescript
+     * const tree = new Quadtree({ width: 100, height: 100 });
+     * tree.split();
+     * console.log(tree); // now tree has four subnodes
+     * ```
+     */
+    split() {
+      const level = this.level + 1, width = this.bounds.width / 2, height = this.bounds.height / 2, x = this.bounds.x, y = this.bounds.y;
+      const coords = [
+        { x: x + width, y },
+        { x, y },
+        { x, y: y + height },
+        { x: x + width, y: y + height }
+      ];
+      for (let i = 0; i < 4; i++) {
+        this.nodes[i] = new _Quadtree({
+          x: coords[i].x,
+          y: coords[i].y,
+          width,
+          height,
+          maxObjects: this.maxObjects,
+          maxLevels: this.maxLevels
+        }, level);
+      }
+    }
+    /**
+     * Insert an object into the node. If the node
+     * exceeds the capacity, it will split and add all
+     * objects to their corresponding subnodes.
+     * 
+     * @example you can use any shape here (or object with a qtIndex method, see README):
+     * ```typescript
+     * const tree = new Quadtree({ width: 100, height: 100 });
+     * tree.insert(new Rectangle({ x: 25, y: 25, width: 10, height: 10, data: 'data' }));
+     * tree.insert(new Circle({ x: 25, y: 25, r: 10, data: 512 }));
+     * tree.insert(new Line({ x1: 25, y1: 25, x2: 60, y2: 40, data: { custom: 'property'} }));
+     * ```
+     * 
+     * @param obj - Object to be added.
+     */
+    insert(obj) {
+      if (this.nodes.length) {
+        const indexes = this.getIndex(obj);
+        for (let i = 0; i < indexes.length; i++) {
+          this.nodes[indexes[i]].insert(obj);
+        }
+        return;
+      }
+      this.objects.push(obj);
+      if (this.objects.length > this.maxObjects && this.level < this.maxLevels) {
+        if (!this.nodes.length) {
+          this.split();
+        }
+        for (let i = 0; i < this.objects.length; i++) {
+          const indexes = this.getIndex(this.objects[i]);
+          for (let k = 0; k < indexes.length; k++) {
+            this.nodes[indexes[k]].insert(this.objects[i]);
+          }
+        }
+        this.objects = [];
+      }
+    }
+    /**
+     * Return all objects that could collide with the given geometry.
+     * 
+     * @example Just like insert, you can use any shape here (or object with a qtIndex method, see README):
+     * ```typescript 
+     * tree.retrieve(new Rectangle({ x: 25, y: 25, width: 10, height: 10, data: 'data' }));
+     * tree.retrieve(new Circle({ x: 25, y: 25, r: 10, data: 512 }));
+     * tree.retrieve(new Line({ x1: 25, y1: 25, x2: 60, y2: 40, data: { custom: 'property'} }));
+     * ```
+     * 
+     * @param obj - geometry to be checked
+     * @returns Array containing all detected objects.
+     */
+    retrieve(obj) {
+      const indexes = this.getIndex(obj);
+      let returnObjects = this.objects;
+      if (this.nodes.length) {
+        for (let i = 0; i < indexes.length; i++) {
+          returnObjects = returnObjects.concat(this.nodes[indexes[i]].retrieve(obj));
+        }
+      }
+      returnObjects = returnObjects.filter(function(item, index) {
+        return returnObjects.indexOf(item) >= index;
+      });
+      return returnObjects;
+    }
+    /**
+     * Clear the Quadtree.
+     * 
+     * @example
+     * ```typescript
+     * const tree = new Quadtree({ width: 100, height: 100 });
+     * tree.insert(new Circle({ x: 25, y: 25, r: 10 }));
+     * tree.clear();
+     * console.log(tree); // tree.objects and tree.nodes are empty
+     * ```
+     */
+    clear() {
+      this.objects = [];
+      for (let i = 0; i < this.nodes.length; i++) {
+        if (this.nodes.length) {
+          this.nodes[i].clear();
+        }
+      }
+      this.nodes = [];
+    }
+  };
+
+  // bcb/w/src/core/pointer.ts
+  var Pointer = class {
+    constructor() {
+      __publicField(this, "Position", new Vector(0, 0));
+      __publicField(this, "leftButton", false);
+      __publicField(this, "middleButton", false);
+      __publicField(this, "rigthButton", false);
+    }
+  };
+
+  // bcb/w/src/core/input-mouse.ts
+  var InputMouse = class {
+    // for binding
+    // public clickAction = (position:Vector) => { }// for binding
+    constructor() {
+      __publicField(this, "lastX", 0);
+      __publicField(this, "lastY", 0);
+      // public dragStart: Vector | undefined
+      // public camDragged: boolean = false;
+      // private zoomValue: number = 2 * 800;
+      __publicField(this, "pointer", new Pointer());
+      __publicField(this, "eventMouseDown", () => {
+      });
+      // for binding
+      __publicField(this, "eventMouseMove", () => {
+      });
+      // for binding
+      __publicField(this, "eventMouseUp", () => {
+      });
+      // for binding
+      // public eventMouseDrag = (dragged: Vector) => { }    // for binding
+      __publicField(this, "eventMouseScroll", () => {
+      });
+      // for binding
+      __publicField(this, "eventContextmenu", () => {
+      });
+      // setZoomValue(factor: number) {
+      //   this.zoomValue /= factor
+      // }
+      __publicField(this, "getMousePosition", (evt) => {
+        var rect = c2d.getBoundingClientRect();
+        this.lastX = (evt.clientX - rect.left) / c2d.offsetWidth * 1920;
+        this.lastY = (evt.clientY - rect.top) / (c2d.offsetWidth / (1920 / 1080)) * 1080;
+        this.pointer.Position = new Vector(this.lastX, this.lastY);
+      });
+      __publicField(this, "handleMouseDown", (evt) => {
+        if (!e) var e = window.event;
+        if (e.which) this.pointer.leftButton = e.which == 1;
+        else if (e.button) this.pointer.leftButton = e.button == 0;
+        if (e.which) this.pointer.rigthButton = e.which == 3;
+        else if (e.button) this.pointer.rigthButton = e.button == 1;
+        this.getMousePosition(evt);
+        this.pointer.Position = new Vector(this.lastX, this.lastY);
+        this.eventMouseDown();
+      });
+      __publicField(this, "handleMouseMove", (evt) => {
+        this.getMousePosition(evt);
+        this.eventMouseMove();
+        return evt.preventDefault() && false;
+      });
+      __publicField(this, "handleMouseUp", (evt) => {
+        this.getMousePosition(evt);
+        if (!e) var e = window.event;
+        this.pointer.leftButton = false;
+        this.pointer.rigthButton = false;
+        this.eventMouseUp();
+        return evt.preventDefault() && false;
+      });
+      __publicField(this, "handleContextmenu", (evt) => {
+        this.eventContextmenu();
+        return evt.preventDefault() && false;
+      });
+      __publicField(this, "handleScroll", (evt) => {
+        var delta = evt.wheelDelta ? evt.wheelDelta / 40 : evt.detail ? -evt.detail : 0;
+        if (delta) {
+          this.eventMouseScroll();
+        }
+        return evt.preventDefault() && false;
+      });
+      const canvas = document.getElementById("c2d");
+      if (canvas) {
+        canvas.addEventListener("mousedown", this.handleMouseDown, false);
+        canvas.addEventListener("mousemove", this.handleMouseMove, false);
+        canvas.addEventListener("mouseup", this.handleMouseUp, false);
+        canvas.addEventListener("DOMMouseScroll", this.handleScroll, false);
+        canvas.addEventListener("mousewheel", this.handleScroll, false);
+        canvas.addEventListener("contextmenu", this.handleContextmenu, false);
+      }
+    }
+  };
+  var inputMouse = new InputMouse();
+
+  // bcb/w/src/game/game-sound.ts
+  var SND_UNIT_PLACE = [0.5, 0, 246.9417, 0.01, 0.06, 0.42, , 9.1, 20, , 2, , , , , , , 0, 0.01];
+  var SND_BTN_HOVER = [, 0, 65.40639, 0.02, 0.08, 0.03, , 2.5, , 8, , , , , , , 0.02, 0, 0.03, 0.05];
+  var SND_EXPLOSION = [0.1, , 900, , , 0.5, 2, 0.1, 0.2, , , , 0.08, 10, , 0.34, 0.05, 0.32, 0.1, 0.5];
+  var SND_STAR = [0.5, 0.01, 1696, 0.01, 0.08, 0.14, 1, 1.9, , 2.9, 67, 0.08, , , , , , 0.66, 0.03];
+  var SND_HIGHSCORE = [0.5, , 221, , 0.05, 0.07, , 1.1, , 0.1, 50, , 0.01, , , , , 0.9, , 0.01];
+  var SND_DEATH = [, 0, 468, 0.03, 0.02, 0.06, , 1.37, -9, 2.6, -100, 0.02, 0.01, -0.3, , -0.1, 0.01, 0.57, 0.06, 0.01];
+  var SND_ARROW_SHOOT = [0.03, 0.5, 293.6648, 0.06, 0.21, 0.01, , 0, , 1, 1, 0.2, , 100, -20, , , 0, 0.02];
+  var SND_BATTLE_BEGIN = [3, 0, 130.8128, 0.1, 1, 0.3, , 0.9, , -0.4, , , -0.1, , , , 0.1, 0.3, 0.1, 0.01];
+  var SND_BTN_CLICK = [1.09, , 150, 0.02, 0.06, 0.04, , 2.41, -5.8, , , , , 1, , 0.1, , 0.47, 0.02];
+  var SND_UNIT_DAMAGE = [0.5, , 1115, 0.02, 0.01, 0.04, 4, 1.13, -0.4, 0.2, 542, 0.13, -0.04, 0.1, 3, 0.1, , 0.12, 0.01, 0.25];
+
+  // bcb/w/src/core/zzfx.js
+  var zzfxV = 0.25;
+  var zzfxX = new AudioContext();
+  addEventListener("pointerdown", () => zzfxX.resume(), true);
+  var zzfx = (
+    // play sound
+    (p = 1, k = 0.05, b = 220, e = 0, r = 0, t = 0.1, q = 0, D = 1, u = 0, y = 0, v = 0, z = 0, l = 0, E = 0, A = 0, F = 0, c = 0, w = 1, m = 0, B = 0) => {
+      let M = Math, R = 44100, d = 2 * M.PI, G = u *= 500 * d / R / R, C = b *= (1 - k + 2 * k * M.random(k = [])) * d / R, g = 0, H = 0, a = 0, n = 1, I = 0, J = 0, f = 0, x, h;
+      e = R * e + 9;
+      m *= R;
+      r *= R;
+      t *= R;
+      c *= R;
+      y *= 500 * d / R ** 3;
+      A *= d / R;
+      v *= d / R;
+      z *= R;
+      l = R * l | 0;
+      for (h = e + m + r + t + c | 0; a < h; k[a++] = f) ++J % (100 * F | 0) || (f = q ? 1 < q ? 2 < q ? 3 < q ? M.sin((g % d) ** 3) : M.max(
+        M.min(M.tan(g), 1),
+        -1
+      ) : 1 - (2 * g / d % 2 + 2) % 2 : 1 - 4 * M.abs(M.round(g / d) - g / d) : M.sin(g), f = (l ? 1 - B + B * M.sin(d * a / l) : 1) * (0 < f ? 1 : -1) * M.abs(f) ** D * p * zzfxV * (a < e ? a / e : a < e + m ? 1 - (a - e) / m * (1 - w) : a < e + m + r ? w : a < h - c ? (h - a - c) / t * w : 0), f = c ? f / 2 + (c > a ? 0 : (a < h - c ? 1 : (h - a) / c) * k[a - c | 0] / 2) : f), x = (b += u += y) * M.cos(A * H++), g += x - x * E * (1 - 1e9 * (M.sin(a) + 1) % 2), n && ++n > z && (b += v, C += v, n = 0), !l || ++I % l || (b = C, u = G, n = n || 1);
+      p = zzfxX.createBuffer(1, h, R);
+      p.getChannelData(0).set(k);
+      b = zzfxX.createBufferSource();
+      b.buffer = p;
+      b.connect(
+        zzfxX.destination
+      );
+      b.start();
+      return b;
+    }
+  );
+  var zzfx_default = zzfx;
+
+  // bcb/w/src/core/sound.ts
+  var sound = (s) => {
+    if (!soundWaitTime.elapsed()) return;
+    zzfx_default(...s);
+    soundWaitTime.set(0.05);
+  };
+
+  // bcb/w/src/core/button.ts
+  var Button = class {
+    constructor(x, y, w, h, text = "", title = "", fontSize = 50, colors = {
+      "default": {
+        text: "#ccc",
+        color: transparent,
+        lineWidth: 0,
+        lineColor: transparent,
+        fontSize
+      },
+      "hover": {
+        text: "#fff",
+        color: "rgb(150,150,150,.3)",
+        lineWidth: 0,
+        lineColor: "#ccc",
+        fontSize
+      },
+      "active": {
+        text: "#fff",
+        color: "rgb(200,200,200,.3)",
+        lineWidth: 0,
+        lineColor: "#ccc",
+        fontSize
+      },
+      "disabled": {
+        text: "#fff",
+        color: "#ababab",
+        lineWidth: 0,
+        lineColor: "#ccc",
+        fontSize
+      }
+    }) {
+      __publicField(this, "Position");
+      __publicField(this, "Size");
+      // image: any;
+      __publicField(this, "unit");
+      __publicField(this, "name");
+      __publicField(this, "width");
+      __publicField(this, "height");
+      __publicField(this, "text");
+      __publicField(this, "title");
+      __publicField(this, "data");
+      __publicField(this, "colors");
+      __publicField(this, "state");
+      __publicField(this, "visible", true);
+      __publicField(this, "enabled", true);
+      __publicField(this, "selected", false);
+      __publicField(this, "clickCB");
+      __publicField(this, "hoverEvent");
+      __publicField(this, "hoverOutEvent");
+      __publicField(this, "clickEvent");
+      this.Position = new Vector(x, y);
+      this.Size = new Vector(w, h);
+      this.name = "";
+      this.width = w;
+      this.height = h;
+      this.text = text;
+      this.title = title;
+      this.data = "";
+      this.clickCB = () => {
+      };
+      this.colors = colors;
+      this.state = "default";
+      this.hoverEvent = () => {
+      };
+      this.hoverOutEvent = () => {
+      };
+      this.clickEvent = () => {
+      };
+    }
+    _update(dt) {
+      if (!this.visible) return;
+      if (!inputMouse.pointer) return;
+      let mousePosition = inputMouse.pointer.Position;
+      let localX = this.Position.x - this.width / 2;
+      let localY = this.Position.y - this.height / 2;
+      if (mousePosition.x >= localX && mousePosition.x <= localX + this.width && mousePosition.y >= localY && mousePosition.y <= localY + this.height) {
+        if (this.enabled) {
+          if (this.state != "active" && this.state != "hover") {
+            this.hoverEvent();
+            this.state = "hover";
+          }
+          if (this.state != "active" && inputMouse.pointer.leftButton) {
+            this.state = "active";
+          }
+        }
+      } else {
+        if (this.state != "active" && this.state == "hover") {
+          this.hoverOutEvent();
+        }
+        this.state = "default";
+      }
+    }
+    _draw(ctx) {
+      if (!this.visible)
+        return;
+      var props = this.colors[this.state];
+      ctx.save();
+      ctx.translate(this.Position.x, this.Position.y);
+      ctx.save();
+      if (this.enabled && (this.state == "hover" || this.state == "active")) {
+        ctx.scale(1.05, 1.05);
+      }
+      if (!this.enabled)
+        ctx.globalAlpha = 0.2;
+      ctx.strokeStyle = props.lineColor;
+      ctx.lineWidth = props.lineWidth;
+      ctx.fillStyle = props.color;
+      ctx.beginPath();
+      ctx.rect(0 - this.width / 2, 0 - this.height / 2, this.width, this.height);
+      ctx.fill();
+      if (this.selected) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ccc";
+        ctx.stroke();
+      }
+      drawEngine.drawText(this.text, props.fontSize, 0, 0 + this.height / 4, props.text);
+      if (this.unit)
+        this.unit.draw(ctx);
+      if (this.enabled)
+        drawEngine.drawText(this.data, props.fontSize * 0.5, 0, 0 + this.height, props.text);
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      if (this.state == "hover") {
+        drawEngine.drawText(this.title, props.fontSize * 0.5, 0, this.data.length > 0 ? this.height * 1.8 : this.height, props.text);
+      }
+      ctx.restore();
+    }
+    mouseUpEvent(mousePosition) {
+      if (!this.visible)
+        return;
+      if (!this.enabled)
+        return;
+      let localX = this.Position.x - this.width / 2;
+      let localY = this.Position.y - this.height / 2;
+      if (mousePosition.x >= localX && mousePosition.x <= localX + this.width && mousePosition.y >= localY && mousePosition.y <= localY + this.height) {
+        this.clickEvent();
+        if (typeof this.clickCB === "function") {
+          this.clickCB(this);
+        }
+        this.state = "default";
+      }
+    }
+    static setHover(buttons) {
+      let { style, styleHover } = gameDatabase.getButtonStyle();
+      buttons.forEach((btn) => {
+        btn.colors.default = style;
+        btn.colors.hover = styleHover;
+        btn.hoverEvent = () => {
+          sound(SND_BTN_HOVER);
+        };
+        btn.clickEvent = () => {
+          sound(SND_BTN_CLICK);
+        };
+      });
+    }
+  };
+
+  // bcb/w/src/game/label.ts
+  var Label = class extends GameObject {
+    constructor(text, position, size, team, color = "#fff") {
+      super(position, size, team);
+      __publicField(this, "text");
+      __publicField(this, "life");
+      __publicField(this, "color");
+      this._zv = 4;
+      this._zgrav = 0.98;
+      this.text = text;
+      this.life = 50;
+      this.color = color;
+    }
+    _update(dt) {
+      if (this.life == 0) {
+        this.destroy();
+        return;
+      }
+      super._update(dt);
+      this.life -= 1;
+    }
+    draw(ctx) {
+      drawEngine.drawText(this.text, this.Radius, this.Position.x, this.Position.y - this._z, this.color);
+    }
+  };
+
+  // bcb/w/src/game-states/summary.state.ts
+  var SummaryState = class {
+    constructor() {
+      __publicField(this, "Active", false);
+      __publicField(this, "results", ["", "YOU WIN!", "YOU LOSE", "TIE"]);
+      __publicField(this, "result", 0);
+      __publicField(this, "data");
+      // Map
+      __publicField(this, "gameMap");
+      __publicField(this, "defMapDim");
+      __publicField(this, "defTileSize");
+      __publicField(this, "seed", Math.random());
+      //.601 // 
+      __publicField(this, "newHighScore", false);
+      __publicField(this, "labels", []);
+      __publicField(this, "score");
+      __publicField(this, "time0");
+      __publicField(this, "time1");
+      __publicField(this, "time2");
+      __publicField(this, "time3");
+      __publicField(this, "btnEnd");
+      __publicField(this, "buttons", []);
+      __publicField(this, "count", 0);
+      this.defTileSize = new Vector(40 / 2, 44 / 2);
+      this.defMapDim = new Vector(48 * 2, 25 * 2);
+      this.gameMap = new GameMap(this.defMapDim, this.defTileSize, this.seed);
+    }
+    setGameResult(data) {
+      this.data = data;
+      this.result = data.result;
+    }
+    get posY() {
+      return 700 + this.count++ * 100;
+    }
+    onEnter() {
+      this.newHighScore = false;
+      this.score = this.data.kills.alpha - this.data.kills.bravo;
+      this.score = Math.max(0, this.score);
+      this.createGameButtons();
+      if (this.result == 1 /* win */) {
+        this.time0 = setTimeout(() => {
+          this.getReward();
+        }, 1e3);
+      } else if (this.result == 2 /* loose */) {
+        sound(SND_DEATH);
+      }
+      inputMouse.eventMouseDown = () => this.mouseDown();
+    }
+    createGameButtons() {
+      this.buttons = [];
+      this.count = 0;
+      let btn;
+      if (gameLevel.levelIndex < gameLevel.finalLevelIndex) {
+        if (this.result == 1 /* win */) {
+          btn = new Button(drawEngine.canvasWidth / 2, this.posY - 50, 500, 80, "Next", "");
+          btn.clickCB = () => {
+            this.time0 && clearTimeout(this.time0);
+            this.time1 && clearTimeout(this.time1);
+            this.time2 && clearTimeout(this.time2);
+            this.time3 && clearTimeout(this.time3);
+            gameState.next();
+            gameStateMachine.setState(gameState);
+          };
+          this.buttons.push(btn);
+        }
+      } else {
+        this.btnEnd = new Button(drawEngine.canvasWidth / 2, this.posY - 50, 500, 80, "THE END");
+        this.buttons.push(this.btnEnd);
+      }
+      btn = new Button(drawEngine.canvasWidth / 2, this.posY, 500, 80, "Try again", "");
+      btn.clickCB = () => {
+        gameStateMachine.setState(gameState);
+        gameState.init(gameState.level.levelIndex);
+      };
+      this.buttons.push(btn);
+      btn = new Button(drawEngine.canvasWidth / 2, this.posY, 500, 80, "Back to campaign", "");
+      btn.clickCB = () => {
+        gameStateMachine.setState(campaingState);
+      };
+      this.buttons.push(btn);
+      Button.setHover(this.buttons);
+      if (this.btnEnd) {
+        this.btnEnd.clickEvent = () => {
+          sound(SND_BATTLE_BEGIN);
+        };
+      }
+    }
+    onLeave() {
+      this.buttons = [];
+      inputMouse.eventMouseDown = () => {
+      };
+    }
+    onUpdate(dt) {
+      this.labels = this.labels.filter((f) => {
+        return f.Active;
+      });
+      this.labels.forEach((item) => {
+        item._update(dt);
+      });
+      if (this.result == 1 /* win */)
+        this.gameMap.drawTileMap(drawEngine.context);
+      const xCenter = drawEngine.context.canvas.width / 2;
+      drawEngine.drawText("Level " + (gameLevel.levelIndex + 1), 80, xCenter, 120);
+      drawEngine.drawText("HighScore: " + gameLevel.level[gameLevel.levelIndex].highScore, 40, xCenter, 180);
+      if (this.score != void 0) {
+        drawEngine.drawText("Red kills: " + this.data?.kills.alpha, 50, xCenter - 200, 270, "#d00");
+        drawEngine.drawText("Blue kills: " + this.data?.kills.bravo, 50, xCenter + 200, 270, "#00d");
+        drawEngine.drawText("Score: " + this.score, 60, xCenter, 350);
+      }
+      if (this.result == 3 /* tie */)
+        drawEngine.drawText(this.results[this.result], 80, xCenter, 270);
+      if (this.result == 1 /* win */) {
+        drawEngine.drawText("Level cleared! ", 80, xCenter, 450);
+        drawEngine.drawText(Array(gameLevel.level[gameLevel.levelIndex].stars).fill("\u2B50").join(""), 80, xCenter, 530);
+      }
+      drawEngine.drawItems([...this.labels]);
+      this.buttons.forEach((button) => {
+        button._update(dt);
+        button._draw(drawEngine.context);
+      });
+      if (inputKeyboard.isEscape) {
+        gameStateMachine.setState(menuState);
+      }
+    }
+    getReward() {
+      if (!this.score) return;
+      if (this.score > 0 && this.score > gameLevel.level[gameLevel.levelIndex].highScore) {
+        gameLevel.level[gameLevel.levelIndex].highScore = this.score;
+        this.newHighScore = true;
+      }
+      if (this.score > 0) {
+        this.labels.push(new Label("+" + this.score, new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight / 2), new Vector(100, 100), 0));
+      } else {
+        this.labels.push(new Label("No score", new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight / 2), new Vector(100, 100), 0));
+      }
+      let t = 1e3;
+      if (this.data.teamAlphaEndCount > this.data.teamAlphaBeginCount / 8) {
+        this.time1 = setTimeout(() => {
+          sound(SND_STAR);
+          this.labels.push(new Label("\u2B50", new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight / 2), new Vector(100, 100), 0));
+          gameLevel.level[gameLevel.levelIndex].stars += 1;
+        }, t);
+        t += 1e3;
+      }
+      if (this.data.teamAlphaEndCount > this.data.teamAlphaBeginCount / 4) {
+        this.time2 = setTimeout(() => {
+          sound(SND_STAR);
+          this.labels.push(new Label("\u2B50", new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight / 2), new Vector(100, 100), 0));
+          gameLevel.level[gameLevel.levelIndex].stars += 1;
+        }, t);
+        t += 1e3;
+      }
+      if (this.newHighScore) {
+        this.time3 = setTimeout(() => {
+          sound(SND_HIGHSCORE);
+          this.labels.push(new Label("\u{1F3C6} new HighScore", new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight / 2), new Vector(40, 40), 0));
+        }, t);
+      }
+    }
+    mouseDown() {
+      if (inputMouse.pointer.leftButton) {
+        this.buttons.forEach((button) => button.mouseUpEvent(inputMouse.pointer.Position));
+      }
+    }
+  };
+  var summaryState = new SummaryState();
+
+  // bcb/w/src/game/game-particle.ts
+  var Particle = class extends GameObject {
+    constructor(position, size = new Vector(4, 4), team) {
+      super(position, size, team);
+      __publicField(this, "ttl");
+      this.ttl = 100;
+    }
+    _update(dt) {
+      this.ttl -= 1;
+    }
+    draw(ctx) {
+      ctx.fillStyle = ["#333", "rgb(255,0,0,.5)", "rgb(0,0,255,.5)"][this.Team];
+      ctx.beginPath();
+      ctx.arc(this.Position.x, this.Position.y, Math.max(0, 100 - this.ttl) / 100 * this.Radius, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  };
+
+  // bcb/w/src/game/game-presenter.ts
+  var GamePresenter = class {
+    constructor() {
+    }
+    // Draw calls
+    drawTroop(context, unit, dir) {
+      this.drawBase(context, unit, dir);
+      this.drawDeath(drawEngine.contextDeath, unit, dir);
+    }
+    drawEntity(context, unit, dir) {
+      this.drawBase(context, unit, dir);
+      this.drawDeath(drawEngine.contextDeath, unit, dir);
+    }
+    drawBase(context, unit, dir, anim = 1) {
+      context.fillStyle = "rgba(0,0,0,.5)";
+      context.beginPath();
+      if (unit._z > 0)
+        context.ellipse(unit.Position.x, unit.Position.y + unit.Radius * 2 / 3, unit.Size.x / 2 / Math.max(1, unit._z / 10), unit.Size.x / 4 / Math.max(1, unit._z / 10), 0, 0, Math.PI * 2);
+      else
+        context.ellipse(unit.Position.x, unit.Position.y + unit.Radius * 2 / 3, unit.Size.x / 2, unit.Size.x / 4, 0, 0, Math.PI * 2);
+      context.fill();
+      let renderSize = unit.Size.clone().scale(2);
+      const circlePosition = unit.Position.clone().add(new Vector(0, -unit._z));
+      const rectPosition = circlePosition.add(renderSize.clone().scale(-0.5));
+      let realSize = unit.imageSize.clone().scale(renderSize.x / 32);
+      context.save();
+      context.translate(rectPosition.x + realSize.x / 2, rectPosition.y + realSize.y / 2);
+      dir && context.scale(-1, 1);
+      context.imageSmoothingEnabled = false;
+      context.drawImage(unit.image, 0, 0, unit.imageSize.x, unit.imageSize.y, -realSize.x / 2, -realSize.y / 2, realSize.y, realSize.y);
+      unit.drawChilds(context, realSize);
+      context.restore();
+    }
+    drawDeath(context, unit, dir) {
+      if (unit.healthPoints < 1) {
+        let renderSize = unit.Size.clone().scale(2);
+        const rectPosition = unit.Position.clone().add(new Vector(0, -unit._z)).add(renderSize.clone().scale(-0.5));
+        let realSize = unit.imageSize.clone().scale(renderSize.x / 32);
+        context.save();
+        context.translate(rectPosition.x + realSize.x / 2, rectPosition.y + realSize.y / 2);
+        dir && context.scale(-1, 1);
+        context.rotate(Math.PI / 2);
+        context.font = `${unit.Radius * 0.8}px Impact, sans-serif-black`;
+        context.textBaseline = "middle";
+        context.textAlign = "center";
+        context.strokeText("\u{1F480}", 0, 0);
+        context.restore();
+      }
+    }
+  };
+  var gamePresenter = new GamePresenter();
+
+  // bcb/w/src/game/unit.archer.ts
+  var Archer = class extends Unit {
+    constructor(position, sizeFactor, team, type = 2 /* Archer */) {
+      super(position, sizeFactor, team, type);
+      __publicField(this, "bulletSpeed", 14);
+      __publicField(this, "shootRangeMinimun", 0);
+      __publicField(this, "shootCoolDownTimer", new Timer(0));
+      __publicField(this, "slowWhileInRange", true);
+      this.loadProperties();
+    }
+    setActive(range) {
+      super.setActive(range);
+      this.shootCoolDownTimer = new Timer(1);
+    }
+    shootHandler(targetPosition, velocity, zv) {
+    }
+    _shoot(targetPosition, velocity) {
+      if (this.shootCoolDownTimer.elapsed()) {
+        this.shootHandler(targetPosition, velocity, 0);
+        this.shootCoolDownTimer.set(this.shootCoolDownValue);
+      }
+    }
+    shootTo(position, zv = 10) {
+      super.shootTo(position);
+      const data = this.calculateShoot(position);
+      this._shoot(position, data.velocity);
+    }
+    draw(ctx, dir = false) {
+      gamePresenter.drawTroop(ctx, this, this.LooktoRight || dir);
+      super.draw(ctx);
+    }
+    drawChilds(ctx, realSize) {
+      ctx.translate(this.Size.x * -0.2, 0 + realSize.y * 0.2);
+      ctx.rotate(-0.1);
+      ctx.beginPath();
+      ctx.lineWidth = 5;
+      ctx.moveTo(this.Size.x, 0);
+      ctx.lineTo(0, 0);
+      ctx.moveTo(this.Size.x, 0);
+      ctx.lineTo(this.Size.x * 0.6, this.Size.y * 0.2);
+      ctx.moveTo(this.Size.x, 0);
+      ctx.lineTo(this.Size.x * 0.7, this.Size.y * -0.2);
+      ctx.strokeStyle = "#a33";
+      ctx.stroke();
+    }
+    _update(dt) {
+      let canShoot = false;
+      if (this.targetPosition != void 0) {
+        let distance = this.Position.distance(this.targetPosition);
+        canShoot = distance < this.shootRange && distance > this.shootRangeMinimun;
+      }
+      if (this.slowWhileInRange && canShoot) {
+        this.Velocity.scale(0.5);
+        this.Acceleration.scale(0.5);
+        this.maxSpeed = this.Radius * this.speedFactor / 1e3;
+      } else
+        this.maxSpeed = this.Radius * this.speedFactor / 100;
+      super._update(dt);
+      if (this.targetPosition && canShoot) {
+        this.shootTo(this.targetPosition);
+      }
+    }
+    calculateShoot(targetPosition) {
+      const direction = -Math.atan2(this.Position.x - targetPosition.x, this.Position.y - targetPosition.y) - Math.PI / 2;
+      const velocity = new Vector(1, 0).rotate(direction).scale(this.bulletSpeed);
+      return { velocity };
+    }
+  };
+
+  // bcb/w/src/game/BodyPart.ts
+  var BodyPart = class extends GameObject {
+    constructor(position, size, team) {
+      super(position, size, team);
+      __publicField(this, "_sizeRef");
+      __publicField(this, "_size");
+      __publicField(this, "_shouldRenderShadow", false);
+      this._size = this._sizeRef = size;
+    }
+    // _update(dt: number) {
+    //   var timeLeft = this._lifeSpan - this._age;
+    //   if (this._lifeSpan !== -1 && timeLeft < this._lifeSpan * 0.1) {
+    //     this._opacity = timeLeft / (this._lifeSpan * 0.1);
+    //   }
+    //   super._update(dt);
+    // }
+  };
+  var BodyPart_default = BodyPart;
+
+  // bcb/w/src/game/unit.stick.ts
+  var UnitStick = class extends BodyPart_default {
+    constructor(position, size, team) {
+      super(position, size, team);
+      __publicField(this, "_length", 0);
+      this._length = size.y;
+    }
+    _update(dt) {
+    }
+    _draw(ctx, offsets = { _position: new Vector(0, 0), r: 0 }) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = this._opacity;
+      ctx.translate(
+        this.Position.x + offsets._position.x,
+        this.Position.y + offsets._position.y
+        // -this._verticalOffset
+      );
+      ctx.rotate(this._rotation + offsets.r);
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#bfb6db";
+      ctx.fillRect(0, 5, this._size.x / 2, this._length);
+      ctx.fillStyle = "#cfc6db";
+      ctx.fillRect(this._size.x / 2, 5, this._size.x / 2, this._length);
+      ctx.fillStyle = "#333";
+      ctx.fillRect(this._size.x / 4, 0, this._size.x / 2, 5);
+      ctx.restore();
+    }
+  };
+  var unit_stick_default = UnitStick;
+
+  // bcb/w/src/game/unit.troop.ts
+  var Troop = class extends Unit {
+    constructor(position, sizeFactor, team, type = 0 /* Troop */) {
+      super(position, sizeFactor, team, type);
+      this.weapon = new unit_stick_default(
+        new Vector(0, 0),
+        new Vector(6, 30),
+        this.Team
+      );
+      this.loadProperties();
+      this.setSizes();
+    }
+    draw(ctx, dir) {
+      gamePresenter.drawTroop(ctx, this, this.LooktoRight || dir);
+      super.draw(ctx);
+    }
+    drawChilds(ctx, realSize) {
+      ctx.translate(0 * 0.1, 0 + realSize.y * 0.3);
+      var anim = this._currentAnim._current;
+      if (this.weapon && this._hasWeapon)
+        this.weapon._draw(ctx, anim["s"]);
+    }
+  };
+
+  // bcb/w/src/game/unit.sword.ts
+  var UnitSword = class extends BodyPart_default {
+    constructor(position, size, team) {
+      super(position, size, team);
+      __publicField(this, "_length", 0);
+      this._length = size.y;
+    }
+    _update(dt) {
+    }
+    _draw(ctx, offsets = { _position: new Vector(0, 0), r: 0 }) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.globalAlpha = this._opacity;
+      ctx.translate(
+        this.Position.x + offsets._position.x,
+        this.Position.y + offsets._position.y
+        // -this._verticalOffset
+      );
+      ctx.rotate(this._rotation + offsets.r);
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#ccf";
+      ctx.fillRect(0, 5, this._size.x / 2, this._length);
+      ctx.fillStyle = "#ddf";
+      ctx.fillRect(this._size.x / 2, 5, this._size.x / 2, this._length);
+      ctx.fillStyle = "#963";
+      ctx.fillRect(0, 5, this._size.x, 5);
+      ctx.fillStyle = "#333";
+      ctx.fillRect(this._size.x / 4, 0, this._size.x / 2, 5);
+      ctx.restore();
+    }
+  };
+  var unit_sword_default = UnitSword;
+
+  // bcb/w/src/game/unit.knight.ts
+  var Knight = class extends Troop {
+    constructor(position, sizeFactor, team) {
+      super(position, sizeFactor, team, 3 /* Knight */);
+      this.loadProperties();
+      this.weapon = new unit_sword_default(
+        new Vector(0, 0),
+        new Vector(10, 30),
+        this.Team
+      );
+    }
+    draw(ctx, dir = false) {
+      super.draw(ctx, this.LooktoRight || dir);
+      gamePresenter.drawEntity(ctx, this, this.LooktoRight || dir);
+    }
+  };
+
+  // bcb/w/src/game/unit.artillery.ts
+  var Artillery = class extends Archer {
+    constructor(position, sizeFactor, team) {
+      super(position, sizeFactor, team, 4 /* Artillery */);
+      __publicField(this, "shootCoolDown", () => {
+        return this.shootCoolDownValue;
+      });
+      this.getImage(4 /* Artillery */, team == 2 /* Bravo */);
+      this.loadProperties();
+      this.bulletSpeed = 10;
+    }
+    // // Artillery targets the farest enemy in range
+    // targetCriteria = (a: { distance: number; },b: { distance: number; }) => b.distance - a.distance;
+    draw(ctx, dir) {
+      super.draw(ctx, dir);
+      gamePresenter.drawEntity(ctx, this, this.LooktoRight || dir);
+      let value = this.shootCoolDownTimer.p100();
+      if (this.showBars && value < 1)
+        this.drawBar(ctx, +this.Radius * 1, value * 100, 100, "#0f0", true);
+    }
+    drawChilds(ctx, realSize) {
+      ctx.translate(this.Size.x * 0.2, 0 + realSize.y * 0.4);
+      ctx.rotate(0.4);
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#aaa";
+      ctx.fillRect(0, 0, this.Size.x * 0.2, -this.Size.y * 1.1);
+      ctx.fillStyle = "#888";
+      ctx.fillRect(this.Size.x * 0.2, 0, this.Size.x * 0.1, -this.Size.y * 1.1);
+    }
+    // rand(6, 8);
+    // calculateShoot(targetPosition: Vector) {
+    //     const direction = -Math.atan2(this.Position.x - targetPosition.x, this.Position.y - targetPosition.y) - Math.PI / 2;
+    //     const velocity = new Vector(1, 0).rotate(direction).scale(this.bulletSpeed);
+    //     return {velocity}
+    // }
+  };
+
+  // bcb/w/src/game/unit.arrow.ts
+  var Arrow = class extends Unit {
+    constructor(position, sizeFactor, team, range, owner, targetPosition, type = 6 /* Arrow */) {
+      super(position, sizeFactor, team, type);
+      __publicField(this, "startPosition");
+      __publicField(this, "targetPosition");
+      __publicField(this, "distance");
+      __publicField(this, "height", 50);
+      this.owner = owner;
+      this.startPosition = position.clone();
+      this.targetPosition = targetPosition;
+      this.distance = Vector.distance(this.targetPosition, this.startPosition);
+    }
+    _update(dt) {
+      let currentDistance = Vector.distance(this.Position, this.startPosition);
+      this._z = Math.cos(-PI / 2 + PI * (currentDistance / this.distance)) * this.height;
+      if (this._z <= 0) {
+        this.destroy();
+        return;
+      }
+    }
+    // _update(dt: number) {
+    //     if (this._z <= 0) {
+    //         this.destroy()
+    //         return
+    //     }
+    //     super._update(dt)
+    // }
+    draw(ctx) {
+      let color = getTeamColor(this.Team);
+      const thisPosition = this.Position.clone().add(new Vector(this.Radius, this.Radius).scale(0.5));
+      drawEngine.drawCircle(thisPosition.clone().add(new Vector(2, 2)), this.Radius, { stroke: "#222", fill: "#222", lineWidth: 3 });
+      drawEngine.drawCircle(thisPosition.add(new Vector(0, -this._z)), this.Radius, { stroke: color, fill: color, lineWidth: 3 });
+      super.draw(ctx);
+    }
+  };
+
+  // bcb/w/src/game/unit.cannonBall.ts
+  var CannonBall = class extends Arrow {
+    constructor(position, sizeFactor, team, owner, targetPosition, height = 100) {
+      super(position, sizeFactor, team, 7 /* CannonBall */, owner, targetPosition, 7 /* CannonBall */);
+      this.height = height;
+    }
+    explodeHandler(explosion) {
+    }
+    explode(position) {
+    }
+    destroy() {
+      this.explode(this.Position);
+      super.destroy();
+    }
+    draw(ctx) {
+      super.draw(ctx);
+      this.targetPosition && drawEngine.drawText("\u{1F3AF}", 30, this.targetPosition.x, this.targetPosition.y);
+    }
+  };
+
+  // bcb/w/src/game/unit.explosion.ts
+  var Explosion = class extends Unit {
+    constructor(position, sizeFactor, team, range, owner) {
+      super(position, sizeFactor, team, 8 /* Explosion */);
+      __publicField(this, "lastPos");
+      __publicField(this, "range");
+      this.owner = owner;
+      this.lastPos = position.clone();
+      this.range = range;
+    }
+    _update(dt) {
+      this.Size.scale(1.1);
+      if (this.Size.length() > this.range) this.destroy();
+      super._update(dt);
+    }
+    draw(ctx) {
+      const thisPosition = this.Position.clone();
+      let color = "white";
+      drawEngine.context.globalAlpha = 0.2;
+      drawEngine.drawCircle(thisPosition.add(new Vector(0, -this._z)), this.Radius, { stroke: color, fill: color, lineWidth: 10 });
+      drawEngine.context.globalAlpha = 1;
+      super.draw(ctx);
+    }
+  };
+
+  // bcb/w/src/game/game-weapons.ts
+  function createArrow(archer, velocity, targetPosition, sizeFactor = 1) {
+    let arrow = new Arrow(archer.Position.clone().add(new Vector(1, 0).rotate(velocity.heading()).scale(archer.Radius / 2)), sizeFactor, archer.Team, archer.attackRange, archer, targetPosition);
+    arrow.Acceleration = velocity;
+    arrow._z = 1;
+    arrow._zv = 4;
+    return arrow;
+  }
+  function createCannonBall(artillery, velocity, targetPosition, heigth, sizeFactor = 1) {
+    let cannonBall = new CannonBall(artillery.Position.clone().add(new Vector(1, 0).rotate(velocity.heading()).scale(artillery.Radius / 2)), sizeFactor, artillery.Team, artillery, targetPosition, heigth);
+    cannonBall.Acceleration = velocity;
+    cannonBall._z = 1;
+    cannonBall._zv = 0;
+    cannonBall.explode = (position) => {
+      let explosion = new Explosion(position, sizeFactor, artillery.Team, 50 * 1 / sizeFactor, artillery);
+      explosion.Mass = 1e3;
+      cannonBall.explodeHandler(explosion);
+    };
+    return cannonBall;
+  }
+
+  // bcb/w/src/game/game-manager.ts
+  var enemyTargetDesignation = (units) => {
+    units.filter((f) => f.attackCoolDownTimer.elapsed()).filter((f) => f.targetPosition == void 0).sort(() => Math.random() - 0.5).slice(0, 100).forEach((unit) => {
+      let nearBy = units.filter((f) => {
+        return f.Team != unit.Team;
+      }).filter((h) => {
+        return Vector.distance(unit.Position, h.Position) < unit.VisionRange;
+      }).map((otherUnit) => ({ unit: otherUnit, distance: Vector.distance(unit.Position, otherUnit.Position) })).sort((a, b) => a.distance - b.distance).map((entry) => entry.unit);
+      if (unit.type == 4 /* Artillery */) {
+        nearBy = units.filter((f) => {
+          return f.Team != unit.Team;
+        }).filter((h) => {
+          return Vector.distance(unit.Position, h.Position) < unit.shootRange;
+        }).map((otherUnit) => ({ unit: otherUnit, distance: Vector.distance(unit.Position, otherUnit.Position) })).sort((a, b) => b.distance - a.distance).map((entry) => entry.unit);
+      }
+      if (nearBy.length > 0) {
+        unit.targetPosition = nearBy[0].Position.clone();
+        setTimeout(() => {
+          unit.targetPosition = void 0;
+        }, rand(500, 800));
+      } else
+        unit.targetPosition = void 0;
+    });
+  };
+  var manageUnitsCollision = (units, dt, damageGlobalFactor = 1) => {
+    units.forEach((unit) => {
+      var unitNewPos = unit.Position.clone().add(unit.Velocity.clone().scale(1 / dt));
+      const candidates = gameState.collisionTree.retrieve(unit);
+      candidates.forEach((other) => {
+        if (other instanceof CannonBall) return;
+        if (other === unit) return;
+        const minDist = (unit.Radius + other.Radius) / 2;
+        var otherNewPos = other.Position.clone().add(other.Velocity.clone().scale(1 / 60));
+        const dist = unitNewPos.distance(otherNewPos);
+        if (dist == 0) return;
+        if (dist > minDist) return;
+        const separation = new Vector(unitNewPos.x - other.Position.x, unitNewPos.y - other.Position.y);
+        const separationLength = separation.length();
+        const overlap = unit.Radius + other.Radius - separationLength;
+        const separationCorrection = separation.scale(overlap / (2 * separationLength));
+        if (other.type == 1 /* Testudo */) {
+          unit.Position.add(separationCorrection.scale(0.3));
+          unit.Velocity.scale(0.5);
+          unit.Acceleration.scale(0);
+        } else {
+          other.Position.subtract(separationCorrection.scale(0.1));
+          unit.Velocity.scale(0.99);
+          unit.Acceleration.scale(0.99);
+        }
+        other.Velocity.scale(0.99);
+        other.Acceleration.scale(0.99);
+        if ([0 /* Troop */, 1 /* Testudo */, 2 /* Archer */, 3 /* Knight */, 4 /* Artillery */, 5 /* Cavalry */].includes(other.type) && other.Team != unit.Team) {
+          let obj = other;
+          if (obj._currentAnim == obj._attackAnim && unit.stuntTime.elapsed()) {
+            if (unit.armorPoints == 0)
+              unit.healthPoints = Math.max(unit.healthPoints - obj.attackDamagePoints * damageGlobalFactor, 0);
+            unit.armorPoints = Math.max(unit.armorPoints - obj.attackDamagePoints * damageGlobalFactor, 0);
+            if (unit.healthPoints == 0) {
+              obj.killCount++;
+              unit.stuntTime.set(1);
+            } else {
+              unit.stuntTime.set(0.2);
+              if (units.length < 10)
+                sound(SND_UNIT_DAMAGE);
+            }
+          }
+        } else if (other instanceof Arrow && other.Team != unit.Team || other instanceof Explosion) {
+          let obj = other;
+          if (other instanceof Explosion) {
+            unit.healthPoints = Math.max(unit.healthPoints - obj.attackDamagePoints * damageGlobalFactor, 0);
+          } else {
+            if (unit.armorPoints == 0)
+              unit.healthPoints = Math.max(unit.healthPoints - obj.attackDamagePoints * damageGlobalFactor, 0);
+            unit.armorPoints = Math.max(unit.armorPoints - obj.attackDamagePoints * damageGlobalFactor, 0);
+            other.healthPoints = 0;
+          }
+          unit.stuntTime.set(0.2);
+          if (unit.healthPoints == 0) {
+            if (obj.owner != void 0) {
+              if (obj.owner.Team != unit.Team) {
+                obj.scoreKill();
+                obj.owner.killCount++;
+              } else
+                obj.owner.friendKillCount++;
+            } else
+              obj.killCount++;
+          }
+        }
+      });
+      unit.Velocity.add(unit.Acceleration);
+      if (unitNewPos.x + unit.Radius > drawEngine.canvasWidth || unitNewPos.x <= 0) {
+        unit.Velocity.x *= -0.95;
+      }
+      if (unitNewPos.y + unit.Radius > drawEngine.canvasHeight || unitNewPos.y <= 0) {
+        unit.Velocity.y *= -0.95;
+      }
+      if (unit.Position.x + unit.Size.x > drawEngine.canvasWidth) {
+        unit.Position.add(new Vector(-unit.Size.x / 2, 0));
+        unit.Velocity.scale(0);
+      }
+      if (unit.Position.x - unit.Size.x < 0) {
+        unit.Position.add(new Vector(unit.Size.x / 2, 0));
+        unit.Velocity.scale(0);
+      }
+      if (unit.Position.y + unit.Size.y > drawEngine.canvasHeight) {
+        unit.Position.add(new Vector(0, -unit.Size.y / 2));
+        unit.Velocity.scale(0);
+      }
+      if (unit.Position.y - unit.Size.y < 100) {
+        unit.Position.add(new Vector(0, unit.Size.y / 2));
+        unit.Velocity.scale(0);
+      }
+      unit.Position.add(unit.Velocity);
+      unit.Velocity.scale(0.95);
+      unit.Acceleration.scale(0);
+      unit.LooktoRight = unit.Velocity.clone().normalize().x < 0;
+    });
+  };
+
+  // bcb/w/src/game/unit.testudo.ts
+  var Testudo = class extends Unit {
+    constructor(position, sizeFactor, team, type = 1 /* Testudo */) {
+      super(position, sizeFactor, team, type);
+      this.loadProperties();
+      this.setSizes();
+    }
+    draw(ctx, dir) {
+      gamePresenter.drawEntity(ctx, this, this.LooktoRight || dir);
+      super.draw(ctx);
+    }
+    drawChilds(ctx, realSize) {
+      ctx.translate(this.Size.x * 0.2, 0 + realSize.y * 0.45);
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#aaa";
+      ctx.fillRect(0, 0, this.Size.x * 0.3, -this.Size.y * 1.2);
+      ctx.fillStyle = "#888";
+      ctx.fillRect(this.Size.x * 0.3, 0, this.Size.x * 0.3, -this.Size.y * 1.2);
+    }
+  };
+
+  // bcb/w/src/game/unit.cavalry.ts
+  var Cavalry = class extends Archer {
+    constructor(position, sizeFactor, team) {
+      super(position, sizeFactor, team, 5 /* Cavalry */);
+      this.loadProperties();
+      this.slowWhileInRange = false;
+    }
+    drawChilds(ctx, realSize) {
+      ctx.translate(this.Size.x * -0.2 + (this._currentAnim == this._attackAnim ? 15 : 0), 0 + this.Size.y * 0.1);
+      ctx.rotate(PI / 2 + (this._currentAnim == this._attackAnim ? 0.1 : 0));
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#aaa";
+      ctx.fillRect(0, 0, this.Size.x * 0.1, -this.Size.y * 1.5);
+      ctx.fillStyle = "#888";
+      ctx.fillRect(this.Size.x * 0.1, 0, this.Size.x * 0.1, -this.Size.y * 1.5);
+    }
+  };
+
+  // bcb/w/src/game-states/game.state.ts
+  var GameState = class {
+    constructor() {
+      __publicField(this, "Active", false);
+      __publicField(this, "collisionTree");
+      __publicField(this, "_currentUnitSize");
+      __publicField(this, "_currentUnitType", 0 /* Troop */);
+      __publicField(this, "gameObjects", []);
+      __publicField(this, "units", []);
+      __publicField(this, "projectiles", []);
+      __publicField(this, "labels", []);
+      __publicField(this, "buttons", []);
+      __publicField(this, "placeButtons", []);
+      __publicField(this, "btnFigth");
+      __publicField(this, "btnClear");
+      __publicField(this, "btnTroop");
+      __publicField(this, "btnTestudo");
+      __publicField(this, "btnArcher");
+      __publicField(this, "btnKnight");
+      __publicField(this, "btnArtillery");
+      __publicField(this, "btnCavalry");
+      __publicField(this, "btnGold");
+      __publicField(this, "blood", []);
+      __publicField(this, "gameData", {
+        result: 0,
+        teamAlphaBeginCount: 0,
+        teamBravoBeginCount: 0,
+        teamAlphaEndCount: 0,
+        teamBravoEndCount: 0,
+        teamAlphaCost: 0,
+        teamBravoCost: 0,
+        kills: { alpha: 0, bravo: 0 }
+      });
+      __publicField(this, "level");
+      // Map
+      __publicField(this, "gameMap");
+      __publicField(this, "defMapDim", new Vector(1, 1));
+      __publicField(this, "defTileSize", new Vector(1, 1));
+      // Tile Size
+      __publicField(this, "seed", Math.random());
+      //.601 // 
+      __publicField(this, "removeUnitRadiusAvailable", [1, 2]);
+      __publicField(this, "removeUnitRadiusIndex", 0);
+      __publicField(this, "removeUnitRadius", this.removeUnitRadiusAvailable[this.removeUnitRadiusIndex]);
+      __publicField(this, "battleStatus", 1 /* prepare */);
+      __publicField(this, "playerBankGold", 0);
+      __publicField(this, "playerBattleGold", 0);
+      __publicField(this, "drawTimer");
+      __publicField(this, "lastDeathPosition");
+      __publicField(this, "kills", { alpha: 0, bravo: 0 });
+      __publicField(this, "gameMode", 1 /* easy */);
+      this.collisionTree = new Quadtree({
+        width: drawEngine.canvasWidth,
+        height: drawEngine.canvasHeight,
+        maxObjects: 3
+      });
+      this.level = gameLevel;
+      this.gameMap = new GameMap(new Vector(8, 8), new Vector(8, 8), this.seed, this.level.theme);
+    }
+    // Unit Type
+    get currentUnitType() {
+      return this._currentUnitType;
+    }
+    set currentUnitType(value) {
+      this._currentUnitType = value;
+      this._currentUnitSize = void 0;
+    }
+    // Unit Size
+    get currentUnitSize() {
+      if (this._currentUnitSize == void 0)
+        this._currentUnitSize = gameDatabase.getUnitSize(this.currentUnitType).scale(this.level.levelSizefactor);
+      return this._currentUnitSize;
+    }
+    get teamAlpha() {
+      return this.units.filter((f) => f.Team == 1 /* Alpha */);
+    }
+    get teamBravo() {
+      return this.units.filter((f) => f.Team == 2 /* Bravo */);
+    }
+    get bulletsAlpha() {
+      return this.projectiles.filter((f) => f.Team == 1 /* Alpha */);
+    }
+    resetGame() {
+      this.units = [];
+      this.level.levelTimer.unset();
+      this.battleStatus = 1 /* prepare */;
+      this.gameObjects = [];
+      this.units = [];
+      this.projectiles = [];
+      this.blood = [];
+      this.units.forEach((unit) => {
+        unit.VisionRange = 0;
+      });
+      this.currentUnitType = 0 /* Troop */;
+      this.gameData.teamAlphaCost = 0;
+      this.gameData.teamBravoCost = 0;
+      this.kills.alpha = this.kills.bravo = 0;
+    }
+    init(level) {
+      this.resetGame();
+      this.level.init(level);
+      this.gameMap.Init();
+      this.defTileSize = new Vector(40, 44);
+      this.defMapDim = new Vector(48, 25);
+      this.gameMap = new GameMap(this.defMapDim, this.defTileSize, this.seed, this.level.theme);
+      drawEngine.init();
+      this.createGameButtons();
+      let levelUnitTypes = this.level.playerTypes;
+      unitTypes.forEach((unitType) => {
+        if (!levelUnitTypes.includes(unitType)) {
+          if (unitType == 0 /* Troop */) this.btnTroop.enabled = false;
+          if (unitType == 1 /* Testudo */) this.btnTestudo.enabled = false;
+          if (unitType == 2 /* Archer */) this.btnArcher.enabled = false;
+          if (unitType == 3 /* Knight */) this.btnKnight.enabled = false;
+          if (unitType == 4 /* Artillery */) this.btnArtillery.enabled = false;
+          if (unitType == 5 /* Cavalry */) this.btnCavalry.enabled = false;
+        }
+      });
+      if (this.level.enemyUnitType == -1 /* None */) {
+        let count = this.level.enemyInitCount;
+        let position = this.level.enemyPosition;
+        let type = 2 /* Archer */;
+        let size = gameDatabase.getUnitSize(type).scale(this.level.levelSizefactor);
+        let p = new Vector(0, 0);
+        let ref = new Vector(1, 1).scale(size.length() * this.level.levelSizefactor);
+        const enemyTypes = [
+          0 /* Troop */,
+          2 /* Archer */,
+          3 /* Knight */
+        ];
+        for (let index = 0; index < count; index++) {
+          type = enemyTypes[randInt(0, enemyTypes.length)];
+          let enemy = this.newUnit(position.clone().add(ref).add(p), this.level.levelSizefactor, 2 /* Bravo */, type);
+          this.units.push(enemy);
+          p = Vector.rand().scale(randInt(20, 500) * this.level.levelSizefactor);
+        }
+      } else {
+        this.spawnInFormation(this.level.enemyInitCount, 2 /* Bravo */, this.level.enemyPosition, this.level.levelSizefactor, this.level.enemyUnitType, this.level.levelIndex == 3 ? 2.5 : 1);
+      }
+      this.gameData.teamBravoCost = 0;
+      this.teamBravo.forEach((unit) => {
+        this.gameData.teamBravoCost += gameDatabase.getDataValues(unit.type).cost;
+      });
+      this.playerBattleGold = this.gameData.teamBravoCost;
+      if (this.gameMode == 1 /* easy */)
+        this.playerBattleGold = Math.floor(this.playerBattleGold * 1.5);
+      else if (this.gameMode == 2 /* medium */)
+        this.playerBattleGold = Math.floor(this.playerBattleGold * 1.25);
+      this.calculatePlayerCost();
+      console.log("added " + this.playerBattleGold + " to Battle Gold");
+      this.calculateUnitsAvailable();
+    }
+    fight() {
+      this.gameData.result = 3 /* tie */;
+      this.gameData.teamAlphaBeginCount = this.teamAlpha.length;
+      this.gameData.teamBravoBeginCount = this.teamBravo.length;
+      this.level.levelTimer = new Timer(60);
+      this.units.forEach((unit) => {
+        unit.setActive(drawEngine.canvasWidth);
+      });
+    }
+    next() {
+      this.level.next();
+      this.seed = Math.random();
+      this.init(this.level.levelIndex);
+    }
+    changeTheme() {
+      this.seed = Math.random();
+      this.init(this.level.levelIndex);
+    }
+    onEnter() {
+      inputMouse.eventMouseMove = () => {
+        this.mouseMove();
+      };
+      inputMouse.eventMouseDown = () => {
+        this.mouseDown();
+      };
+      inputMouse.eventMouseUp = () => {
+        this.mouseUp();
+      };
+      inputMouse.eventContextmenu = () => {
+        this.contextmenu();
+      };
+      inputMouse.eventMouseScroll = () => {
+        this.mouseScroll();
+      };
+    }
+    onLeave() {
+      inputMouse.eventMouseMove = () => {
+      };
+    }
+    spawnInFormation(count, team, position, sizeFactor, type, spaceFactor = 1) {
+      let size = gameDatabase.getUnitSize(type).scale(sizeFactor * spaceFactor);
+      let side = Math.sqrt(count);
+      let ref = new Vector([0, -1, -2][team] * side / 2, -side / 2).scale(size.length());
+      let p = new Vector(0, 0);
+      let row = 0, col = 0;
+      for (let index = 0; index < count; index++) {
+        let enemy = this.newUnit(position.clone().add(ref).add(p), sizeFactor, team, type);
+        this.units.push(enemy);
+        if (++col >= side) {
+          col = 0, row++;
+        }
+        p = new Vector(col * size.length(), row * size.length());
+      }
+    }
+    onUpdate(dt) {
+      if (this.level.levelIndex == this.level.finalLevelIndex) {
+        if (this.units.length < 1e3 && this.playerBattleGold < 1e5)
+          this.playerBattleGold += 10;
+      }
+      this.gameObjects = [...this.units, ...this.projectiles];
+      this.gameObjects.forEach((item) => {
+        if (item.healthPoints < 1) item.destroy();
+      });
+      this.units = this.units.filter((f) => {
+        return f.Active && f.healthPoints > 0;
+      });
+      this.projectiles = this.projectiles.filter((f) => {
+        return f.Active && f.healthPoints > 0;
+      });
+      this.labels = this.labels.filter((f) => {
+        return f.Active;
+      });
+      this.blood = this.blood.filter((f) => {
+        return f.Active && f.ttl > 0;
+      });
+      this.blood.forEach((item) => {
+        item._update(dt);
+      });
+      this.buttons.forEach((button) => {
+        button.selected = false;
+        if (button.unit && button.unit.type == this.currentUnitType) button.selected = true;
+        button._update(dt);
+      });
+      enemyTargetDesignation(this.units);
+      this.units.forEach((item) => {
+        if (this.battleStatus != 1 /* prepare */)
+          item._update(dt);
+        else
+          item._currentAnim._update(dt);
+      });
+      this.projectiles.forEach((item) => {
+        item._update(dt);
+      });
+      this.labels.forEach((item) => {
+        item._update(dt);
+      });
+      this.projectiles.forEach((projectile) => {
+        projectile.Velocity.add(projectile.Acceleration);
+        projectile.Position.add(projectile.Velocity);
+        projectile.Acceleration.scale(0);
+      });
+      this.gameObjects = [...this.units, ...this.projectiles];
+      this.collisionTree.clear();
+      this.gameObjects.forEach((item) => {
+        if (this.battleStatus == 1 /* prepare */ && item instanceof Unit) return;
+        this.collisionTree.insert(item);
+      });
+      manageUnitsCollision(this.units, dt, Math.min(1, 1 / this.level.levelSizefactor));
+      this.gameMap.drawTileMap(drawEngine.context, 15);
+      let x = drawEngine.canvasWidth / 2 - 2;
+      drawEngine.drawLine(new Vector(x, 0), new Vector(x, drawEngine.canvasHeight), { stroke: "red", fill: "" });
+      x = x + 4;
+      drawEngine.drawLine(new Vector(x, 0), new Vector(x, drawEngine.canvasHeight), { stroke: "blue", fill: "" });
+      drawEngine.drawItems(this.blood, drawEngine.contextBlood);
+      drawEngine.context.globalAlpha = 0.2;
+      drawEngine.context.drawImage(drawEngine.contextBlood.canvas, 0, 0);
+      drawEngine.context.globalAlpha = 0.4;
+      drawEngine.context.drawImage(drawEngine.contextDeath.canvas, 0, 0);
+      drawEngine.context.globalAlpha = 1;
+      drawEngine.drawItems([...this.units, ...this.projectiles, ...this.labels]);
+      if (this.level.fogOfWar && (this.battleStatus != 3 /* ended */ || this.teamAlpha.length == 0 || this.teamBravo.length == 0)) {
+        let fogData = [...this.teamAlpha, ...this.bulletsAlpha];
+        const points = fogData.map((unit) => unit.Position.clone());
+        drawEngine.drawDynamicFogOfWar(points);
+      }
+      this.drawUI();
+      this.drawPointer();
+      this.battleEnd();
+      if (inputKeyboard.isEscape) {
+        gameStateMachine.setState(menuState);
+      }
+    }
+    endCondition() {
+      let result = 0;
+      if (!this.drawTimer?.isSet() && (this.teamBravo.length == 0 || this.teamAlpha.length == 0)) {
+        this.drawTimer = new Timer(1.5);
+        this.units.forEach((unit) => {
+          unit.winner = true;
+        });
+      }
+      if (this.drawTimer && this.drawTimer.elapsed() || this.level.levelTimer.elapsed()) {
+        this.drawTimer && this.drawTimer.unset();
+        if (this.teamBravo.length == 0 && this.teamAlpha.length == 0) {
+          result = 3 /* tie */;
+        } else if (this.teamBravo.length == 0 && this.teamAlpha.length > 0) {
+          result = 1 /* win */;
+        } else if (this.teamAlpha.length == 0 || this.level.levelTimer.get() > 0) {
+          result = 2 /* loose */;
+        }
+      }
+      return result;
+    }
+    battleEnd() {
+      if (this.battleStatus == 2 /* figth */) {
+        let result = this.endCondition();
+        if (result != 0) {
+          this.battleStatus = 3 /* ended */;
+          this.gameData.result = result;
+          this.gameData.teamAlphaEndCount = this.teamAlpha.length;
+          this.gameData.teamBravoEndCount = this.teamBravo.length;
+          this.gameData.kills = this.kills;
+          gameLevel.level[gameLevel.levelIndex].stars = this.level.stars;
+          campaingState.levelUnlock = this.level.levelIndex + 1 + 1;
+          summaryState.setGameResult(this.gameData);
+          setTimeout(() => {
+            gameStateMachine.setState(summaryState);
+          }, 2e3);
+        }
+      }
+    }
+    newBlood(position, size, team) {
+      let p = new Particle(position.clone(), size.clone(), team);
+      this.blood.push(p);
+    }
+    drawPointer() {
+      if (this.isPlaceUnitAllowed(inputMouse.pointer.Position)) {
+        let size = gameDatabase.getUnitSize(this.currentUnitType).scale(this.level.levelSizefactor);
+        let { gridPosition } = this.isPlaceFree(inputMouse.pointer.Position, size.length());
+        let matrixPosition = this.getMatrix(gridPosition, size, this.removeUnitRadiusIndex);
+        matrixPosition.forEach((item, index) => {
+          let { freePlace } = this.isPlaceFree(item.point, size.length());
+          drawEngine.drawCircle(item.point, Math.floor(size.length()), { stroke: transparent, fill: ["rgb(0,255,0,.3)", "rgb(255,0,0,.3)"][freePlace ? 0 : 1], lineWidth: 3 });
+        });
+      }
+    }
+    getMatrix(position, size, index) {
+      const points = [];
+      const addPoints = (delta) => {
+        for (let i = 0; i < 4; i++) {
+          points.push({ point: position.clone().add(delta.rotate(i * PI / 2)), size2: 10 });
+        }
+      };
+      points.push({ point: position.clone(), size2: 10 });
+      if (index > 0) {
+        const delta1 = new Vector(Math.floor(size.length()), 0);
+        addPoints(delta1);
+        const delta2 = new Vector(Math.floor(size.length()), Math.floor(size.length()));
+        addPoints(delta2);
+      }
+      return points;
+    }
+    drawUI() {
+      if (this.battleStatus == 2 /* figth */) {
+        this.btnClear.visible = false;
+      }
+      drawEngine.drawRectangle(new Vector(0, 0), new Vector(drawEngine.canvasWidth, 110), { stroke: transparent, fill: "rgb(150,0,150,.3)" });
+      drawEngine.drawBar(drawEngine.canvasWidth / 4, 110, this.teamAlpha.length, this.gameData.teamAlphaBeginCount, drawEngine.canvasWidth / 2, "#500", "#f00", 12, false);
+      drawEngine.drawBar(drawEngine.canvasWidth * 3 / 4, 110, this.teamBravo.length, this.gameData.teamBravoBeginCount, drawEngine.canvasWidth / 2, "#005", "#00f", 12, true);
+      let size = new Vector(200, 105);
+      drawEngine.drawRectangle(new Vector(drawEngine.canvasWidth / 2 - size.x / 2, 0), size, { stroke: "#000", fill: "#808" });
+      if (this.battleStatus == 2 /* figth */ && this.teamAlpha.length > 0) {
+        if (this.level.stars == 0 && this.teamBravo.length == 0) {
+          this.level.stars = 1;
+          this.sendStar();
+        }
+      }
+      drawEngine.drawText(Array(this.level.stars).fill("\u2B50").join(""), 80, drawEngine.canvasWidth * 0.9, 75);
+      const xCenter = drawEngine.canvasWidth / 2;
+      drawEngine.drawText("Level " + (this.level.levelIndex + 1), 40, drawEngine.canvasWidth * 0.07, 70);
+      drawEngine.drawText(this.teamAlpha.length + " vs " + this.teamBravo.length, 70, drawEngine.canvasWidth * 0.75, 80);
+      if (this.battleStatus != 1 /* prepare */) {
+        drawEngine.drawText("Kills: " + this.kills.alpha, 30, drawEngine.canvasWidth * 0.5, 50, "#ff0");
+      }
+      if (this.battleStatus == 2 /* figth */) {
+        drawEngine.drawText("" + this.formatTimeRemaining(-1 * this.level.levelTimer.get()), 40, xCenter, 100);
+      }
+      this.buttons.forEach((button) => {
+        button._draw(drawEngine.context);
+      });
+    }
+    sendStar() {
+      if (this.lastDeathPosition) {
+        this.labels.push(new Label("\u2B50", this.lastDeathPosition.clone(), new Vector(50, 50), 1 /* Alpha */));
+        this.lastDeathPosition = void 0;
+      }
+    }
+    formatTimeRemaining(value) {
+      var seconds = parseInt("" + value % 60);
+      return seconds + "s";
+    }
+    mouseDown() {
+      if (inputMouse.pointer.leftButton) {
+        this.placeUnit(inputMouse.pointer.Position);
+      }
+      if (inputMouse.pointer.rigthButton) {
+        this.removeUnit(inputMouse.pointer.Position);
+      }
+    }
+    mouseMove() {
+      if (inputMouse.pointer.leftButton) {
+        this.placeUnit(inputMouse.pointer.Position);
+      }
+      if (inputMouse.pointer.rigthButton) {
+        this.removeUnit(inputMouse.pointer.Position);
+      }
+    }
+    mouseUp() {
+      this.buttons.forEach((button) => button.mouseUpEvent(inputMouse.pointer.Position));
+    }
+    mouseScroll() {
+      this.removeUnitRadiusIndex += 1;
+      if (this.removeUnitRadiusIndex > this.removeUnitRadiusAvailable.length - 1) this.removeUnitRadiusIndex = 0;
+      this.removeUnitRadius = this.removeUnitRadiusAvailable[this.removeUnitRadiusIndex];
+    }
+    contextmenu() {
+      if (this.battleStatus == 1 /* prepare */)
+        this.removeUnit(inputMouse.pointer.Position);
+    }
+    removeUnit(position) {
+      if (this.battleStatus != 1 /* prepare */) return;
+      let factor = this.level.levelSizefactor;
+      let size = gameDatabase.getUnitSize(this.currentUnitType).scale(factor);
+      let removeUnits = this.teamAlpha.filter((f) => Vector.distance(f.Position, position) < this.removeUnitRadius * size.length());
+      removeUnits.forEach((unit) => {
+        let cost = gameDatabase.getDataValues(unit.type).cost;
+        this.playerBattleGold += cost;
+        this.gameData.teamAlphaCost -= cost;
+      });
+      this.units = this.units.filter((f) => f.Team != 1 /* Alpha */ || Vector.distance(f.Position, position) > this.removeUnitRadius * size.length());
+      this.calculateUnitsAvailable();
+    }
+    calculatePlayerCost() {
+      this.gameData.teamAlphaCost = 0;
+      this.teamAlpha.forEach((unit) => {
+        this.gameData.teamAlphaCost += gameDatabase.getDataValues(unit.type).cost;
+      });
+    }
+    placeUnit(position) {
+      if (!this.Active) return;
+      if (this.battleStatus == 3 /* ended */) return;
+      let cost = gameDatabase.getDataValues(this.currentUnitType).cost;
+      if (cost > this.playerBattleGold) {
+        return;
+      }
+      let size = gameDatabase.getUnitSize(this.currentUnitType).scale(this.level.levelSizefactor);
+      let point = position.clone();
+      let { gridPosition } = this.allowedPlace(point, size, this.level.levelSizefactor);
+      if (gridPosition) {
+        let matrixPosition = this.getMatrix(gridPosition, size, this.removeUnitRadiusIndex);
+        let placed = false;
+        matrixPosition.forEach((item) => {
+          let { freePlace } = this.allowedPlace(item.point, size, this.level.levelSizefactor);
+          if (freePlace && cost <= this.playerBattleGold) {
+            let u = this.newUnit(item.point, this.level.levelSizefactor, 1 /* Alpha */, this.currentUnitType);
+            if (this.battleStatus != 1 /* prepare */)
+              u.VisionRange = drawEngine.canvasWidth;
+            this.units.push(u);
+            placed = true;
+          }
+        });
+        placed && sound(SND_UNIT_PLACE);
+        this.calculateUnitsAvailable();
+      }
+    }
+    allowedPlace(position, size, factor) {
+      let { gridPosition, freePlace } = this.isPlaceFree(position, size.length());
+      freePlace = this.isPlaceUnitAllowed(gridPosition) && freePlace;
+      return { gridPosition, freePlace };
+    }
+    /**
+     * keep safe distance to place units
+     * @param position 
+     * @returns 
+     */
+    isPlaceFree(position, size = 32) {
+      let k = Math.floor(size);
+      position = position.clone();
+      let gridPosition = new Vector(k * Math.floor(position.x / k), k * Math.floor(position.y / k));
+      let points = [];
+      this.teamAlpha.forEach((unit) => {
+        points.push(unit.Position.clone());
+      });
+      points = points.map((position2) => {
+        return new Vector(k * Math.floor(position2.x / k), k * Math.floor(position2.y / k));
+      });
+      const uniquePoints = [...new Map(points.map((item) => [item["key"], item])).values()];
+      let freePlace = uniquePoints.filter((f) => f.key == gridPosition.key).length === 0;
+      return { gridPosition, freePlace };
+    }
+    /**
+     * Only in player side 
+     * Only below the top bar
+     * @param position 
+     * @returns 
+     */
+    isPlaceUnitAllowed(position) {
+      return position.x < drawEngine.canvasWidth / 2 && position.y > 120 && position.x > 16 && position.y < drawEngine.canvasHeight - 16;
+    }
+    newUnit(position, sizeFactor, team, type) {
+      let unit = new Troop(position, sizeFactor, team);
+      if (unit.weapon) unit.weapon._length = unit.Size.length() * 0.6;
+      if (type == 1 /* Testudo */) {
+        let testudo = new Testudo(position, sizeFactor, team);
+        unit = testudo;
+      } else if (type == 2 /* Archer */) {
+        let archer = new Archer(position, sizeFactor, team);
+        archer.shootHandler = (targetPosition, velocity) => {
+          let arrow = createArrow(archer, velocity, targetPosition, this.level.levelSizefactor);
+          this.projectiles.push(arrow);
+          if (this.units.length < 10)
+            sound(SND_ARROW_SHOOT);
+        };
+        unit = archer;
+      } else if (type == 4 /* Artillery */) {
+        let artillery = new Artillery(position, sizeFactor, team);
+        artillery.shootHandler = (targetPosition, velocity) => {
+          let cannonBall = createCannonBall(artillery, velocity, targetPosition, randInt(50, 300), this.level.levelSizefactor);
+          cannonBall.explodeHandler = (explosion) => {
+            this.projectiles.push(explosion);
+            sound(SND_EXPLOSION);
+          };
+          this.projectiles.push(cannonBall);
+        };
+        unit = artillery;
+      } else if (type == 5 /* Cavalry */) {
+        let cavalry = new Cavalry(position, sizeFactor, team);
+        unit = cavalry;
+      } else if (type == 3 /* Knight */) {
+        let knight = new Knight(position, sizeFactor, team);
+        unit = knight;
+        if (unit.weapon) unit.weapon._length = unit.Size.length() * 0.8;
+      }
+      unit.deathHandler = () => {
+        let cost2 = gameDatabase.getDataValues(unit.type).cost;
+        if (unit.Team == 2 /* Bravo */) {
+          this.lastDeathPosition = unit.Position.clone();
+          this.labels.push(new Label("+1", unit.Position.clone(), unit.Size.clone().scale(0.7), unit.Team, "#ff0"));
+        }
+        if (unit.type == 4 /* Artillery */) {
+          for (let index = 0; index < rand(2, 4); index++) {
+            let targetPosition = unit.Position.clone().add(Vector.rand().scale(60));
+            let { velocity } = unit.calculateShoot(targetPosition);
+            let cannonBall = createCannonBall(unit, velocity, targetPosition, randInt(50, 300), this.level.levelSizefactor);
+            cannonBall.explodeHandler = (explosion) => {
+              this.projectiles.push(explosion);
+              sound(SND_EXPLOSION);
+            };
+            this.projectiles.push(cannonBall);
+          }
+        }
+        this.newBlood(unit.Position, unit.Size.clone().scale(1.2), unit.Team);
+        unit.draw(drawEngine.contextDeath, true);
+        if (unit.Team == 1 /* Alpha */)
+          this.kills.bravo += 1;
+        else {
+          this.kills.alpha += 1;
+        }
+      };
+      unit.jumping = () => {
+      };
+      let cost = gameDatabase.getDataValues(unit.type).cost;
+      this.playerBattleGold -= cost;
+      this.gameData.teamAlphaCost += cost;
+      return unit;
+    }
+    getAlphaCost() {
+      let total = 0;
+      this.teamAlpha.forEach((unit) => {
+        total += gameDatabase.getDataValues(unit.type).cost;
+      });
+      return total;
+    }
+    // private recalculateCost(team: number, unit: Troop) {
+    //   if (team == Team.Alpha)
+    //     this.gameData.teamAlphaCost += gameDatabase.getDataValues(unit.type).cost;
+    //   if (team == Team.Bravo)
+    //     this.gameData.teamBravoCost += gameDatabase.getDataValues(unit.type).cost;
+    // }
+    calculateUnitsAvailable() {
+      if (this.btnTroop && this.btnTestudo && this.btnArcher && this.btnKnight && this.btnArtillery && this.btnCavalry) {
+        this.btnTroop.data = "" + this.calculateAvailable(0 /* Troop */);
+        this.btnTestudo.data = "" + this.calculateAvailable(1 /* Testudo */);
+        this.btnArcher.data = "" + this.calculateAvailable(2 /* Archer */);
+        this.btnKnight.data = "" + this.calculateAvailable(3 /* Knight */);
+        this.btnArtillery.data = "" + this.calculateAvailable(4 /* Artillery */);
+        this.btnCavalry.data = "" + this.calculateAvailable(5 /* Cavalry */);
+        this.btnGold.data = "" + this.playerBattleGold;
+      }
+    }
+    calculateAvailable(type) {
+      return Math.floor(this.playerBattleGold / gameDatabase.getDataValues(type).cost);
+    }
+    createGameButtons() {
+      this.buttons = [];
+      this.placeButtons = [];
+      let size = 60;
+      const posY = 10 + size / 2;
+      let btnExit = new Button(40, 40, size, size, "\u21A9", "Back", 60);
+      btnExit.visible = true;
+      btnExit.clickCB = () => {
+        if (this.battleStatus == 1 /* prepare */) {
+          this.teamAlpha.forEach((unit) => {
+            let cost = gameDatabase.getDataValues(unit.type).cost;
+            this.playerBattleGold += cost;
+            this.gameData.teamAlphaCost -= cost;
+          });
+        }
+        this.playerBankGold = this.playerBattleGold;
+        this.playerBattleGold = 0;
+        gameStateMachine.setState(campaingState);
+      };
+      this.buttons.push(btnExit);
+      this.btnGold = new Button(drawEngine.canvasWidth * 0.13, posY, size, size, "\u{1F4B0}", "");
+      this.btnGold.clickCB = () => {
+      };
+      this.placeButtons.push(this.btnGold);
+      let count = 0;
+      let refX = drawEngine.canvasWidth / 5.4;
+      for (const unitType of unitTypes) {
+        const cost = gameDatabase.getDataValues(unitType).cost;
+        const button = this.createUnitButton(refX - size / 2 + size * 1.2 * count++, posY, size, unitType, "", `Place ${unitNames[unitType]} for ${cost}$`);
+        if (unitType == 0 /* Troop */) this.btnTroop = button;
+        if (unitType == 1 /* Testudo */) this.btnTestudo = button;
+        if (unitType == 2 /* Archer */) this.btnArcher = button;
+        if (unitType == 3 /* Knight */) this.btnKnight = button;
+        if (unitType == 4 /* Artillery */) this.btnArtillery = button;
+        if (unitType == 5 /* Cavalry */) this.btnCavalry = button;
+        this.placeButtons.push(button);
+      }
+      this.btnClear = new Button(refX - size / 2 + size * 1.2 * count++, posY, size, size, "\u{1F5D1}", "Clear");
+      this.btnClear.visible = true;
+      this.btnClear.clickCB = () => {
+        this.teamAlpha.forEach((unit) => {
+          let cost = gameDatabase.getDataValues(unit.type).cost;
+          this.playerBattleGold += cost;
+          this.gameData.teamAlphaCost -= cost;
+        });
+        this.units = this.units.filter((f) => f.Team != 1 /* Alpha */);
+        this.calculateUnitsAvailable();
+      };
+      this.placeButtons.push(this.btnClear);
+      this.btnFigth = new Button(drawEngine.canvasWidth / 2, 50, 200, 110, "\u2694", "Figth!", 100);
+      this.btnFigth.visible = true;
+      this.btnFigth.clickCB = () => {
+        if (this.battleStatus == 1 /* prepare */) {
+          this.battleStatus = 2 /* figth */;
+          this.btnFigth.visible = false;
+          this.fight();
+        }
+      };
+      this.buttons.push(this.btnFigth);
+      let bbb = [...[btnExit], ...[this.btnClear], ...[this.btnFigth], ...this.placeButtons];
+      Button.setHover(bbb);
+      this.btnFigth.clickEvent = () => {
+        sound(SND_BATTLE_BEGIN);
+      };
+      this.buttons = [...this.buttons, ...this.placeButtons];
+    }
+    createUnitButton(x, y, size, type, text, title) {
+      let btn = new Button(x, y, size, size, text, title);
+      btn.visible = true;
+      let pos = new Vector(0, -4), sizeFactor = 1.8;
+      const entityClasses = {
+        [0 /* Troop */]: Troop,
+        [1 /* Testudo */]: Testudo,
+        [2 /* Archer */]: Archer,
+        [3 /* Knight */]: Knight,
+        [4 /* Artillery */]: Artillery,
+        [5 /* Cavalry */]: Cavalry
+      };
+      const typeValue = type;
+      const EntityClass = entityClasses[typeValue];
+      btn.unit = new EntityClass(pos, sizeFactor, 1 /* Alpha */);
+      if (btn.unit) btn.unit.showBars = false;
+      btn.clickCB = (button) => {
+        this.currentUnitType = button.unit.type;
+      };
+      this.placeButtons.push(btn);
+      return btn;
+    }
+  };
+  var gameState = new GameState();
+
+  // bcb/w/src/game-states/campaign.state.ts
+  var CampaignState = class {
+    //.601 // 
+    constructor() {
+      __publicField(this, "Active", false);
+      __publicField(this, "_levelUnlock", 1);
+      __publicField(this, "maxCols", 4);
+      __publicField(this, "btnWidth", 400);
+      __publicField(this, "btnHeight", 110);
+      __publicField(this, "buttons", []);
+      __publicField(this, "count", 0);
+      __publicField(this, "col", 0);
+      __publicField(this, "row", 0);
+      __publicField(this, "campaing");
+      // Map
+      __publicField(this, "gameMap");
+      __publicField(this, "defMapDim");
+      __publicField(this, "defTileSize");
+      __publicField(this, "seed", Math.random());
+      this.defTileSize = new Vector(40 / 2, 44 / 2);
+      this.defMapDim = new Vector(48 * 2, 25 * 2);
+      this.gameMap = new GameMap(this.defMapDim, this.defTileSize, this.seed, themeDef.snow);
+      this.campaing = [...gameLevel.level];
+    }
+    get levelUnlock() {
+      return this._levelUnlock;
+    }
+    set levelUnlock(value) {
+      this._levelUnlock = value;
+    }
+    get posX() {
+      if (this.count % this.maxCols == 0) {
+        this.row++;
+        this.col = 0;
+      } else this.col++;
+      return drawEngine.canvasWidth / 2 - this.btnWidth * 0.8 * this.maxCols / 2 + this.col * this.btnWidth * 1.1;
+    }
+    get posY() {
+      return drawEngine.canvasHeight / 2 - this.btnHeight * 4 / 2 + this.row * 120;
+    }
+    onEnter() {
+      this.buttons = [];
+      this.count = 0;
+      this.row = 0;
+      this.createButonsCampaing();
+      this.row++;
+      let btn = new Button(drawEngine.canvasWidth / 2, this.posY, 500, 80, "Back", "");
+      btn.clickCB = () => {
+        gameStateMachine.setState(menuState);
+      };
+      this.buttons.push(btn);
+      Button.setHover([btn]);
+      btn = new Button(drawEngine.canvasWidth * 0.95, drawEngine.canvasHeight * 0.9, 60, 60, "\u{1F3B2}", "Cheat", 40);
+      btn.clickEvent = () => {
+        gameLevel.levelIndex += 1;
+        campaingState.levelUnlock = gameState.level.levelIndex + 1;
+        this.onEnter();
+      };
+      this.buttons.push(btn);
+      inputMouse.eventMouseDown = () => this.mouseDown();
+    }
+    createButonsCampaing() {
+      this.count = 0;
+      this.buttons = [];
+      let { style, styleHover } = gameDatabase.getButtonStyle();
+      this.campaing.forEach((item, index) => {
+        const btn = new Button(this.posX, this.posY, this.btnWidth, this.btnHeight, index + 1 + "", "", 10);
+        if (index + 1 > this.levelUnlock) {
+          btn.enabled = false;
+          style.color = "rgb(0,0,150,.8)";
+          styleHover.color = "rgb(0,0,150,.8)";
+        } else {
+          Button.setHover([btn]);
+          style.color = "rgb(150,0,0,.8)";
+          styleHover.color = "rgb(150,0,0,.8)";
+        }
+        btn.colors.default = JSON.parse(JSON.stringify(style));
+        btn.colors.hover = JSON.parse(JSON.stringify(styleHover));
+        btn.clickCB = () => {
+          gameStateMachine.setState(gameState);
+          gameState.init(index);
+        };
+        if (index == gameLevel.finalLevelIndex) {
+          btn.Position.x = drawEngine.canvasWidth / 2;
+        }
+        this.buttons.push(btn);
+        this.count++;
+      });
+    }
+    onLeave() {
+      this.buttons = [];
+      this.count = 0;
+      this.row = 0;
+      inputMouse.eventMouseDown = () => {
+      };
+    }
+    onUpdate(dt) {
+      this.gameMap.drawTileMap(drawEngine.context);
+      const xCenter = drawEngine.context.canvas.width / 2;
+      drawEngine.drawText("Levels", 80, xCenter, 300);
+      this.buttons.forEach((button, index) => {
+        button._update(dt);
+        button._draw(drawEngine.context);
+        if (!button.enabled) {
+          drawEngine.drawText("\u{1F512}", 70, button.Position.x, button.Position.y + 22);
+        } else if (gameLevel.level[index]) {
+          if (gameLevel.level[index].stars > 0) {
+            drawEngine.drawText(Array(gameLevel.level[index].stars).fill("\u2B50").join(""), 30, button.Position.x + button.Size.x * 0.3, button.Position.y + 12);
+          }
+          if (gameLevel.level[index].highScore > 0) {
+            drawEngine.drawText("Highdcore:", 25, button.Position.x - button.Size.x * 0.3, button.Position.y - button.Size.y * 0.25);
+            drawEngine.drawText("" + gameLevel.level[index].highScore, 35, button.Position.x - button.Size.x * 0.3, button.Position.y + 12);
+          }
+        }
+      });
+      if (inputKeyboard.isEscape) {
+        gameStateMachine.setState(menuState);
+      }
+    }
+    mouseDown() {
+      if (inputMouse.pointer.leftButton) {
+        this.buttons.forEach((button) => button.mouseUpEvent(inputMouse.pointer.Position));
+      }
+    }
+  };
+  var campaingState = new CampaignState();
+
+  // bcb/w/src/game-states/units.state.ts
+  var UnitsState = class {
+    constructor() {
+      __publicField(this, "maxCols", 6);
+      __publicField(this, "btnWidth", 230);
+      __publicField(this, "btnHeight", 60);
+      __publicField(this, "buttons", []);
+      __publicField(this, "lables", []);
+      __publicField(this, "count", 0);
+      __publicField(this, "col", 0);
+      __publicField(this, "row", 0);
+      __publicField(this, "army", []);
+      __publicField(this, "gameObjects", []);
+      __publicField(this, "targetPoint");
+      __publicField(this, "theArcher");
+      __publicField(this, "theArtillery");
+      __publicField(this, "Active", false);
+      __publicField(this, "targetPress", false);
+      this.targetPoint = new Vector(drawEngine.canvasWidth / 2, drawEngine.canvasHeight * 0.2);
+    }
+    get posX() {
+      if (this.count % this.maxCols == 0) {
+        this.row++;
+        this.col = 0;
+      } else this.col++;
+      return drawEngine.canvasWidth / 2 - this.btnWidth / 2 - this.btnWidth * this.maxCols / 2 + this.col * 320;
+    }
+    get posY() {
+      return drawEngine.canvasHeight / 2 - this.btnHeight * 3 + this.row * 200;
+    }
+    onEnter() {
+      const Position = new Vector(0, 0);
+      this.army = [];
+      gameDatabase.unitsData.forEach((item) => {
+        let unit = new Troop(Position, 2, 1 /* Alpha */);
+        if (item.name == unitNames[1 /* Testudo */]) {
+          let testudo = new Testudo(Position, 2, 1 /* Alpha */);
+          unit = testudo;
+        }
+        if (item.name == unitNames[2 /* Archer */]) {
+          let archer = new Archer(Position, 2, 1 /* Alpha */);
+          archer.shootCoolDownValue /= 2;
+          archer.shootHandler = (position, velocity) => {
+            let arrow = createArrow(archer, velocity, position);
+            this.gameObjects.push(arrow);
+            sound(SND_ARROW_SHOOT);
+          };
+          unit = archer;
+          this.theArcher = archer;
+        }
+        if (item.name == unitNames[3 /* Knight */])
+          unit = new Knight(Position, 2, 1 /* Alpha */);
+        if (item.name == unitNames[4 /* Artillery */]) {
+          let artillery = new Artillery(Position, 2, 1 /* Alpha */);
+          artillery.shootCoolDownValue /= 2;
+          artillery.shootHandler = (targetPosition, velocity, zv) => {
+            let cannonBall = createCannonBall(artillery, velocity, targetPosition, randInt(50, 300));
+            cannonBall.explodeHandler = (explosion) => {
+              this.gameObjects.push(explosion);
+              sound(SND_EXPLOSION);
+            };
+            this.gameObjects.push(cannonBall);
+          };
+          unit = artillery;
+          this.theArtillery = artillery;
+        }
+        if (item.name == unitNames[5 /* Cavalry */])
+          unit = new Cavalry(Position, 2, 1 /* Alpha */);
+        this.army.push({ name: item.name, data: item, unit });
+      });
+      this.lables = [];
+      this.count = 0;
+      this.row = 0;
+      let label;
+      gameDatabase.unitsData.forEach((item, index) => {
+        label = { x: this.posX, y: this.posY, text: item.name };
+        this.lables.push(label);
+        this.count++;
+      });
+      this.row++;
+      this.row++;
+      let btn = new Button(drawEngine.canvasWidth / 2, this.posY, 500, 80, "Back", "");
+      btn.clickCB = () => {
+        gameStateMachine.setState(menuState);
+      };
+      this.buttons.push(btn);
+      this.lables.forEach((label2) => {
+        let item = this.army.filter((f) => f.name == label2.text)[0];
+        if (item) item.unit.Position = new Vector(label2.x, label2.y - 120);
+      });
+      inputMouse.eventMouseDown = () => this.mouseDown();
+      inputMouse.eventMouseMove = () => this.mouseMove();
+      inputMouse.eventMouseUp = () => this.mouseUp();
+    }
+    onLeave() {
+      this.buttons = [];
+      inputMouse.eventMouseDown = () => {
+      };
+    }
+    onUpdate(dt) {
+      this.gameObjects.forEach((item) => {
+        if (item.healthPoints < 1) item.destroy();
+      });
+      this.gameObjects = this.gameObjects.filter((f) => {
+        return f.Active && f.healthPoints > 0;
+      });
+      this.gameObjects.forEach((item) => {
+        item._update(dt);
+      });
+      this.gameObjects.forEach((projectile) => {
+        projectile.Velocity.add(projectile.Acceleration);
+        projectile.Position.add(projectile.Velocity);
+        projectile.Acceleration.scale(0);
+      });
+      const xCenter = drawEngine.context.canvas.width / 2;
+      drawEngine.drawText("13th Century Army", 80, xCenter, 300);
+      const jump = Math.sin(time) > 0;
+      const dir = Math.sin(time * 2) > 0;
+      const attack = Math.sin(time * 4) > 0;
+      this.buttons.forEach((button) => {
+        button._update(dt);
+        button._draw(drawEngine.context);
+      });
+      this.lables.forEach((label) => {
+        drawEngine.drawText(label.text, 50, label.x, label.y + 20, "#880");
+        let item = this.army.find((f) => f.name == label.text);
+        if (item) {
+          if (jump)
+            item.unit.doJump();
+          if (attack) {
+            item.unit.attack();
+          }
+          item.unit.shootTo(this.targetPoint);
+          item.unit._update(dt);
+          drawEngine.drawCircle(new Vector(label.x, label.y - 120), 150, { stroke: "#800", fill: "#222", lineWidth: 10 });
+          item.unit.draw(drawEngine.context, dir);
+          let fontSize = 30, row = 1, space = fontSize * 1.3;
+          drawEngine.drawText("cost: " + item.data.cost, fontSize, label.x, label.y + ++row * space);
+          drawEngine.drawText("Armor: " + item.data.armor, fontSize, label.x, label.y + ++row * space);
+          drawEngine.drawText("Damage: " + item.data.attackDamage, fontSize, label.x, label.y + ++row * space);
+          drawEngine.drawText("Cooldown: " + item.data.attackCoolDown, fontSize, label.x, label.y + ++row * space);
+          drawEngine.drawText("Speed: " + Math.floor(item.data.speedFactor * item.unit.Radius), fontSize, label.x, label.y + ++row * space);
+          item.data.shootRangeFactor && drawEngine.drawText("Range: " + Math.floor(item.data.shootRangeFactor * item.unit.Radius), fontSize, label.x, label.y + ++row * space);
+          item.data.shootDamage && drawEngine.drawText("Shoot: " + item.data.shootDamage, fontSize, label.x, label.y + ++row * space);
+          item.data.shootCoolDown && drawEngine.drawText("Cooldown: " + item.data.shootCoolDown, fontSize, label.x, label.y + ++row * space);
+          drawEngine.drawText("\u{1F3AF}", fontSize * 3, this.targetPoint.x, this.targetPoint.y + 30);
+        }
+      });
+      drawEngine.drawItems(this.gameObjects);
+      if (inputKeyboard.isEscape) {
+        gameStateMachine.setState(menuState);
+      }
+    }
+    mouseDown() {
+      if (!this.Active) return;
+      if (inputMouse.pointer.leftButton) {
+        if (Vector.distance(this.targetPoint, inputMouse.pointer.Position) < 50) {
+          this.targetPoint = inputMouse.pointer.Position.clone();
+          this.targetPress = true;
+        }
+      }
+    }
+    mouseMove() {
+      if (!this.Active) return;
+      if (inputMouse.pointer.leftButton && this.targetPress) {
+        this.targetPoint = inputMouse.pointer.Position.clone();
+      }
+    }
+    mouseUp() {
+      if (!this.Active) return;
+      this.buttons.forEach((button) => button.mouseUpEvent(inputMouse.pointer.Position));
+      this.theArcher?.shootTo(this.targetPoint);
+      this.theArtillery?.shootTo(this.targetPoint);
+      this.targetPress = false;
+    }
+  };
+  var unitsState = new UnitsState();
+
+  // bcb/w/src/game-states/menu.state.ts
+  var MenuState = class {
+    //.601 // 
+    constructor() {
+      __publicField(this, "Active", false);
+      __publicField(this, "buttons", []);
+      __publicField(this, "count", 0);
+      // Map
+      __publicField(this, "gameMap");
+      __publicField(this, "defMapDim");
+      __publicField(this, "defTileSize");
+      __publicField(this, "seed", Math.random());
+      this.defTileSize = new Vector(40 / 2, 44 / 2);
+      this.defMapDim = new Vector(48 * 2, 25 * 2);
+      this.gameMap = new GameMap(this.defMapDim, this.defTileSize, this.seed, themeDef.forest);
+    }
+    get posY() {
+      return 500 + this.count++ * 100;
+    }
+    onEnter() {
+      this.buttons = [];
+      this.count = 0;
+      let btn;
+      const refX = drawEngine.canvasWidth / 2;
+      let options = [0, 1 /* easy */, 2 /* medium */, 3 /* hard */];
+      btn = new Button(refX + 450, this.posY, 300, 80, ["", "Easy", "Medium", "Hard"][gameState.gameMode]);
+      btn.clickCB = (button) => {
+        let next = gameState.gameMode + 1;
+        if (next >= options.length) next = 1 /* easy */;
+        gameState.gameMode = next;
+        button.text = ["", "Easy", "Medium", "Hard"][next];
+      };
+      this.buttons.push(btn);
+      this.count--;
+      btn = new Button(refX, this.posY, 500, 80, "Play");
+      btn.clickCB = () => {
+        gameStateMachine.setState(gameState);
+        gameState.init(campaingState.levelUnlock - 1);
+      };
+      this.buttons.push(btn);
+      btn = new Button(refX, this.posY, 500, 80, "Army");
+      btn.clickCB = () => {
+        gameStateMachine.setState(unitsState);
+      };
+      this.buttons.push(btn);
+      btn = new Button(refX, this.posY, 500, 80, "Campaign");
+      btn.clickCB = () => {
+        gameStateMachine.setState(campaingState);
+      };
+      this.buttons.push(btn);
+      Button.setHover(this.buttons);
+      inputMouse.eventMouseDown = () => this.mouseDown();
+    }
+    onLeave() {
+      this.buttons = [];
+      inputMouse.eventMouseDown = () => {
+      };
+    }
+    onUpdate(dt) {
+      if (time % 5 == 0) {
+        let n;
+        do {
+          n = randInt(0, themeCollection.length);
+        } while (n == this.gameMap.theme);
+        this.gameMap.theme = n;
+        this.gameMap.seed = Math.random();
+        this.gameMap.Init();
+      }
+      this.gameMap.drawTileMap(drawEngine.context);
+      const xCenter = drawEngine.context.canvas.width / 2;
+      drawEngine.drawText("Battle commander", 150, xCenter, 250);
+      drawEngine.drawText("Middle Ages", 60, xCenter, 350);
+      this.buttons.forEach((button) => {
+        button._update(dt);
+        button._draw(drawEngine.context);
+      });
+      drawEngine.drawText("@santiHerranz", 30, drawEngine.canvasWidth * 0.9, drawEngine.canvasHeight * 0.9, "#aaa");
+      drawEngine.drawText("for JS13K 2023", 30, drawEngine.canvasWidth * 0.9, drawEngine.canvasHeight * 0.93, "#fff");
+    }
+    toggleFullscreen() {
+    }
+    mouseDown() {
+      if (inputMouse.pointer.leftButton) {
+        this.buttons.forEach((button) => button.mouseUpEvent(inputMouse.pointer.Position));
+      }
+    }
+  };
+  var menuState = new MenuState();
+
+  // bcb/w/src/index.ts
+  var time = 0;
+  var FPS = 60;
+  var frame = 0;
+  var appSprite;
+  var previousTime = 0;
+  var interval = 1e3 / FPS;
+  var soundWaitTime = new Timer(0);
+  var transparent = "transparent";
+  var imageData = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAMAAADaHo1mAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAhUExURf8AAO7DmgAAAM3NzUs8GktpL4pvMIGBgTw8PD4+PgAAAHbVe90AAAALdFJOU/////////////8ASk8B8gAAAAlwSFlzAAAOvwAADr8BOAVTJAAAAYBJREFUSEu9kotSwzAMBKkJL///B+OTVrbsPkggZWdaJSd8y6R5qSfyYnADpwm83CBxjgjWf26CcoPI2CmwQ+vZhPV2CI39guuzCdtdOqRityAgWGgLug1ScZrgcimlqFyDVEwHHlWI++sdAjvskCy8dggy9oRcoKFo23xj3w3KDaIZ2hsEmfknuCGgGTyboBsIBxQHirZGG1nAtuFhhuaAtMO5oCXql2EI2BkeZtRaSv+QdjgHSlRfShLcewvgB0F9m4j+sj1VsJX2SQK9X244LqC4Y/1GFgw8zBwTUC4QUBx4mHkgUA3FjhUHRwQJUkFR411wLWx1U+DZBMVAKHqTC/zK8CWCq7dg5WOCUFiTFf5NMCuIRBQ1PoVfCt8joLjj6YBHMyB3aJwF7M4UzLC7KfAs0x4LzQZpQOWC7+I3qPqFgukhGw8F9PkY+HISxLSLlSj+f0HU+bffxk0S2CsQUxcrkdvMfxBdTB/cnC4Y1Ywh+D0hZKY7bZ8p+Kq11m+Xf1ayHeIGzQAAAABJRU5ErkJggg==";
+  var runApp = async (image) => {
+    appSprite = image;
+    createUnitsDatabase();
+    createGameStateMachine(menuState);
+    (function draw(currentTime) {
+      frame += 1;
+      time = frame / FPS;
+      const delta = currentTime - previousTime;
+      if (delta >= interval) {
+        previousTime = currentTime - delta % interval;
+        inputKeyboard.queryController();
+        drawEngine.context.clearRect(0, 0, drawEngine.canvasWidth, drawEngine.canvasHeight);
+        gameStateMachine.getState().onUpdate(delta);
+      }
+      requestAnimationFrame(draw);
+    })(0);
+  };
+  var loadImage = async (url) => {
+    const image = new Image();
+    image.src = url;
+    return new Promise((resolve) => {
+      image.onload = () => resolve(image);
+    });
+  };
+  loadImage(imageData).then(runApp);
+})();
+
+/* store copy: give keyboard focus on click */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body></html>
