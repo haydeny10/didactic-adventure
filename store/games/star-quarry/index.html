@@ -1,0 +1,1952 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Star Quarry by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Star Quarry</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one-screen game that fits any iframe (e.g. 907×510) with no page scroll — compact top bar with galaxy route, live mine scene left, tabbed console right (scene on top, console below when narrow/portrait). Single deliberate dark "deep space" look. */
+:root{
+  --void:#070b16; --hull:#0f1628; --panel:#152038; --line:#24314f;
+  --text:#e6ecff; --dim:#8d9bc2; --accent:#ffb547; --good:#5ee0a0; --warn:#ff6b6b;
+  --planet:#c46a3c;
+  --f-display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--void);color:var(--text);font-family:var(--f-body);font-size:13px;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;padding-block:8px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);margin:0;letter-spacing:.02em}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 11px;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:#1b1206;border-color:var(--accent);font-weight:600}
+.btn-accent:hover:not(:disabled){filter:brightness(1.08)}
+/* top bar */
+.top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:var(--hull);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.brand{font-family:var(--f-display);font-size:16px;font-weight:700;white-space:nowrap}
+.stats{display:flex;gap:4px 16px;flex-wrap:wrap}
+.stat{display:flex;gap:6px;align-items:baseline}
+.stat .v{font-size:15px}
+.stat .v.cash{color:var(--accent)}
+.orbit{display:flex;gap:4px;overflow-x:auto;margin-left:auto;max-width:100%;padding:3px 2px}
+.mute{padding:3px 8px;font-size:14px;line-height:1}
+.pl{position:relative;flex:0 0 auto;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-family:var(--f-num);border:2px solid transparent;padding:0;color:#fff}
+.pl.locked{opacity:.3;filter:grayscale(.8);cursor:not-allowed}
+.pl.cur{border-color:var(--text);box-shadow:0 0 10px var(--planet)}
+.pl.done::after{content:"★";font-size:8px;position:absolute;right:-3px;top:-5px;color:var(--accent)}
+/* play area */
+.play{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr);gap:8px;min-height:0}
+@media (orientation:portrait) and (max-width:900px){.play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(200px,42%) minmax(0,1fr)}}
+.orbit{min-width:0;scrollbar-width:none}
+.orbit::-webkit-scrollbar{display:none}
+@media (min-width:700px){.top{flex-wrap:nowrap}.stats{flex-wrap:nowrap;white-space:nowrap}.mute{flex:0 0 auto}}   /* one row on wide screens; the planet route scrolls if space runs out */
+.app{grid-template-columns:minmax(0,1fr)}
+.scene-card{background:var(--hull);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;min-height:0}
+.scene-card{min-width:0}
+.panel{min-width:0}
+.scene-card canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.scene-card canvas:active{cursor:grabbing}
+.mine .depth{cursor:pointer}
+.scene-hud{position:absolute;left:10px;top:8px;display:grid;gap:1px;pointer-events:none;max-width:60%}
+.scene-hud h2{font-size:15px;text-shadow:0 2px 8px #000}
+.scene-hud p{margin:0;font-size:11px;opacity:.85;text-shadow:0 1px 4px #000}
+.scene-hud #pHazard{pointer-events:auto;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.hz-list{display:grid;gap:6px;text-align:left;max-height:55vh;overflow-y:auto;padding-right:4px}
+.hz{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;line-height:1.45;display:grid;gap:2px}
+.hz b{font-size:12.5px}
+.hz.here{border-color:var(--accent)}
+.hz.locked{opacity:.5}
+.hz .meta{color:var(--dim);font-size:11px}
+.hz-key{text-align:left;font-size:11.5px;color:var(--dim);line-height:1.5;margin:0}
+/* console */
+.panel{background:var(--hull);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;border:0;border-radius:0;background:transparent;padding:8px 4px;font-family:var(--f-display);font-size:12px;color:var(--dim);position:relative}
+.tab[aria-selected="true"]{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.tab .dot{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tabbody{overflow-y:auto;padding:10px;display:grid;gap:10px;align-content:start;min-height:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px}
+.box h3{font-size:14px}
+.chain{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:11px;color:var(--dim)}
+.chain b{color:var(--text);font-weight:500}
+.chain .bn{color:var(--warn)}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.seg{display:flex;gap:4px}
+.seg button{padding:4px 9px;font-size:11px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.mines{display:grid;gap:5px}
+.mine{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+.mine .depth{font-family:var(--f-num);font-size:10px;color:var(--dim);text-align:center;line-height:1.2}
+.mine .depth b{display:block;font-size:14px;color:var(--text)}
+.mine .info{min-width:0}
+.mine .row1{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.mine .lvl{font-size:11px;color:var(--dim)}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--planet)}
+.mine.locked{border-style:dashed}
+.mine button{min-width:100px;text-align:right;font-size:11px;padding:5px 8px}
+.mine button .c{display:block;font-family:var(--f-num)}
+.rowx{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.boost-on{color:var(--good)}
+.note{font-size:11px;color:var(--dim);margin:0;line-height:1.5}
+.progress{height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.toggle{display:flex;align-items:center;gap:8px;font-size:12px}
+.scrim{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px;z-index:20}
+.modal{background:var(--hull);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:380px;width:100%;display:grid;gap:10px;text-align:center;max-height:100%;overflow:auto}
+.modal h3{font-size:17px}
+.adbox{height:100px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--dim);font-family:var(--f-num)}
+/* tutorial coach */
+.coach{position:fixed;z-index:15;width:min(290px,calc(100vw - 24px));background:var(--hull);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px #000c;display:grid;gap:6px}
+.coach h3{font-size:15px}
+.coach p{margin:0;font-size:12px;line-height:1.5;color:var(--text)}
+.coach .rowx button{padding:6px 10px;font-size:12px}
+.coach #coachSkip{background:transparent;border-color:transparent;color:var(--dim)}
+.tut-target{outline:2px solid var(--accent)!important;outline-offset:2px;animation:tutPulse 1.3s ease-in-out infinite}
+@keyframes tutPulse{0%,100%{box-shadow:0 0 0 0 #ffb54700}50%{box-shadow:0 0 0 6px #ffb54755}}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}.tut-target{animation:none}}
+/* goals, research, skins */
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:12px}
+.goal .progress{grid-column:1/-1;height:4px}
+.goal button{font-size:11px;padding:5px 9px}
+.goal.done{color:var(--dim)}
+.streak{display:flex;gap:4px}
+.streak i{flex:1;height:22px;border-radius:5px;background:var(--line);display:grid;place-items:center;font-style:normal;font-size:10px;font-family:var(--f-num);color:var(--dim)}
+.streak i.on{background:var(--accent);color:#1b1206}
+.streak i.today{outline:2px solid var(--text)}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:5px}
+.ach{border:1px solid var(--line);border-radius:8px;padding:6px 7px;font-size:11px;line-height:1.3;color:var(--dim);opacity:.55}
+.ach b{display:block;color:var(--text);font-size:11.5px}
+.ach.got{opacity:1;border-color:var(--accent)}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px}
+.skin{display:grid;gap:3px;justify-items:center;padding:6px 4px;font-size:10px;line-height:1.2;text-align:center}
+.skin .sw{width:22px;height:22px;border-radius:6px;border:1px solid #0006}
+.skin[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.rs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;font-size:12px}
+.rs .note{grid-column:1}
+.rs button{grid-row:1/3;grid-column:2;font-size:11px;padding:5px 9px}
+/* events + toast */
+.ev-pill{position:absolute;right:10px;top:8px;z-index:3;font-size:12px;padding:6px 10px;border-color:var(--accent);background:#0f1628e6;max-width:60%;text-align:left}
+.ev-pill.passive{cursor:default;border-color:var(--good);color:var(--good)}
+.toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:25;background:var(--hull);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;font-size:12.5px;box-shadow:0 8px 24px #000a;max-width:calc(100vw - 24px);pointer-events:none;transition:opacity .3s}
+textarea.code{width:100%;height:90px;background:var(--void);color:var(--text);border:1px solid var(--line);border-radius:8px;font:11px var(--f-num);padding:8px;resize:none;user-select:text;-webkit-user-select:text}
+/* active skills: round buttons bottom-left of the mine view */
+.skills{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;gap:7px}
+.sk{position:relative;width:46px;height:46px;min-height:0;border-radius:50%;padding:0;font-size:19px;background:#0f1628e8;border:2px solid var(--accent);display:grid;place-items:center;overflow:hidden}
+.sk .ring{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.sk .t{position:absolute;inset:0;display:grid;place-items:center;font:700 11px var(--f-num);color:#fff;text-shadow:0 1px 3px #000}
+.sk.on{border-color:var(--good);box-shadow:0 0 14px #5ee0a0aa}
+.sk.cool{border-color:var(--line)}
+.sk:disabled{opacity:.4}
+@media (max-width:560px),(max-height:440px){.skills{gap:5px;left:7px;bottom:7px}.sk{width:36px;height:36px;font-size:15px}.orbi{bottom:50px}}
+/* ORBI the ship assistant */
+.orbi{position:absolute;left:10px;bottom:64px;z-index:4;display:flex;gap:8px;align-items:flex-end;max-width:min(330px,80%);cursor:pointer;animation:orbiIn .3s ease-out}
+.orbi p{margin:0;background:#0f1628f2;border:1px solid #7fe7ff88;border-radius:12px 12px 12px 3px;padding:7px 10px;font-size:12px;line-height:1.4;box-shadow:0 6px 18px #000a}
+.orbi b{color:#7fe7ff;font:700 10px var(--f-num);letter-spacing:.08em;display:block}
+.orbi-face{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e6f4ff,#7d88a8 70%);border:2px solid #7fe7ff;display:grid;place-items:center;box-shadow:0 0 12px #7fe7ff66}
+.orbi-face i{width:14px;height:6px;border-radius:3px;background:#0e1426;position:relative}
+.orbi-face i::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:4px;border-radius:2px;background:#7fe7ff;animation:orbiEye 2.4s ease-in-out infinite}
+@keyframes orbiEye{0%,100%{left:2px}50%{left:7px}}
+@keyframes orbiIn{from{opacity:0;transform:translateY(8px)}}
+/* gems + comet */
+.gemrow{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim)}
+.gemrow .g{font-size:14px;line-height:1;filter:drop-shadow(0 0 3px currentColor)}
+.gemrow .g.no{color:var(--line)!important;filter:none}
+.pl.comet{background:linear-gradient(135deg,#7fe7ff,#3a5aff)!important;font-size:12px;animation:tutPulse 1.6s ease-in-out infinite}
+.comet-box{border-color:#7fe7ff88;background:linear-gradient(160deg,#10203a,var(--panel))}
+.tier{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12px}
+.tier .n{font:700 11px var(--f-num);color:#7fe7ff}
+.tier.got{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.pl.comet,.orbi,.orbi-face i::after{animation:none}}
+/* screenshot mode: only the mine view, sized to a store image ratio */
+body.shot .skills,body.shot .orbi,body.shot .ev-pill{display:none!important}
+body.shot .top,body.shot .panel{display:none}
+body.shot .app{grid-template-rows:minmax(0,1fr)}
+body.shot .play{display:grid;grid-template-columns:1fr;grid-template-rows:1fr;place-items:center}
+.shotbar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#0f1628ee;border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+/* phones and touch screens: bigger targets, tighter top bar */
+@media (pointer:coarse){button{min-height:34px}.pl{width:28px;height:28px;min-height:0;font-size:10px}.seg button{padding:6px 12px}.mine button{min-height:40px}.tab{min-height:38px}}
+@media (max-width:560px){.brand{display:none}.top{gap:4px 10px;padding:5px 8px}.stat .v{font-size:13px}.stat .label{font-size:9px}
+  .tab{font-size:11px;padding:9px 2px}.mine{grid-template-columns:32px minmax(0,1fr) auto;gap:6px;padding:6px}
+  .mine button{min-width:84px}.tabbody{padding:8px}.ev-pill{font-size:11px;max-width:70%}}
+@media (max-width:560px) and (orientation:portrait){.orbit{margin-left:0;width:calc(100% - 44px)}}
+/* phone held sideways: keep mines and controls side by side, squeeze the chrome */
+@media (max-height:440px){.brand{display:none}.app{gap:5px;padding-block:5px}.top{padding:3px 8px;flex-wrap:nowrap}.stats{flex-wrap:nowrap}
+  .play{grid-template-columns:minmax(0,1.2fr) minmax(240px,1fr);gap:5px}.tab{padding:6px 2px;min-height:30px}.tabbody{padding:7px;gap:7px}
+  .mine{padding:4px 6px}.mine button{min-height:34px}.scene-hud h2{font-size:13px}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <span class="brand">Star Quarry</span>
+    <div class="stats">
+      <div class="stat"><span class="label" id="cashLbl">Credits</span><span class="v num cash" id="cash">0</span></div>
+      <div class="stat"><span class="label">/sec</span><span class="v num" id="ips">0</span></div>
+      <div class="stat"><span class="label">Star Charts</span><span class="v num" id="charts">0</span></div>
+    </div>
+    <nav class="orbit" id="orbit" aria-label="Galaxy route"></nav>
+    <button class="mute" id="muteBtn" aria-label="Mute sound" title="Sound on/off">🔊</button>
+  </header>
+
+  <main class="play">
+    <section class="scene-card" aria-label="Planet mine view">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="scene-hud">
+        <h2 id="pName"></h2>
+        <p id="pMineral"></p>
+        <p id="pHazard"></p>
+      </div>
+      <button class="ev-pill" id="evPill" hidden></button>
+      <div class="skills" id="skills"></div>
+      <div class="orbi" id="orbi" hidden><span class="orbi-face" aria-hidden="true"><i></i></span><p><b>ORBI</b> <span id="orbiTxt"></span></p></div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="mines" aria-selected="true">Mines</button>
+        <button class="tab" role="tab" data-tab="crew" aria-selected="false">Crew<i class="dot" id="dotCrew" hidden></i></button>
+        <button class="tab" role="tab" data-tab="launch" aria-selected="false">Launch<i class="dot" id="dotLaunch" hidden></i></button>
+        <button class="tab" role="tab" data-tab="goals" aria-selected="false">Goals<i class="dot" id="dotGoals" hidden></i></button>
+        <button class="tab" role="tab" data-tab="boost" aria-selected="false">Boost<i class="dot" id="dotBoost" hidden></i></button>
+        <button class="tab" role="tab" data-tab="more" aria-selected="false">⚙</button>
+      </div>
+
+      <div class="tabbody" data-body="mines">
+        <div class="chain" id="chain"></div>
+        <div class="gemrow" id="gemRow"></div>
+        <div class="toolbar">
+          <span class="label" id="mineCount"></span>
+          <div class="seg" role="group" aria-label="Buy amount">
+            <button data-buy="1" aria-pressed="true">×1</button>
+            <button data-buy="10" aria-pressed="false">×10</button>
+            <button data-buy="max" aria-pressed="false">Max</button>
+          </div>
+        </div>
+        <div class="mines" id="mines"></div>
+      </div>
+
+      <div class="tabbody" data-body="crew" hidden>
+        <div class="box">
+          <h3>Lift &amp; crew</h3>
+          <p class="note">Every mine has its own robot. It drills ore and drops it in the mine's bin. The lift collects the bins and brings the ore up the shaft, the conveyor belt carries it to the silo, and the shuttle flies it to market. You only earn as much as the lift can carry.</p>
+          <div class="rowx"><span>Lift carry rate</span><span class="num" id="hCap"></span></div>
+          <div class="rowx"><span>Lift holds per trip</span><span class="num" id="hHold"></span></div>
+          <div class="rowx"><span>Robots working</span><span class="num" id="hCount"></span></div>
+          <button id="hBtn"></button>
+        </div>
+        <div class="box" id="ovBox">
+          <div class="rowx"><h3>Overseer robot</h3><span class="num" id="ovLvl"></span></div>
+          <p class="note" id="ovHaz"></p>
+          <div class="rowx"><span>Hazard strength</span><span class="num" id="ovStr"></span></div>
+          <div class="progress"><i id="ovBar"></i></div>
+          <button class="btn-accent" id="ovBtn"></button>
+          <p class="note">The overseer patrols this planet and fights its hazard. Each level weakens the hazard by 10%. At level 10 it's gone for good. Every planet needs its own overseer.</p>
+        </div>
+        <div class="rowx"><span class="note">What does each planet's hazard do?</span><button id="hzGuideBtn">⚠ Hazard guide</button></div>
+        <div class="box">
+          <h3>Robot paint</h3>
+          <div class="skins" id="skins"></div>
+          <p class="note">Paint jobs are earned by playing. They're just for looks.</p>
+        </div>
+      </div>
+
+      <div class="tabbody" data-body="launch" hidden>
+        <div class="box" id="cometLaunch" hidden><h3>☄ You are on the comet</h3><p class="note">Launch and prestige only work on your 20 planets. The comet has its own credits and its own reward track in the Goals tab.</p><button id="cometBack">Back to your planets</button></div>
+        <div class="box" id="launchBox">
+          <h3>Launch to next planet</h3>
+          <div id="launchReq"></div>
+          <div class="progress"><i id="launchBar"></i></div>
+          <button id="launchBtn" class="btn-accent">Launch</button>
+          <p class="note">Every planet keeps its mines and helpers and keeps earning after you leave. Unlock all 100 mines on a planet to master it for +5 Star Charts.</p>
+        </div>
+        <div class="box" id="prestBox">
+          <h3>Prestige this planet</h3>
+          <div class="rowx"><span>Star Charts you'd gain</span><span class="num" id="pGain"></span></div>
+          <div class="rowx"><span>Next chart when this planet has earned</span><span class="num" id="pNext"></span></div>
+          <button id="prestigeBtn">Prestige</button>
+          <p class="note">Resets only this planet's mines and lift. You keep your credits and every other planet. Star Charts come from everything this planet has ever earned, so you only get new charts for new earnings. Each one adds +5% income on every planet, forever.</p>
+        </div>
+        <div class="box">
+          <div class="rowx"><h3>Research lab</h3><span class="num" id="rpTxt"></span></div>
+          <div id="research" style="display:grid;gap:8px"></div>
+          <p class="note">Every Star Chart also gives 1 research point, and daily missions give more. Spending points doesn't remove your Star Charts or their income bonus.</p>
+        </div>
+      </div>
+
+      <div class="tabbody" data-body="goals" hidden>
+        <div class="box comet-box" id="cometBox" hidden></div>
+        <div class="box">
+          <div class="rowx"><h3>Daily missions</h3><span class="label" id="dailyReset"></span></div>
+          <div id="missions" style="display:grid;gap:10px"></div>
+        </div>
+        <div class="box">
+          <div class="rowx"><h3>Login streak</h3><span class="num" id="streakTxt"></span></div>
+          <div class="streak" id="streak"></div>
+          <p class="note">Come back each day for a bigger reward. Day 7 gives 2 research points and 1 hour of 2× income.</p>
+        </div>
+        <div class="box">
+          <div class="rowx"><h3>Achievements</h3><span class="num" id="achTxt"></span></div>
+          <div class="achs" id="achs"></div>
+        </div>
+      </div>
+
+      <div class="tabbody" data-body="boost" hidden>
+        <div class="box" id="adBox">
+          <h3>2× income</h3>
+          <div class="rowx"><span>Boost</span><span class="num" id="boostTxt">off</span></div>
+          <button class="btn-accent" id="adBtn">▶ Watch ad: 2× for 4 hours</button>
+          <p class="note">Ads only play when you tap to watch one. No pop-up ads, ever.</p>
+        </div>
+        <div class="box" id="passBox">
+          <div class="rowx"><h3>Ad-Free Pass</h3><span class="num" id="passTag">$4.99 · one-time</span></div>
+          <p class="note">Pay once, keep it forever. Every 2× boost and 2× welcome-back collect is yours with one tap and no ad. No subscription.</p>
+          <button class="btn-accent" id="passBtn">Buy Ad-Free Pass · $4.99</button>
+        </div>
+        <p class="note" id="adsOffNote" hidden>Boosts aren't available on this version yet.</p>
+      </div>
+
+      <div class="tabbody" data-body="more" hidden>
+        <div class="box">
+          <h3>Settings</h3>
+          <label class="toggle"><input type="checkbox" id="musicChk"> Background music</label>
+          <label class="toggle"><input type="checkbox" id="orbiChk"> ORBI assistant tips</label>
+          <div class="rowx"><span>Back up your save</span><span style="display:flex;gap:6px"><button id="exportBtn">Export</button><button id="importBtn">Import</button></span></div>
+          <div class="rowx" id="shotRow"><span>Store images (prototype only)</span><button id="shotBtn">Screenshot mode</button></div>
+          <label class="toggle" id="speedRow"><input type="checkbox" id="speed"> Test speed ×20 (prototype only)</label>
+          <div class="rowx" id="previewRow"><span>Preview (prototype only)</span><button id="unlockAll">Unlock all 20 planets</button></div>
+          <div class="rowx"><span>New here?</span><button id="replayTut">Replay tutorial</button></div>
+          <div class="rowx"><span>Progress saves automatically</span><button id="reset">Reset progress</button></div>
+          <p class="note" id="platInfo"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="coach" id="coach" role="dialog" aria-labelledby="coachTitle" hidden>
+  <span class="label" id="coachStep"></span>
+  <h3 id="coachTitle"></h3>
+  <p id="coachText"></p>
+  <div class="rowx"><button id="coachSkip">Skip tutorial</button><button class="btn-accent" id="coachNext">Got it</button></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="shotbar" id="shotBar" hidden>
+  <div class="seg" role="group" aria-label="Image shape">
+    <button data-ratio="0" aria-pressed="true">Free</button><button data-ratio="1.7778" aria-pressed="false">16:9</button><button data-ratio="1" aria-pressed="false">1:1</button><button data-ratio="0.6667" aria-pressed="false">2:3</button>
+  </div>
+  <label class="toggle"><input type="checkbox" id="shotTitle" checked> Title</label>
+  <button class="btn-accent" id="shotSave">Save PNG</button><button id="shotExit">Exit</button>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h3 id="mTitle"></h3>
+    <div id="mBody"></div>
+    <div class="rowx" id="mActions" style="justify-content:center"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+/* ===================== PLATFORM LAYER =====================
+   One place that talks to the host site. On CrazyGames it uses their SDK
+   (ads, cloud saves, gameplay events). Anywhere else it runs in demo mode.
+   To add Poki, GameDistribution, Capacitor etc., add another branch here. */
+const Platform={
+  name:"demo", sdk:null, adsOff:false,
+  async init(){
+    const sdk=window.CrazyGames&&window.CrazyGames.SDK;
+    if(sdk){try{await sdk.init();if(sdk.environment!=="disabled"){this.name="crazygames";this.sdk=sdk;}}catch(e){}}
+  },
+  get supportsPass(){return false;},       // portal builds monetize with rewarded ads only
+  get showDevTools(){return false;},
+  load(key){try{return this.sdk?this.sdk.data.getItem(key):localStorage.getItem(key);}catch(e){return null;}},
+  save(key,val){try{this.sdk?this.sdk.data.setItem(key,val):localStorage.setItem(key,val);}catch(e){}},
+  clear(key){try{this.sdk?this.sdk.data.removeItem(key):localStorage.removeItem(key);}catch(e){}},
+  gameplayStart(){try{this.sdk&&this.sdk.game.gameplayStart();}catch(e){}},
+  gameplayStop(){try{this.sdk&&this.sdk.game.gameplayStop();}catch(e){}},
+  // reward is granted ONLY when the ad finishes
+  rewarded(onReward,onError){
+    if(!this.sdk){demoAd(onReward);return;}
+    this.sdk.ad.requestAd("rewarded",{
+      adStarted:()=>{Sound.adMuted=true;},
+      adFinished:()=>{Sound.adMuted=false;onReward();},
+      adError:(err)=>{Sound.adMuted=false;const code=err&&err.code;if(code==="adsDisabled"){this.adsOff=true;}onError(code);}
+    });
+  }
+};
+const AD_COOLDOWN=3*60*1000;
+/* ===================== FEATURE SWITCHES =====================
+   ADS: false = no ad buttons anywhere (Boost tab, Ad-Free Pass, 2× welcome-back collect, tutorial step).
+        Set to true to bring them all back. */
+const FEATURES={ads:false};
+
+/* ===================== SOUND =====================
+   All effects are synthesised with Web Audio, so there are no sound files to load.
+   Muted if the player mutes, if the platform mutes (CrazyGames setting), or while an ad plays. */
+const Sound={
+  ac:null, out:null, muted:false, platformMuted:false, adMuted:false, last:{},
+  get off(){return this.muted||this.platformMuted||this.adMuted;},
+  wake(){ // must run inside a tap/click (browser autoplay rules, iOS)
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    if(!this.ac){this.ac=new AC();this.out=this.ac.createGain();this.out.gain.value=0.55;this.out.connect(this.ac.destination);}
+    if(this.ac.state==="suspended")this.ac.resume();
+  },
+  env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);},
+  tone(freq,dur,{type="sine",vol=0.15,at=0,to=0,attack=0.005}={}){
+    const a=this.ac,t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();
+    o.type=type;o.frequency.setValueAtTime(freq,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+    this.env(g,t,attack,vol,dur);o.connect(g).connect(this.out);o.start(t);o.stop(t+attack+dur+0.05);
+  },
+  noise(dur,{vol=0.15,at=0,f=800,f2=0,q=0.8,kind="lowpass",attack=0.005}={}){
+    const a=this.ac,t=a.currentTime+at,len=Math.ceil(a.sampleRate*(dur+attack+0.05)),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();
+    s.buffer=buf;fl.type=kind;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+attack+dur);
+    this.env(g,t,attack,vol,dur);s.connect(fl).connect(g).connect(this.out);s.start(t);s.stop(t+attack+dur+0.05);
+  },
+  fx:{
+    click(){Sound.tone(880,0.05,{type:"square",vol:0.035});},
+    buy(){Sound.tone(520,0.09,{type:"triangle",vol:0.12,to:820});},
+    unlock(){[523,659,784,1047].forEach((f,i)=>Sound.tone(f,0.14,{type:"triangle",vol:0.12,at:i*0.07}));Sound.noise(0.25,{vol:0.05,f:3000,kind:"highpass",at:0.25});},
+    drill(){Sound.noise(0.05,{vol:0.025,f:2400,kind:"bandpass",q:4});},
+    clunk(){Sound.tone(120,0.12,{vol:0.16,to:70});Sound.noise(0.07,{vol:0.07,f:500});},
+    chime(){Sound.tone(1046,0.35,{vol:0.1});Sound.tone(1568,0.45,{vol:0.08,at:0.08});Sound.tone(2093,0.5,{vol:0.05,at:0.16});},
+    launch(){Sound.noise(3.2,{vol:0.22,f:180,f2:1400,attack:1.2});Sound.tone(55,3,{type:"sawtooth",vol:0.05,to:110,attack:1});},
+    land(){Sound.noise(1.6,{vol:0.16,f:900,f2:150,attack:0.3});},
+    boost(){[660,880,1320,1760].forEach((f,i)=>Sound.tone(f,0.18,{type:"sine",vol:0.08,at:i*0.06}));},
+    warp(){Sound.noise(1.4,{vol:0.18,f:200,f2:4000,kind:"bandpass",q:2,attack:0.6});Sound.tone(110,1.4,{type:"triangle",vol:0.08,to:880,attack:0.4});},
+    prestige(){[392,523,659,784,1047].forEach((f,i)=>Sound.tone(f,0.3,{type:"sine",vol:0.09,at:i*0.09}));},
+    error(){Sound.tone(220,0.18,{type:"square",vol:0.05,to:160});},
+  },
+  gaps:{click:40,drill:140,clunk:120,chime:400,launch:2000,land:2000,buy:50},
+  play(name){
+    if(this.off||!this.ac||this.ac.state!=="running")return;
+    const now=performance.now();if(now-(this.last[name]||0)<(this.gaps[name]||60))return;
+    this.last[name]=now;try{this.fx[name]();}catch(e){}
+  }
+};
+/* Ambient music: generated live, no files. Each rock style has its own scale, each planet its own key.
+   A soft pad chord every ~8s plus sparse plucked notes. Silent when muted, when off, or in a hidden tab. */
+const Music={
+  beat:0, bus:null,
+  SC:{craters:[0,3,5,7,10],ice:[0,2,4,7,9],lava:[0,1,5,7,8],metal:[0,2,3,7,10],roots:[0,2,4,7,9],crystal:[0,4,7,11,14],
+      gas:[0,2,7,9,14],sand:[0,1,4,5,7],obsidian:[0,3,6,7,10],ocean:[0,2,5,7,9],void:[0,1,6,7,11]},
+  start(){setInterval(()=>this.tick(),1000);},
+  voice(f,dur,vol,type,attack,at=0){const a=Sound.ac,t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+attack);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+attack+dur);o.connect(g).connect(this.bus);o.start(t);o.stop(t+attack+dur+0.1);},
+  tick(){
+    const a=Sound.ac;if(!a||a.state!=="running"||Sound.off||!S.music||document.hidden)return;
+    if(!this.bus){this.bus=a.createGain();this.bus.gain.value=0.6;const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=1600;this.bus.connect(f).connect(Sound.out);}
+    const sc=this.SC[THEMES[S.cur].rock]||this.SC.craters, root=98*Math.pow(2,((S.cur*5)%12)/12);
+    const note=k=>root*Math.pow(2,(sc[k%sc.length]+12*Math.floor(k/sc.length))/12);
+    this.beat++;
+    if(this.beat%8===1){const b=Math.floor(Math.random()*3);[b,b+2,b+4].forEach((k,i)=>this.voice(note(k),6,0.022,i?"sine":"triangle",2,i*0.15));}
+    if(Math.random()<0.4)this.voice(note(5+Math.floor(Math.random()*7)),1.8,0.03,"triangle",0.01);
+  }
+};
+document.addEventListener("pointerdown",()=>Sound.wake(),true);
+document.addEventListener("touchend",()=>Sound.wake(),true);   // iOS only unlocks audio on touchend/click (CrazyGames technical requirements)
+document.addEventListener("click",()=>Sound.wake(),true);
+document.addEventListener("keydown",()=>Sound.wake(),true);
+
+/* ===================== GAME DATA ===================== */
+const PLANETS=[
+ ["Rustmoon","Iron","None. Tutorial planet."],
+ ["Glacia","Ice Crystal","Frozen shafts: upgrades cost a little more."],
+ ["Pyros","Sulfur","Lava surges heat the drills."],
+ ["Cobalt Reach","Cobalt","Magnetic storms scramble the shuttle."],
+ ["Verdis","Jade","Jungle roots choke the shafts."],
+ ["Aurum","Gold","Pirate raids on cargo."],
+ ["Zephyr Major","Helium-3","Gas giant: floating harvesters only."],
+ ["Siltara","Silicon","Sandstorms bury the surface."],
+ ["Corvax","Titanium","Extreme gravity slows the lift."],
+ ["Nyx","Obsidian","Permanent night halves solar power."],
+ ["Lumen","Platinum","Radiation slows helpers."],
+ ["Thalassa","Brine Pearl","Ocean world: mines are undersea."],
+ ["Kryos IX","Cryonite","Cryo quakes collapse tunnels."],
+ ["Ember Deep","Magmasteel","Core heat melts equipment."],
+ ["Prism","Quantum Crystal","Output pulses with the crystal field."],
+ ["Halcyon","Iridium","Dense crust doubles drill wear."],
+ ["Void Shelf","Dark Ore","Gravity anomalies warp cargo."],
+ ["Solenne","Star Glass","Solar flares black out the station."],
+ ["Eventide","Neutronium","Neutron star tides crush shafts."],
+ ["Singular","Antimatter","Final planet. Containment is everything."]
+];
+/* Look of each planet. sky = [top, horizon]; ground = [hue, sat, light]; ore = [hue, sat];
+   rock = underground/surface pattern; sky feature = what hangs in the sky. */
+const THEMES=[
+ {sky:["#07060a","#3a1d14"],ground:[18,45,30],ore:[22,85],rock:"craters",feat:"ringed"},
+ {sky:["#050a14","#2a4a66"],ground:[205,35,42],ore:[190,85],rock:"ice",feat:"aurora"},
+ {sky:["#120404","#5a1a08"],ground:[10,40,18],ore:[52,95],rock:"lava",feat:"redsun"},
+ {sky:["#03061a","#1a2a6a"],ground:[228,35,28],ore:[220,90],rock:"metal",feat:"ringed"},
+ {sky:["#04100a","#1d4a2c"],ground:[140,30,22],ore:[150,80],rock:"roots",feat:"ringed"},
+ {sky:["#0d0904","#5a4012"],ground:[38,40,28],ore:[46,95],rock:"crystal",feat:"sun"},
+ {sky:["#0a0818","#5a3a7a"],ground:[270,25,38],ore:[175,85],rock:"gas",feat:"giant"},
+ {sky:["#140c04","#8a6a3a"],ground:[36,45,46],ore:[200,40],rock:"sand",feat:"sun"},
+ {sky:["#06070a","#3a3f4a"],ground:[215,10,33],ore:[210,15],rock:"metal",feat:"ringed"},
+ {sky:["#000002","#0c0a18"],ground:[260,15,12],ore:[270,70],rock:"obsidian",feat:"none"},
+ {sky:["#04100c","#1e5a4a"],ground:[160,15,50],ore:[180,20],rock:"metal",feat:"aurora"},
+ {sky:["#020a14","#0e4a6a"],ground:[195,50,22],ore:[330,70],rock:"ocean",feat:"ringed"},
+ {sky:["#060a12","#4a6a8a"],ground:[200,25,58],ore:[185,90],rock:"ice",feat:"aurora"},
+ {sky:["#100200","#6a1404"],ground:[5,50,14],ore:[15,95],rock:"lava",feat:"redsun"},
+ {sky:["#0a0414","#3a1a5a"],ground:[290,30,28],ore:[300,90],rock:"crystal",feat:"ringed"},
+ {sky:["#080808","#4a4038"],ground:[30,12,24],ore:[200,50],rock:"metal",feat:"ringed"},
+ {sky:["#000000","#14051e"],ground:[280,40,10],ore:[280,85],rock:"void",feat:"none"},
+ {sky:["#140a00","#a0581a"],ground:[28,55,38],ore:[48,60],rock:"crystal",feat:"bigsun"},
+ {sky:["#02020a","#1a1440"],ground:[240,30,15],ore:[210,70],rock:"obsidian",feat:"neutron"},
+ {sky:["#000000","#2a0a1a"],ground:[330,30,10],ore:[340,90],rock:"void",feat:"blackhole"},
+];
+/* Hazards. kind: prod = mines dig less, cap = lift carries less, sale = shuttle earns less,
+   cost = upgrades cost more, all = mines and lift, pulse = output swings up and down.
+   cycle/dur (seconds): timed hazards are active for `dur` seconds out of every `cycle`. */
+const HAZ=[
+ null,
+ {name:"Frozen shafts",kind:"cost",amt:.5,fx:"frost"},
+ {name:"Lava surges",kind:"prod",amt:.6,cycle:40,dur:10,fx:"heat"},
+ {name:"Magnetic storms",kind:"sale",amt:.7,cycle:45,dur:12,fx:"lightning"},
+ {name:"Root growth",kind:"prod",amt:.35,fx:"roots"},
+ {name:"Pirate raids",kind:"sale",amt:.3,fx:"pirate"},
+ {name:"Drifting harvesters",kind:"cap",amt:.4,fx:"haze"},
+ {name:"Sandstorms",kind:"prod",amt:.6,cycle:50,dur:14,fx:"sand"},
+ {name:"Crushing gravity",kind:"cap",amt:.5,fx:"warp"},
+ {name:"Night falls",kind:"prod",amt:.5,cycle:60,dur:30,fx:"dark"},
+ {name:"Radiation",kind:"prod",amt:.4,fx:"rad"},
+ {name:"Deep-sea pressure",kind:"cost",amt:.6,fx:"tide"},
+ {name:"Cryo quakes",kind:"prod",amt:.7,cycle:35,dur:8,fx:"shake"},
+ {name:"Core heat",kind:"cost",amt:.7,fx:"heat"},
+ {name:"Crystal pulses",kind:"pulse",amt:.6,fx:"pulse"},
+ {name:"Dense crust",kind:"prod",amt:.5,fx:"dust"},
+ {name:"Gravity anomalies",kind:"cap",amt:.6,fx:"warp"},
+ {name:"Solar flares",kind:"sale",amt:.8,cycle:50,dur:12,fx:"flash"},
+ {name:"Neutron tides",kind:"cap",amt:.7,cycle:40,dur:12,fx:"tide"},
+ {name:"Containment leaks",kind:"all",amt:.35,fx:"rad"},
+];
+const OV_MAX=10;                                           // overseer max level: hazard fully neutralised
+const HAZ_WHAT={prod:"mines dig",cap:"the lift carries",sale:"the shuttle earns",all:"mines and lift work",pulse:"mines dig up to"};
+function hazText(p){const h=HAZ[p];if(!h)return"None. Tutorial planet.";const pct=Math.round(h.amt*100);
+  const eff=h.kind==="cost"?`upgrades cost ${pct}% more`:`${HAZ_WHAT[h.kind]} ${pct}% less`;
+  return `${h.name}: ${eff}${h.cycle?` for ${h.dur}s every ${h.cycle}s`:h.kind==="pulse"?" as the field pulses":""}`;}
+const KEY="starquarry-poc-v2";
+const MINES=100, GATE=50, MASTER_BONUS=5, MAX_OFFLINE=8*3600, MS=[10,25,50,100,150,200,300,400];
+const ln=Math.log;
+const P={
+  base:p=>Math.pow(1000,p),
+  growth:p=>1.07+0.005*p,
+  hue:p=>THEMES[p].ore[0],
+  ovCost:(p,L)=>P.unlock(p,8+5*L)*3,   // overseer level L -> L+1 costs about as much as mine 9, 14, 19 … (tuned with balance-sim.html)
+  mineVal:(p,i)=>P.base(p)*Math.pow(1.5,i),
+  unlock:(p,i)=>i===0?0:P.base(p)*25*Math.pow(1.62+0.018*p,i),   // tuned with balance-sim.html
+  chartDiv:p=>P.base(p)*4e13,   // ×40 harder than v2: re-tuned with balance-sim.html once achievements, research, events and missions were added
+  lvlCost:(p,i)=>Math.max(5*P.base(p),P.unlock(p,i)*0.12),
+  helperCap:(p,l)=>P.base(p)*6*Math.pow(1.8,l),
+  helperCost:p=>P.base(p)*30,
+  helperGrowth:p=>1.85+0.005*p,
+};
+// The weekly comet is "planet" EVP. It runs on Rustmoon's numbers, with mine prices rising 8% faster per mine.
+const EVP=20;
+Object.keys(P).forEach(k=>{if(k==="hue")return;const f=P[k];P[k]=(p,...a)=>f(p===EVP?0:p,...a);});
+{const u=P.unlock;P.unlock=(p,i)=>u(p,i)*(p===EVP?Math.pow(1.08,i):1);}
+THEMES[EVP]={sky:["#01030a","#0b2440"],ground:[195,30,62],ore:[175,95],rock:"ice",feat:"aurora"};
+const milestone=L=>Math.pow(2,MS.filter(m=>L>=m).length);
+// life = everything this planet has ever earned (never resets); claimed = Star Charts already taken from it
+const newPlanet=()=>({mines:[1],helpers:0,run:0,life:0,claimed:0,prestiges:0,overseer:0,mastered:false,gems:[0,0,0,0,0]});
+/* Save format version. Bump it whenever the shape of S changes, and add a step to migrate().
+   v2 = planets/prestige/overseer (first public prototype). v3 = goals, research, events, paint. */
+const SAVE_V=3;
+const newStats=()=>({upg:0,unl:0,trips:0,lift:0,ov:0,meteors:0,traders:0,missions:0,skills:0,comets:0,gems:0});
+function fresh(){return{v:SAVE_V,cur:0,reached:0,planets:[newPlanet()],cash:25,charts:0,boostUntil:0,adReadyAt:0,vip:false,speed:false,muted:false,music:true,tut:0,buy:"1",
+  stats:newStats(),ach:[],research:{},rpBonus:0,rpSpent:0,daily:null,streak:{last:"",n:0,best:0},bonusUntil:0,traderUntil:0,skin:"steel",
+  sk:newSk(),comet:null,back:0,cometPaint:false,orbi:true,orbiSeen:{},last:Date.now()};}
+function newSk(){return{od:[0,0],ex:[0,0],mr:[0,0]};}   // per skill: [active until, ready at]
+let S=fresh();
+function migrate(o){
+  const v=o.v||2, s=Object.assign(fresh(),o);
+  if(o.tut===undefined)s.tut=(o.reached>0||o.planets[0].mines.length>1)?-1:0;          // existing players skip the tutorial
+  s.planets.forEach(pl=>{if(pl.life==null)pl.life=pl.run||0;if(pl.claimed==null)pl.claimed=0;if(pl.prestiges==null)pl.prestiges=0;if(pl.overseer==null)pl.overseer=0;if(!pl.gems)pl.gems=[0,0,0,0,0];});
+  s.sk=Object.assign(newSk(),s.sk);if(!s.orbiSeen)s.orbiSeen={};
+  if(v<3){s.stats=newStats();s.ach=[];s.research={};s.streak={last:"",n:0,best:0};}  // v2 -> v3: new systems start empty
+  s.stats=Object.assign(newStats(),s.stats);s.streak=Object.assign({last:"",n:0,best:0},s.streak);
+  s.v=Math.max(v,SAVE_V);return s;
+}
+function validSave(o){return o&&typeof o==="object"&&Array.isArray(o.planets)&&o.planets.length>0&&Array.isArray(o.planets[0].mines)&&isFinite(o.cash);}
+function loadSave(){try{const raw=Platform.load(KEY);if(!raw)return;const o=JSON.parse(raw);if(!validSave(o))return;
+  if((o.v||2)<SAVE_V)Platform.save(KEY+"-backup-v"+(o.v||2),raw);   // keep the old save untouched before upgrading it
+  S=migrate(o);}catch(e){}}
+function save(){S.last=Date.now();Platform.save(KEY,JSON.stringify(S));}
+// Export code: SQ.<version>.<base64 save>.<checksum>, so a typo or a cut-off paste is caught before it replaces anything.
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36);}
+function exportCode(){S.last=Date.now();const b=btoa(unescape(encodeURIComponent(JSON.stringify(S))));return `SQ.${SAVE_V}.${b}.${hash(b)}`;}
+function readCode(code){const m=String(code).trim().match(/^SQ\.(\d+)\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/);if(!m)return null;if(hash(m[2])!==m[3])return null;
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(m[2]))));return validSave(o)?o:null;}catch(e){return null;}}
+
+const SUF=["","K","M","B","T"];
+function fmt(n){
+  if(!isFinite(n))return"∞";
+  if(n<1000)return n<10?n.toFixed(1).replace(/\.0$/,""):Math.floor(n).toString();
+  let e=Math.floor(Math.log10(n)/3), m=n/Math.pow(1000,e);
+  if(m>=999.5){e++;m/=1000;}          // 999.7K shows as 1.00M, never "1000K"
+  let s; if(e<SUF.length)s=SUF[e]; else{const k=e-SUF.length;s=String.fromCharCode(97+Math.floor(k/26)%26)+String.fromCharCode(97+k%26);}
+  return (m<10?m.toFixed(2):m<100?m.toFixed(1):m.toFixed(0))+s;
+}
+function fmtTime(s){s=Math.max(0,Math.floor(s));if(s>=172800)return `${Math.floor(s/86400)}d ${Math.floor(s%86400/3600)}h`;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`;}
+
+const passOn=()=>FEATURES.ads&&S.vip&&Platform.supportsPass;
+const ACH_BONUS=0.02;                                    // each achievement: +2% income
+const mult=()=>(1+0.05*S.charts)*(1+ACH_BONUS*S.ach.length);
+const rl=id=>S.research[id]||0;                          // research level
+const boostOn=()=>Date.now()<S.boostUntil;
+const bonusOn=()=>Date.now()<S.bonusUntil;               // mission / streak 2× reward
+const traderOn=()=>Date.now()<S.traderUntil;             // trader ship: 2× sale price
+/* ---- weekly comet event: planet index EVP, its own credits, open Fri–Sun ---- */
+const COMET={name:"Comet Kael",mineral:"Star Ice",days:3,
+  tiers:[[10,"rp",2,"+2 research points"],[20,"bonus",60,"1 hour of 2× income"],[30,"paint",0,"Comet robot paint (or +3 research points)"],[40,"rp",3,"+3 research points"],[50,"bonus",180,"3 hours of 2× income"]]};   // no Star Charts here: they compound forever (see balance-sim)
+const planetOf=p=>p===EVP?S.comet:S.planets[p];
+const cur=()=>planetOf(S.cur);
+const onComet=()=>S.cur===EVP;
+const pInfo=p=>p===EVP?[COMET.name,COMET.mineral]:PLANETS[p];
+const wal={get v(){return onComet()?S.comet.cash:S.cash;},set v(x){if(onComet())S.comet.cash=x;else S.cash=x;}};   // the wallet you're spending from
+const pMult=p=>p===EVP?1:mult();                         // the comet ignores your Star Charts and achievements
+/* ---- active skills: tap for a short burst, then they recharge ---- */
+const SKILLS=[
+  {id:"od",icon:"⚡",name:"Overdrive",dur:30,cd:300,need:0,txt:"Robots dig 2× for 30s"},
+  {id:"ex",icon:"⏫",name:"Express lift",dur:30,cd:300,need:1,txt:"The lift carries 3× for 30s"},
+  {id:"mr",icon:"💰",name:"Market rush",dur:20,cd:600,need:3,txt:"Shuttle sells for 2× for 20s"},
+];
+const skillOn=id=>Date.now()<S.sk[id][0];
+/* ---- rare gems: 5 per planet, +3% income each, +10% more for the full set ---- */
+const GEM_N=["Shard","Prism","Core","Heart","Crown"], GEM_HUE=[0,40,-40,90,180];
+const gemCount=p=>p===EVP?0:((planetOf(p)&&planetOf(p).gems)||[]).filter(Boolean).length;
+const gemMult=p=>{const n=gemCount(p);return 1+0.03*n+(n>=5?0.1:0);};
+/* ---- hazards: strength falls 10% per overseer level ---- */
+const hazE=p=>Math.max(0,1-((S.planets[p]&&S.planets[p].overseer)||0)/OV_MAX);
+function hazActive(p,now=Date.now()){const h=HAZ[p];if(!h)return false;if(!h.cycle)return true;return ((now/1000+p*7)%h.cycle)<h.dur;}
+function hazNextIn(p,now=Date.now()){const h=HAZ[p];if(!h||!h.cycle)return 0;const ph=(now/1000+p*7)%h.cycle;return ph<h.dur?h.dur-ph:h.cycle-ph;}
+function hazMul(p,now=Date.now(),avg=false){
+  const m={prod:1,cap:1,sale:1,cost:1},h=HAZ[p];if(!h)return m;
+  let a=h.amt*hazE(p);
+  if(h.cycle){if(avg)a*=h.dur/h.cycle;else if(!hazActive(p,now))return m;}
+  if(h.kind==="pulse")a*=avg?0.5:0.5+0.5*Math.sin(now/1000*2*Math.PI/20);
+  if(h.kind==="cost")m.cost=1+a;else if(h.kind==="all"){m.prod=1-a;m.cap=1-a;}else if(h.kind==="pulse")m.prod=1-a;else m[h.kind]=1-a;
+  return m;
+}
+function prodOf(p,avg){const pl=planetOf(p);let t=0;pl.mines.forEach((L,i)=>{t+=P.mineVal(p,i)*L*milestone(L);});
+  return t*pMult(p)*(p===EVP?1:1+0.05*rl("drill"))*hazMul(p,undefined,avg).prod*(!avg&&skillOn("od")?2:1);}
+function capOf(p,avg){return P.helperCap(p,planetOf(p).helpers)*pMult(p)*(p===EVP?1:1+0.05*rl("lift"))*hazMul(p,undefined,avg).cap*(!avg&&skillOn("ex")?3:1);}
+// avg = the away-from-game rate: average hazard effect, no temporary bonuses
+function incomeOf(p,avg){const temp=avg?1:(boostOn()?2:1)*(bonusOn()?2:1)*(traderOn()?2:1)*(skillOn("mr")?2:1);
+  return Math.min(prodOf(p,avg),capOf(p,avg))*hazMul(p,undefined,avg).sale*gemMult(p)*temp;}
+const unlockCost=(p,i)=>P.unlock(p,i)*hazMul(p).cost;
+function income(){let t=0;for(let p=0;p<S.planets.length;p++)t+=incomeOf(p);return t;}
+// Star Charts come from a planet's LIFETIME earnings. You only receive the charts you haven't
+// already claimed, so prestiging again straight away gives nothing: no farming loop.
+const chartsTotal=p=>p===EVP?0:Math.floor(3*Math.cbrt((S.planets[p].life||0)/P.chartDiv(p)));
+function chartsGain(){return Math.max(0,chartsTotal(S.cur)-(cur().claimed||0));}
+function nextChartAt(){const k=chartsTotal(S.cur)+1;return Math.pow(k/3,3)*P.chartDiv(S.cur);}
+function helperCount(){return Math.min(6,1+Math.floor(cur().helpers/4));}
+function bulkCost(c,g,n){return c*(Math.pow(g,n)-1)/(g-1);}
+function bulkN(c,g){if(S.buy!=="max")return +S.buy;return Math.max(1,Math.floor(ln(wal.v*(g-1)/c+1)/ln(g)));}
+function mineBulk(i){const L=cur().mines[i],g=P.growth(S.cur),c=P.lvlCost(S.cur,i)*Math.pow(g,L-1)*hazMul(S.cur).cost;const n=bulkN(c,g);return{n,cost:bulkCost(c,g,n)};}
+function helperBulk(){const l=cur().helpers,g=P.helperGrowth(S.cur),c=P.helperCost(S.cur)*Math.pow(g,l)*hazMul(S.cur).cost;const n=bulkN(c,g);return{n,cost:bulkCost(c,g,n)};}
+const ovCost=()=>P.ovCost(S.cur,cur().overseer||0)*(1-0.08*rl("ov"));
+
+/* ===================== META: research, achievements, daily goals, streak, paint ===================== */
+const RESEARCH=[
+  {id:"drill",name:"Diamond drills",max:10,fx:L=>`Mines dig +${L*5}%`},
+  {id:"lift",name:"Turbo winch",max:10,fx:L=>`Lifts carry +${L*5}%`},
+  {id:"ov",name:"Overseer AI",max:5,fx:L=>`Overseers cost −${L*8}%`},
+  {id:"away",name:"Night shift",max:4,fx:L=>`Away earnings for up to ${8+L}h`},
+  {id:"awayRate",name:"Remote control",max:5,fx:L=>`Away earnings at ${50+L*5}% speed`},
+  {id:"luck",name:"Long-range radar",max:3,fx:L=>`Meteors and traders ${L?`${L*20}% more often`:"at normal rate"}`},
+];
+const rCost=L=>L+1;                                     // level L -> L+1 costs L+1 points
+const rpFree=()=>S.charts+S.rpBonus-S.rpSpent;
+const offlineCap=()=>MAX_OFFLINE+rl("away")*3600;
+const offlineRate=()=>0.5+0.05*rl("awayRate");
+
+const lifeTotal=()=>S.planets.reduce((s,p)=>s+(p.life||0),0);
+const maxMines=()=>Math.max(...S.planets.map(p=>p.mines.length));
+const maxLvl=()=>Math.max(...S.planets.map(p=>Math.max(...p.mines)));
+const prestTotal=()=>S.planets.reduce((s,p)=>s+(p.prestiges||0),0);
+const has=id=>S.ach.includes(id);
+const ACH=[
+  ["first","First upgrade","Upgrade any mine",()=>S.stats.upg>=1],
+  ["m10","Going deeper","Open 10 mines on one planet",()=>maxMines()>=10],
+  ["m25","Shaft sinker","Open 25 mines on one planet",()=>maxMines()>=25],
+  ["m50","Launch ready","Open 50 mines on one planet",()=>maxMines()>=50],
+  ["m100","Planet master","Open all 100 mines on a planet",()=>S.planets.some(p=>p.mastered)],
+  ["lv100","Centurion","Get a mine to level 100",()=>maxLvl()>=100],
+  ["lv400","Core driller","Get a mine to level 400",()=>maxLvl()>=400],
+  ["lift25","Heavy lifter","Get a lift to level 25",()=>S.planets.some(p=>p.helpers>=25)],
+  ["p2","Lift-off","Reach planet 2",()=>S.reached>=1],
+  ["p5","Explorer","Reach planet 5",()=>S.reached>=4],
+  ["p10","Voyager","Reach planet 10",()=>S.reached>=9],
+  ["p15","Deep space","Reach planet 15",()=>S.reached>=14],
+  ["p20","Singularity","Reach planet 20",()=>S.reached>=19],
+  ["ov1","Hired help","Hire an overseer",()=>S.planets.some(p=>p.overseer>=1)],
+  ["ov10","Hazard free","Max out an overseer",()=>S.planets.some(p=>p.overseer>=OV_MAX)],
+  ["pr1","Fresh start","Prestige a planet",()=>prestTotal()>=1],
+  ["pr10","Old hand","Prestige 10 times",()=>prestTotal()>=10],
+  ["trip100","Frequent flyer","Send 100 shuttles to market",()=>S.stats.trips>=100],
+  ["met25","Rock catcher","Catch 25 meteors",()=>S.stats.meteors>=25],
+  ["trade5","Trusted trader","Accept 5 trader offers",()=>S.stats.traders>=5],
+  ["mis10","Mission control","Finish 10 daily missions",()=>S.stats.missions>=10],
+  ["str7","Loyal captain","Play 7 days in a row",()=>S.streak.best>=7],
+  ["res10","Scientist","Buy 10 research levels",()=>RESEARCH.reduce((s,r)=>s+rl(r.id),0)>=10],
+  ["rich1","Millionaire","Earn 1M credits in total",()=>lifeTotal()>=1e6],
+  ["rich2","Trillionaire","Earn 1T credits in total",()=>lifeTotal()>=1e12],
+  ["rich3","Galactic tycoon",`Earn ${fmt(1e30)} credits in total`,()=>lifeTotal()>=1e30],
+  ["gem1","Collector","Complete a planet's gem set",()=>S.planets.some(p=>(p.gems||[]).every(Boolean))],
+  ["gem5","Gem hoarder","Complete 5 gem sets",()=>S.planets.filter(p=>(p.gems||[]).every(Boolean)).length>=5],
+  ["skill50","Button masher","Use active skills 50 times",()=>S.stats.skills>=50],
+  ["comet","Comet chaser","Open 50 mines on a comet",()=>S.stats.comets>=1],
+];
+const SKINS=[
+  {id:"steel",name:"Steel",c:["#dfe5f4","#8f9abb"],head:"#e8edf8",eye:"#7fe7ff",need:"Starter",ok:()=>true},
+  {id:"rust",name:"Rust",c:["#f0b090","#9a4a30"],head:"#f6d2be",eye:"#ffd27a",need:"Reach planet 2",ok:()=>S.reached>=1},
+  {id:"frost",name:"Frost",c:["#f0faff","#7fb4d8"],head:"#ffffff",eye:"#a0f0ff",need:"Hire an overseer",ok:()=>has("ov1")},
+  {id:"magma",name:"Magma",c:["#ffb070","#8a2a08"],head:"#ffd0a0",eye:"#ff7a2e",need:"Reach planet 3",ok:()=>S.reached>=2},
+  {id:"jade",name:"Jade",c:["#a8f0c8","#2a8a5a"],head:"#d8ffe8",eye:"#ffe36a",need:"Reach planet 5",ok:()=>S.reached>=4},
+  {id:"gold",name:"Gold",c:["#ffe08a","#b8862a"],head:"#fff0b8",eye:"#ff6b6b",need:"Master a planet",ok:()=>S.planets.some(p=>p.mastered)},
+  {id:"neon",name:"Neon",c:["#7affd8","#1a7a8a"],head:"#c8fff0",eye:"#ff4fd8",need:"7-day streak",ok:()=>S.streak.best>=7},
+  {id:"void",name:"Void",c:["#8a6ad0","#24123e"],head:"#a88ae0",eye:"#ff4fd8",need:"Reach planet 20",ok:()=>S.reached>=19},
+  {id:"royal",name:"Royal",c:["#ffffff","#b8a0ff"],head:"#ffffff",eye:"#ffd700",need:"20 achievements",ok:()=>S.ach.length>=20},
+  {id:"comet",name:"Comet",c:["#e8fbff","#3a8aff"],head:"#f0fdff",eye:"#7fe7ff",need:"Comet event reward",ok:()=>!!S.cometPaint},
+];
+const skin=()=>SKINS.find(s=>s.id===S.skin&&s.ok())||SKINS[0];
+
+/* daily missions: 3 a day, picked from the pool with the date as the seed */
+const MISSIONS=[
+  {id:"upg",stat:"upg",n:[25,50,100],text:n=>`Buy ${n} mine levels`},
+  {id:"unl",stat:"unl",n:[2,3,5],text:n=>`Unlock ${n} new mines`},
+  {id:"trips",stat:"trips",n:[10,20,30],text:n=>`Send ${n} shuttles to market`},
+  {id:"lift",stat:"lift",n:[3,5,8],text:n=>`Buy ${n} lift levels`},
+  {id:"met",stat:"meteors",n:[3,5,8],text:n=>`Catch ${n} meteors`},
+  {id:"trade",stat:"traders",n:[1,2],text:n=>`Accept ${n} trader offer${n>1?"s":""}`},
+  {id:"ov",stat:"ov",n:[1,2],text:n=>`Upgrade overseers ${n} time${n>1?"s":""}`,need:()=>S.reached>=1},
+];
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;};
+const dayNo=s=>{const [y,m,d]=s.split("-").map(Number);return Math.round(new Date(y,m-1,d,12).getTime()/864e5);};
+function ensureDaily(){
+  const d=today();if(S.daily&&S.daily.day===d)return;
+  let sd=dayNo(d)*7919;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  const pool=MISSIONS.filter(m=>!m.need||m.need()),pick=[];
+  while(pick.length<3&&pool.length)pick.push(pool.splice(Math.floor(r()*pool.length),1)[0]);
+  S.daily={day:d,chest:false,list:pick.map(m=>({id:m.id,goal:m.n[Math.floor(r()*m.n.length)],start:S.stats[m.stat],claimed:false}))};
+}
+const mDef=id=>MISSIONS.find(m=>m.id===id);
+const mProg=m=>Math.min(m.goal,S.stats[mDef(m.id).stat]-m.start);
+// login streak: day n of a 7-day cycle; rewards grow each day
+const STREAK_MIN=[5,10,15,20,30,45];               // minutes of income for days 1-6
+function checkStreak(){
+  const d=today(),st=S.streak;if(st.last===d)return null;
+  st.n=st.last&&dayNo(d)-dayNo(st.last)===1?st.n+1:1;st.last=d;st.best=Math.max(st.best,st.n);
+  const k=(st.n-1)%7;
+  if(k===6){S.rpBonus+=2;S.bonusUntil=Math.max(Date.now(),S.bonusUntil)+3600e3;return{day:st.n,txt:"+2 research points and 1 hour of 2× income"};}
+  const c=Math.max(income()*60*STREAK_MIN[k],50*P.base(S.reached)*(k+1));S.cash+=c;
+  return{day:st.n,txt:`+${fmt(c)} credits`};
+}
+
+/* ===================== UI ===================== */
+const $=id=>document.getElementById(id);
+let scene=null;
+function setTheme(){document.documentElement.style.setProperty("--planet",`hsl(${P.hue(S.cur)} 60% 52%)`);}
+function renderOrbit(){
+  $("orbit").innerHTML=(cometOpen()?`<button class="pl comet ${onComet()?"cur":""}" data-planet="${EVP}" title="${COMET.name}: weekly event" aria-label="${COMET.name} weekly event">☄</button>`:"")   // first, so it's never scrolled out of view
+    +PLANETS.map((pl,i)=>{
+    const reached=i<=S.reached, done=reached&&S.planets[i]&&S.planets[i].mastered;
+    return `<button class="pl ${reached?"":"locked"} ${i===S.cur?"cur":""} ${done?"done":""}" data-planet="${i}" ${reached?"":"disabled"} title="${pl[0]} · ${pl[1]}${reached?"":" (locked)"}${done?" · mastered":""}" aria-label="Planet ${i+1} ${pl[0]}" style="background:hsl(${P.hue(i)} 55% ${reached?40:22}%)">${i+1}</button>`;}).join("");
+  const pl=pInfo(S.cur);
+  $("pName").textContent=onComet()?`☄ ${pl[0]}`:`${S.cur+1}. ${pl[0]}`;
+  $("pMineral").textContent=onComet()?`${pl[1]} · weekly event`:`${pl[1]} · value ×${fmt(P.base(S.cur))}`;
+  renderHazard();
+}
+function renderHazard(){
+  const h=HAZ[S.cur],el=$("pHazard");
+  if(onComet()){el.textContent=`Event ends in ${fmtTime(cometEndsIn()/1000)}`;el.style.color="#7fe7ff";return;}
+  if(!h){el.textContent="Hazard: none";el.style.color="";return;}
+  const e=hazE(S.cur);
+  if(e<=0){el.textContent=`Hazard: ${h.name} · neutralised by overseer`;el.style.color="var(--good)";return;}
+  if(h.cycle){const on=hazActive(S.cur),s=Math.ceil(hazNextIn(S.cur));
+    el.textContent=on?`⚠ ${h.name} ACTIVE · ends in ${s}s`:`Hazard: ${h.name} · next in ${s}s`;el.style.color=on?"var(--warn)":"";}
+  else{el.textContent=`⚠ ${h.name} · ${Math.round(h.amt*e*100)}% effect`;el.style.color="var(--warn)";}
+}
+let shown=-1;
+function renderMines(){
+  const owned=cur().mines.length, box=$("mines");
+  if(shown!==owned+S.cur*1000){
+    let h="";
+    for(let i=0;i<owned;i++)h+=`<div class="mine" data-i="${i}"><div class="depth" data-goto="${i}" title="Show in mine view">Mine<b>${i+1}</b></div><div class="info"><div class="row1"><span class="num" data-out></span><span class="lvl" data-lvl></span></div><div class="bar"><i data-bar></i></div></div><button data-up="${i}"><span>Upgrade <span data-n></span></span><span class="c" data-c></span></button></div>`;
+    if(owned<MINES)h+=`<div class="mine locked"><div class="depth">Mine<b>${owned+1}</b></div><div class="info"><div class="row1"><span>Deeper shaft</span></div><div class="lvl" data-next></div></div><button data-unlock="1"><span>Unlock</span><span class="c" data-uc></span></button></div>`;
+    box.innerHTML=h; shown=owned+S.cur*1000;
+  }
+  box.querySelectorAll(".mine[data-i]").forEach(el=>{
+    const i=+el.dataset.i, L=cur().mines[i];
+    el.querySelector("[data-out]").textContent=fmt(P.mineVal(S.cur,i)*L*milestone(L)*pMult(S.cur))+" ore/s";
+    const next=MS.find(m=>m>L), prev=[0,...MS].filter(m=>m<=L).pop();
+    el.querySelector("[data-lvl]").textContent=next?`Lv ${L} · ×2 at ${next}`:`Lv ${L}`;
+    el.querySelector("[data-bar]").style.width=next?Math.min(100,(L-prev)/(next-prev)*100)+"%":"100%";
+    const b=mineBulk(i);
+    el.querySelector("[data-n]").textContent="×"+b.n;
+    el.querySelector("[data-c]").textContent=fmt(b.cost);
+    el.querySelector("button").disabled=wal.v<b.cost;
+  });
+  const ub=box.querySelector("[data-unlock]");
+  if(ub){const c=unlockCost(S.cur,owned);ub.disabled=wal.v<c;box.querySelector("[data-uc]").textContent=fmt(c);box.querySelector("[data-next]").textContent=`Base ${fmt(P.mineVal(S.cur,owned)*pMult(S.cur))}/s per level`;}
+  $("mineCount").textContent=`Mines ${owned} / ${MINES}`+(cur().mastered?" · mastered ★":"");
+}
+function render(){
+  $("cash").textContent=fmt(wal.v);
+  $("cashLbl").textContent=onComet()?"Comet credits":"Credits";
+  $("cash").style.color=onComet()?"#7fe7ff":"";
+  $("ips").textContent=fmt(onComet()?incomeOf(EVP):income());
+  $("launchBox").hidden=$("prestBox").hidden=onComet();$("cometLaunch").hidden=!onComet();
+  renderGems();renderSkills();renderComet();
+  $("charts").textContent=`${S.charts} (+${S.charts*5}%)`;
+  const prod=prodOf(S.cur), cap=capOf(S.cur), bn=prod>cap?"lift":"mines";
+  $("chain").innerHTML=`<span>Mines <b class="num ${bn==="mines"?"bn":""}">${fmt(prod)}/s</b></span> → <span>Lift <b class="num ${bn==="lift"?"bn":""}">${fmt(cap)}/s</b></span> → <span>Sold <b class="num">${fmt(incomeOf(S.cur))}/s</b></span><span class="bn">· Bottleneck: ${bn}</span>`;
+  $("hCap").textContent=fmt(cap)+"/s";
+  $("hCount").textContent=cur().mines.length;
+  $("hHold").textContent=`${Math.min(100,8+cur().helpers)} bins`;
+  // overseer
+  const hz=HAZ[S.cur], ovL=cur().overseer||0;
+  $("ovBox").hidden=!hz;
+  if(hz){
+    const e=hazE(S.cur);
+    $("ovLvl").textContent=ovL?`Lv ${ovL} / ${OV_MAX}`:"Not hired";
+    $("ovHaz").textContent=hazText(S.cur);
+    $("ovStr").textContent=`${Math.round(e*100)}%`;
+    $("ovBar").style.width=`${e*100}%`;
+    if(ovL>=OV_MAX){$("ovBtn").textContent="Hazard neutralised ✓";$("ovBtn").disabled=true;}
+    else{const c=ovCost();$("ovBtn").innerHTML=`${ovL?"Upgrade overseer":"Hire overseer"} (Lv ${ovL+1}) · <span class="num">${fmt(c)}</span>`;$("ovBtn").disabled=wal.v<c;}
+  }
+  renderHazard();
+  const hb=helperBulk();
+  $("hBtn").innerHTML=`Upgrade lift ×${hb.n} (Lv ${cur().helpers+1}) · <span class="num">${fmt(hb.cost)}</span>`;
+  $("hBtn").disabled=wal.v<hb.cost;
+  $("dotCrew").hidden=!(wal.v>=hb.cost&&bn==="lift");
+  const have=cur().mines.length, last=S.cur>=PLANETS.length-1, alreadyNext=S.cur<S.reached;
+  $("launchReq").innerHTML=last?"Final planet. This is the end of the route."
+    : alreadyNext?`Planet ${S.cur+2} is already reached. Tap it on the galaxy route.`
+    : `Unlock <b>${GATE}</b> mines on this planet to fuel the launch (${Math.min(have,GATE)}/${GATE})`;
+  $("launchBar").style.width=Math.min(100,have/GATE*100)+"%";
+  const canLaunch=!last&&have>=GATE;
+  $("launchBtn").disabled=!canLaunch;
+  $("launchBtn").textContent=alreadyNext?`Go to planet ${S.cur+2}`:"Launch to next planet";
+  $("dotLaunch").hidden=!(canLaunch&&!alreadyNext);
+  const g=chartsGain();
+  $("pGain").textContent="+"+g;
+  $("pNext").textContent=`${fmt(cur().life||0)} / ${fmt(nextChartAt())}`;
+  $("prestigeBtn").disabled=g<1;
+  // boosts
+  const left=(S.boostUntil-Date.now())/1000, wait=(S.adReadyAt-Date.now())/1000;
+  const adsAvail=!Platform.adsOff||passOn();
+  $("adBox").hidden=!adsAvail; $("adsOffNote").hidden=adsAvail||Platform.supportsPass;
+  $("boostTxt").textContent=left>0?fmtTime(left)+" left":"off";
+  $("boostTxt").className="num"+(left>0?" boost-on":"");
+  if(passOn()){$("adBtn").textContent="Claim 2× for 4 hours (Pass)";$("adBtn").disabled=left>8*3600;}
+  else if(wait>0){$("adBtn").textContent=`Next boost in ${fmtTime(wait)}`;$("adBtn").disabled=true;}
+  else{$("adBtn").textContent="▶ Watch ad: 2× for 4 hours";$("adBtn").disabled=left>8*3600;}
+  $("dotBoost").hidden=S.tut>=0||!(adsAvail&&left<=0&&(wait<=0||passOn()));   // no ad nudges during the tutorial
+  $("passBox").hidden=!Platform.supportsPass;
+  $("passBtn").disabled=S.vip; $("passBtn").textContent=S.vip?"Owned ✓":"Buy Ad-Free Pass · $4.99";
+  $("passTag").textContent=S.vip?"Active":"$4.99 · one-time"; $("passTag").className="num"+(S.vip?" boost-on":"");
+  $("speed").checked=S.speed;
+  const quiet=Sound.muted||Sound.platformMuted;
+  $("muteBtn").textContent=quiet?"🔇":"🔊"; $("muteBtn").setAttribute("aria-label",quiet?"Turn sound on":"Mute sound");
+  $("musicChk").checked=!!S.music;
+  $("orbiChk").checked=!!S.orbi;
+  renderMines();
+  renderMeta();
+  renderEvent();
+  tutTick();
+}
+
+/* ---------- toasts ---------- */
+const toastQ=[];let toastBusy=false;
+function toast(msg){toastQ.push(msg);if(!toastBusy)nextToast();}
+function nextToast(){const el=$("toast"),m=toastQ.shift();if(!m){toastBusy=false;el.hidden=true;return;}
+  toastBusy=true;el.textContent=m;el.hidden=false;el.style.opacity="1";
+  setTimeout(()=>{el.style.opacity="0";setTimeout(nextToast,300);},2600);}
+
+/* ---------- goals tab, research, paint ---------- */
+function checkAch(){
+  const got=ACH.filter(a=>!has(a[0])&&a[3]());if(!got.length)return;
+  got.forEach(a=>S.ach.push(a[0]));Sound.play("unlock");save();
+  toast(got.length===1?`🏆 ${got[0][1]}: +${ACH_BONUS*100}% income forever`:`🏆 ${got.length} achievements unlocked: +${Math.round(got.length*ACH_BONUS*100)}% income`);
+}
+let metaSig="";
+function renderMeta(){
+  ensureDaily();checkAch();
+  const D=S.daily, all=D.list.every(m=>m.claimed);
+  const sig=JSON.stringify([D.day,D.chest,D.list.map(m=>[mProg(m),m.claimed]),S.ach.length,rpFree(),S.research,S.skin,S.reached,S.streak,S.planets.map(p=>p.mastered)]);
+  const claimable=D.list.some(m=>!m.claimed&&mProg(m)>=m.goal)||(all&&!D.chest);
+  $("dotGoals").hidden=!claimable||S.tut>=0;
+  if(sig===metaSig)return;metaSig=sig;
+  // daily missions
+  let h=D.list.map((m,i)=>{const p=mProg(m),done=p>=m.goal;
+    return `<div class="goal ${m.claimed?"done":""}"><span>${mDef(m.id).text(m.goal)} <span class="num" style="color:var(--dim)">${p}/${m.goal}</span></span>
+      ${m.claimed?"<span class='label'>Done ✓</span>":`<button class="${done?"btn-accent":""}" data-claim="${i}" ${done?"":"disabled"}>Claim</button>`}
+      <div class="progress"><i style="width:${p/m.goal*100}%"></i></div></div>`;}).join("");
+  h+=`<div class="goal"><span>${all?"All missions done!":"Finish all 3:"} <b>30 min of 2× income</b></span>${D.chest?"<span class='label'>Done ✓</span>":`<button class="${all?"btn-accent":""}" data-chest ${all?"":"disabled"}>Open chest</button>`}</div>
+     <p class="note">Each mission gives 5 minutes of income and 1 research point. New missions every day.</p>`;
+  $("missions").innerHTML=h;
+  $("dailyReset").textContent="Resets at midnight";
+  // streak
+  const n=S.streak.n,k=(n-1)%7;
+  $("streakTxt").textContent=`${n} day${n===1?"":"s"}`;
+  $("streak").innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<=k?"on":""} ${i===k?"today":""}" title="Day ${i+1}">${i===6?"★":i+1}</i>`).join("");
+  // achievements
+  $("achTxt").textContent=`${S.ach.length}/${ACH.length} · +${Math.round(S.ach.length*ACH_BONUS*100)}%`;
+  $("achs").innerHTML=[...ACH].sort((a,b)=>has(b[0])-has(a[0])).map(a=>`<div class="ach ${has(a[0])?"got":""}"><b>${has(a[0])?"🏆 ":""}${a[1]}</b>${a[2]}</div>`).join("");
+  // research
+  $("rpTxt").textContent=`${rpFree()} point${rpFree()===1?"":"s"}`;
+  $("research").innerHTML=RESEARCH.map(r=>{const L=rl(r.id),max=L>=r.max,c=rCost(L);
+    return `<div class="rs"><span><b>${r.name}</b> <span class="num" style="color:var(--dim)">${L}/${r.max}</span></span>
+      <button data-research="${r.id}" ${max||rpFree()<c?"disabled":""}>${max?"Maxed":`Upgrade · ${c} pt${c>1?"s":""}`}</button>
+      <span class="note">${max?r.fx(L):`${r.fx(L)} → ${r.fx(L+1).replace(/^.*?(\d+)/,"$1")}`}</span></div>`;}).join("");
+  // paint
+  $("skins").innerHTML=SKINS.map(s=>{const ok=s.ok();
+    return `<button class="skin" data-skin="${s.id}" aria-pressed="${skin().id===s.id}" ${ok?"":"disabled"} title="${ok?s.name:"Locked: "+s.need}">
+      <span class="sw" style="background:linear-gradient(${s.c[0]},${s.c[1]})"></span>${s.name}${ok?"":`<span style="color:var(--dim)">${s.need}</span>`}</button>`;}).join("");
+}
+function claimMission(i){const m=S.daily.list[i];if(!m||m.claimed||mProg(m)<m.goal)return;
+  m.claimed=true;S.stats.missions++;S.rpBonus++;const c=Math.max(income()*300,50*P.base(S.reached));S.cash+=c;
+  Sound.play("boost");toast(`Mission done: +${fmt(c)} credits, +1 research point`);save();render();}
+function openChest(){const D=S.daily;if(D.chest||!D.list.every(m=>m.claimed))return;
+  D.chest=true;S.bonusUntil=Math.max(Date.now(),S.bonusUntil)+30*60e3;Sound.play("prestige");toast("Chest opened: 2× income for 30 minutes!");save();render();}
+
+/* ---------- random events: meteor showers and trader ships ---------- */
+const EV={kind:null,until:0,next:0,left:0};
+function evGap(){return (180+Math.random()*120)*1000*(1-0.2*rl("luck"));}
+function startEvent(kind){
+  EV.kind=kind;
+  if(kind==="meteor"){EV.left=7;EV.until=Date.now()+25000;scene.meteorShower(7);toast("☄ Meteor shower! Tap the glowing rocks to collect them.");}
+  else{EV.until=Date.now()+20000;scene.trader(true);toast("🛸 A trader ship wants to buy. Tap it for 2× sale prices!");}
+  Sound.play("warp");scene.scrollTo(-1);
+}
+function endEvent(){EV.kind=null;EV.next=Date.now()+evGap();scene.trader(false);scene.meteorShower(0);}
+function eventTick(){
+  const now=Date.now();
+  if(EV.kind){if(now>EV.until||(EV.kind==="meteor"&&EV.left<=0))endEvent();return;}
+  if(!EV.next)EV.next=now+(S.tut>=0?9e9:60000);
+  if(now>EV.next&&S.tut<0&&!onComet()&&$("scrim").hidden&&!document.hidden&&!shot.on)startEvent(S.stats.meteors===0||Math.random()<0.55?"meteor":"trader");
+}
+function catchMeteor(x,y){
+  const c=Math.max(income()*20,30*P.base(S.cur));S.cash+=c;S.stats.meteors++;EV.left--;Sound.play("chime");scene.pop(x,y,"+"+fmt(c));
+  if(EV.left<=0){toast(`Shower collected!`);}render();
+}
+function acceptTrader(){if(EV.kind!=="trader")return;S.traderUntil=Date.now()+60000;S.stats.traders++;Sound.play("boost");EV.until=0;endEvent();scene.trader("leave");save();render();}
+function renderEvent(){
+  const el=$("evPill"),now=Date.now();
+  if(EV.kind==="meteor"){el.hidden=false;el.className="ev-pill";el.textContent=`☄ Meteors: tap the rocks · ${EV.left} left · ${Math.ceil((EV.until-now)/1000)}s`;}
+  else if(EV.kind==="trader"){el.hidden=false;el.className="ev-pill";el.textContent=`🛸 Trader: tap for 2× sales · ${Math.ceil((EV.until-now)/1000)}s`;}
+  else if(traderOn()){el.hidden=false;el.className="ev-pill passive";el.textContent=`2× sale price · ${Math.ceil((S.traderUntil-now)/1000)}s`;}
+  else if(bonusOn()){el.hidden=false;el.className="ev-pill passive";el.textContent=`2× income · ${fmtTime((S.bonusUntil-now)/1000)}`;}
+  else el.hidden=true;
+}
+
+/* ---------- weekly comet ----------
+   Open Friday to Sunday (local time) once you've reached planet 2. Fresh comet every week,
+   with its own credits. Opening 10/20/30/40/50 mines pays out rewards you keep. */
+const wkDay=()=>(dayNo(today())+6)%7;                     // 0 = Friday
+const cometWeek=()=>Math.floor((dayNo(today())+6)/7);
+const cometOpen=()=>S.reached>=1&&S.tut<0&&wkDay()<COMET.days;
+function cometEndsIn(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()+COMET.days-wkDay()).getTime()-d.getTime();}
+function ensureComet(){if(!cometOpen())return false;const w=cometWeek();
+  if(!S.comet||S.comet.week!==w)S.comet=Object.assign(newPlanet(),{week:w,cash:25,tiers:[],visited:false});return true;}
+function cometTierCheck(){
+  if(!S.comet||!cometOpen())return;const n=S.comet.mines.length;
+  COMET.tiers.forEach(([need,kind,amt,label],k)=>{if(n<need||S.comet.tiers.includes(k))return;S.comet.tiers.push(k);
+    let msg=label;
+    if(need===50)S.stats.comets++;
+    if(kind==="rp")S.rpBonus+=amt;else if(kind==="bonus")S.bonusUntil=Math.max(Date.now(),S.bonusUntil)+amt*60e3;
+    else if(kind==="paint"){if(S.cometPaint){S.rpBonus+=3;msg="+3 research points";}else{S.cometPaint=true;msg="Comet robot paint unlocked (Crew tab)";}}
+    
+    Sound.play("prestige");toast(`☄ Comet reward (${need} mines): ${msg}`);save();});
+}
+let cometSig="";
+function renderComet(){
+  const box=$("cometBox"),open=cometOpen();box.hidden=!open;
+  if(!open){if(onComet()){toast("☄ The comet has flown away. See you next weekend!");goPlanet(Math.min(S.back||0,S.reached));}return;}
+  ensureComet();cometTierCheck();
+  const n=S.comet.mines.length,sig=[n,S.comet.tiers.length,onComet(),Math.floor(cometEndsIn()/60000)].join();
+  if(sig===cometSig)return;cometSig=sig;
+  box.innerHTML=`<div class="rowx"><h3>☄ ${COMET.name}</h3><span class="label">Ends in ${fmtTime(cometEndsIn()/1000)}</span></div>
+    <p class="note">A comet is passing this weekend. It has its own credits, so mine it fresh. Rewards below are yours to keep. A new comet comes every Friday.</p>
+    ${COMET.tiers.map(([need,,,label],k)=>{const got=S.comet.tiers.includes(k);
+      return `<div class="tier ${got?"got":""}"><span class="n">${need} ⛏</span><span>${label}</span><span class="${got?"label":"num"}">${got?"Got ✓":`${Math.min(n,need)}/${need}`}</span></div>`;}).join("")}
+    <div class="progress"><i style="width:${Math.min(100,n/50*100)}%;background:#7fe7ff"></i></div>
+    <button class="btn-accent" id="cometGo">${onComet()?"Back to your planets":"Fly to the comet ☄"}</button>`;
+  $("cometGo").onclick=()=>{Sound.play("warp");goPlanet(onComet()?Math.min(S.back||0,S.reached):EVP);};
+}
+$("cometBack").onclick=()=>{Sound.play("warp");goPlanet(Math.min(S.back||0,S.reached));};
+
+/* ---------- active skills ---------- */
+function useSkill(id){const s=SKILLS.find(x=>x.id===id),st=S.sk[id],now=Date.now();
+  if(S.reached<s.need||now<st[1])return;
+  st[0]=now+s.dur*1000;st[1]=now+(s.dur+s.cd)*1000;S.stats.skills++;Sound.play("boost");toast(`${s.icon} ${s.name}: ${s.txt}`);save();render();}
+function renderSkills(){
+  const box=$("skills");
+  if(!box.childElementCount)box.innerHTML=SKILLS.map(s=>`<button class="sk" data-skill="${s.id}" aria-label="${s.name}">${s.icon}<span class="ring"></span><span class="t"></span></button>`).join("");
+  box.hidden=S.tut>=0;
+  const now=Date.now();
+  SKILLS.forEach(s=>{const b=box.querySelector(`[data-skill="${s.id}"]`),st=S.sk[s.id],locked=S.reached<s.need;
+    const on=now<st[0],cool=!on&&now<st[1];
+    b.disabled=locked||on||cool;b.classList.toggle("on",on);b.classList.toggle("cool",cool);
+    b.title=locked?`${s.name}: unlocks at planet ${s.need+1}`:`${s.name}: ${s.txt}. Recharges in ${fmtTime(s.cd)}.`;
+    const ring=b.querySelector(".ring"),t=b.querySelector(".t");
+    if(on){const f=(st[0]-now)/(s.dur*1000);ring.style.background=`conic-gradient(#5ee0a055 ${f*360}deg,transparent 0)`;t.textContent=Math.ceil((st[0]-now)/1000)+"s";}
+    else if(cool){const f=(st[1]-now)/(s.cd*1000);ring.style.background=`conic-gradient(#000b ${f*360}deg,transparent 0)`;t.textContent=Math.ceil((st[1]-now)/1000)>=60?Math.ceil((st[1]-now)/60000)+"m":Math.ceil((st[1]-now)/1000)+"s";}
+    else{ring.style.background="";t.textContent=locked?"🔒":"";}});
+}
+$("skills").addEventListener("click",e=>{const b=e.target.closest("[data-skill]");if(b)useSkill(b.dataset.skill);});
+
+/* ---------- rare gems ---------- */
+const gemName=(p,k)=>`${PLANETS[p][1]} ${GEM_N[k]}`;
+const gemCol=(p,k)=>`hsl(${(THEMES[p].ore[0]+GEM_HUE[k]+360)%360} 85% 62%)`;
+function findGem(){
+  const p=S.cur,pl=cur(),k=Math.floor(Math.random()*5);
+  scene.gemFx(gemCol(p,k));
+  if(pl.gems[k]){const c=Math.max(income()*30,20*P.base(p));S.cash+=c;toast(`💎 Spare ${gemName(p,k)} sold for ${fmt(c)} credits`);Sound.play("chime");render();return;}
+  pl.gems[k]=1;S.stats.gems++;const n=gemCount(p);
+  if(n>=5){Sound.play("prestige");toast(`💎 ${PLANETS[p][0]} gem set complete! +25% income on this planet`);}
+  else{Sound.play("unlock");toast(`💎 Found ${gemName(p,k)} (${n}/5): +3% income on ${PLANETS[p][0]}`);}
+  save();render();
+}
+function renderGems(){
+  const el=$("gemRow");if(onComet()){el.hidden=true;return;}el.hidden=false;
+  const pl=cur(),n=gemCount(S.cur);
+  el.innerHTML=`<span class="label">Gems</span>${GEM_N.map((g,k)=>`<span class="g ${pl.gems[k]?"":"no"}" style="color:${gemCol(S.cur,k)}" title="${pl.gems[k]?gemName(S.cur,k):"Not found yet"}">◆</span>`).join("")}
+    <span>${n?`+${Math.round((gemMult(S.cur)-1)*100)}% income`:"Robots sometimes dig up rare gems"}${n>=5?" · set complete ★":""}</span>`;
+}
+
+/* ---------- ORBI, the ship's assistant ----------
+   Short, friendly tips when something worth knowing happens. Never during the tutorial,
+   at most one every 25 seconds, and each tip has its own cool-down so it doesn't nag. */
+let orbiLast=0,orbiHide=0,hzWas=false,bnSince=0;
+function say(key,text,{cool=600,once=false}={}){
+  if(!S.orbi||S.tut>=0||shot.on||!$("scrim").hidden||scene.arriving())return false;
+  const now=Date.now(),seen=S.orbiSeen[key]||0;
+  if(now-orbiLast<25000||(once&&seen)||(!once&&now-seen<cool*1000))return false;
+  orbiLast=now;S.orbiSeen[key]=now;$("orbiTxt").textContent=text;$("orbi").hidden=false;clearTimeout(orbiHide);
+  orbiHide=setTimeout(()=>{$("orbi").hidden=true;},7000);Sound.play("click");return true;
+}
+$("orbi").onclick=()=>{$("orbi").hidden=true;};
+const ORBI_IDLE=[
+  "Robot 3 asked for a raise. I said no.",
+  "Fun fact: the lift cable is 99% space string.",
+  "Tip: mine levels 10, 25 and 50 double that mine's output.",
+  "Tip: check the Goals tab. Missions reset every day.",
+  "Tip: gems make a planet earn more forever. Robots find them while you play.",
+  "I polished the shuttle. You're welcome, Captain.",
+];
+function orbiTick(){
+  if(!S.orbi||S.tut>=0)return;
+  const p=S.cur,h=HAZ[p],now=Date.now(),name=pInfo(p)[0];
+  // timed hazard starting now
+  const on=!!(h&&h.cycle&&hazActive(p)&&hazE(p)>0);
+  if(on&&!hzWas)say("hz"+p,`Captain, ${h.name.toLowerCase()} incoming on ${name}! Output drops for ${h.dur}s.`,{cool:240});
+  hzWas=on;
+  if(h&&hazE(p)>0&&!(cur().overseer)&&wal.v>=ovCost())say("ov"+p,`An overseer robot would fight the ${h.name.toLowerCase()}. You can afford one in the Crew tab.`,{once:true});
+  // lift bottleneck for a while
+  const bn=prodOf(p)>capOf(p);if(!bn)bnSince=0;else if(!bnSince)bnSince=now;
+  if(bnSince&&now-bnSince>20000&&wal.v>=helperBulk().cost)say("lift",`The lift can't keep up with the mines. Upgrade it in the Crew tab to earn more.`,{cool:420});
+  if(!onComet()){
+    const g=chartsGain();
+    if(g>=1&&g>=0.25*Math.max(4,S.charts))say("pr"+p+"_"+chartsTotal(p),`${name} can give you ${g} Star Chart${g>1?"s":""} now. If progress slows, prestige in the Launch tab: you keep your credits.`,{once:true});
+    if(cur().mines.length>=GATE&&p===S.reached&&p<PLANETS.length-1)say("launch"+p,`We have fuel for the next planet, Captain! Open the Launch tab when you're ready.`,{once:true});
+  }
+  if(cometOpen()&&!onComet())say("comet"+cometWeek(),`A comet is passing this weekend! Tap ☄ on the route to mine it for rewards.`,{once:true});
+  const ready=SKILLS.find(s=>S.reached>=s.need&&now>=S.sk[s.id][1]);
+  if(ready)say("skill",`${ready.name} is charged. Tap ${ready.icon} at the bottom of the mine view: ${ready.txt.toLowerCase()}.`,{cool:900});
+  if(Math.random()<0.004)say("idle",ORBI_IDLE[Math.floor(Math.random()*ORBI_IDLE.length)],{cool:240});
+}
+
+/* ---------- tabs ---------- */
+function selectTab(name){
+  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===name));
+  document.querySelectorAll("[data-body]").forEach(b=>b.hidden=b.dataset.body!==name);
+}
+document.querySelector(".tabs").addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]"); if(!t)return; Sound.play("click"); selectTab(t.dataset.tab);
+});
+
+/* ---------- guided first minutes ----------
+   Each step points at one thing. Steps with `done` finish when the player does it;
+   steps with `next` finish on "Got it". Ads are only mentioned at the very end. */
+const TUT_ALL=[
+  {title:"Welcome, Captain",target:".scene-card",next:true,
+   text:"This is Rustmoon. Your robot is drilling iron in Mine 1 and dropping it in the bin. The lift carries it up, the conveyor takes it to the silo, and the shuttle sells it for credits."},
+  {title:"Upgrade your mine",target:'#mines [data-up="0"]',tab:"mines",done:()=>cur().mines[0]>=3,
+   text:"Tap Upgrade on Mine 1 a couple of times. Higher levels dig more ore, and levels 10, 25 and 50 double it."},
+  {title:"Dig deeper",target:"#mines [data-unlock]",tab:"mines",done:()=>cur().mines.length>=2,
+   text:"Save up and unlock Mine 2. Every new mine is worth more than the last and comes with its own robot."},
+  {title:"Upgrade the lift",target:"#hBtn",tab:"crew",done:()=>cur().helpers>=1,
+   text:"You only earn as much as the lift can carry. When the Mines tab says “Bottleneck: lift”, upgrade it here."},
+  {title:"Daily goals",target:'[data-tab="goals"]',next:true,
+   text:"Goals has 3 daily missions, a login streak and achievements. Every achievement adds +2% income forever. Watch the sky too: meteor showers and trader ships appear. Tap them for bonuses!"},
+  {title:"Head for the stars",target:'[data-tab="launch"]',next:true,
+   text:"Unlock 50 mines to launch to the next planet. Planets keep earning after you leave. When progress slows, prestige here to earn Star Charts that boost every planet."},
+  {title:"Optional boosts",target:'[data-tab="boost"]',next:true,ads:true,
+   text:"Want a head start? You can watch a short ad for 2× income. Ads only ever play when you choose. Happy mining!"},
+];
+const TUT=TUT_ALL.filter(s=>!s.ads||FEATURES.ads);
+let tutShown=-2, tutEl=null;
+function tutFinish(){S.tut=-1;tutShown=-2;EV.next=Date.now()+45000;   // first meteor shower soon after the tutorial: an early "wow"
+if(tutEl)tutEl.classList.remove("tut-target");tutEl=null;$("coach").hidden=true;save();}
+function tutAdvance(){Sound.play("buy");S.tut++;if(S.tut>=TUT.length){tutFinish();Sound.play("boost");return;}save();tutTick();}
+function tutTick(){
+  const c=$("coach");
+  if(S.tut<0||S.tut>=TUT.length){c.hidden=true;return;}
+  const st=TUT[S.tut];
+  if(st.done&&st.done()){tutAdvance();return;}
+  if(tutShown!==S.tut){ // entering a step
+    tutShown=S.tut; if(st.tab)selectTab(st.tab);
+    $("coachStep").textContent=`Step ${S.tut+1} of ${TUT.length}`;
+    $("coachTitle").textContent=st.title; $("coachText").textContent=st.text;
+    $("coachNext").hidden=!st.next; $("coachNext").textContent=S.tut===TUT.length-1?"Start mining":"Got it";
+  }
+  const el=document.querySelector(st.target);
+  if(el!==tutEl){if(tutEl)tutEl.classList.remove("tut-target");tutEl=el;if(el)el.classList.add("tut-target");}
+  c.hidden=!$("scrim").hidden;            // step aside while a pop-up is open
+  if(c.hidden)return;
+  // place the bubble next to its target, kept on screen
+  const vw=innerWidth,vh=innerHeight,w=c.offsetWidth,h=c.offsetHeight;
+  let top=vh-h-12,left=(vw-w)/2;
+  if(el&&el.offsetParent!==null){
+    const r=el.getBoundingClientRect();
+    if(r.height>vh*0.45){top=r.bottom-h-16;left=r.left+16;}                 // big target (the mine view): sit inside it
+    else{top=r.bottom+10;if(top+h>vh-8)top=r.top-h-10;left=r.left+r.width/2-w/2;}
+  }
+  c.style.top=Math.max(8,Math.min(vh-h-8,top))+"px";
+  c.style.left=Math.max(8,Math.min(vw-w-8,left))+"px";
+}
+$("coachNext").onclick=()=>tutAdvance();
+$("coachSkip").onclick=()=>{Sound.play("click");tutFinish();};
+// Preview helper: opens every planet with 8 working mines so each one can be looked at.
+$("unlockAll").onclick=()=>modal("Unlock all 20 planets?","<p class='note'>For previewing only. Every planet opens with at least 8 working mines. Tap a planet number on the galaxy route to visit it. Use Reset progress to go back to a normal game.</p>",
+  [["Cancel","",close],["Unlock all","btn-accent",()=>{close();
+    for(let p=0;p<PLANETS.length;p++){if(!S.planets[p])S.planets[p]=newPlanet();const pl=S.planets[p];
+      while(pl.mines.length<8)pl.mines.push(1);pl.mines=pl.mines.map(L=>Math.max(L,12));pl.helpers=Math.max(pl.helpers,6);}
+    S.reached=PLANETS.length-1;if(S.tut>=0)tutFinish();Sound.play("warp");renderOrbit();goPlanet(S.cur);}]]);
+$("replayTut").onclick=()=>{Sound.play("click");S.tut=0;tutShown=-2;save();tutTick();};
+window.addEventListener("resize",()=>tutTick());
+
+/* ---------- modal (pauses gameplay for the platform) ---------- */
+function modal(title,body,actions){
+  $("mTitle").textContent=title;$("mBody").innerHTML=body;
+  const a=$("mActions");a.innerHTML="";
+  actions.forEach(([t,cls,fn])=>{const b=document.createElement("button");b.textContent=t;if(cls)b.className=cls;b.onclick=()=>{Sound.play("click");fn();};a.appendChild(b);});
+  if($("scrim").hidden)Platform.gameplayStop();
+  $("scrim").hidden=false;a.querySelector("button")?.focus();
+}
+const later=[];   // pop-ups waiting their turn (e.g. login reward after the welcome-back screen)
+const close=()=>{if(!$("scrim").hidden){$("scrim").hidden=true;Platform.gameplayStart();}
+  setTimeout(()=>{if($("scrim").hidden&&later.length)later.shift()();},350);};
+function showOrQueue(fn){if($("scrim").hidden)fn();else later.push(fn);}
+function demoAd(onDone){
+  let t=5;
+  modal("Rewarded ad (demo)",`<div class="adbox" id="adTick">Ad plays here · ${t}s</div><p class="note">On CrazyGames their ad player appears here. It only plays because you asked.</p>`,[["Cancel","",close]]);
+  const iv=setInterval(()=>{t--;const el=document.getElementById("adTick");if(el)el.textContent=`Ad plays here · ${t}s`;
+    if($("scrim").hidden){clearInterval(iv);return;}
+    if(t<=0){clearInterval(iv);close();onDone();}},1000);
+}
+const AD_ERR={adblock:"Your ad blocker stopped the ad, so no boost this time.",unfilled:"No ad is available right now. Try again in a minute.",adCooldown:"Ads are cooling down. Try again shortly.",adsDisabled:"Boosts aren't available on this version yet."};
+function watchAd(onReward){
+  if(passOn()){onReward();return;}
+  Platform.rewarded(()=>{S.adReadyAt=Date.now()+AD_COOLDOWN;onReward();},
+    code=>{render();Sound.play("error");modal("No boost this time",`<p class="note">${AD_ERR[code]||"The ad couldn't play. Try again later."}</p>`,[["OK","btn-accent",close]]);});
+}
+function goPlanet(i){
+  let firstComet=false;
+  if(i===EVP){if(!ensureComet())return;if(!onComet())S.back=S.cur;firstComet=!S.comet.visited;S.comet.visited=true;}
+  S.cur=i;shown=-1;cometSig="";setTheme();renderOrbit();scene.reset(true);save();render();
+  if(firstComet)scene.arrive();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-goto]");
+  if(go){scene.scrollTo(+go.dataset.goto);return;}
+  const cl=e.target.closest("[data-claim]");if(cl){claimMission(+cl.dataset.claim);return;}
+  if(e.target.closest("[data-chest]")){openChest();return;}
+  const rs=e.target.closest("[data-research]");
+  if(rs){const r=RESEARCH.find(x=>x.id===rs.dataset.research),L=rl(r.id),c=rCost(L);
+    if(L<r.max&&rpFree()>=c){S.rpSpent+=c;S.research[r.id]=L+1;Sound.play("unlock");save();render();}return;}
+  const sk=e.target.closest("[data-skin]");
+  if(sk&&!sk.disabled){S.skin=sk.dataset.skin;Sound.play("buy");save();render();return;}
+  const up=e.target.closest("[data-up]");
+  if(up){const i=+up.dataset.up,b=mineBulk(i);if(wal.v>=b.cost){const before=cur().mines[i];wal.v-=b.cost;cur().mines[i]+=b.n;S.stats.upg+=b.n;
+    Sound.play(MS.some(m=>before<m&&cur().mines[i]>=m)?"boost":"buy");render();}return;}
+  if(e.target.closest("[data-unlock]")){
+    const c=unlockCost(S.cur,cur().mines.length);
+    if(wal.v>=c&&cur().mines.length<MINES){
+      wal.v-=c;cur().mines.push(1);S.stats.unl++;scene.reset();scene.scrollTo(cur().mines.length-1);Sound.play("unlock");render();
+      if(!onComet()&&cur().mines.length===MINES&&!cur().mastered){
+        cur().mastered=true;S.charts+=MASTER_BONUS;renderOrbit();save();render();Sound.play("prestige");
+        modal(`${PLANETS[S.cur][0]} mastered`,`<p class="note">All 100 mines are open. You earned <b class="num">+${MASTER_BONUS}</b> Star Charts (+${MASTER_BONUS*5}% income on every planet).</p>`,[["Nice","btn-accent",close]]);
+      }
+    }
+    return;
+  }
+  const seg=e.target.closest("[data-buy]");
+  if(seg){Sound.play("click");S.buy=seg.dataset.buy;document.querySelectorAll("[data-buy]").forEach(b=>b.setAttribute("aria-pressed",b===seg));render();return;}
+  const pl=e.target.closest("[data-planet]");
+  if(pl&&!pl.disabled){Sound.play("click");goPlanet(+pl.dataset.planet);}
+});
+$("hBtn").onclick=()=>{const b=helperBulk();if(wal.v>=b.cost){wal.v-=b.cost;cur().helpers+=b.n;S.stats.lift+=b.n;scene.reset();Sound.play("buy");render();}};
+$("adBtn").onclick=()=>watchAd(()=>{S.boostUntil=Math.max(Date.now(),S.boostUntil)+4*3600*1000;Sound.play("boost");save();render();});
+$("ovBtn").onclick=()=>{const L=cur().overseer||0;if(L>=OV_MAX)return;const c=ovCost();if(wal.v<c)return;
+  wal.v-=c;cur().overseer=L+1;S.stats.ov++;Sound.play(L+1>=OV_MAX?"prestige":"unlock");save();render();};
+$("muteBtn").onclick=()=>{S.muted=!S.muted;Sound.muted=S.muted;save();render();if(!S.muted)Sound.play("click");};
+$("passBtn").onclick=()=>modal("Ad-Free Pass",`<p class="note">One-time purchase of <b>$4.99</b>. Boosts and double collects no longer need an ad, forever.<br><br>This is a prototype: no payment is taken. In the app versions the App Store or Google Play checkout appears here.</p>`,
+  [["Cancel","",close],["Buy (demo)","btn-accent",()=>{S.vip=true;save();close();render();
+    modal("Pass active","<p class='note'>Thanks! Every boost is now one tap, with no ads.</p>",[["Great","btn-accent",close]]);}]]);
+$("speed").onchange=e=>{S.speed=e.target.checked;save();};
+/* ---------- hazard guide: what every planet's hazard does, and how strong it is for you right now ---------- */
+const HZ_PLAIN={
+  prod:"Robots dig slower, so less ore reaches the bins.",
+  cap:"The lift carries less per second, so less ore gets to the surface.",
+  sale:"The shuttle gets a worse price, so each load earns fewer credits.",
+  cost:"Mine, lift and overseer upgrades all cost more.",
+  all:"Robots dig slower AND the lift carries less.",
+  pulse:"Digging speed swings up and down every 20 seconds.",
+};
+function hazardGuide(){
+  let h=`<p class="hz-key">Every planet after Rustmoon has a hazard. <b>Always on</b> hazards never stop. <b>Timed</b> hazards strike for a few seconds, then stop; the warning line on the mine view counts down to the next one. Hire an <b>overseer robot</b> (Crew tab) to weaken a planet's hazard by 10% per level; level 10 removes it.</p><div class="hz-list">`;
+  PLANETS.forEach((pl,p)=>{const z=HAZ[p],reached=p<=S.reached,L=(S.planets[p]&&S.planets[p].overseer)||0;
+    if(!z){h+=`<div class="hz ${p===S.cur?"here":""}"><b>${p+1}. ${pl[0]}</b><span class="meta">No hazard. Tutorial planet.</span></div>`;return;}
+    const when=z.cycle?`Timed: ${z.dur}s out of every ${z.cycle}s`:z.kind==="pulse"?"Always on, rises and falls":"Always on";
+    const now=reached?(L>=OV_MAX?`<span style="color:var(--good)">Neutralised by your overseer</span>`:`Your strength: <b>${Math.round(hazE(p)*100)}%</b>${L?` (overseer Lv ${L})`:" (no overseer yet)"}`):"Not reached yet";
+    h+=`<div class="hz ${p===S.cur?"here":""} ${reached?"":"locked"}"><b>${p+1}. ${pl[0]} · ⚠ ${z.name}</b>
+      <span>${hazText(p).replace(/^[^:]*:\s*/,"").replace(/^./,c=>c.toUpperCase())}. ${HZ_PLAIN[z.kind]}</span><span class="meta">${when} · ${now}</span></div>`;});
+  modal("Hazard guide",h+"</div>",[["Close","btn-accent",close]]);
+  setTimeout(()=>{const el=document.querySelector(".hz.here");el&&el.scrollIntoView({block:"nearest"});},30);
+}
+$("hzGuideBtn").onclick=()=>{Sound.play("click");hazardGuide();};
+$("pHazard").onclick=()=>{Sound.play("click");hazardGuide();};
+$("pHazard").title="Tap for the hazard guide";
+$("musicChk").onchange=e=>{S.music=e.target.checked;save();};
+$("orbiChk").onchange=e=>{S.orbi=e.target.checked;if(!S.orbi)$("orbi").hidden=true;save();};
+$("evPill").onclick=()=>{if(EV.kind==="trader")acceptTrader();else scene.scrollTo(-1);};
+$("exportBtn").onclick=()=>{const code=exportCode();
+  modal("Your save code",`<p class="note">Copy this code and keep it somewhere safe. Paste it into Import on any device to get your progress back.</p><textarea class="code" id="codeOut" readonly>${code}</textarea>`,
+    [["Close","",close],["Copy","btn-accent",()=>{const t=$("codeOut");t.select();
+      (navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast("Save code copied"),()=>{try{document.execCommand("copy");toast("Save code copied");}catch(e){toast("Select the code and copy it");}});}]]);
+  setTimeout(()=>{const t=$("codeOut");t&&t.select();},50);};
+$("importBtn").onclick=()=>modal("Import a save",`<p class="note">Paste a save code. This replaces your current progress.</p><textarea class="code" id="codeIn" placeholder="SQ.3.…"></textarea><p class="note" id="codeErr" style="color:var(--warn)"></p>`,
+  [["Cancel","",close],["Import","btn-accent",()=>{const o=readCode($("codeIn").value);
+    if(!o){$("codeErr").textContent="That code isn't valid. Check you copied all of it.";Sound.play("error");return;}
+    Platform.save(KEY+"-before-import",JSON.stringify(S));S=migrate(o);close();save();shown=-1;metaSig="";goPlanet(S.cur);toast("Save imported");}]]);
+
+/* ---------- screenshot mode: store cover and thumbnail images ---------- */
+const shot={on:false,ratio:0,title:true};
+const SHOT_W={"1.7778":1920,"1":800,"0.6667":800};   // export widths: 1920×1080, 800×800, 800×1200
+function shotLayout(){
+  const card=document.querySelector(".scene-card");
+  if(!shot.on||!shot.ratio){card.style.width=card.style.height="";return;}
+  const aw=innerWidth-18,ah=innerHeight-72;let w=aw,h=w/shot.ratio;if(h>ah){h=ah;w=h*shot.ratio;}
+  w=Math.floor(w);h=Math.round(w/shot.ratio);                     // exact ratio for the drawing area…
+  card.style.width=(w+2)+"px";card.style.height=(h+2)+"px";       // …plus the card's 1px border
+}
+function setShot(on){shot.on=on;document.body.classList.toggle("shot",on);$("shotBar").hidden=!on;if(on&&S.tut>=0)tutFinish();shotLayout();}
+$("shotBtn").onclick=()=>{Sound.play("click");setShot(true);};
+$("shotExit").onclick=()=>setShot(false);
+$("shotTitle").onchange=e=>{shot.title=e.target.checked;};
+document.querySelectorAll("[data-ratio]").forEach(b=>b.onclick=()=>{shot.ratio=+b.dataset.ratio;
+  document.querySelectorAll("[data-ratio]").forEach(x=>x.setAttribute("aria-pressed",x===b));shotLayout();});
+window.addEventListener("resize",shotLayout);
+function shotPNG(){return scene.capture(SHOT_W[String(shot.ratio)]||1600);}
+$("shotSave").onclick=()=>{const url=shotPNG(),a=document.createElement("a");
+  a.href=url;a.download=`star-quarry-${pInfo(S.cur)[0].toLowerCase().replace(/\s+/g,"-")}-${shot.ratio?Object.keys(SHOT_W).find(k=>+k===shot.ratio):"free"}.png`;document.body.appendChild(a);a.click();a.remove();};
+window.__shot={png:shotPNG,set:(r,t)=>{shot.ratio=r;shot.title=t;shotLayout();},scene:()=>scene};   // used by the build tools to save store images
+$("launchBtn").onclick=()=>{
+  if(S.cur<S.reached){goPlanet(S.cur+1);return;}
+  const next=PLANETS[S.cur+1];
+  modal(`Launch to ${next[0]}?`,`<p class="note">${PLANETS[S.cur][0]} keeps all its mines and helpers and keeps earning while you're away. You can come back any time to open the rest of its 100 mines.<br><br>Next mineral: <b>${next[1]}</b><br>Hazard: ${hazText(S.cur+1)}<br>Upgrade costs grow faster here. Hire an overseer robot in the Crew tab to weaken the hazard.</p>`,
+   [["Not yet","",close],["Launch","btn-accent",()=>{close();Sound.play("warp");S.reached=S.cur+1;S.planets.push(newPlanet());S.cash+=P.base(S.reached)*25;goPlanet(S.reached);scene.arrive();}]]);
+};
+$("prestigeBtn").onclick=()=>{
+  const g=chartsGain();
+  modal(`Prestige ${PLANETS[S.cur][0]}?`,`<p class="note">This planet goes back to 1 mine and a level 0 crew.<br>You keep your credits, and other planets are not touched.<br><br>You gain <b class="num">+${g}</b> Star Charts, which add +${g*5}% income on every planet, permanently.</p>`,
+   [["Cancel","",close],["Prestige","btn-accent",()=>{close();Sound.play("prestige");S.charts+=g;const o=cur();
+     S.planets[S.cur]=Object.assign(newPlanet(),{mastered:o.mastered,life:o.life,claimed:(o.claimed||0)+g,prestiges:(o.prestiges||0)+1,overseer:o.overseer||0});shown=-1;scene.reset(true);renderOrbit();save();render();}]]);
+};
+$("reset").onclick=()=>modal("Reset all progress?","<p class='note'>This wipes your save and starts again on Rustmoon. It can't be undone.</p>",[["Cancel","",close],["Reset","btn-accent",()=>{close();S=fresh();Platform.clear(KEY);goPlanet(0);}]]);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("scrim").hidden)close();});
+
+/* ===================== SCENE ===================== */
+const cv=$("scene"), ctx=cv.getContext("2d");
+const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function makeScene(){
+  let W=0,H=0,dpr=1,stars=[],gems=[],rocks=[],pops=[],sparks=[],smoke=[],meteor=null,wheel=0;
+  let silo=0,pending=0,camY=0,camTarget=null,drag=null,hint=true;
+  let robots=[],bins=[];             // one robot + one ore bin per mine
+  let falling=[], trader=null, arrival=null, forceDpr=0, forceH=0;   // meteor rocks, trader ship, new-planet scene
+  let belt1=[],belt2=[];             // ore chunks riding the conveyor belts
+  const lift={state:"idle",y:0,target:-1,load:0,t:0,scan:0,stopAt:0};
+  const ship={state:"landed",t:0,y:0,v:0,spawn:0};
+  const SURF=130, ROW=82, TOP=SURF+40, BELT_V=48, BELT_Y=SURF-22, RS=1.5; // RS = robot scale
+  const SX=()=>Math.round(Math.max(52,Math.min(84,W*0.08)));   // shaft
+  const BX=()=>Math.round(Math.max(SX()+120,W*0.5));             // silo
+  const PX=()=>W-56;                                              // landing pad
+  const LIFT=()=>SURF+170;
+  const n=()=>cur().mines.length;
+  const liftCap=()=>Math.min(100,8+cur().helpers);   // bins of ore the lift holds per trip
+  const rowY=i=>TOP+i*ROW+ROW*0.7;                                // tunnel floor
+  const worldH=()=>TOP+n()*ROW+18;
+  const maxCam=()=>Math.max(0,worldH()-H);
+  const clampCam=v=>Math.max(0,Math.min(maxCam(),v));
+  const binX=()=>SX()+34;
+  const faceX=()=>W-28;
+  const visible=y=>y>camY-ROW&&y<camY+H+ROW;
+  let seed=1; const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
+  function resize(){
+    dpr=forceDpr||Math.min(2,window.devicePixelRatio||1);W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+    if(forceDpr){cv.width-=cv.width%2;cv.height=forceH||cv.height-cv.height%2;}   // video encoders need even pixel sizes
+    ctx.setTransform(dpr,0,0,forceH?forceH/H:dpr,0,0);
+    seed=7+S.cur*131;
+    stars=Array.from({length:110},()=>({x:rnd()*W,y:rnd()*(SURF-24),r:rnd()*1.3+.3,a:rnd()*6}));
+    gems=Array.from({length:240},()=>({x:rnd()*W,y:SURF+20+rnd()*(100*ROW+40),s:2+rnd()*3,a:rnd()*6}));
+    rocks=Array.from({length:14},()=>({x:rnd()*W,w:4+rnd()*10,h:2+rnd()*5}));
+    rockItems=Array.from({length:420},()=>({x:rnd()*W,y:SURF+16+rnd()*(100*ROW+60),s:3+rnd()*7,a:rnd()*6.28,r:rnd()}));
+    surfItems=Array.from({length:Math.ceil(W/40)},(_,k)=>({x:k*40+rnd()*30,s:0.6+rnd()*0.8,r:rnd()}));
+    camY=clampCam(camY);
+  }
+  function sync(){
+    const N=n();
+    while(robots.length<N){robots.push({x:binX()+20+Math.random()*Math.max(10,faceX()-binX()-60),y:rowY(robots.length),state:"toFace",t:0,load:0,dir:1,moving:true});bins.push({fill:0});}
+    if(robots.length>N){robots.length=N;bins.length=N;}
+  }
+  function reset(full){
+    if(full){robots=[];bins=[];silo=0;pending=0;belt1=[];belt2=[];camY=0;camTarget=null;
+      Object.assign(lift,{state:"idle",y:SURF-6,target:-1,load:0,t:0});Object.assign(ship,{state:"landed",t:0,y:0,v:0,spawn:0});}
+    sync();camY=clampCam(camY);
+  }
+  function scrollTo(i){camTarget=clampCam(rowY(i)-H*0.55);hint=false;}
+  const hue=()=>P.hue(S.cur);
+  const TH=()=>THEMES[S.cur];
+  const ore=(l=60,a=1)=>`hsla(${TH().ore[0]} ${TH().ore[1]}% ${l}% / ${a})`;
+  const gnd=(dl=0,a=1,ds=0)=>{const g=TH().ground;return `hsla(${g[0]} ${Math.max(0,Math.min(100,g[1]+ds))}% ${Math.max(2,Math.min(95,g[2]+dl))}% / ${a})`;};
+  // tunnel look per rock style: beam material, lamp colour, wall saturation boost
+  const TUN={
+    craters:{beam:"#5b4630",cap:"#6e5538",lamp:[255,190,110],sat:0},
+    ice:{beam:"#8fb4cc",cap:"#c9e4f2",lamp:[170,220,255],sat:10,frost:1},
+    lava:{beam:"#2a2220",cap:"#ff7a2e",lamp:[255,110,50],sat:15,glowEdge:"rgba(255,90,30,.35)"},
+    metal:{beam:"#6d7890",cap:"#a9b4cc",lamp:[230,240,255],sat:-5,rivets:1},
+    roots:{beam:"#4a3a22",cap:"#5f7a34",lamp:[200,255,150],sat:10},
+    crystal:{beam:"#5a4a7a",cap:"#d6b8ff",lamp:[220,170,255],sat:15,glowEdge:"rgba(200,150,255,.25)"},
+    gas:{beam:"#6a5880",cap:"#a890c8",lamp:[255,200,240],sat:5},
+    sand:{beam:"#8a6a3e",cap:"#b48a50",lamp:[255,210,140],sat:10},
+    obsidian:{beam:"#1c1a24",cap:"#3e3a50",lamp:[160,140,255],sat:0,glowEdge:"rgba(140,120,255,.2)"},
+    ocean:{beam:"#3e6070",cap:"#6aa8b8",lamp:[120,230,255],sat:15,glowEdge:"rgba(80,200,255,.2)"},
+    void:{beam:"#2a2440",cap:"#7a5ac8",lamp:[190,140,255],sat:10,glowEdge:"rgba(170,110,255,.3)"},
+  };
+  const tun=()=>TUN[TH().rock]||TUN.craters;
+  let rockItems=[],surfItems=[],bolt=null;
+  function puff(x,y,k){smoke.push({x:x+(Math.random()-.5)*16,y,vx:(Math.random()-.5)*40*k,vy:-Math.random()*8,r:4+Math.random()*4,l:1});}
+
+  // ---------------- simulation ----------------
+  function step(dt){
+    sync();
+    const lv=cur().mines, bx0=binX()+26, fx=faceX()-30, hzm=hazMul(S.cur);   // hazards visibly slow robots and the lift
+    robots.forEach((r,i)=>{
+      const spd=(40+Math.min(80,lv[i]*0.9))*Math.max(0.3,hzm.prod)*(skillOn("od")?2:1), b=bins[i];
+      r.y=rowY(i); r.moving=r.state==="toFace"||r.state==="toBin";
+      switch(r.state){
+        case"toFace":r.dir=1;r.x+=spd*dt;if(r.x>=fx){r.x=fx;r.state="dig";r.t=1.3;}break;
+        case"dig":r.t-=dt;if(visible(r.y)){if(Math.random()<0.5)sparks.push({x:r.x+24*RS,y:r.y-14*RS,vx:-Math.random()*60,vy:-Math.random()*80,l:.45});Sound.play("drill");}if(r.t<=0){r.load=1;r.state="toBin";}break;
+        case"toBin":r.dir=-1;r.x-=spd*dt;if(r.x<=bx0){r.x=bx0;r.state="drop";}break;
+        case"drop":if(b.fill<=0.67){b.fill+=0.33;r.load=0;r.state="toFace";}break;   // waits if the bin is full
+      }
+    });
+    // lift: goes to the fullest bin, brings ore up, tips it onto the belt
+    // lift: sweeps down the shaft, stopping at EVERY mine whose bin has ore, until it is full
+    // or reaches the deepest mine with ore; then carries it all up and tips it onto the belt.
+    // Each trip it keeps going down as long as ANY mine below still has ore (checked live,
+    // so bins that fill while it is travelling are collected too). It only turns back when
+    // it is genuinely full or there is no ore left below it.
+    const lspd=Math.min(1100,360+cur().helpers*18)*Math.max(0.3,hzm.cap)*(skillOn("ex")?2:1);
+    const cap=liftCap();
+    const nextStop=()=>{for(let i=lift.scan;i<bins.length;i++)if(bins[i].fill>0.01)return i;return -1;};
+    switch(lift.state){
+      case"idle":{lift.scan=0;if(nextStop()>=0)lift.state="down";break;}
+      case"down":{const stop=nextStop();if(stop<0){lift.state="up";break;}
+        const ty=rowY(stop);lift.y+=Math.max(lspd,(ty-lift.y)*2.5)*dt;wheel+=dt*10;
+        if(lift.y>=ty){lift.y=ty;lift.stopAt=stop;lift.state="load";lift.t=0.12;}break;}
+      case"load":lift.t-=dt;if(lift.t<=0){const b=bins[lift.stopAt];const take=b?Math.min(cap-lift.load,b.fill):0;lift.load+=take;if(b)b.fill-=take;
+        lift.scan=lift.stopAt+1;lift.state=lift.load>=cap-0.01?"up":"down";}break;
+      case"up":{const top=SURF-6;lift.y-=Math.max(lspd,(lift.y-top)*2.5)*dt;wheel-=dt*10;if(lift.y<=top){lift.y=top;lift.state="unload";lift.t=0;}break;}
+      case"unload":{const piece=Math.max(0.34,lift.load/6);lift.t-=dt;if(lift.t<=0&&lift.load>0){belt1.push(SX()+18);if(camY<SURF)Sound.play("clunk");lift.load=Math.max(0,lift.load-piece);lift.t=0.08;}if(lift.load<=0.001){lift.load=0;lift.state="idle";}break;}
+    }
+    // belt 1: shaft -> silo
+    const end1=BX()-24;
+    belt1=belt1.filter(x=>x<end1);
+    for(let k=0;k<belt1.length;k++){belt1[k]+=BELT_V*dt;if(belt1[k]>=end1)silo=Math.min(1,silo+0.06);}
+    // belt 2: silo -> shuttle, and the shuttle's trip
+    const s=ship, end2=PX()-32;
+    belt2=belt2.map(x=>x+BELT_V*dt).filter(x=>x<end2);
+    if(s.state==="landed"){s.t+=dt;if(silo>=0.75||(s.t>10&&silo>0.15)){s.state="loading";s.t=0;s.spawn=0;}}
+    else if(s.state==="loading"){s.spawn-=dt;if(silo>0&&s.spawn<=0){silo=Math.max(0,silo-0.08);belt2.push(BX()+24);s.spawn=0.3;}
+      if(silo<=0&&belt2.length===0){s.state="ignite";s.t=0;if(camY<SURF)Sound.play("launch");}}
+    else if(s.state==="ignite"){s.t+=dt;if(Math.random()<0.6)puff(PX(),SURF-2,1.4);if(s.t>1.8){s.state="ascend";s.v=0;}}
+    else if(s.state==="ascend"){s.v=Math.min(170,s.v+45*dt);s.y-=s.v*dt;if(Math.random()<0.5)puff(PX(),SURF-2+s.y+6,1);
+      if(s.y<-LIFT()){pops.push({x:PX()-10,y:SURF-70,txt:"+"+fmt(pending),l:2.2});pending=0;Sound.play("chime");S.stats.trips++;s.state="away";s.t=0;}}
+    else if(s.state==="away"){s.t+=dt;if(s.t>3){s.state="descend";s.t=0;}}
+    else if(s.state==="descend"){s.t+=dt;const D=4.2,e=1-Math.pow(1-Math.min(1,s.t/D),3);s.y=-LIFT()*(1-e);
+      if(s.t>D*0.6&&Math.random()<0.5)puff(PX(),SURF-2,1.2);
+      if(s.t>D*0.6&&!s.burn){s.burn=1;if(camY<SURF)Sound.play("land");}
+      if(s.t>=D){s.y=0;s.state="landed";s.t=0;s.burn=0;for(let i=0;i<8;i++)puff(PX(),SURF-2,1.6);}}
+    // effects + camera
+    pops.forEach(p=>{p.y-=12*dt;p.l-=dt;});pops=pops.filter(p=>p.l>0);
+    sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.l-=dt;});sparks=sparks.filter(p=>p.l>0);
+    smoke.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=10*dt;p.l-=dt*0.7;});smoke=smoke.filter(p=>p.l>0);
+    if(!meteor&&Math.random()<dt*0.08)meteor={x:Math.random()*W*0.6+W*0.3,y:4,l:1};
+    if(meteor){meteor.x-=260*dt;meteor.y+=120*dt;meteor.l-=dt*1.3;if(meteor.l<=0)meteor=null;}
+    // meteor rocks fall, land and glow until tapped
+    falling.forEach(m=>{if(m.delay>0){m.delay-=dt;return;}if(!m.landed){m.vy+=260*dt;m.y+=m.vy*dt;m.x-=m.vy*dt*0.35;
+      if(m.y>=m.gy){m.y=m.gy;m.landed=true;for(let k=0;k<6;k++)sparks.push({x:m.x,y:m.y,vx:(Math.random()-.5)*120,vy:-Math.random()*90,l:.45});if(camY<SURF)Sound.play("clunk");}}m.t+=dt;});
+    // trader ship: flies in, hovers, leaves
+    if(trader){const tr=trader;tr.t+=dt;
+      if(tr.state==="in"){tr.x+=(tr.tx-tr.x)*Math.min(1,dt*1.6);if(Math.abs(tr.tx-tr.x)<2)tr.state="hover";}
+      else if(tr.state==="leave"){tr.vx=(tr.vx||0)+260*dt;tr.x+=tr.vx*dt;tr.y-=tr.vx*dt*0.35;if(tr.x>W+120)trader=null;}}
+    if(arrival){arrival.t+=dt;if(arrival.t>5)arrival=null;}
+    if(camTarget!==null){camY+=(camTarget-camY)*Math.min(1,dt*7);if(Math.abs(camTarget-camY)<1){camY=camTarget;camTarget=null;}}
+    camY=clampCam(camY);
+  }
+
+  // ---------------- input: scroll through the mines ----------------
+  cv.addEventListener("wheel",e=>{if(maxCam()<=0)return;e.preventDefault();camTarget=null;camY=clampCam(camY+e.deltaY);hint=false;},{passive:false});
+  cv.addEventListener("pointerdown",e=>{drag={y:e.clientY,x:e.clientX,cam:camY};camTarget=null;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener("pointermove",e=>{if(!drag)return;camY=clampCam(drag.cam-(e.clientY-drag.y));if(Math.abs(e.clientY-drag.y)>4)hint=false;});
+  const endDrag=()=>{drag=null;};cv.addEventListener("pointercancel",endDrag);
+  // a tap (not a drag) can catch a meteor, accept the trader, or skip the arrival scene
+  cv.addEventListener("pointerup",e=>{const d=drag;drag=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)return;
+    const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top+camY;
+    if(arrival){arrival.t=Math.max(arrival.t,4.2);return;}
+    if(trader&&trader.state!=="leave"&&Math.hypot(x-trader.x,y-trader.y)<48){acceptTrader();return;}
+    let best=null,bd=34;falling.forEach(m=>{if(m.delay>0)return;const dd=Math.hypot(x-m.x,y-m.y);if(dd<bd){bd=dd;best=m;}});
+    if(best){falling=falling.filter(m=>m!==best);for(let k=0;k<10;k++)sparks.push({x:best.x,y:best.y,vx:(Math.random()-.5)*160,vy:-Math.random()*140,l:.45});catchMeteor(best.x,best.y-20);}
+  });
+
+  // ---------------- drawing helpers ----------------
+  function rr(x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);}
+  function glow(x,y,r,col){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+  function chunk(x,y,s){ctx.fillStyle=ore(62);ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s*0.9,y);ctx.lineTo(x,y+s*0.6);ctx.lineTo(x-s*0.9,y);ctx.closePath();ctx.fill();glow(x,y,s*2.4,ore(60,.35));}
+  function drawRobot(h,now,L=1){
+    const x=h.x,y=h.y;
+    ctx.save();ctx.translate(x,y);ctx.scale(h.dir*RS,RS);
+    ctx.fillStyle="#00000055";ctx.beginPath();ctx.ellipse(0,0.5,12,2,0,0,7);ctx.fill();
+    const t=now/1000, bob=h.moving?Math.sin(t*14+x)*0.6:0;
+    const tier=L>=400?3:L>=100?2:L>=25?1:0;   // mine level 25: big drill · 100: glowing drill + lamp · 400: hover jets
+    if(tier>=3){for(const jx of [-7,7]){const fl=4+Math.random()*3;glow(jx,1,7,"rgba(120,220,255,.5)");
+        ctx.fillStyle="#bff4ff";ctx.beginPath();ctx.moveTo(jx-2,-1);ctx.lineTo(jx,-1+fl);ctx.lineTo(jx+2,-1);ctx.fill();}
+      ctx.translate(0,-5+Math.sin(t*3+x)*0.8);}
+    ctx.fillStyle="#252c40";rr(-11,-6,22,6,3);ctx.fill();ctx.strokeStyle="#4a5576";ctx.lineWidth=1;ctx.stroke();
+    for(let i=0;i<3;i++){const wx=-7+i*7;ctx.fillStyle="#7d88a8";ctx.beginPath();ctx.arc(wx,-3,2.1,0,7);ctx.fill();
+      const a=(h.moving?t*12:0)+i;ctx.strokeStyle="#252c40";ctx.beginPath();ctx.moveTo(wx,-3);ctx.lineTo(wx+Math.cos(a)*2,-3+Math.sin(a)*2);ctx.stroke();}
+    ctx.translate(0,bob);
+    ctx.fillStyle="#5d6888";ctx.fillRect(-2,-9,4,3);
+    const sk=skin(), tg=ctx.createLinearGradient(0,-21,0,-8);tg.addColorStop(0,sk.c[0]);tg.addColorStop(1,sk.c[1]);
+    ctx.fillStyle=tg;rr(-8,-21,16,12,2);ctx.fill();ctx.strokeStyle="#5d6888";ctx.lineWidth=0.8;ctx.stroke();
+    ctx.fillStyle="#263049";ctx.fillRect(-5,-18,7,5);
+    ctx.fillStyle=Math.sin(t*5+x)>0?"#ffb547":"#6b4d1e";ctx.fillRect(-4,-17,2,2);
+    ctx.fillStyle="#5ee0a0";ctx.fillRect(-1,-17,2,2);
+    ctx.fillStyle="#5d6888";ctx.fillRect(3,-18,3,1);ctx.fillRect(3,-16,3,1);ctx.fillRect(3,-14,3,1);
+    ctx.fillStyle="#7d88a8";ctx.beginPath();ctx.arc(8,-17,2.2,0,7);ctx.fill();
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(8,-17);ctx.lineTo(12,-13);ctx.lineTo(15,-14);ctx.stroke();
+    if(tier>=2){ctx.fillStyle="#3b4766";ctx.fillRect(3,-24,5,3);ctx.fillStyle="#fff3c4";ctx.fillRect(7,-24,1.5,3);   // shoulder lamp
+      const lg=ctx.createLinearGradient(8,0,40,0);lg.addColorStop(0,"rgba(255,240,190,.35)");lg.addColorStop(1,"rgba(255,240,190,0)");
+      ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(8,-23);ctx.lineTo(40,-30);ctx.lineTo(40,-12);ctx.fill();}
+    ctx.save();ctx.translate(15,-14);
+    if(tier>=1)ctx.scale(1.45,1.45);
+    if(tier>=2)glow(4,0,9,ore(65,.55));
+    ctx.fillStyle=tier>=2?ore(72):tier===1?"#ffd36b":"#c9a24a";ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(8,0);ctx.lineTo(0,3);ctx.closePath();ctx.fill();
+    if(h.state==="dig"){ctx.strokeStyle="#6b4d1e";ctx.lineWidth=1;const o=(t*40)%3;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(1+i*2.5+o*0.3,-2.4);ctx.lineTo(2+i*2.5+o*0.3,2.4);ctx.stroke();}}
+    ctx.restore();
+    ctx.fillStyle=sk.head;rr(-7,-31,13,9,2);ctx.fill();ctx.strokeStyle="#5d6888";ctx.lineWidth=0.8;ctx.stroke();
+    ctx.fillStyle="#0e1426";rr(-5,-29,10,4,1);ctx.fill();
+    const ex=-3+6*(Math.sin(t*2.2+x*0.1)+1)/2;
+    glow(ex,-27,5,sk.eye+"8c");ctx.fillStyle=sk.eye;ctx.fillRect(ex-1,-28,2,2);
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(3,-31);ctx.lineTo(3,-36);ctx.stroke();
+    ctx.fillStyle=Math.sin(t*4+x)>0.3?"#ff5a5a":"#5a1f1f";ctx.beginPath();ctx.arc(3,-37,1.4,0,7);ctx.fill();
+    if(h.load){ctx.fillStyle="#3b4766";rr(-15,-23,7,10,1.5);ctx.fill();ctx.strokeStyle="#7d88a8";ctx.stroke();
+      ctx.fillStyle=ore(62);ctx.beginPath();ctx.moveTo(-15,-23);ctx.lineTo(-13,-27);ctx.lineTo(-11.5,-24);ctx.lineTo(-10,-28);ctx.lineTo(-8,-23);ctx.closePath();ctx.fill();
+      glow(-11.5,-24,7,ore(60,.35));}
+    ctx.restore();
+  }
+  function drawBin(x,y,fill){
+    ctx.fillStyle="#2a3350";ctx.beginPath();ctx.moveTo(x-9,y-16);ctx.lineTo(x+9,y-16);ctx.lineTo(x+7,y);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#7d88a8";ctx.lineWidth=1;ctx.stroke();
+    if(fill>0){const h=14*fill;ctx.fillStyle=ore(55);ctx.fillRect(x-7,y-1-h,14,h);glow(x,y-h,10,ore(60,.3));}
+    ctx.fillStyle="#ffb547";ctx.fillRect(x-9,y-17,18,2);
+  }
+  function drawBelt(x1,x2,y,t,moving){
+    if(x2<=x1)return;
+    // legs with cross braces
+    ctx.fillStyle="#2a3350";for(let x=x1+12;x<x2;x+=36){ctx.fillRect(x,y+10,4,SURF-y-10);}
+    ctx.strokeStyle="#2a3350";ctx.lineWidth=1.5;for(let x=x1+12;x+36<x2;x+=36){ctx.beginPath();ctx.moveTo(x+2,y+12);ctx.lineTo(x+38,SURF-2);ctx.stroke();}
+    // heavy side frame with hazard stripes
+    ctx.fillStyle="#3b4766";rr(x1-6,y-2,x2-x1+12,14,5);ctx.fill();
+    ctx.save();rr(x1-6,y+7,x2-x1+12,5,2);ctx.clip();ctx.fillStyle="#ffb547";ctx.fillRect(x1-6,y+7,x2-x1+12,5);
+    ctx.fillStyle="#1b1206";for(let x=x1-10;x<x2+10;x+=10){ctx.beginPath();ctx.moveTo(x,y+12);ctx.lineTo(x+4,y+7);ctx.lineTo(x+8,y+7);ctx.lineTo(x+4,y+12);ctx.fill();}
+    ctx.restore();
+    // rollers
+    for(let x=x1+3;x<x2;x+=14){ctx.fillStyle="#9aa6c8";ctx.beginPath();ctx.arc(x,y+3,3.6,0,7);ctx.fill();
+      const a=moving?t*BELT_V/3.6:0;ctx.strokeStyle="#2a3350";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*3.6,y+3-Math.sin(a)*3.6);ctx.lineTo(x+Math.cos(a)*3.6,y+3+Math.sin(a)*3.6);ctx.stroke();}
+    // thick rubber belt with moving cleats
+    const off=moving?(t*BELT_V)%14:0;
+    ctx.fillStyle="#10141f";rr(x1-4,y-7,x2-x1+8,7,3);ctx.fill();
+    ctx.fillStyle="#5d6888";for(let x=x1-2+off;x<x2+2;x+=14){ctx.fillRect(x,y-8,3,3);}
+    ctx.fillStyle="#ffffff18";ctx.fillRect(x1-2,y-6,x2-x1+4,1);
+    // end drums
+    ctx.fillStyle="#56638a";ctx.beginPath();ctx.arc(x1-3,y-1,6.5,0,7);ctx.fill();ctx.beginPath();ctx.arc(x2+3,y-1,6.5,0,7);ctx.fill();
+    ctx.fillStyle="#ffb547";ctx.beginPath();ctx.arc(x1-3,y-1,2,0,7);ctx.arc(x2+3,y-1,2,0,7);ctx.fill();
+    // direction arrows on the frame
+    if(moving){ctx.fillStyle="#e6ecffaa";for(let x=x1+18+(t*24)%44;x<x2-8;x+=44){ctx.beginPath();ctx.moveTo(x,y+0.5);ctx.lineTo(x+6,y+3);ctx.lineTo(x,y+5.5);ctx.fill();}}
+  }
+  function drawSilo(bx,gy,fill,now){
+    const w=40,h=78,top=gy-h,x0=bx-w/2;
+    ctx.fillStyle="#2a3350";ctx.fillRect(x0+4,gy-8,4,8);ctx.fillRect(x0+w-8,gy-8,4,8);
+    const g=ctx.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,"#2c3652");g.addColorStop(.45,"#56638a");g.addColorStop(1,"#232b44");
+    ctx.fillStyle=g;rr(x0,top+12,w,h-20,4);ctx.fill();
+    ctx.beginPath();ctx.moveTo(x0,top+14);ctx.quadraticCurveTo(bx,top-6,x0+w,top+14);ctx.closePath();ctx.fillStyle="#6a77a0";ctx.fill();
+    ctx.strokeStyle="#1b2236";ctx.lineWidth=1;
+    for(let i=1;i<4;i++){const yy=top+12+i*(h-20)/4;ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(x0+w,yy);ctx.stroke();
+      ctx.fillStyle="#9aa6c8";ctx.fillRect(x0+3,yy-2,1.5,1.5);ctx.fillRect(x0+w-4.5,yy-2,1.5,1.5);}
+    const gx=bx-5,gy0=top+18,gh=h-34;
+    ctx.fillStyle="#0b1020";rr(gx,gy0,10,gh,3);ctx.fill();
+    const lvl=gh*fill;
+    if(lvl>0){const og=ctx.createLinearGradient(0,gy0+gh-lvl,0,gy0+gh);og.addColorStop(0,ore(70));og.addColorStop(1,ore(42));
+      ctx.fillStyle=og;rr(gx+1,gy0+gh-lvl,8,lvl,2);ctx.fill();glow(bx,gy0+gh-lvl/2,18,ore(60,.25));}
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=1;rr(gx,gy0,10,gh,3);ctx.stroke();
+    ctx.fillStyle="#ffffff30";ctx.fillRect(gx+2,gy0+2,2,gh-4);
+    ctx.save();rr(x0,gy-16,w,6,1);ctx.clip();ctx.fillStyle="#ffb547";ctx.fillRect(x0,gy-16,w,6);
+    ctx.fillStyle="#1b1206";for(let i=-2;i<10;i++){ctx.beginPath();ctx.moveTo(x0+i*7,gy-10);ctx.lineTo(x0+i*7+4,gy-16);ctx.lineTo(x0+i*7+7,gy-16);ctx.lineTo(x0+i*7+3,gy-10);ctx.fill();}
+    ctx.restore();
+    // intake hopper on the left (belt in), outlet on the right (belt out)
+    ctx.fillStyle="#3b4766";ctx.beginPath();ctx.moveTo(x0,top+40);ctx.lineTo(x0-10,top+50);ctx.lineTo(x0-10,BELT_Y-6);ctx.lineTo(x0,BELT_Y-2);ctx.closePath();ctx.fill();ctx.strokeStyle="#7d88a8";ctx.stroke();
+    ctx.fillStyle="#3b4766";ctx.fillRect(x0+w,BELT_Y-8,8,8);ctx.strokeRect(x0+w,BELT_Y-8,8,8);
+    const on=Math.sin(now/300)>0;ctx.fillStyle=fill>0.7?(on?"#ffb547":"#5a3e14"):(on?"#5ee0a0":"#1f4d37");
+    ctx.beginPath();ctx.arc(bx,top+2,2.4,0,7);ctx.fill();if(on)glow(bx,top+2,8,fill>0.7?"rgba(255,181,71,.5)":"rgba(94,224,160,.5)");
+  }
+  function drawShip(px,gy,now){
+    const s=ship, y=gy-6+s.y, shake=(s.state==="ignite")?(Math.random()-.5)*1.2:0;
+    const firing=s.state==="ignite"||s.state==="ascend"||(s.state==="descend"&&s.t>4.2*0.6);
+    ctx.save();ctx.translate(px+shake,y);
+    if(firing){const k=s.state==="ignite"?Math.min(1,s.t/1.8):1;const fl=(10+14*k)+Math.random()*5;
+      glow(0,6,26*k+6,"rgba(255,170,60,.45)");
+      ctx.fillStyle="#ffcf6b";ctx.beginPath();ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,fl*1.4,5,0);ctx.fill();
+      ctx.fillStyle="#fff3c4";ctx.beginPath();ctx.moveTo(-2.5,0);ctx.quadraticCurveTo(0,fl*0.8,2.5,0);ctx.fill();}
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,-10);ctx.lineTo(-17,2);ctx.moveTo(10,-10);ctx.lineTo(17,2);ctx.stroke();
+    ctx.fillStyle="#4a5576";ctx.beginPath();ctx.moveTo(-6,-4);ctx.lineTo(6,-4);ctx.lineTo(8,1);ctx.lineTo(-8,1);ctx.closePath();ctx.fill();
+    const g=ctx.createLinearGradient(-14,0,14,0);g.addColorStop(0,"#b7c1db");g.addColorStop(.45,"#f4f7ff");g.addColorStop(1,"#8c97b8");
+    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-62);ctx.bezierCurveTo(16,-44,15,-18,12,-4);ctx.lineTo(-12,-4);ctx.bezierCurveTo(-15,-18,-16,-44,0,-62);ctx.fill();
+    ctx.strokeStyle="#5d6888";ctx.lineWidth=0.8;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-13,-24);ctx.lineTo(13,-24);ctx.moveTo(-11,-40);ctx.lineTo(11,-40);ctx.stroke();
+    ctx.fillStyle=`hsl(${hue()} 60% 50%)`;ctx.fillRect(-13.5,-16,27,5);
+    ctx.fillStyle="#0e1426";ctx.beginPath();ctx.arc(0,-34,5,0,7);ctx.fill();
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle="#7fe7ff55";ctx.beginPath();ctx.arc(-1.5,-35.5,2,0,7);ctx.fill();
+    ctx.fillStyle=`hsl(${hue()} 45% 40%)`;
+    ctx.beginPath();ctx.moveTo(-12,-18);ctx.lineTo(-21,-2);ctx.lineTo(-12,-4);ctx.fill();
+    ctx.beginPath();ctx.moveTo(12,-18);ctx.lineTo(21,-2);ctx.lineTo(12,-4);ctx.fill();
+    if(Math.sin(now/250)>0){ctx.fillStyle="#ff5a5a";ctx.fillRect(-21,-4,2,2);ctx.fillStyle="#5ee0a0";ctx.fillRect(19,-4,2,2);}
+    ctx.restore();
+  }
+
+  // ---------------- planet themes ----------------
+  function drawSky(t){
+    const th=TH(), oh=th.ore[0];
+    const sky=ctx.createLinearGradient(0,0,0,SURF);sky.addColorStop(0,th.sky[0]);sky.addColorStop(1,th.sky[1]);
+    ctx.fillStyle=sky;ctx.fillRect(0,-400,W,SURF+400);
+    glow(W*0.3,30,150,`hsla(${(oh+200)%360} 70% 45% / .12)`);glow(W*0.85,60,120,`hsla(${(oh+300)%360} 70% 50% / .10)`);
+    const bright=th.feat==="sun"||th.feat==="bigsun";
+    stars.forEach(s=>{ctx.globalAlpha=(bright?.25:1)*(.35+.65*Math.abs(Math.sin(t*0.8+s.a)));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r,s.r);});ctx.globalAlpha=1;
+    if(meteor){ctx.strokeStyle=`rgba(255,255,255,${meteor.l})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(meteor.x,meteor.y);ctx.lineTo(meteor.x+40,meteor.y-18);ctx.stroke();}
+    const fx=W*0.72;
+    switch(th.feat){
+      case"ringed":{const gr=Math.min(24,W*0.04+8),ph=(oh+160)%360;ctx.save();ctx.translate(fx,40);ctx.rotate(-0.35);
+        ctx.strokeStyle=`hsla(${ph} 40% 75% / .55)`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,0,gr*1.9,gr*0.45,0,Math.PI,2*Math.PI);ctx.stroke();
+        const pg=ctx.createRadialGradient(-gr*0.4,-gr*0.4,2,0,0,gr);pg.addColorStop(0,`hsl(${ph} 45% 70%)`);pg.addColorStop(1,`hsl(${ph} 40% 25%)`);
+        ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,gr,0,7);ctx.fill();
+        ctx.strokeStyle=`hsla(${ph} 40% 85% / .7)`;ctx.beginPath();ctx.ellipse(0,0,gr*1.9,gr*0.45,0,0,Math.PI);ctx.stroke();ctx.restore();break;}
+      case"aurora":for(let k=0;k<3;k++){ctx.strokeStyle=`hsla(${140+k*40} 85% 62% / .16)`;ctx.lineWidth=14-k*3;ctx.beginPath();
+        for(let x=0;x<=W;x+=14)ctx.lineTo(x,22+k*12+10*Math.sin(x/70+t*0.5+k));ctx.stroke();}
+        ctx.fillStyle="#dfe9ff";ctx.beginPath();ctx.arc(fx,34,9,0,7);ctx.fill();break;
+      case"redsun":glow(fx,46,90,"rgba(255,60,20,.35)");ctx.fillStyle="#ff6a2a";ctx.beginPath();ctx.arc(fx,46,24,0,7);ctx.fill();
+        ctx.fillStyle="#00000030";for(let k=0;k<3;k++){ctx.fillRect(fx-24,38+k*8,48,2);}break;
+      case"sun":glow(fx,40,80,"rgba(255,220,120,.4)");ctx.fillStyle="#fff2c4";ctx.beginPath();ctx.arc(fx,40,16,0,7);ctx.fill();break;
+      case"bigsun":glow(fx,SURF-20,180,"rgba(255,150,60,.45)");ctx.fillStyle="#ffcf7a";ctx.beginPath();ctx.arc(fx,SURF-20,70,0,7);ctx.fill();
+        ctx.fillStyle="#ffe9b3";ctx.beginPath();ctx.arc(fx,SURF-20,58,0,7);ctx.fill();break;
+      case"giant":{const r=Math.min(80,W*0.14);ctx.save();ctx.beginPath();ctx.arc(fx,SURF+10,r,0,7);ctx.clip();
+        for(let k=-8;k<8;k++){ctx.fillStyle=`hsl(${(k&1)?285:300} ${35+(k%3)*8}% ${40+(k%4)*6}%)`;ctx.fillRect(fx-r,SURF+10+k*10+4*Math.sin(t*0.3+k),r*2,11);}
+        ctx.restore();glow(fx,SURF+10,r*1.4,"rgba(200,140,255,.15)");break;}
+      case"neutron":glow(fx,40,60,"rgba(140,190,255,.5)");ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(fx,40,4,0,7);ctx.fill();
+        for(let k=0;k<3;k++){const rr2=((t*20+k*20)%60);ctx.strokeStyle=`rgba(160,200,255,${(1-rr2/60)*.5})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(fx,40,rr2,0,7);ctx.stroke();}break;
+      case"blackhole":ctx.save();ctx.translate(fx,44);ctx.rotate(-0.25);glow(0,0,70,"rgba(255,120,60,.25)");
+        ctx.strokeStyle="#ffb36a";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,46,10,0,Math.PI,2*Math.PI);ctx.stroke();
+        ctx.fillStyle="#000";ctx.beginPath();ctx.arc(0,0,18,0,7);ctx.fill();ctx.strokeStyle="#ffd9a0";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,19,0,7);ctx.stroke();
+        ctx.strokeStyle="#ffb36a";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(0,0,46,10,0,0,Math.PI);ctx.stroke();ctx.restore();break;
+    }
+    // far + near horizon, shaped by the rock type
+    const rk=th.rock;
+    const ridge=(base,amp,col,fn)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,SURF);for(let x=0;x<=W;x+=8)ctx.lineTo(x,base-fn(x)*amp);ctx.lineTo(W,SURF);ctx.fill();};
+    const shapes={
+      ice:x=>Math.abs(((x+S.cur*13)%60)-30)/30+0.3*Math.sin(x/37),
+      sand:x=>0.6+0.4*Math.sin(x/140+S.cur),
+      lava:x=>Math.abs(Math.sin(x/45))+0.3*Math.sin(x/13),
+      gas:x=>0.2+0.1*Math.sin(x/80),
+      obsidian:x=>Math.abs(((x*1.7+S.cur*31)%44)-22)/22,
+      void:x=>0.15,
+    };
+    const f=shapes[rk]||(x=>0.6+0.5*Math.sin(x/90+S.cur)+0.25*Math.sin(x/37));
+    ridge(SURF-18,30,gnd(-10,1,-10),f);
+    ridge(SURF-6,14,gnd(-4,1,-5),x=>f(x*1.6+50));
+    if(rk==="ocean"){ctx.fillStyle="hsla(200 60% 35% / .85)";ctx.fillRect(0,SURF-16,W,10);
+      ctx.strokeStyle="hsla(195 80% 75% / .5)";ctx.lineWidth=1;ctx.beginPath();for(let x=0;x<=W;x+=6)ctx.lineTo(x,SURF-16+2*Math.sin(x/12+t*2));ctx.stroke();}
+    if(rk==="gas"){ctx.fillStyle="hsla(280 40% 85% / .10)";for(let k=0;k<5;k++){const cx=((t*12+k*W/5)%(W+120))-60;ctx.beginPath();ctx.ellipse(cx,SURF-30-k*6,70,12,0,0,7);ctx.fill();}}
+  }
+  function drawUnderground(vTop,vBot,t){
+    const th=TH(), rk=th.rock, top=Math.max(SURF,vTop), wh=Math.max(600,n()*ROW);
+    const ug=ctx.createLinearGradient(0,SURF,0,SURF+wh);ug.addColorStop(0,gnd(0));ug.addColorStop(1,gnd(-th.ground[2]*0.75,1,10));
+    ctx.fillStyle=ug;ctx.fillRect(0,top,W,vBot-top+2);
+    // strata bands (sand planets get tighter layers)
+    const band=rk==="sand"?34:80;
+    for(let y=SURF+18+Math.max(0,Math.floor((vTop-SURF)/band))*band;y<vBot;y+=band){ctx.fillStyle=(Math.floor(y/band)%2)?"#00000020":"#ffffff08";ctx.beginPath();ctx.moveTo(0,y);
+      for(let x=0;x<=W;x+=20)ctx.lineTo(x,y+(rk==="sand"?3:5)*Math.sin(x/60+y));ctx.lineTo(W,y+band*0.33);ctx.lineTo(0,y+band*0.33);ctx.fill();}
+    const wmax=worldH();
+    rockItems.forEach((it,k)=>{
+      if(it.y<vTop-30||it.y>vBot+30||it.y>wmax)return;
+      const {x,y,s,a,r}=it;
+      switch(rk){
+        case"craters":ctx.fillStyle="#00000035";ctx.beginPath();ctx.ellipse(x,y,s*1.4,s*0.8,0,0,7);ctx.fill();
+          ctx.strokeStyle=gnd(14,.35);ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y-1,s*1.4,s*0.8,0,Math.PI*1.1,Math.PI*1.9);ctx.stroke();break;
+        case"ice":ctx.strokeStyle=`hsla(195 80% 85% / ${.18+.2*r})`;ctx.lineWidth=1+r;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*s*5,y+Math.sin(a)*s*2);ctx.lineTo(x+Math.cos(a)*s*8,y+Math.sin(a)*s*4+4);ctx.stroke();break;
+        case"lava":if(k%3)break;{const g=.35+.25*Math.sin(t*2+a);ctx.strokeStyle=`rgba(255,${110+r*60|0},30,${g})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);
+          let px=x,py=y;for(let j=0;j<4;j++){px+=8+r*10;py+=(j%2?6:-6)*r+2;ctx.lineTo(px,py);}ctx.stroke();glow(x+20,y,22,`rgba(255,90,20,${g*0.25})`);}break;
+        case"metal":ctx.strokeStyle=gnd(18,.22);ctx.lineWidth=1;ctx.strokeRect(x,y,s*5,s*2.4);ctx.fillStyle=gnd(25,.35);ctx.fillRect(x+2,y+2,1.5,1.5);ctx.fillRect(x+s*5-3.5,y+2,1.5,1.5);break;
+        case"roots":ctx.strokeStyle=`hsla(${r>.5?30:110} 35% ${r>.5?28:30}% / .55)`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);
+          ctx.bezierCurveTo(x+s*3,y+s*3*Math.sin(a),x+s*6,y-s*2,x+s*9,y+s*2*Math.cos(a));ctx.stroke();break;
+        case"crystal":if(k%2)break;for(let j=0;j<3;j++){const cx=x+j*s*0.9-s,cy=y-j%2*s*0.6,cs=s*(0.8+0.3*j);ctx.fillStyle=ore(50+12*Math.sin(t*1.5+a+j),.7);
+          ctx.beginPath();ctx.moveTo(cx,cy-cs*1.4);ctx.lineTo(cx+cs*0.5,cy);ctx.lineTo(cx,cy+cs*0.4);ctx.lineTo(cx-cs*0.5,cy);ctx.fill();}glow(x,y,s*3,ore(60,.18));break;
+        case"gas":ctx.fillStyle=`hsla(${280+r*60} 40% 70% / .07)`;ctx.beginPath();ctx.ellipse(x+10*Math.sin(t*0.3+a),y,s*6,s*1.6,a*0.2,0,7);ctx.fill();break;
+        case"sand":ctx.fillStyle=gnd(10,.25);ctx.fillRect(x,y,1.5,1.5);ctx.fillRect(x+4,y+2,1,1);break;
+        case"obsidian":ctx.fillStyle="#05040acc";ctx.beginPath();ctx.moveTo(x,y-s*1.5);ctx.lineTo(x+s,y+s*0.6);ctx.lineTo(x-s*0.9,y+s*0.4);ctx.fill();
+          ctx.strokeStyle=`rgba(200,190,255,${.25+.2*Math.sin(t+a)})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-s*1.5);ctx.lineTo(x+s,y+s*0.6);ctx.stroke();break;
+        case"ocean":{const by=y-((t*14+r*200)%120);ctx.strokeStyle="hsla(195 80% 80% / .25)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,by,s*0.5,0,7);ctx.stroke();break;}
+        case"void":ctx.fillStyle=`hsla(${280+r*60} 90% 75% / ${.3+.6*Math.abs(Math.sin(t*1.3+a))})`;ctx.fillRect(x,y,1.6,1.6);break;
+      }
+      // a few ore nuggets on every planet
+      if(k%5===0&&rk!=="crystal"){ctx.fillStyle=ore(45+15*Math.sin(t*1.5+a),.75);ctx.beginPath();ctx.moveTo(x+12,y-s*0.5);ctx.lineTo(x+12+s*0.35,y);ctx.lineTo(x+12,y+s*0.5);ctx.lineTo(x+12-s*0.35,y);ctx.fill();}
+    });
+    if(rk==="ocean"){ctx.fillStyle="hsla(200 70% 40% / .10)";ctx.fillRect(0,top,W,vBot-top);}
+  }
+  function drawSurface(t){
+    const rk=TH().rock;
+    ctx.fillStyle=gnd(6,1,5);ctx.fillRect(0,SURF,W,7);ctx.fillStyle=gnd(14);ctx.fillRect(0,SURF,W,2);
+    surfItems.forEach(it=>{
+      const x=it.x,s=it.s;if(x>SX()-30&&x<SX()+30)return;           // keep the shaft clear
+      switch(rk){
+        case"craters":ctx.fillStyle=gnd(-6);ctx.beginPath();ctx.ellipse(x,SURF,9*s,3*s,0,Math.PI,0);ctx.fill();ctx.fillStyle="#00000040";ctx.beginPath();ctx.ellipse(x,SURF-1,5*s,1.5*s,0,0,7);ctx.fill();break;
+        case"ice":ctx.fillStyle="hsla(195 70% 88% / .85)";ctx.beginPath();ctx.moveTo(x-4*s,SURF);ctx.lineTo(x,SURF-18*s);ctx.lineTo(x+4*s,SURF);ctx.fill();break;
+        case"lava":ctx.fillStyle=`rgba(255,${120+60*Math.sin(t*2+x)|0},40,.9)`;ctx.beginPath();ctx.ellipse(x,SURF+1,10*s,2.5,0,0,7);ctx.fill();glow(x,SURF,16*s,"rgba(255,90,20,.3)");break;
+        case"metal":ctx.fillStyle=gnd(10);ctx.fillRect(x-6*s,SURF-5*s,12*s,5*s);ctx.fillStyle=gnd(22);ctx.fillRect(x-6*s,SURF-5*s,12*s,1);break;
+        case"roots":ctx.strokeStyle="hsl(30 35% 25%)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,SURF);ctx.lineTo(x,SURF-14*s);ctx.stroke();
+          ctx.fillStyle=`hsl(${130+it.r*30} 45% ${28+it.r*10}%)`;ctx.beginPath();ctx.arc(x,SURF-16*s,7*s,0,7);ctx.fill();break;
+        case"crystal":ctx.fillStyle=ore(55,.85);ctx.beginPath();ctx.moveTo(x-3*s,SURF);ctx.lineTo(x-1*s,SURF-16*s);ctx.lineTo(x+3*s,SURF);ctx.fill();
+          ctx.fillStyle=ore(70,.7);ctx.beginPath();ctx.moveTo(x+2*s,SURF);ctx.lineTo(x+5*s,SURF-10*s);ctx.lineTo(x+7*s,SURF);ctx.fill();break;
+        case"sand":ctx.strokeStyle=gnd(16,.6);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-10,SURF-1);ctx.quadraticCurveTo(x,SURF-6*s,x+10,SURF-1);ctx.stroke();break;
+        case"obsidian":ctx.fillStyle="#08060f";ctx.beginPath();ctx.moveTo(x-5*s,SURF);ctx.lineTo(x-1,SURF-14*s);ctx.lineTo(x+5*s,SURF);ctx.fill();ctx.strokeStyle="#b7a8ff55";ctx.beginPath();ctx.moveTo(x-1,SURF-14*s);ctx.lineTo(x+5*s,SURF);ctx.stroke();break;
+        case"void":{const fy=SURF-20-14*it.r+4*Math.sin(t+x);ctx.fillStyle=gnd(8);ctx.beginPath();ctx.moveTo(x-6*s,fy);ctx.lineTo(x+6*s,fy);ctx.lineTo(x,fy+8*s);ctx.fill();glow(x,fy+10*s,8,"rgba(190,120,255,.35)");break;}
+        case"ocean":if(it.r<0.4){ctx.fillStyle="hsl(160 40% 30%)";ctx.beginPath();ctx.ellipse(x,SURF-3,3,6*s,0,0,7);ctx.fill();}break;
+      }
+    });
+  }
+  function drawOverseer(t){
+    const L=cur().overseer||0;if(!L||!HAZ[S.cur])return;
+    const span=PX()-BX(), x=BX()+span*0.5+Math.sin(t*0.5)*Math.min(50,span*0.25), y=SURF-80+Math.sin(t*2)*4;
+    // scanning beam
+    const bg=ctx.createLinearGradient(0,y,0,SURF);bg.addColorStop(0,ore(70,.35));bg.addColorStop(1,ore(70,0));
+    ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(x-4,y+6);ctx.lineTo(x-26,SURF);ctx.lineTo(x+26,SURF);ctx.lineTo(x+4,y+6);ctx.fill();
+    if(L>=OV_MAX)glow(x,y,30,"rgba(94,224,160,.4)");
+    // thrusters
+    ctx.fillStyle="#ffcf6b";ctx.beginPath();ctx.ellipse(x-10,y+7,2,3+Math.random()*2,0,0,7);ctx.ellipse(x+10,y+7,2,3+Math.random()*2,0,0,7);ctx.fill();
+    // body: gold dome with ring and a big eye
+    ctx.fillStyle="#3b4766";rr(x-14,y,28,7,3);ctx.fill();
+    const g=ctx.createLinearGradient(x-12,y-14,x+12,y);g.addColorStop(0,"#ffe08a");g.addColorStop(1,"#b8862a");
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,12,Math.PI,0);ctx.fill();
+    ctx.strokeStyle=L>=5?"#5ee0a0":"#ffb547";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+2,20,4,0,0,7);ctx.stroke();
+    ctx.fillStyle="#0e1426";ctx.beginPath();ctx.arc(x,y-5,4.5,0,7);ctx.fill();
+    glow(x,y-5,8,"rgba(255,90,90,.6)");ctx.fillStyle="#ff6b6b";ctx.beginPath();ctx.arc(x+1.5*Math.sin(t*1.5),y-5,1.8,0,7);ctx.fill();
+    ctx.strokeStyle="#9aa6c8";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y-12);ctx.lineTo(x,y-19);ctx.stroke();
+    ctx.fillStyle=Math.sin(t*4)>0?"#5ee0a0":"#1f4d37";ctx.beginPath();ctx.arc(x,y-20,1.8,0,7);ctx.fill();
+    if(!(shot.on&&shot.title)){ctx.fillStyle="#e6ecffcc";ctx.font="bold 9px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText(`OVERSEER Lv${L}`,x,y+18);ctx.textAlign="left";}
+  }
+  function drawPirate(t){ // Aurum: a raider ship sweeps over every 20s
+    const k=(t%20)/20, x=-80+k*(W+160), y=30+8*Math.sin(t*1.3);
+    ctx.save();ctx.translate(x,y);ctx.fillStyle="#2a1a1a";ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(18,-4);ctx.lineTo(26,0);ctx.lineTo(18,5);ctx.closePath();ctx.fill();
+    ctx.fillStyle="#ff5a5a";ctx.fillRect(-4,-3,6,2);glow(-24,0,10,"rgba(255,90,60,.6)");
+    ctx.strokeStyle="#ff5a5a66";ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(PX()-x,SURF-40-y);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+  }
+  function drawHazardOverlay(t){
+    const h=HAZ[S.cur];if(!h)return;const e=hazE(S.cur);if(e<=0||!hazActive(S.cur))return;
+    const surfOnScreen=SURF-camY, s=Math.sin(t*3);
+    const fill=(c)=>{ctx.fillStyle=c;ctx.fillRect(0,0,W,H);};
+    switch(h.fx){
+      case"heat":fill(`rgba(255,70,20,${(h.cycle?0.12+0.06*s:0.05+0.02*s)*e})`);break;
+      case"lightning":fill(`rgba(60,90,255,${0.08*e})`);
+        if(!bolt&&Math.random()<0.05)bolt={x:Math.random()*W,l:0.25};
+        if(bolt){if(surfOnScreen>0){ctx.strokeStyle=`rgba(200,220,255,${bolt.l*3*e})`;ctx.lineWidth=2;ctx.beginPath();let bx2=bolt.x,by=0;ctx.moveTo(bx2,by);
+          while(by<surfOnScreen-10){bx2+=(Math.random()-.5)*24;by+=14;ctx.lineTo(bx2,by);}ctx.stroke();}fill(`rgba(220,230,255,${bolt.l*0.6*e})`);bolt.l-=0.016;if(bolt.l<=0)bolt=null;}break;
+      case"sand":fill(`rgba(200,160,90,${0.22*e})`);ctx.strokeStyle=`rgba(240,210,150,${0.35*e})`;ctx.lineWidth=1;
+        for(let k=0;k<40;k++){const x=((k*97+t*260)%(W+80))-40,y=(k*53)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-26,y+6);ctx.stroke();}break;
+      case"dark":fill(`rgba(0,0,12,${0.55*e})`);break;
+      case"rad":fill(`rgba(110,255,140,${(0.05+0.03*s)*e})`);ctx.fillStyle=`rgba(160,255,170,${0.5*e})`;for(let k=0;k<25;k++)ctx.fillRect((k*137+t*40)%W,(k*71+t*25)%H,1.5,1.5);break;
+      case"haze":fill(`rgba(190,150,255,${0.08*e})`);break;
+      case"warp":{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,"rgba(120,60,200,0)");g.addColorStop(1,`rgba(120,60,200,${(0.35+0.1*s)*e})`);fill(g);break;}
+      case"tide":fill(`rgba(60,140,255,${(h.cycle?0.12:0.06)*e})`);ctx.strokeStyle=`rgba(140,200,255,${0.25*e})`;ctx.lineWidth=2;
+        for(let k=0;k<4;k++){const y=((t*40+k*H/4)%H);ctx.beginPath();for(let x=0;x<=W;x+=10)ctx.lineTo(x,y+5*Math.sin(x/30+t*3));ctx.stroke();}break;
+      case"flash":fill(`rgba(255,230,150,${(0.22+0.15*Math.sin(t*8))*e})`);break;
+      case"frost":{const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,"rgba(200,230,255,0)");g.addColorStop(1,`rgba(200,230,255,${0.3*e})`);fill(g);break;}
+      case"pulse":fill(ore(60,(0.06+0.06*Math.sin(t*2*Math.PI/20))*e));break;
+      case"dust":fill(`rgba(120,95,70,${0.1*e})`);break;
+    }
+  }
+
+  // ---------------- frame ----------------
+  function draw(now){
+    const hu=hue(), sx=SX(), bx=BX(), px=PX(), t=now/1000, N=n(), lv=cur().mines;
+    ctx.fillStyle="#04060d";ctx.fillRect(0,0,W,H);
+    const hzd=HAZ[S.cur], hzOn=hzd&&hazActive(S.cur)&&hazE(S.cur)>0;
+    const shake=hzOn&&hzd.fx==="shake"?4*hazE(S.cur):0;
+    ctx.save();ctx.translate((Math.random()-.5)*shake,-camY+(Math.random()-.5)*shake);
+    const vTop=camY, vBot=camY+H;
+    // sky + surface backdrop
+    if(vTop<SURF+10)drawSky(t);
+    drawUnderground(vTop,vBot,t);
+    if(vTop<SURF+10)drawSurface(t);
+    // tunnels: one per mine, each with its own robot and ore bin
+    const first=Math.max(0,Math.floor((vTop-TOP)/ROW)-1), last=Math.min(N-1,Math.ceil((vBot-TOP)/ROW)+1);
+    for(let i=first;i<=last;i++){
+      const fy=rowY(i), y0=fy-50, x0=sx+12, len=faceX()-x0;
+      const tu=tun(), gl=TH().ground[2], lc=tu.lamp.join(",");
+      const tg=ctx.createLinearGradient(0,y0,0,fy);tg.addColorStop(0,gnd(-gl+4,1,tu.sat));tg.addColorStop(1,gnd(-gl*0.45+6,1,tu.sat));
+      ctx.fillStyle=tg;rr(x0,y0,len+8,52,8);ctx.fill();
+      ctx.strokeStyle=tu.glowEdge||gnd(-gl*0.2,.6,tu.sat);ctx.lineWidth=tu.glowEdge?2:1.2;rr(x0,y0,len+8,52,8);ctx.stroke();   // tinted rim
+      if(tu.frost){ctx.fillStyle="rgba(220,240,255,.35)";for(let ix=x0+20+(i*23)%30;ix<x0+len;ix+=34){const h=4+(ix*7%5);ctx.beginPath();ctx.moveTo(ix-3,y0+1);ctx.lineTo(ix,y0+1+h);ctx.lineTo(ix+3,y0+1);ctx.fill();}}
+      for(let lx=x0+70;lx<x0+len-10;lx+=100)glow(lx,y0+10,34,`rgba(${lc},.18)`);
+      for(let fx=x0+52;fx<x0+len;fx+=48){ctx.fillStyle=tu.beam;ctx.fillRect(fx,y0+3,4,48);ctx.fillStyle=tu.cap;ctx.fillRect(fx-5,y0+1,14,4);
+        if(tu.rivets){ctx.fillStyle="#d8deee";ctx.fillRect(fx+1,y0+16,2,2);ctx.fillRect(fx+1,y0+34,2,2);}}
+      if(hzOn&&hzd.fx==="roots"){ctx.strokeStyle="hsla(120 45% 35% / .8)";ctx.lineWidth=2;   // vines creeping into the tunnel
+        for(let vx=x0+80+(i*37)%60;vx<x0+len-20;vx+=110){const vl=26*hazE(S.cur);ctx.beginPath();ctx.moveTo(vx,y0+2);ctx.quadraticCurveTo(vx+6*Math.sin(t+vx),y0+vl*0.5,vx,y0+vl);ctx.stroke();
+          ctx.fillStyle="hsl(130 50% 38%)";ctx.beginPath();ctx.ellipse(vx+3,y0+vl*0.6,3,1.6,0.5,0,7);ctx.fill();}}
+      ctx.strokeStyle="#8d9bc277";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,fy+0.5);ctx.lineTo(x0+len,fy+0.5);ctx.stroke();
+      for(let lx=x0+70;lx<x0+len-10;lx+=100){ctx.fillStyle=`rgb(${lc})`;ctx.beginPath();ctx.arc(lx,y0+9,2.2,0,7);ctx.fill();}
+      const fxx=x0+len+4;glow(fxx,fy-24,30,ore(60,.35));
+      for(let j=0;j<9;j++){const yy=y0+5+j*5.2,s=2.8+(j%3);ctx.fillStyle=ore(55+12*Math.sin(t*2+j+i));ctx.beginPath();ctx.moveTo(fxx,yy-s);ctx.lineTo(fxx+s,yy);ctx.lineTo(fxx,yy+s);ctx.lineTo(fxx-s,yy);ctx.fill();}
+      if(!(shot.on&&shot.title)){ctx.fillStyle="#e6ecffcc";ctx.font="bold 11px 'JetBrains Mono',monospace";ctx.fillText(`Mine ${i+1}`,x0+30,y0-5);
+      ctx.fillStyle="#8d9bc2";ctx.font="10px 'JetBrains Mono',monospace";ctx.fillText(`Lv ${lv[i]}`,x0+92,y0-5);}   // covers: no text but the title
+      ctx.save();ctx.translate(binX(),fy);ctx.scale(1.4,1.4);drawBin(0,0,bins[i]?bins[i].fill:0);ctx.restore();
+      if(robots[i])drawRobot(robots[i],now,lv[i]);
+    }
+    // main shaft
+    const sTop=SURF, sBot=Math.min(worldH(),vBot);
+    ctx.fillStyle=gnd(-TH().ground[2]+3,1,tun().sat);ctx.fillRect(sx-12,sTop,24,sBot-sTop);
+    ctx.strokeStyle=tun().cap+"99";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx-12,sTop);ctx.lineTo(sx-12,sBot);ctx.moveTo(sx+12,sTop);ctx.lineTo(sx+12,sBot);ctx.stroke();
+    ctx.lineWidth=1;for(let y=SURF+10+Math.max(0,Math.floor((vTop-SURF)/22))*22;y<sBot;y+=22){ctx.beginPath();ctx.moveTo(sx-12,y);ctx.lineTo(sx+12,y+22);ctx.moveTo(sx+12,y);ctx.lineTo(sx-12,y+22);ctx.stroke();}
+    // lift cable + cage
+    ctx.strokeStyle="#c9d2eaaa";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,SURF-54);ctx.lineTo(sx,lift.y-20);ctx.stroke();
+    ctx.fillStyle="#2a3350";rr(sx-10,lift.y-20,20,20,2);ctx.fill();ctx.strokeStyle="#ffb547";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.strokeStyle="#7d88a8";ctx.lineWidth=1;for(let k=-5;k<=5;k+=5){ctx.beginPath();ctx.moveTo(sx+k,lift.y-20);ctx.lineTo(sx+k,lift.y);ctx.stroke();}
+    if(lift.load>0){const h=16*Math.min(1,lift.load/liftCap());ctx.fillStyle=ore(58);ctx.fillRect(sx-8,lift.y-1-h,16,h);glow(sx,lift.y-h/2,14,ore(60,.3));}
+    // surface machinery
+    if(vTop<SURF+40){
+      ctx.strokeStyle="#9aa6c8";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(sx-22,SURF);ctx.lineTo(sx-7,SURF-54);ctx.moveTo(sx+22,SURF);ctx.lineTo(sx+7,SURF-54);ctx.stroke();
+      ctx.lineWidth=1.2;for(let i=0;i<4;i++){const y1=SURF-i*13,y2=SURF-(i+1)*13,w1=22-i*3.75,w2=22-(i+1)*3.75;ctx.beginPath();ctx.moveTo(sx-w1,y1);ctx.lineTo(sx+w2,y2);ctx.moveTo(sx+w1,y1);ctx.lineTo(sx-w2,y2);ctx.stroke();}
+      ctx.save();ctx.translate(sx,SURF-54);ctx.fillStyle="#2a3350";ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();
+      ctx.strokeStyle="#ffb547";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.stroke();
+      ctx.rotate(wheel);for(let i=0;i<4;i++){ctx.rotate(Math.PI/4);ctx.beginPath();ctx.moveTo(-7,0);ctx.lineTo(7,0);ctx.stroke();}ctx.restore();
+      drawBelt(sx+18,bx-26,BELT_Y,t,true);
+      drawSilo(bx,SURF,silo,now);
+      drawBelt(bx+28,px-34,BELT_Y,t,ship.state==="loading"||belt2.length>0);
+      belt1.forEach((x,k)=>chunk(x,BELT_Y-12,4.6+(k%2)));
+      belt2.forEach((x,k)=>chunk(x,BELT_Y-12,4.6+(k%2)));
+      ctx.fillStyle="#2a3350";ctx.fillRect(px-36,SURF-4,72,5);ctx.fillStyle="#3b4766";ctx.fillRect(px-30,SURF-7,60,3);
+      for(let i=0;i<4;i++){const on=Math.floor(t*3)%4===i;ctx.fillStyle=on?"#ffb547":"#5a3e14";ctx.fillRect(px-30+i*19,SURF-8,3,2);if(on)glow(px-29+i*19,SURF-8,6,"rgba(255,181,71,.5)");}
+    }
+    if(vTop<SURF+40){drawOverseer(t);if(hzOn&&hzd.fx==="pirate")drawPirate(t);}
+    smoke.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l*0.5);ctx.fillStyle="#c9cfdf";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();});ctx.globalAlpha=1;
+    drawShip(px,SURF,now);
+    falling.forEach(m=>{if(m.delay>0)return;
+      if(!m.landed){ctx.strokeStyle=ore(75,.6);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(m.x,m.y);ctx.lineTo(m.x+m.vy*0.12,m.y-m.vy*0.34);ctx.stroke();}
+      const pu=m.landed?1+0.25*Math.sin(m.t*6):1;glow(m.x,m.y-6,26*pu,ore(65,.55));
+      ctx.save();ctx.translate(m.x,m.y);ctx.scale(1.5,1.5);
+      ctx.fillStyle="#4a4050";ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-6,-10);ctx.lineTo(3,-13);ctx.lineTo(9,-5);ctx.lineTo(7,0);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=ore(70);ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=ore(72);ctx.beginPath();ctx.moveTo(-3,-4);ctx.lineTo(0,-10);ctx.lineTo(4,-5);ctx.fill();ctx.restore();
+      if(m.landed&&Math.sin(m.t*3)>0){ctx.strokeStyle="#ffffffaa";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(m.x,m.y-6,16+4*Math.sin(m.t*6),0,7);ctx.stroke();}});
+    if(trader)drawTrader(trader,t);
+    sparks.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l/.45);ctx.fillStyle="#ffd27a";ctx.fillRect(p.x,p.y,2,2);});ctx.globalAlpha=1;
+    if(!(shot.on&&shot.title))pops.forEach(p=>{ctx.globalAlpha=Math.min(1,p.l);ctx.fillStyle="#ffb547";ctx.font="bold 15px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText(p.txt,p.x,Math.max(16,p.y));ctx.textAlign="left";});ctx.globalAlpha=1;
+    ctx.restore();
+    drawHazardOverlay(t);
+    // overlays: scrollbar, scroll hint, boost tag
+    if(shot.on&&shot.title)drawTitle();
+    if(arrival)drawArrival(arrival.t);
+    const mc=shot.on?0:maxCam(), HX=Math.min(W-100,Math.max(W/2,264));   // scroll hint sits clear of the skill buttons
+    if(mc>0){const th=Math.max(30,H*H/(H+mc)), ty=(H-th)*(camY/mc);
+      ctx.fillStyle="#ffffff14";rr(W-7,4,4,H-8,2);ctx.fill();ctx.fillStyle="#ffb547aa";rr(W-7,4+ty*(H-8)/H,4,th*(H-8)/H,2);ctx.fill();
+      if(hint){ctx.fillStyle="#0f1628dd";rr(HX-96,H-34,192,24,12);ctx.fill();ctx.fillStyle="#e6ecff";ctx.font="12px 'IBM Plex Sans',sans-serif";ctx.textAlign="center";ctx.fillText(N===1?"Scroll down to see your mine ↓":`Scroll down to see all ${N} mines ↓`,HX,H-18);ctx.textAlign="left";}}
+    if(boostOn()&&!shot.on){ctx.fillStyle="#5ee0a0";ctx.font="bold 12px 'Chakra Petch',sans-serif";ctx.textAlign="right";ctx.fillText("2× BOOST",W-14,H-10);ctx.textAlign="left";}
+    const hudOff=camY>50||!!arrival;hud.style.opacity=hudOff?"0":"1";hzLine.style.pointerEvents=hudOff?"none":"auto";
+  }
+  const hud=document.querySelector(".scene-hud"),hzLine=$("pHazard");hud.style.transition="opacity .3s";
+  if(window.ResizeObserver)new ResizeObserver(()=>{resize();}).observe(cv); else window.addEventListener("resize",resize);
+  resize();reset(true);
+  function drawTrader(tr,t){
+    const x=tr.x,y=tr.y+3*Math.sin(t*2);
+    ctx.save();ctx.translate(x,y);
+    if(tr.state==="hover"){ctx.strokeStyle=`rgba(255,215,120,${0.5+0.4*Math.sin(t*5)})`;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,44,0,7);ctx.stroke();}
+    ctx.scale(1.35,1.35);
+    glow(-34,2,16,"rgba(120,220,255,.6)");
+    ctx.fillStyle="#3b4766";ctx.beginPath();ctx.moveTo(-30,4);ctx.lineTo(-18,-8);ctx.lineTo(22,-8);ctx.lineTo(32,2);ctx.lineTo(22,10);ctx.lineTo(-22,10);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#ffd27a";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle="#ffb547";ctx.fillRect(-14,-4,26,4);                    // cargo stripe
+    ctx.fillStyle="#7fe7ff";ctx.beginPath();ctx.ellipse(18,-3,6,3.5,0,0,7);ctx.fill();   // cockpit
+    ctx.fillStyle="#2a3350";ctx.fillRect(-8,10,4,5);ctx.fillRect(6,10,4,5);
+    ctx.fillStyle="#1b1206";ctx.font="bold 7px 'JetBrains Mono',monospace";ctx.textAlign="center";ctx.fillText("TRADE",-1,-0.5);
+    if(tr.state==="hover"){ctx.fillStyle="#ffd27a";ctx.font="bold 11px 'Chakra Petch',sans-serif";ctx.fillText("TAP: 2× SALES",0,26);}
+    ctx.textAlign="left";ctx.restore();
+  }
+  function drawArrival(t){   // new planet: warp streaks, then the planet rises with its name
+    const a=t<4.2?1:Math.max(0,1-(t-4.2)/0.8), cx=W/2, cy=H*0.42, th=TH(), p=S.cur;
+    ctx.save();ctx.globalAlpha=a;ctx.fillStyle="#02030a";ctx.fillRect(0,0,W,H);
+    if(t<1.6){ctx.strokeStyle="#cfe0ff";ctx.lineWidth=1.5;for(let k=0;k<70;k++){const ang=k*2.399,d0=((k*37)%100)/100*Math.max(W,H)*0.15+t*t*260,len=20+t*160;
+      ctx.globalAlpha=a*Math.min(1,(1.6-t)*1.5);ctx.beginPath();ctx.moveTo(cx+Math.cos(ang)*d0,cy+Math.sin(ang)*d0);ctx.lineTo(cx+Math.cos(ang)*(d0+len),cy+Math.sin(ang)*(d0+len));ctx.stroke();}}
+    ctx.globalAlpha=a;
+    if(t>0.9){const e=Math.min(1,(t-0.9)/1.4),k=1-Math.pow(1-e,3),R=Math.min(W,H)*0.24*k,g=th.ground;
+      glow(cx,cy,R*1.7,`hsla(${th.ore[0]} ${th.ore[1]}% 60% / .35)`);
+      const pg=ctx.createRadialGradient(cx-R*0.35,cy-R*0.35,R*0.1,cx,cy,R);
+      pg.addColorStop(0,`hsl(${g[0]} ${g[1]}% ${Math.min(85,g[2]+28)}%)`);pg.addColorStop(1,`hsl(${g[0]} ${g[1]}% ${Math.max(5,g[2]-12)}%)`);
+      ctx.fillStyle=pg;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fill();
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();ctx.fillStyle=`hsla(${th.ore[0]} ${th.ore[1]}% 60% / .25)`;
+      for(let b=-3;b<=3;b++)ctx.fillRect(cx-R,cy+b*R*0.28+R*0.05*Math.sin(t+b),R*2,R*0.08);ctx.restore();
+      ctx.strokeStyle=`hsla(${th.ore[0]} ${th.ore[1]}% 70% / .7)`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();}
+    if(t>1.8){ctx.globalAlpha=a*Math.min(1,(t-1.8)/0.6);ctx.textAlign="center";
+      ctx.fillStyle="#8d9bc2";ctx.font="bold 12px 'JetBrains Mono',monospace";ctx.fillText(p===EVP?"WEEKLY EVENT · COMET SIGHTED":`PLANET ${p+1} OF ${PLANETS.length} DISCOVERED`,cx,H*0.74);
+      ctx.fillStyle="#ffffff";ctx.font=`bold ${Math.round(Math.min(40,W*0.07))}px 'Chakra Petch',sans-serif`;ctx.fillText(pInfo(p)[0],cx,H*0.74+38);
+      ctx.fillStyle="#ffb547";ctx.font="13px 'IBM Plex Sans',sans-serif";ctx.fillText(`${pInfo(p)[1]}${HAZ[p]?" · Hazard: "+HAZ[p].name:""}`,cx,H*0.74+60);
+      ctx.textAlign="left";}
+    ctx.restore();
+  }
+  function drawTitle(){   // logo for store images
+    const s=Math.min(W*0.11,H*0.16),y=H*0.5;
+    const bg=ctx.createLinearGradient(0,y-s*1.1,0,y+s*0.9);bg.addColorStop(0,"rgba(4,6,13,0)");bg.addColorStop(0.3,"rgba(4,6,13,.75)");bg.addColorStop(0.7,"rgba(4,6,13,.75)");bg.addColorStop(1,"rgba(4,6,13,0)");
+    ctx.fillStyle=bg;ctx.fillRect(0,y-s*1.1,W,s*2);
+    ctx.textAlign="center";ctx.font=`bold ${Math.round(s)}px 'Chakra Petch','Segoe UI',sans-serif`;
+    const g=ctx.createLinearGradient(0,y-s,0,y);g.addColorStop(0,"#fff3c4");g.addColorStop(1,"#ffb547");
+    ctx.shadowColor="rgba(255,181,71,.6)";ctx.shadowBlur=s*0.3;ctx.fillStyle=g;ctx.fillText("STAR QUARRY",W/2,y);ctx.shadowBlur=0;
+    // CrazyGames covers: no text except the game title, so no tagline here
+    ctx.textAlign="left";
+  }
+  function meteorShower(n){falling=[];for(let i=0;i<n;i++){const gx=W*0.18+Math.random()*W*0.72;
+    falling.push({x:gx+60,y:-20-Math.random()*40,gy:SURF-4-Math.random()*6,vy:60,delay:i*0.55+Math.random()*0.3,landed:false,t:0});}}
+  function setTrader(on){if(on===true)trader={x:W+80,y:72,tx:W*0.34,state:"in",t:0};else if(on==="leave"){if(trader)trader.state="leave";}else if(trader&&trader.state!=="leave")trader.state="leave";}
+  function capture(targetW){const old=forceDpr;forceDpr=targetW/W;resize();draw(performance.now());const url=cv.toDataURL("image/png");forceDpr=old;resize();return url;}
+  return{reset:(full)=>{if(full)resize();reset(full);},step,draw,scrollTo,addCredits:v=>{pending+=v;},
+    meteorShower,trader:setTrader,arrive:()=>{arrival={t:0};$("orbi").hidden=true;},arriving:()=>!!arrival,capture,
+    setRes:(w,h=0)=>{forceDpr=w?w/Math.max(1,cv.clientWidth):0;forceH=w?h:0;resize();},   // render at an exact pixel width (store video recording)
+    canvas:cv,
+    pop:(x,y,txt)=>pops.push({x,y,txt,l:1.6}),
+    gemFx:col=>{   // sparkle burst at a robot that's on screen
+      const vis=robots.filter(r=>visible(r.y));const r=vis[Math.floor(Math.random()*vis.length)];
+      const x=r?r.x:W/2,y=r?r.y-40:camY+H/2;
+      for(let k=0;k<16;k++)sparks.push({x,y,vx:(Math.random()-.5)*200,vy:-Math.random()*160,l:.6});
+      pops.push({x,y:y-6,txt:"💎",l:2});}};
+}
+
+/* ===================== OFFLINE EARNINGS ===================== */
+function offline(since){   // since = the save's "last seen" time, read before anything else could save
+  const away=Math.min(offlineCap(),Math.max(0,(Date.now()-since)/1000)), rate=offlineRate();
+  if(away<30)return;
+  let base=0;for(let p=0;p<S.planets.length;p++)base+=incomeOf(p,true);   // average hazard effect while away
+  const got=base*away*rate; if(got<=0)return;
+  // the comet keeps mining while you're away too, in comet credits (only if it's still the same comet)
+  if(S.comet&&cometOpen()&&S.comet.week===cometWeek()){const c=incomeOf(EVP,true)*away*rate;S.comet.cash+=c;S.comet.life+=c;}
+  const claim=x=>{S.cash+=got*x;S.planets.forEach((pl,p)=>{pl.life=(pl.life||0)+incomeOf(p,true)*away*rate*x;});close();Sound.play("chime");save();render();};
+  const acts=[["Collect","",()=>claim(1)]];
+  if(passOn())acts.push(["Collect 2× (Pass)","btn-accent",()=>claim(2)]);
+  else if(FEATURES.ads&&!Platform.adsOff)acts.push(["▶ Watch ad: collect 2×","btn-accent",()=>{close();watchAd(()=>claim(2));}]);
+  modal("Welcome back, Captain",`<p class="note">Your helpers kept mining on ${S.planets.length} planet${S.planets.length>1?"s":""} for <b>${fmtTime(away)}</b> (max ${offlineCap()/3600}h while away).</p><p class="num" style="font-size:22px;color:var(--accent);margin:4px 0">+${fmt(got)}</p>`,acts);
+}
+
+/* ===================== BOOT + LOOP ===================== */
+let lastT=0,acc=0,frame=0,orbiAcc=0;
+function tick(now){
+  const real=Math.min(0.25,(now-lastT)/1000);lastT=now;
+  const dt=real*(S.speed&&Platform.showDevTools?20:1);
+  let g=0;for(let p=0;p<S.planets.length;p++){const e=incomeOf(p)*dt;S.planets[p].life=(S.planets[p].life||0)+e;g+=e;}
+  S.cash+=g;
+  let gc=0;if(S.comet&&cometOpen()){gc=incomeOf(EVP)*dt;S.comet.cash+=gc;S.comet.life+=gc;}
+  scene.addCredits(onComet()?gc:g);
+  // rare gems: about one find every 3 minutes of play on a planet
+  if(!onComet()&&S.tut<0&&Math.random()<dt/180)findGem();
+  scene.step(real);
+  if(!reduce||(frame++%15===0))scene.draw(now);
+  acc+=real;if(acc>0.25){acc=0;eventTick();render();}
+  orbiAcc+=real;if(orbiAcc>1){orbiAcc=0;orbiTick();}
+  requestAnimationFrame(tick);
+}
+async function boot(){
+  await Platform.init();
+  loadSave();
+  const lastSeen=S.last;   // keep this before the first render: unlocking an achievement on load saves, which updates S.last
+  if(onComet()&&!(cometOpen()&&S.comet&&S.comet.week===cometWeek()))S.cur=Math.min(S.back||0,S.reached);   // the comet left while you were away
+  Sound.muted=!!S.muted;
+  if(Platform.sdk){ // respect the CrazyGames "mute audio" setting; our button can't override it
+    try{const g=Platform.sdk.game;Sound.platformMuted=!!(g.settings&&g.settings.muteAudio);
+      g.addSettingsChangeListener(st=>{Sound.platformMuted=!!(st&&st.muteAudio);render();});}catch(e){}
+  }
+  $("speedRow").hidden=!Platform.showDevTools;
+  $("previewRow").hidden=!Platform.showDevTools;
+  if(!FEATURES.ads){document.querySelector('[data-tab="boost"]').hidden=true;document.querySelector('[data-body="boost"]').hidden=true;S.boostUntil=0;}
+  $("platInfo").textContent=Platform.name==="crazygames"?"Playing on CrazyGames. Progress is saved to your CrazyGames account.":(FEATURES.ads?"Demo mode. Ads are simulated and progress saves in this browser.":"Progress saves in this browser.");
+  setTheme();renderOrbit();
+  scene=makeScene();
+  render();
+  $("shotRow").hidden=!Platform.showDevTools;
+  if(Platform.showDevTools)window.__dev={event:startEvent,arrive:()=>scene.arrive(),S:()=>S,gem:()=>findGem(),say};   // prototype-only test hooks
+  Platform.gameplayStart();
+  offline(lastSeen);
+  const loginReward=()=>{const r=checkStreak();if(!r)return;save();render();
+    if(S.tut>=0){toast(`Day ${r.day} login bonus: ${r.txt}`);return;}      // new players: no pop-up over the tutorial
+    showOrQueue(()=>{Sound.play("boost");modal(`Day ${r.day} login bonus`,`<div class="streak">${Array.from({length:7},(_,i)=>`<i class="${i<=(r.day-1)%7?"on":""}">${i===6?"★":i+1}</i>`).join("")}</div><p class="note" style="margin-top:8px">${r.txt}</p><p class="note">Come back tomorrow to keep your streak going.</p>`,[["Collect","btn-accent",close]]);});};
+  loginReward();setInterval(loginReward,60000);   // also catches midnight while the game is open
+  Music.start();
+  setInterval(save,5000);
+  window.addEventListener("beforeunload",save);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+  lastT=performance.now();requestAnimationFrame(tick);
+}
+boot();
+})();
+</script>
+
+</body></html>
