@@ -251,6 +251,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
       <p>Pixel Pocket is a bright, cosy home for free online games. Every game plays straight away in your web browser: no downloads, no sign-ups, no ads and no pop-ups. Games work on computers, laptops and Chromebooks, and the ones marked phone friendly work on phones and tablets too.</p>
       <p>We play every game before it goes on the shelf. You'll find pixel-art adventures, quick arcade games, brain teasers and logic puzzles, classic board and card games, and games to play with a friend on one screen. A new set of Today's games is picked every day, so there's always something to try.</p>
       <p>Made a game yourself? <button class="linkbtn" type="button" data-submit>Send it to us</button>. Every game on Pixel Pocket stays its creator's, with full credit.</p>
+      <p id="game-links" hidden></p>
     </section>
   </section>
 
@@ -1461,14 +1462,14 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   $('home-tags').innerHTML = TAG_ORDER.filter(t => !BASIC_TAGS.includes(t) && tagCount(t) >= 4).slice(0, 18).map(t => chip(t)).join('')
     + '<button class="tag more" type="button" data-cat="tags">All tags →</button>';
   const openTag = t => {
-    stopGame(); $('q').value = ''; mark('tags');
+    stopGame(); $('q').value = ''; mark('tags'); setHash('');
     listCat = {id:'tag', label:t, title:t + ' games', test:g => g.tl.includes(t)};
     $('sort').value = 'best';
     renderList();
     show('list');
   };
   const openCat = cat => {
-    stopGame(); $('q').value = ''; mark(cat);
+    stopGame(); $('q').value = ''; mark(cat); setHash('');
     if (cat === 'home') return show('home');
     if (cat === 'credits') return show('credits');
     if (cat === 'submit') return show('submit');
@@ -1492,8 +1493,9 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   };
 
   /* game page: a start screen with the controls, then a loading screen, then the game */
+  const setHash = h => { try { if (location.hash.slice(1) !== h) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} };
   const openGame = g => {
-    stopGame(); current = g; mark(null);
+    stopGame(); current = g; mark(null); setHash(g.id);
     frame.title = g.name + ' game';
     $('g-thumb').style.cssText = pic(g);
     $('g-name').textContent = g.name; $('g-by').textContent = 'by ' + g.by;
@@ -1616,7 +1618,16 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   let t; $('q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => search(e.target.value), 150); });
 
   renderMine();
-  openCat('home');
+  /* on the website, every game also has its own page: list them for people and search engines */
+  if (/(^|\.)pixelpocketgames\.com$/.test(location.hostname) || location.hostname === 'localhost') {
+    const gl = $('game-links');
+    gl.innerHTML = 'Every game has its own page: ' + [...GAMES].sort((a, b) => a.name.localeCompare(b.name)).map(g => `<a href="/${g.id}/">${esc(g.name)}</a>`).join(', ') + '.';
+    gl.hidden = false;
+  }
+  /* links like pixelpocketgames.com/#meow-mountain open that game */
+  const fromLink = () => { const g = byId(decodeURIComponent(location.hash.slice(1))); if (g && g !== current) openGame(g); return !!g; };
+  if (!fromLink()) openCat('home');
+  addEventListener('hashchange', fromLink);
 }
 </script>
 </body>
