@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Build one web page per game for pixelpocketgames.com, plus small thumbnails and the sitemap.
+"""Build the search-friendly pages of pixelpocketgames.com.
 
 Reads the game list from site/index.html, so the pages always match the store.
 Run from anywhere:  python3 tools/build_pages.py
-Writes site/<game id>/index.html, site/thumbs/g/<game id>.jpg and site/sitemap.xml.
+Writes:
+  site/<game id>/index.html      one page per game (title, description, how to play, FAQ, similar games)
+  site/<category>/index.html     category pages such as /puzzle-games/ and /cat-games/ (see HUBS)
+  site/all-games/index.html      every game A to Z
+  site/thumbs/g/<id>.jpg|.webp   small pictures; site/thumbs/c/<id>.webp  page-sized covers
+  site/sitemap.xml
 These pages are for the website only; they are not part of the Claude artifact.
 """
 import html, json, pathlib, re, subprocess, datetime
@@ -27,7 +32,7 @@ console.log(JSON.stringify({games: GAMES, picks: PICKS}));
 """
 data = json.loads(subprocess.check_output(['node', '-e', js, str(STORE / 'index.html')]))
 GAMES, PICKS = data['games'], data['picks']
-RESERVED = {'games', 'thumbs', 'index.html', '404.html'}
+RESERVED = {'games', 'thumbs', 'index.html', '404.html', 'all-games'}
 
 e = lambda t: html.escape(str(t), quote=True)
 rank = lambda g: PICKS.index(g['id']) if g['id'] in PICKS else 10000 + GAMES.index(g)
@@ -69,26 +74,145 @@ h1{font-size:34px;line-height:1.15}
 .more h2{font-size:21px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid a{display:block;text-decoration:none;color:var(--ink);font-weight:800;font-size:14px}
-.grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:4px;box-shadow:0 3px 0 var(--line)}
+.grid img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:4px;box-shadow:0 3px 0 var(--line)}
 footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-top:1px solid var(--line)}
+.tags a{background:#EAF5FF;color:#1B4F8A;font-weight:800;font-size:13px;padding:3px 12px;border-radius:999px;text-decoration:none}
+.faq h3{font-size:16px;margin-top:12px;font-family:Nunito,sans-serif;font-weight:800}.faq p{margin-top:2px}
+.intro{max-width:760px;color:var(--soft);font-size:17px;margin:6px 0 18px}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.hub a{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.hub img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
+.hub b{display:block;padding:8px 12px 0;font-size:16px}.hub small{display:block;padding:2px 12px 12px;color:var(--soft);font-size:13px;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}
+.chips a{background:#fff;border:1px solid var(--line);font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.az h2{font-size:22px;margin:22px 0 6px}.az ul{columns:3 220px;padding-left:18px}.az li{margin:2px 0}
 @media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.grid{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:480px){.grid{grid-template-columns:1fr 1fr}.all span{display:none}}"""
+@media (max-width:480px){.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
 
 
-def page(g):
-    others = sorted([x for x in GAMES if x is not g], key=lambda x: (x['tags'][0] != g['tags'][0], rank(x)))[:8]
-    tags = g['tags'] + [t for t in g['tl'] if t not in BASIC and t not in g['tags']]
-    desc = g['text'] if len(g['text']) <= 155 else g['text'][:152].rsplit(' ', 1)[0] + '…'
-    phone = 'Works on phones and tablets.' if not g['needs'] else NEED[g['needs']][1] + '.'
-    credit = (f"“{e(g['name'])}” · {e(g['note'])}." if g.get('own') else
-              f"“{e(g['name'])}” by <a href=\"{e(g['site'])}\" rel=\"nofollow\">{e(g['by'])}</a> · source "
-              f"<a href=\"https://{e(g['src'])}\" rel=\"nofollow\">{e(g['src'])}</a> · {e(g['lic'])} · {e(g['note'])}.")
-    ld = {'@context': 'https://schema.org', '@type': 'VideoGame', 'name': g['name'], 'url': f"{SITE}/{g['id']}/",
-          'description': g['text'], 'image': f"{SITE}{path(g)}cover.png", 'genre': g['tags'],
-          'gamePlatform': 'Web browser', 'applicationCategory': 'Game', 'operatingSystem': 'Any',
-          'author': {'@type': 'Organization' if g.get('own') else 'Person', 'name': g['by']},
-          'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'}}
-    title = f"{g['name']} · Play free online · Pixel Pocket"
+
+# ---------- search keywords ----------
+# What people would type to find each game. Without an entry here the kind of game comes from its tags.
+KW = {
+    'huecorn': 'Unicorn Platformer', 'tower-blocks': 'Tower Stacking', 'ball-sort': 'Ball Sort Puzzle', 'sky-jumper': 'Jumping',
+    'moon-lander': 'Lunar Lander', '2048': '2048 Number Puzzle', 'spider-solitaire': 'Spider Solitaire Card', 'tripeaks': 'TriPeaks Solitaire',
+    'box-pusher': 'Sokoban Box Puzzle', 'radius-raid': 'Space Shooter', 'gem-cascade': 'Match 3', 'minesweeper': 'Minesweeper',
+    'reversi': 'Reversi', 'four-in-a-row': 'Four in a Row', 'gomoku': 'Gomoku', 'mancala': 'Mancala', 'tic-tac-toe': 'Tic-Tac-Toe',
+    'sea-battle': 'Sea Battle', 'nonogram': 'Nonogram Picture Puzzle', 'mini-sudoku': 'Mini Sudoku', 'code-breaker': 'Code Breaker',
+    'slide-15': '15 Sliding Puzzle', 'memory': 'Memory Match', 'snake': 'Snake', 'akari': 'Light Up Logic Puzzle',
+    'tango': 'Sun and Moon Logic Puzzle', 'queens': 'Queens Logic Puzzle', 'calcudoku': 'Calcudoku Math Puzzle', 'hex': 'Hex Board',
+    'hashi': 'Bridges Logic Puzzle', 'jigsaw-sudoku': 'Jigsaw Sudoku', 'freecell': 'FreeCell Solitaire', 'zip': 'Number Path Puzzle',
+    'dots-and-boxes': 'Dots and Boxes', 'morris': 'Nine Men’s Morris', 'checkers': 'Checkers', 'kakuro': 'Kakuro Math Puzzle',
+    'chess': 'Chess', 'star-battle': 'Star Battle Logic Puzzle', 'second-look': 'Spot the Difference', 'shooter': 'Arena Shooter',
+    'flap': 'Flappy Fish', 'whack': 'Whack-a-Mole', 'maze': 'Maze', 'wordsearch': 'Word Search', 'platformer': 'Platformer',
+    'runner': 'Endless Runner', 'taprush': 'Reaction', 'skyhop': 'Platform Jumping', 'crossing': 'Road Crossing', 'chain': 'Colour Connect Puzzle',
+    'quickdraw': 'Reaction Time', 'circuit': 'Pipe Connect Puzzle', 'racer': 'Car Racing', 'drift': 'Drift Racing', 'parking': 'Car Delivery',
+    'minigolf': 'Mini Golf', 'airhockey': 'Air Hockey', 'hoops': 'Basketball', 'bowling': 'Bowling', 'missile': 'Missile Defense',
+    'pool': 'Pool Billiards', 'rushhour': 'Traffic Jam Puzzle', 'nine-boards': 'Ultimate Tic-Tac-Toe', 'mahjong': 'Mahjong Tile Match',
+    'balote': 'Pixel Football', 'frescobol': 'Beach Paddle Ball', 'laundry': 'Pixel Catching', 'mini-ramp': 'Skateboarding',
+    'snowball-fight': '2 Player Snowball Fight', 'stari-most': 'Bridge Diving', 'tie-break': 'Pixel Tennis', 'thirteen-steps': 'Escape Puzzle',
+    'pocket-maine': 'Airline Management', 'space-huggers': '2 Player Platform Shooter', 'chalk-and-awe': 'Pixel Climbing',
+    'stolen-sword': 'Sword Runner', 'norman': 'Necromancer Survival', 'rewire': 'Wire Puzzle', 'last-spartan': '3D Arena Fighting',
+    'tiny-yurts': 'Village Building Puzzle', 'witchcat': 'Cat Witch Puzzle', 'callisto': '3D Platformer', 'offline-paradise': 'Platform Runner',
+    'spacecraft': '3D Space Racing', 'wandering-wraith': 'Ghost Platformer', 'dead-again': 'Zombie Shooter', 'deathrider': 'Motorbike Shooter',
+    'onoff': 'Puzzle Platformer', 'xx142': '3D Escape Puzzle', 'black-hole-square': 'Sliding Block Puzzle', 'underrun': '3D Robot Shooter',
+    'sos': 'Pixel Space Shooter', 'bee-kind': 'Bee Platformer', 'fourfold': '3D Block Puzzle', 'dewdrop-farm': 'Pixel Farming',
+    'highway-404': 'Pixel Car Racing', 'cooking-for-skully': 'Cooking', 'space-golf': 'Space Golf', 'shuttledeck': 'Space Card',
+    'reversed': 'One Button Platformer', 'roll-tanks': 'Tank Strategy', 'figadore': 'Cat Puzzle Platformer', 'dante': '3D Puzzle Adventure',
+    'corinium': 'Pixel Adventure', 'coding-golf': 'Pixel Golf', 'soyuz-404': 'Point and Click Space Adventure', 'afterlife': 'Cosy Management',
+    'battle-commander': 'Medieval Battle Strategy', 'bounty-islands': 'Island Strategy', 'backpacking': 'Backpack Battle',
+    'cursed-mirror': 'Monster Arena', 'runekeeper': 'Rune Magic Strategy', 'blast': 'Space Defense Shooter', 'unavoidable': '3D Story Adventure',
+    'neptune-blue': '3D Space Racing', 'roulette': '3D Roulette Skill', 'wash-the-cat': 'Cat Logic Puzzle', 'six-and-seven': 'Pixel Shooter Adventure',
+    '13-hours': 'One Button Timing', 'blackcat-hacker': 'Cat Platformer', 'thirteen-cards': 'Card Battle', 'then-it-was-gone': 'Hard Pixel Platformer',
+    'invertagon': 'Colour Logic Puzzle', 'nibelungs': 'Pixel Action Adventure', 'black-cat-potions': 'Cat Potion Shop',
+    'galactic-backfire': 'Space Shooter', 'star-crasher': '3D Space Adventure', 'elematter': 'Tower Defense', 'vier': 'Wizard Shooter',
+    'enmeshed': 'Network Puzzle', 'last-bastion': 'Tower Survival Shooter', 'andromeda-invaders': 'Retro Space Shooter',
+    'klondike': 'Klondike Solitaire', 'sudoku': 'Sudoku', 'star-quarry': 'Idle Space Mining', 'space-junk-co': 'Idle Space Clicker',
+    'isle-of-ember': 'Island Survival Strategy', 'nugget-gully': 'Gold Rush Clicker', 'lucky-charm': 'Card Battler', 'coup-ahoo': 'Pirate Dice',
+    'casual-crusade': 'Tile Deck Building', 'retrohaunt': 'Puzzle Adventure', 'choch': 'Neon Tunnel', 'the-neatness': 'Line Puzzle',
+    'brewing-disaster': 'Deck Building Duel', 'catculus': 'Cat Maths Puzzle', 'infernal-throne': 'Metroidvania Platformer',
+    'dwarfs-there-and-back-again': 'Idle Adventure', 'first-contact': 'Idle Space Defense', 'number-knight': 'Number Tower Puzzle',
+    'catapoolt': 'Cat Slingshot', 'magna-carta': 'Word Puzzle', 'xiicur-surviivors': 'Survivor Shooter', 'blind-fear': 'Space Shooter',
+    'galaxies': 'Symmetry Logic Puzzle', 'do-not-make-13': 'Rule Discovery Puzzle', 'black-cat-on-a-hot-tin-roof': 'Cat Runner',
+    'the-mongol-horde': 'Tower Defense', 'meow-mountain': 'Cat Adventure', 'packabunchas': 'Packing Puzzle', 'super-castle-game': 'Castle Building Puzzle',
+    'space-garden': 'Space Garden Shooter', 'kuro-neko-market': 'Cat Shop',
+}
+BASE = [('Racing', 'Racing'), ('Cards', 'Card'), ('Board', 'Board'), ('Platformer', 'Platformer'), ('Shooter', 'Shooter'),
+        ('Sports', 'Sports'), ('Logic', 'Logic Puzzle'), ('Puzzle', 'Puzzle'), ('Strategy', 'Strategy'), ('Adventure', 'Adventure'),
+        ('Skill', 'Skill'), ('Arcade', 'Arcade')]
+
+
+def kind(g):
+    if g['id'] in KW: return KW[g['id']]
+    return next((b for t, b in BASE if t in g['tags']), 'Browser')
+
+
+def friends(g): return 'With friends' in g['tl'] or '2 Player' in g['tl']
+
+
+def seo_title(g):
+    k = kind(g)
+    t = f"{g['name']} – Play Free Online" if k.lower() in g['name'].lower() else f"{g['name']} – Free {k} Game Online"
+    return t + ' | Pixel Pocket' if len(t) <= 46 else t
+
+
+def sentences(text, room):
+    out = ''
+    for s in re.split(r'(?<=[.!?])\s+', text):
+        if len(out) + len(s) + 1 > room: break
+        out = (out + ' ' + s).strip()
+    return out or text[:room - 1].rsplit(' ', 1)[0] + '…'
+
+
+def seo_desc(g):
+    tail = ' Free on phone or computer, no download.' if not g['needs'] else ' Free in your browser, no download.'
+    if friends(g): tail = ' Play the computer or a friend, free.'
+    return sentences(re.sub(r'\s*(From js13k \d{4}|\d+(st|nd|rd|th) place at js13k \d{4})\.?$', '', g['text']), 158 - len(tail)) + tail
+
+
+# ---------- category pages ----------
+# slug, label, test, intro. A page is only made when it has at least 5 games.
+def T(tag): return lambda g: tag in g['tags']
+def L(*tags): return lambda g: any(t in g['tl'] for t in tags)
+HUBS = [
+    ('puzzle-games', 'Puzzle', T('Puzzle'), 'Free puzzle games to play in your browser: logic grids, sliding blocks, word puzzles, maths puzzles and clever little brain teasers from game jams. No download, no sign-up and no ads.'),
+    ('logic-puzzles', 'Logic', T('Logic'), 'Sudoku, nonograms, Kakuro, Star Battle, Slitherlink and dozens more pure logic puzzles, plus prize-winning puzzle games that teach their own rules. Every puzzle can be solved by thinking, never guessing.'),
+    ('arcade-games', 'Arcade', T('Arcade'), 'Quick, fun arcade games for a spare minute or a long session: shooters, runners, reflex games and retro classics. They load in seconds and play right in your browser.'),
+    ('strategy-games', 'Strategy', T('Strategy'), 'Plan ahead in free strategy games: tower defense, deck builders, idle empires, island survival and classic board games against the computer.'),
+    ('skill-games', 'Skill', T('Skill'), 'Games that test your timing, aim and reflexes. Easy to learn, hard to master, and perfect for beating your own best score.'),
+    ('shooter-games', 'Shooter', T('Shooter'), 'Free shooting games with no ads: space shooters, survivor-style horde games, retro invaders and arena blasters. Most work with a keyboard, mouse or touch.'),
+    ('classic-games', 'Classic', T('Classic'), 'The classics you know, free and clean: chess, checkers, solitaire, Minesweeper, Snake, 2048, Sudoku and more, with no clutter and no ads.'),
+    ('platformer-games', 'Platformer', T('Platformer'), 'Run, jump and explore in free platform games, from cute pixel-art adventures to tough jump-and-run challenges and a mini Metroidvania.'),
+    ('board-games', 'Board', T('Board'), 'Free board games online: chess, checkers, Reversi, Four in a Row, Mancala, Hex and more. Play the computer or pass the device to a friend.'),
+    ('sports-games', 'Sports', T('Sports'), 'Free sports games: mini golf, bowling, basketball, pool, tennis, skateboarding and air hockey, all quick to pick up and great on a phone.'),
+    ('adventure-games', 'Adventure', T('Adventure'), 'Story-driven adventure games to explore in your browser: pixel-art quests, puzzle adventures and short games packed with secrets.'),
+    ('card-games', 'Card', T('Cards'), 'Free card games: Klondike, Spider, FreeCell and TriPeaks solitaire, plus deck-building duels and card battlers from game jams.'),
+    ('racing-games', 'Racing', T('Racing'), 'Free racing games: dodge traffic, drift round corners and race through space, right in your browser with no download.'),
+    ('pixel-games', 'Pixel art', L('Pixel'), 'Hand-made pixel-art games: platformers, shooters, farming, tower defense and adventures with a proper retro look. All free, with no ads.'),
+    ('cat-games', 'Cat', L('Cat'), 'Games starring cats: puzzle cats, platforming cats, potion-brewing cats, maths cats and one very round slingshot cat. Free to play in your browser.'),
+    ('two-player-games', '2 player', lambda g: friends(g), 'Two-player games to play with a friend on the same device: chess, checkers, Four in a Row, Dots and Boxes, snowball fights and more. Most also let you play the computer.'),
+    ('space-games', 'Space', L('Space'), 'Games set among the stars: space shooters, idle space mining, lunar landing, space golf and puzzle games about galaxies.'),
+    ('relaxing-games', 'Relaxing', L('Relaxing'), 'Calm, cosy games with no timers and no stress: sorting puzzles, farming, gentle logic puzzles and peaceful management games.'),
+    ('idle-games', 'Idle and clicker', L('Incremental'), 'Idle and clicker games that keep growing: mine asteroids, run a gold rush town, collect space junk and send dwarfs on adventures.'),
+    ('survival-games', 'Survival', L('Horde Survival', 'Survival'), 'Survive wave after wave: survivor-style shooters, arena fights and island survival. How long can you last?'),
+    ('animal-games', 'Animal', L('Animal'), 'Games with animals: cats, bees, moles, fish, unicorns and more. Cute, free and fun for all ages.'),
+    ('3d-games', '3D', L('3D'), 'Free 3D games that run right in your browser: platformers, space racing, puzzle boxes and arena fights, each small enough to load in seconds.'),
+    ('phone-games', 'Phone', lambda g: not g['needs'], 'Free games that work on your phone or tablet with touch controls. No app to install: open the page and play.'),
+]
+
+
+def hub_of(g):
+    for slug, label, test, _ in HUBS[:13]:
+        if test(g) and slug != 'logic-puzzles': return slug, label
+    return None
+
+
+def picture(base, alt, w, h, lazy=True, prio=False):
+    return (f'<img src="{base}.webp" alt="{e(alt)}" width="{w}" height="{h}"'
+            + (' loading="lazy"' if lazy else '') + (' fetchpriority="high"' if prio else '') + '>')
+
+
+def head(title, desc, url, image, ld):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -96,46 +220,110 @@ def page(g):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{SITE}/{g['id']}/">
+<link rel="canonical" href="{url}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#FFF8EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pixel Pocket">
-<meta property="og:title" content="{e(g['name'])} · Pixel Pocket">
+<meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{SITE}/{g['id']}/">
-<meta property="og:image" content="{SITE}{path(g)}cover.png">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{image}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace('</', '<\\/')}</script>
+{''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<\\\\/")}</script>' for x in ld)}
 <style>{CSS}</style>
 </head>
 <body>
-<header><a class="brand" href="/">{LOGO}<span><b>Pixel</b> Pocket</span></a><a class="all" href="/">🎮 <span>All {len(GAMES)} games</span></a></header>
-<main>
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(g['tags'][0])} games › {e(g['name'])}</nav>
+<header><a class="brand" href="/">{LOGO}<span><b>Pixel</b> Pocket</span></a><a class="all" href="/all-games/">🎮 <span>All {len(GAMES)} games</span></a></header>
+"""
+
+
+def foot():
+    links = ' · '.join(f'<a href="/{slug}/">{e(label)} games</a>' for slug, label, *_ in LIVE_HUBS)
+    return f"""<footer><p>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a> · <a href="/all-games/">All games A–Z</a></p>
+<p style="margin-top:8px">{links}</p></footer>
+"""
+
+
+def crumbs_ld(items):
+    return {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (n, u) in enumerate(items)]}
+
+
+def similar(g, n=8):
+    mine = set(g['tags']) | (set(g['tl']) - BASIC)
+    score = lambda x: -(3 * len(set(x['tags']) & set(g['tags'])) + len((set(x['tl']) - BASIC) & mine))
+    return sorted([x for x in GAMES if x is not g], key=lambda x: (score(x), rank(x)))[:n]
+
+
+def faq(g):
+    phone = ('Yes. It works on phones and tablets with touch controls, as well as on a computer.' if not g['needs'] else
+             f"It is best on a computer: {g['name']} {'needs a keyboard' if g['needs'] == 'kb' else 'needs a mouse'}.")
+    made = ('It is an original game made for Pixel Pocket.' if g.get('own') else
+            f"{g['name']} was made by {g['by']} and is shared under the {g['lic']}. The source code is public at {g['src']}.")
+    q = [(f"Is {g['name']} free?", 'Yes. It is completely free to play in your browser, with no download, no sign-up and no ads.'),
+         (f"Can I play {g['name']} on my phone?", phone),
+         (f"How do you play {g['name']}?", g['how']),
+         (f"Who made {g['name']}?", made)]
+    if friends(g): q.insert(2, (f"Can I play {g['name']} with a friend?", 'Yes. Two people can play on the same device, or you can play against the computer.'))
+    return q
+
+
+def page(g):
+    others = similar(g)
+    hub = hub_of(g)
+    url = f"{SITE}/{g['id']}/"
+    tags = g['tags'] + [t for t in g['tl'] if t not in BASIC and t not in g['tags']]
+    taglink = {label.lower(): slug for slug, label, *_ in LIVE_HUBS}
+    taglink.update({'cards': 'card-games', 'pixel': 'pixel-games', '2 player': 'two-player-games', 'with friends': 'two-player-games',
+                    'incremental': 'idle-games', 'horde survival': 'survival-games', 'logic': 'logic-puzzles'})
+    taglink = {k: v for k, v in taglink.items() if v in LIVE_SLUGS}
+    tag_html = ''.join(f'<a href="/{taglink[t.lower()]}/">{e(t)}</a>' if t.lower() in taglink else f'<span>{e(t)}</span>' for t in tags)
+    phone = 'Works on phones and tablets.' if not g['needs'] else NEED[g['needs']][1] + '.'
+    credit = (f"“{e(g['name'])}” · {e(g['note'])}." if g.get('own') else
+              f"“{e(g['name'])}” by <a href=\"{e(g['site'])}\" rel=\"nofollow\">{e(g['by'])}</a> · source "
+              f"<a href=\"https://{e(g['src'])}\" rel=\"nofollow\">{e(g['src'])}</a> · {e(g['lic'])} · {e(g['note'])}.")
+    qs = faq(g)
+    game_ld = {'@context': 'https://schema.org', '@type': 'VideoGame', 'name': g['name'], 'url': url,
+               'description': g['text'], 'image': f"{SITE}{path(g)}cover.png", 'thumbnailUrl': f"{SITE}/thumbs/g/{g['id']}.jpg",
+               'genre': [kind(g)] + g['tags'], 'keywords': ', '.join(tags), 'inLanguage': 'en', 'isAccessibleForFree': True,
+               'gamePlatform': ['Web browser'] + ([] if g['needs'] else ['Mobile web browser']),
+               'applicationCategory': 'Game', 'operatingSystem': 'Any',
+               'playMode': ['SinglePlayer', 'MultiPlayer'] if friends(g) else 'SinglePlayer',
+               'author': ({'@type': 'Organization', 'name': 'Pixel Pocket', 'url': SITE} if g.get('own') else
+                          {'@type': 'Person', 'name': g['by'], 'url': g['site']}),
+               'publisher': {'@type': 'Organization', 'name': 'Pixel Pocket', 'url': SITE},
+               'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD', 'availability': 'https://schema.org/InStock'}}
+    trail = [('Pixel Pocket', '/')] + ([(f'{hub[1]} games', f'/{hub[0]}/')] if hub else []) + [(g['name'], f"/{g['id']}/")]
+    faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in qs]}
+    crumb_html = ' › '.join(f'<a href="{u}">{e(n)}</a>' for n, u in trail[:-1]) + f' › {e(g["name"])}'
+    return head(seo_title(g), seo_desc(g), url, f"{SITE}{path(g)}cover.png", [game_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
+  <nav class="crumbs" aria-label="Breadcrumb">{crumb_html}</nav>
   <h1>{e(g['name'])}</h1>
-  <p class="by">by {e(g['by'])} · free to play in your browser</p>
+  <p class="by">A free {e(kind(g).lower())} game by {e(g['by'])} · play in your browser</p>
   <div class="stage" id="stage">
-    <img src="{path(g)}cover.png" alt="{e(g['alt'])}" width="960" height="720" fetchpriority="high">
+    {picture('/thumbs/c/' + g['id'], g['alt'], 960, 720, lazy=False, prio=True)}
     <button class="go" id="go" type="button" aria-label="Play {e(g['name'])}">▶ Play</button>
   </div>
   {f'<p class="need">{NEED[g["needs"]][0]} {NEED[g["needs"]][1]}</p>' if g['needs'] else ''}
   <div class="cols">
     <div>
-      <section class="card"><h2>How to play</h2><p>{e(g['how'])}</p></section>
+      <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p></section>
       <section class="card"><h2>About {e(g['name'])}</h2><p>{e(g['text'])}</p><p style="margin-top:8px">{phone} No download, no sign-up and no ads.</p>
-        <div class="tags">{''.join(f'<span>{e(t)}</span>' for t in tags)}</div></section>
+        <div class="tags">{tag_html}</div></section>
+      <section class="card faq"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in qs)}</section>
       <section class="card"><h2>Credits</h2><p class="credit">{credit} This game belongs to its creator and is shown with its licence. Made it? <a href="mailto:hello@pixelpocketgames.com?subject={e('Pixel Pocket: ' + g['name'])}">Email us</a> for a credit fix or takedown.</p></section>
     </div>
-    <aside class="more"><h2>More games like this</h2><div class="grid">
-      {''.join(f'<a href="/{x["id"]}/"><img src="/thumbs/g/{x["id"]}.jpg" alt="" width="320" height="240" loading="lazy">{e(x["name"])}</a>' for x in others)}
-    </div><p style="margin-top:14px"><a href="/">See all {len(GAMES)} games →</a></p></aside>
+    <aside class="more"><h2>More games like {e(g['name'])}</h2><div class="grid">
+      {''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}{e(x["name"])}</a>' for x in others)}
+    </div><p style="margin-top:14px">{f'<a href="/{hub[0]}/">More {e(hub[1].lower())} games →</a><br>' if hub else ''}<a href="/all-games/">All {len(GAMES)} games →</a></p></aside>
   </div>
 </main>
-<footer>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a></footer>
-<script>
+{foot()}<script>
 document.getElementById('go').addEventListener('click', () => {{
   const f = document.createElement('iframe');
   f.src = '{path(g)}index.html'; f.title = {json.dumps(g['name'] + ' game')};
@@ -148,22 +336,97 @@ document.getElementById('go').addEventListener('click', () => {{
 """
 
 
+def blurb(g):
+    t = re.split(r'(?<=[.!?])\s', g['text'])[0]
+    return t if len(t) <= 110 else t[:107].rsplit(' ', 1)[0] + '…'
+
+
+def hub_page(slug, label, games, intro):
+    url = f"{SITE}/{slug}/"
+    title = f"Free {label} Games Online – Play Now, No Download | Pixel Pocket"
+    if len(title) > 70: title = f"Free {label} Games Online | Pixel Pocket"
+    desc = sentences(intro, 158)
+    item_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Free {label.lower()} games', 'url': url,
+               'description': intro, 'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(games), 'itemListElement': [
+                   {'@type': 'ListItem', 'position': i + 1, 'url': f"{SITE}/{g['id']}/", 'name': g['name']} for i, g in enumerate(games)]}}
+    trail = [('Pixel Pocket', '/'), (f'{label} games', f'/{slug}/')]
+    cards = ''.join(f'<a href="/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(blurb(g))}</small></a>'
+                    for i, g in enumerate(games))
+    chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS if s != slug)
+    return head(title, desc, url, f"{SITE}{path(games[0])}cover.png", [item_ld, crumbs_ld(trail)]) + f"""<main>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(label)} games</nav>
+  <h1>Free {e(label.lower())} games</h1>
+  <p class="intro">{e(intro)}</p>
+  <div class="hub">{cards}</div>
+  <div class="chips">{chips}</div>
+</main>
+{foot()}</body>
+</html>
+"""
+
+
+def az_page():
+    url = f"{SITE}/all-games/"
+    groups = {}
+    for g in sorted(GAMES, key=lambda g: g['name'].lower().lstrip('the ') if False else g['name'].lower()):
+        k = g['name'][0].upper(); groups.setdefault(k if k.isalpha() else '0–9', []).append(g)
+    body = ''.join(f'<h2>{e(k)}</h2><ul>' + ''.join(f'<li><a href="/{g["id"]}/">{e(g["name"])}</a> · {e(kind(g).lower())}</li>' for g in v) + '</ul>'
+                   for k, v in sorted(groups.items(), key=lambda kv: (kv[0] != '0–9', kv[0])))
+    chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS)
+    intro = f'Every game on Pixel Pocket, A to Z: {len(GAMES)} free browser games with no ads, no downloads and no sign-up.'
+    return head(f'All {len(GAMES)} Free Games A–Z | Pixel Pocket', intro, url, f"{SITE}/store-thumb.png",
+                [crumbs_ld([('Pixel Pocket', '/'), ('All games', '/all-games/')])]) + f"""<main>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › All games</nav>
+  <h1>All games A–Z</h1>
+  <p class="intro">{e(intro)}</p>
+  <div class="chips" style="margin:0 0 10px">{chips}</div>
+  <div class="az">{body}</div>
+</main>
+{foot()}</body>
+</html>
+"""
+
+
+def img(src, dst, size, q):
+    if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+        im = Image.open(src).convert('RGB')
+        if im.size != size: im = im.resize(size, Image.LANCZOS)
+        if dst.suffix == '.webp': im.save(dst, 'WEBP', quality=q, method=6)
+        else: im.save(dst, quality=q, optimize=True)
+
+
+LIVE_HUBS = [(s, l, t, i) for s, l, t, i in HUBS if sum(1 for g in GAMES if t(g)) >= 5]
+LIVE_SLUGS = {s for s, *_ in LIVE_HUBS}
+
+
 def main():
-    (STORE / 'thumbs' / 'g').mkdir(parents=True, exist_ok=True)
+    for d in ('g', 'c'): (STORE / 'thumbs' / d).mkdir(parents=True, exist_ok=True)
+    ids = {g['id'] for g in GAMES}
+    assert not ids & LIVE_SLUGS and not ids & RESERVED, ids & (LIVE_SLUGS | RESERVED)
     for g in GAMES:
-        assert g['id'] not in RESERVED, g['id']
         d = STORE / g['id']; d.mkdir(exist_ok=True)
         (d / 'index.html').write_text(page(g), encoding='utf-8')
-        t = STORE / 'thumbs' / 'g' / f"{g['id']}.jpg"
         cov = STORE / path(g).strip('/') / 'cover.png'
-        if not t.exists() or t.stat().st_mtime < cov.stat().st_mtime:
-            Image.open(cov).convert('RGB').resize((320, 240), Image.LANCZOS).save(t, quality=82, optimize=True)
+        img(cov, STORE / 'thumbs' / 'g' / f"{g['id']}.jpg", (320, 240), 82)
+        img(cov, STORE / 'thumbs' / 'g' / f"{g['id']}.webp", (320, 240), 80)
+        img(cov, STORE / 'thumbs' / 'c' / f"{g['id']}.webp", (960, 720), 80)
+    for slug, label, test, intro in LIVE_HUBS:
+        games = sorted([g for g in GAMES if test(g)], key=rank)
+        (STORE / slug).mkdir(exist_ok=True)
+        (STORE / slug / 'index.html').write_text(hub_page(slug, label, games, intro), encoding='utf-8')
+    home = STORE / 'index.html'; h = home.read_text(encoding='utf-8')
+    a, b = h.index('<!--hubs-->') + len('<!--hubs-->'), h.index('<!--/hubs-->')
+    links = ' · '.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS) + ' · <a href="/all-games/">All games A–Z</a>'
+    home.write_text(h[:a] + links + h[b:], encoding='utf-8')
+    (STORE / 'all-games').mkdir(exist_ok=True)
+    (STORE / 'all-games' / 'index.html').write_text(az_page(), encoding='utf-8')
     today = datetime.date.today().isoformat()
-    urls = [f'  <url><loc>{SITE}/</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq></url>'] + \
-           [f'  <url><loc>{SITE}/{g["id"]}/</loc><lastmod>{today}</lastmod></url>' for g in GAMES]
-    (STORE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                       + '\n'.join(urls) + '\n</urlset>\n')
-    print(f'{len(GAMES)} game pages, sitemap with {len(urls)} addresses')
+    u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>{today}</lastmod>{extra}</url>'
+    urls = [u('/'), u('/all-games/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + \
+           [u(f'/{g["id"]}/', f'<image:image><image:loc>{SITE}{path(g)}cover.png</image:loc></image:image>') for g in GAMES]
+    (STORE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+                                       'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(urls) + '\n</urlset>\n')
+    print(f'{len(GAMES)} game pages, {len(LIVE_HUBS)} category pages, sitemap with {len(urls)} addresses')
 
 
 if __name__ == '__main__':

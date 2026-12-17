@@ -10,7 +10,8 @@ It has 163 games, all free, with no ads and no sign-up.
 | `site/` | The whole website, exactly as it goes online. Cloudflare publishes it from GitHub (see `wrangler.jsonc` at the repo root). |
 | `site/index.html` | The store itself: the game list (`GAMES`), tags, categories, rankings and the New list. |
 | `site/games/<id>/` | One folder per game: the game (`index.html`), its cover (`cover.png`) and its licence (`LICENSE.txt`) where it has one. |
-| `site/<id>/` | A page for each game that search engines can find (made by `tools/build_pages.py`). |
+| `site/<id>/` | A page for each game that search engines can find: search title and description, how to play, questions, similar games (made by `tools/build_pages.py`). |
+| `site/<category>-games/`, `site/all-games/` | Category pages such as /puzzle-games/ and /cat-games/, and an A–Z list of every game (also made by `tools/build_pages.py`; the list of categories is `HUBS` in that file). |
 | `site/thumbs/` | Thumbnail sheets for the store and small images for the game pages. |
 | `site/_headers`, `robots.txt`, `sitemap.xml`, `404.html` | Website settings for Cloudflare and search engines. |
 | `tools/` | Scripts that rebuild the generated files. |
@@ -32,6 +33,8 @@ It has 163 games, all free, with no ads and no sign-up.
    python3 pixel-pocket/tools/build_pages.py
    ```
 4. Commit and merge into the main branch. Cloudflare publishes the site by itself a minute or two later.
-5. Resubmit `sitemap.xml` in Google Search Console when new games are added.
+5. Optional: resubmit `sitemap.xml` in Google Search Console to get new games found sooner. Google also rereads it by itself.
+
+For a new game, add its search words to `KW` in `tools/build_pages.py` (for example `'coup-ahoo': 'Pirate Dice'`), so its page title reads like what people search for.
 
 The tools need Python 3 with Pillow, and Node.js.
