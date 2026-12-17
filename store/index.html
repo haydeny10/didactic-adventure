@@ -87,6 +87,15 @@ main{margin-left:var(--sidew);padding:calc(var(--top) + 18px) 22px 40px;min-heig
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .tag{background:var(--panel2);border:0;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;cursor:pointer;color:var(--ink)}
 .tag:hover{background:var(--line)}
+.tag.t2{background:#EAF5FF;color:#1B4F8A}
+.tag.t2:hover{background:#D6EBFF}
+.tag span{opacity:.7;font-weight:700}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 24px}
+.tagrow .tag{padding:6px 14px;font-size:14px;background:var(--panel);box-shadow:0 3px 0 var(--line);color:var(--ink)}
+.tagrow .tag:hover{background:#EAF5FF}
+.tagrow .tag.more{color:var(--link)}
+.tagcloud{display:flex;flex-wrap:wrap;gap:10px}
+.tagcloud .tag{padding:8px 16px;font-size:15px}
 .about p{margin:0 0 10px;max-width:75ch}
 .about .how{background:var(--bg);border-radius:10px;padding:10px 14px}
 .about .how b{color:var(--link)}
@@ -202,6 +211,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   <button class="logo" type="button" data-cat="home" aria-label="Pixel Pocket home"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="24" y="6" width="72" height="108" rx="16" fill="#4DA8FF"/><rect x="33" y="16" width="54" height="42" rx="7" fill="#26324A"/><rect x="45" y="28" width="8" height="8" fill="#3CCB9B"/><rect x="67" y="28" width="8" height="8" fill="#3CCB9B"/><rect x="49" y="44" width="22" height="5" fill="#3CCB9B"/><rect x="34" y="76" width="20" height="7" rx="2" fill="#26324A"/><rect x="40.5" y="69.5" width="7" height="20" rx="2" fill="#26324A"/><circle cx="74" cy="76" r="6" fill="#FF6B5B"/><circle cx="84" cy="85" r="6" fill="#FFC845"/></svg><span><b style="color:#1F6FC4">Pixel</b> Pocket</span></button>
   <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off"></label>
   <button class="tb" id="random" type="button" aria-label="Play a random game">🎲 <span>Random</span></button>
+  <button class="tb tb-sub" type="button" data-cat="submit" aria-label="Submit your game">📤 <span>Submit game</span></button>
   <span class="count" id="count"></span>
 </header>
 
@@ -210,6 +220,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
 <main>
   <section class="view" id="v-home" aria-label="Home">
     <div class="hero" id="hero"></div>
+    <div class="tagrow" id="home-tags" aria-label="Popular tags"></div>
     <div id="mine-rows"></div>
     <div id="rows"></div>
   </section>
@@ -270,6 +281,12 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
       </div>
       <aside class="also"><h3>More games</h3><div class="grid" id="also"></div></aside>
     </div>
+  </section>
+
+  <section class="view" id="v-tags" hidden>
+    <div class="lh"><h1 class="vh">All tags</h1><span class="n2" id="tags-n"></span></div>
+    <p class="note">Pick a tag to see every game that has it. Most popular tags first.</p>
+    <div class="tagcloud" id="tagcloud"></div>
   </section>
 
   <section class="view sub" id="v-submit" hidden>
@@ -1158,6 +1175,12 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   const NEED = {kb:{ic:'⌨️', txt:'Needs a keyboard'}, mouse:{ic:'🖱️', txt:'Needs a mouse'}};
   const touchOnly = matchMedia('(hover: none) and (pointer: coarse)');
 
+  /* search tags, after the 100 most-used tags on CrazyGames (most popular first); tags with no game here are left out */
+  const TAG_ORDER = ["Mobile", "Mouse", "3D", "2D", "Casual", "Collect", "Battle", "Incremental", "Logic", "Physics", "Car", "Survival", "Relaxing", "Destroy", "Pixel", "Skill", "Arena", "Obstacle", "Avoid", "Top-Down", "Brain", "Gun", "Management", "With friends", "Platform", "Mission", "Animal", "Merge", "2 Player", "Building", "Monster", "Color", "Defense", "Speed", "Ball", "Escape", "Side Scrolling", "Business", "Zombie", "War", "Jumping", "1 Player", "Fighting", "Racing", "Stunt", "Tower Defense", "Drifting", "Grow", "Running", "Point and Click", "Food", "Classic", "Match 3", "Cartoon", "Farming", "Horde Survival", "RPG", "Difficult", "Block", "Mining", "One Button", "Hero", "Restaurant", "Controller", "Cute", "Easy", "Cat", "Connect", "Robot", "Space", "Cooking", "Story", "Sorting", "Tank", "Magic", "Airplane", "Archery"];
+  const TAGS = {"huecorn":["Mobile","2D","Collect","Platform","Animal","Color","Jumping","1 Player","Cute","Story"],"tower-blocks":["Mobile","Mouse","2D","Casual","Building","1 Player","Block","One Button"],"ball-sort":["Mobile","Mouse","2D","Casual","Relaxing","Brain","Color","Ball","1 Player","Sorting"],"sky-jumper":["Mobile","2D","Casual","Physics","Jumping","1 Player"],"brick-breaker":["Mobile","Mouse","2D","Destroy","Ball","1 Player","Classic"],"moon-lander":["Mobile","2D","Physics","Skill","1 Player","Difficult","Space"],"2048":["Mobile","Mouse","2D","Brain","Merge","1 Player","Classic"],"spider-solitaire":["Mobile","Mouse","2D","1 Player","Classic"],"tripeaks":["Mobile","Mouse","2D","Casual","Relaxing","1 Player","Classic"],"box-pusher":["Mobile","2D","Brain","1 Player","Classic","Block"],"radius-raid":["Mouse","2D","Survival","Destroy","Pixel","Arena","Gun","1 Player","Horde Survival","Space"],"gem-cascade":["Mobile","Mouse","2D","Brain","Color","1 Player","Match 3"],"minesweeper":["Mobile","Mouse","2D","Brain","1 Player","Classic"],"reversi":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic"],"four-in-a-row":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic","Connect"],"gomoku":["Mobile","Mouse","2D","1 Player","Classic","Connect"],"mancala":["Mobile","Mouse","2D","1 Player","Classic"],"tic-tac-toe":["Mobile","Mouse","2D","Casual","With friends","2 Player","1 Player","Classic","Easy"],"sea-battle":["Mobile","Mouse","2D","War","1 Player","Classic"],"nonogram":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"mini-sudoku":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"code-breaker":["Mobile","Mouse","2D","Logic","Brain","Color","1 Player","Classic"],"lights-out":["Mobile","Mouse","2D","Logic","Brain","1 Player","Classic"],"slide-15":["Mobile","Mouse","2D","Brain","1 Player","Classic"],"memory":["Mobile","Mouse","2D","Brain","1 Player","Food","Cute","Easy"],"snake":["Mobile","2D","Animal","1 Player","Grow","Classic"],"akari":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"hitori":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"tango":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"skyscrapers":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"tents":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"patches":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"queens":["Mobile","Mouse","2D","Logic","Brain","Color","1 Player"],"calcudoku":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"hex":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Connect"],"hashi":["Mobile","Mouse","2D","Logic","Brain","1 Player","Connect"],"futoshiki":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"jigsaw-sudoku":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"freecell":["Mobile","Mouse","2D","1 Player","Classic"],"zip":["Mobile","Mouse","2D","Logic","Brain","1 Player","Connect"],"nurikabe":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"dots-and-boxes":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic"],"morris":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic"],"slitherlink":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"checkers":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic"],"kakuro":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"chess":["Mobile","Mouse","2D","With friends","2 Player","1 Player","Classic"],"star-battle":["Mobile","Mouse","2D","Logic","Brain","Color","1 Player"],"second-look":["Mobile","Mouse","2D","Skill","Brain","1 Player"],"norinori":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"lits":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"shooter":["Mouse","2D","Survival","Arena","Gun","1 Player","Horde Survival"],"flap":["Mobile","Mouse","2D","Casual","Skill","Obstacle","Avoid","Animal","Side Scrolling","1 Player","One Button"],"whack":["Mobile","Mouse","2D","Casual","Skill","Animal","Speed","1 Player","Cartoon"],"maze":["Mobile","2D","Brain","Escape","1 Player"],"wordsearch":["Mobile","Mouse","2D","Brain","1 Player"],"platformer":["Mobile","2D","Collect","Obstacle","Platform","Jumping","1 Player","Running"],"runner":["Mobile","2D","Casual","Collect","Skill","Obstacle","Speed","Side Scrolling","Jumping","1 Player","Running"],"taprush":["Mobile","Mouse","2D","Casual","Skill","Color","Speed","1 Player"],"skyhop":["Mobile","2D","Platform","Jumping","1 Player"],"crossing":["Mobile","2D","Casual","Car","Skill","Obstacle","Avoid","1 Player"],"chain":["Mobile","2D","Brain","Color","1 Player","Connect"],"quickdraw":["Mobile","Mouse","2D","Casual","Skill","Speed","1 Player","One Button","Easy"],"circuit":["Mobile","Mouse","2D","Logic","Brain","1 Player","Connect"],"racer":["Mobile","2D","Car","Avoid","Speed","1 Player","Racing"],"drift":["Mobile","2D","Car","Skill","Speed","1 Player","Racing","Drifting"],"parking":["Mobile","2D","Collect","Car","Avoid","1 Player","Racing"],"minigolf":["Mobile","Mouse","2D","Casual","Skill","Ball","1 Player"],"airhockey":["Mobile","Mouse","2D","Speed","1 Player"],"hoops":["Mobile","Mouse","2D","Casual","Skill","Ball","1 Player"],"bowling":["Mobile","2D","Casual","Skill","Ball","1 Player"],"missile":["Mobile","Mouse","2D","Destroy","Gun","Defense","1 Player","Classic"],"pool":["Mobile","Mouse","2D","Skill","Ball","1 Player"],"rushhour":["Mobile","Mouse","2D","Logic","Car","Brain","Escape","1 Player"],"nine-boards":["Mobile","Mouse","2D","With friends","2 Player","1 Player"],"mahjong":["Mobile","Mouse","2D","Relaxing","Brain","1 Player","Classic"],"balote":["Mobile","Mouse","2D","Casual","Pixel","Skill","Ball","1 Player"],"frescobol":["Mobile","Mouse","2D","Casual","Pixel","Skill","Ball","1 Player"],"laundry":["Mobile","Mouse","2D","Casual","Collect","Pixel","Skill","Speed","1 Player"],"mini-ramp":["Mobile","Mouse","2D","Casual","Pixel","Skill","Speed","1 Player","Stunt"],"snowball-fight":["Mouse","2D","Battle","Pixel","With friends","2 Player"],"stari-most":["Mobile","2D","Casual","Pixel","Skill","Jumping","1 Player","Stunt"],"tie-break":["Mobile","Mouse","2D","Casual","Pixel","Skill","Ball","1 Player"],"echo-sounding":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"blind-corners":["Mobile","Mouse","2D","Logic","Brain","1 Player"],"ink-side-down":["Mobile","2D","Logic","Brain","1 Player","Block"],"one-step-late":["Mobile","2D","Logic","Brain","1 Player"],"thirteen-steps":["2D","Logic","Pixel","Brain","Escape","1 Player","Block","Controller"],"pocket-maine":["Mobile","Mouse","2D","Pixel","Management","Business","1 Player","Airplane"],"space-huggers":["Mouse","2D","Battle","Destroy","Pixel","Gun","With friends","Platform","2 Player","Jumping","1 Player","Controller","Space"],"chalk-and-awe":["Mouse","2D","Pixel","Skill","1 Player","Difficult"],"stolen-sword":["Mobile","Mouse","2D","Skill","Side Scrolling","1 Player","Fighting","Running","One Button"],"norman":["Mouse","2D","Pixel","Monster","Defense","1 Player","Horde Survival","Magic"],"rewire":["Mouse","2D","Logic","Brain","1 Player","Connect"],"last-spartan":["3D","Battle","Survival","Pixel","Skill","Arena","War","1 Player","Fighting","Horde Survival"],"tiny-yurts":["Mobile","Mouse","2D","Brain","Management","Animal","1 Player","Farming","Connect"],"witchcat":["2D","Pixel","Brain","1 Player","Cute","Cat","Magic"],"callisto":["3D","Collect","Pixel","Platform","Jumping","1 Player","Space"],"offline-paradise":["2D","Platform","Jumping","1 Player","Running"],"spacecraft":["Mobile","Mouse","3D","Collect","Speed","Ball","1 Player","Racing","Space"],"wandering-wraith":["2D","Platform","Jumping","1 Player"],"dead-again":["Mobile","Mouse","2D","Pixel","Top-Down","Gun","Zombie","1 Player","Horde Survival"],"deathrider":["Mobile","Mouse","2D","Casual","Collect","Pixel","Gun","Monster","Side Scrolling","1 Player"],"onoff":["2D","Brain","Platform","Jumping","1 Player","Block"],"xx142":["Mobile","3D","Logic","Brain","Escape","1 Player"],"bearing":["Mobile","2D","Logic","Brain","1 Player"],"trunk-line":["Mobile","2D","Logic","Brain","1 Player","Connect"],"mole-rush":["Mobile","2D","Casual","Skill","Animal","Speed","1 Player","Cartoon"],"black-hole-square":["Mobile","Mouse","2D","Logic","Brain","1 Player","Block","Space"],"underrun":["Mouse","3D","Survival","Gun","1 Player","Robot"],"sos":["Mouse","2D","Destroy","Pixel","Gun","Side Scrolling","1 Player","Space"],"bee-kind":["2D","Collect","Pixel","Platform","Animal","Jumping","1 Player","Controller","Cute"],"fourfold":["Mouse","3D","Logic","Brain","1 Player","Block"],"dewdrop-farm":["Mobile","Mouse","2D","Casual","Relaxing","Pixel","Business","1 Player","Grow","Farming","Cute"],"highway-404":["Mobile","2D","Car","Pixel","Avoid","Speed","1 Player","Racing"],"cooking-for-skully":["3D","Pixel","Skill","1 Player","Food","Cooking"],"space-golf":["Mobile","Mouse","2D","Physics","Ball","1 Player","Space"],"shuttledeck":["Mobile","Mouse","2D","Speed","1 Player","Space"],"reversed":["Mobile","Mouse","2D","Casual","Obstacle","Avoid","Platform","Jumping","1 Player","Difficult","One Button"],"roll-tanks":["Mobile","Mouse","3D","Battle","War","1 Player","Tank"],"figadore":["2D","Collect","Pixel","Brain","Platform","Jumping","1 Player","Controller","Cat","Space"],"dante":["Mobile","Mouse","3D","Brain","Monster","1 Player","Story"],"corinium":["Mobile","Mouse","2D","Collect","Pixel","1 Player","Hero","Story"],"coding-golf":["Mouse","2D","Pixel","Skill","Top-Down","Ball","1 Player"],"soyuz-404":["Mobile","Mouse","2D","Brain","1 Player","Point and Click","Space","Story"],"afterlife":["Mouse","2D","Casual","Relaxing","Pixel","Management","Building","1 Player","Cute"],"battle-commander":["Mouse","2D","Battle","Pixel","War","1 Player","Archery"],"bounty-islands":["Mouse","2D","Management","War","1 Player","Mining"],"backpacking":["Mouse","2D","Battle","Pixel","Animal","1 Player","Fighting","RPG"],"cursed-mirror":["Mouse","2D","Survival","Arena","Platform","Monster","Jumping","1 Player","Fighting","Horde Survival"],"runekeeper":["Mouse","2D","Brain","Defense","1 Player","Magic"],"blast":["Mouse","2D","Destroy","Pixel","Gun","Defense","1 Player","Space"],"unavoidable":["3D","Monster","1 Player","Hero","Controller","Story"],"neptune-blue":["3D","Avoid","Speed","1 Player","Racing","Space"],"roulette":["Mouse","3D","Physics","Skill","Color","1 Player"],"wash-the-cat":["Mouse","2D","Logic","Brain","1 Player","Cute","Cat","Connect"],"six-and-seven":["Mouse","2D","Collect","Pixel","Gun","Monster","1 Player","Controller"],"13-hours":["Mouse","2D","Casual","Skill","1 Player","One Button"],"blackcat-hacker":["2D","Platform","Jumping","1 Player","Cat"],"thirteen-cards":["Mouse","2D","Battle","Monster","1 Player","RPG","Hero"],"then-it-was-gone":["2D","Pixel","Skill","Platform","Jumping","1 Player","Difficult","Controller"],"invertagon":["Mouse","2D","Logic","Brain","Color","1 Player"],"nibelungs":["2D","Pixel","1 Player","Fighting","Hero","Controller","Story"],"black-cat-potions":["Mouse","2D","Casual","Relaxing","Brain","Business","1 Player","Restaurant","Cat","Cooking","Magic"],"galactic-backfire":["2D","Avoid","Gun","1 Player","Space"],"star-crasher":["Mouse","3D","Mission","1 Player","Space"],"elematter":["Mouse","2D","Brain","Monster","Defense","1 Player","Tower Defense"],"vier":["2D","Pixel","Gun","1 Player","Fighting","Magic"],"enmeshed":["Mouse","2D","Brain","Mission","1 Player","Connect"],"last-bastion":["Mouse","2D","Incremental","Survival","Arena","Gun","Defense","1 Player","Horde Survival"],"andromeda-invaders":["Mobile","2D","Pixel","Gun","Side Scrolling","1 Player","Classic","Space"],"klondike":["Mobile","Mouse","2D","1 Player","Classic"],"sudoku":["Mobile","Mouse","2D","Brain","1 Player","Classic"]};
+  GAMES.forEach(g => { g.tl = TAGS[g.id] || []; });
+  const BASIC_TAGS = ['Mobile','Mouse','2D','1 Player'];
+
   /* the store's own ranking, best first */
   const PICKS = ['huecorn','stari-most','one-step-late','frescobol','last-bastion','pocket-maine','space-huggers','chalk-and-awe','stolen-sword','tie-break','mini-ramp','snowball-fight','norman','black-hole-square','rewire','last-spartan','tiny-yurts','witchcat','callisto','ink-side-down','thirteen-steps','second-look','mole-rush','offline-paradise','laundry','balote','blind-corners','echo-sounding','bearing','trunk-line','xx142','spacecraft','dead-again','wandering-wraith','deathrider','onoff','chess','mahjong','klondike','queens','2048','gem-cascade','tower-blocks','pool','minigolf','sudoku','nonogram','radius-raid','andromeda-invaders','sky-jumper','box-pusher','spider-solitaire','freecell','tango','zip','rushhour'];
   /* hand-picked collections, in the order they are shown */
@@ -1175,6 +1198,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     {id:'new', label:'New', ic:'✨', test:g => g.isNew},
     {id:'all', label:'All games', ic:'🎮', test:() => true, title:'All games'},
     {id:'phone', label:'Phone friendly', ic:'📱', test:g => !g.needs, title:'Games that work on a phone'},
+    {id:'tags', label:'All tags', ic:'🏷️'},
     {sep:true},
     {id:'Arcade', label:'Arcade', ic:'🕹️'},
     {id:'Puzzle', label:'Puzzle', ic:'🧩'},
@@ -1198,7 +1222,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     {id:'submit', label:'Submit your game', ic:'📤'},
     {id:'credits', label:'Credits', ic:'📜'}
   ];
-  CATS.forEach(c => { if (!c.sep && !c.test && !['home','mine','credits','submit'].includes(c.id)) c.test = g => g.tags.includes(c.id); });
+  CATS.forEach(c => { if (!c.sep && !c.test && !['home','mine','credits','submit','tags'].includes(c.id)) c.test = g => g.tags.includes(c.id); });
 
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1325,7 +1349,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   const SUBMIT_URL = '';
   if (SUBMIT_URL) { const a = $('sub-go'); a.href = SUBMIT_URL; a.removeAttribute('aria-disabled'); $('sub-soon').hidden = true; }
   document.querySelectorAll('[data-submit]').forEach(b => b.addEventListener('click', () => openCat('submit')));
-  const show = v => { ['home','list','mine','game','credits','submit'].forEach(n => $('v-' + n).hidden = n !== v); window.scrollTo(0, 0); };
+  const show = v => { ['home','list','mine','game','credits','submit','tags'].forEach(n => $('v-' + n).hidden = n !== v); window.scrollTo(0, 0); };
   const mark = cat => document.querySelectorAll('.side button').forEach(b => b.setAttribute('aria-current', b.dataset.cat === cat));
   const stopGame = () => { if (current) { setFull(false); frame.src = 'about:blank'; clearTimeout(loadTimer); current = null; } };
 
@@ -1344,11 +1368,25 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     $('list').innerHTML = list.map(g => tile(g)).join('');
     $('list-tools').hidden = false;
   }
+  const tagCount = t => GAMES.filter(g => g.tl.includes(t)).length;
+  const chip = (t, n) => `<button class="tag t2" type="button" data-tag="${esc(t)}">${esc(t)}${n ? ` <span>${n}</span>` : ''}</button>`;
+  $('tagcloud').innerHTML = TAG_ORDER.map(t => chip(t, tagCount(t))).join('');
+  $('tags-n').textContent = TAG_ORDER.length + ' tags';
+  $('home-tags').innerHTML = TAG_ORDER.filter(t => !BASIC_TAGS.includes(t) && tagCount(t) >= 4).slice(0, 18).map(t => chip(t)).join('')
+    + '<button class="tag more" type="button" data-cat="tags">All tags →</button>';
+  const openTag = t => {
+    stopGame(); $('q').value = ''; mark('tags');
+    listCat = {id:'tag', label:t, title:t + ' games', test:g => g.tl.includes(t)};
+    $('sort').value = 'best';
+    renderList();
+    show('list');
+  };
   const openCat = cat => {
     stopGame(); $('q').value = ''; mark(cat);
     if (cat === 'home') return show('home');
     if (cat === 'credits') return show('credits');
     if (cat === 'submit') return show('submit');
+    if (cat === 'tags') return show('tags');
     if (cat === 'mine') { renderMine(); return show('mine'); }
     listCat = CATS.find(x => x.id === cat);
     $('sort').value = cat === 'new' ? 'new' : 'best';
@@ -1359,7 +1397,7 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     const q = raw.trim().toLowerCase();
     if (!q) return openCat('home');
     stopGame(); mark(null);
-    const hits = GAMES.filter(g => (g.name + ' ' + g.tags.join(' ') + ' ' + g.by + ' ' + g.text).toLowerCase().includes(q));
+    const hits = GAMES.filter(g => (g.name + ' ' + g.tags.join(' ') + ' ' + g.tl.join(' ') + ' ' + g.by + ' ' + g.text).toLowerCase().includes(q));
     $('list-title').textContent = `Results for “${raw.trim()}”`;
     $('list-n').textContent = hits.length ? hits.length + (hits.length === 1 ? ' game' : ' games') : '';
     $('list-tools').hidden = true; $('picks').hidden = true; $('all-h').hidden = true;
@@ -1376,7 +1414,8 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     $('g-title').textContent = g.name;
     $('g-need').hidden = !g.needs;
     if (g.needs) $('g-need').textContent = NEED[g.needs].ic + ' ' + NEED[g.needs].txt;
-    $('g-tags').innerHTML = g.tags.filter(t => CATS.some(c => c.id === t)).map(t => `<button class="tag" type="button" data-cat="${esc(t)}">${esc(t)}</button>`).join('');
+    $('g-tags').innerHTML = g.tags.filter(t => CATS.some(c => c.id === t)).map(t => `<button class="tag" type="button" data-cat="${esc(t)}">${esc(t)}</button>`).join('')
+      + [...g.tl.filter(t => !BASIC_TAGS.includes(t)), ...g.tl.filter(t => BASIC_TAGS.includes(t))].map(t => `<button class="tag t2" type="button" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
     $('g-text').textContent = g.text; $('g-how').innerHTML = keys(g.how);
     $('g-credit').innerHTML = credit(g);
     const others = GAMES.filter(x => x !== g).sort((a, b) => ((b.tags[0] === g.tags[0]) - (a.tags[0] === g.tags[0])) || (rank(a.id) - rank(b.id)));
@@ -1469,9 +1508,10 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
   narrow.addEventListener('change', syncBurger); syncBurger();
 
   document.addEventListener('click', e => {
-    const p = e.target.closest('[data-play]'), c = e.target.closest('[data-cat]'), r = e.target.closest('[data-report]');
+    const p = e.target.closest('[data-play]'), c = e.target.closest('[data-cat]'), r = e.target.closest('[data-report]'), tg = e.target.closest('[data-tag]');
     if (r) return openReport();
     if (p) openGame(byId(p.dataset.play));
+    else if (tg) openTag(tg.dataset.tag);
     else if (c) openCat(c.dataset.cat);
     else return;
     if (narrow.matches) { document.body.classList.remove('open'); syncBurger(); }
