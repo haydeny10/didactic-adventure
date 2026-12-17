@@ -1,0 +1,3599 @@
+<!DOCTYPE html>
+<html>
+    <head>
+    <meta charset="UTF-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Wash the Cat by Homer Dilpleu, js13k 2025 — MIT licence
+-->
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wash the cat</title>
+    </head>
+
+    <body style="min-height: 100%;background-color: #000000;display: flex;align-items: center;justify-content: center;height: 100vh"> 
+
+        <div id="loading">Loading...</div>
+  
+        <!-- Libraries  -->  
+        <script>
+const mge = {
+    TITLE:'Mini Game Engine',
+    VERSION:'V1.1.1',
+
+    // Libraries
+    _audio:{},
+    _canvas:{},
+    _game:{},
+    _loop:{},
+    _mouse:{},
+//    _keyboard:{},
+    _sequencer:{}
+}
+///////////////////////////
+// Audio API
+///////////////////////////
+mge.audio = {
+    
+    ////////////////
+    // Properties
+    ////////////////
+    // Current audio time
+    get currentAudioTime () {
+        return mge._audio._audioContext.currentTime
+    },
+    // Global Audio volume
+    get volume() {
+        return mge._audio._volume
+    },
+    set volume(_value) {
+        mge._audio._setVolume(_value)
+    },
+
+    ////////////////
+    // Methods
+    ////////////////
+    //playSound: function(_synthConfig,_frequency,_startTime,_duration,_volume) {
+    //    mge._audio._playSound(_synthConfig, mge._audio._audioGain, _frequency, _startTime, _duration, _volume)
+    //}
+}
+
+
+///////////////////////////
+// Sequencer API
+///////////////////////////
+mge.sequencer = {
+
+    ////////////////    
+    // Properties
+    ////////////////
+    get bpm() {
+        return mge._sequencer._bpm
+    },
+    set bpm(_value) {
+        mge._sequencer._bpm = _value
+    },
+    
+    ////////////////
+    // Methods
+    ////////////////
+    createTrack: function (_bars, _instrument, _volume) {
+        return mge._sequencer._createTrack (_bars, _instrument, _volume)
+    },
+    start: function() {
+        mge._sequencer._start()
+    },
+    stop: function() {
+        mge._sequencer._stop()
+    },
+    reset: function() {
+        mge._sequencer._create()
+    }
+    
+    
+}
+///////////////////////////
+// Game API
+///////////////////////////
+mge.game = {
+    
+    ////////////////
+    // Properties
+    ////////////////
+    // Game size
+    get width() {
+        return mge._canvas._renderCanvas.width
+    },
+    set width(_value) {
+        mge._canvas._renderCanvas.width = _value
+    },
+    get height() {
+        return mge._canvas._renderCanvas.height
+    },
+    set height(_value) {
+        mge._canvas._renderCanvas.height = _value
+    },
+    // Frames per second
+//    get fps() {
+//        return mge._loop._fps
+//    },
+    // Number of clones
+//    get clonesNb() {
+//        return mge._game._getClonesNb()
+//    },
+    // Access to the game canvas
+    get context() {
+        return mge._canvas._renderContext
+    },
+
+    ////////////////
+    // Methods
+    ////////////////
+    start: function(_scene) {
+        mge._game._start(_scene)
+    },
+    changeScene: function(_scene) {
+        mge._game._sceneChange(_scene)
+    },
+    createSprite: function() {
+        return mge._game._createSprite()
+    }
+}
+///////////////////////////
+// Keyboard API
+///////////////////////////
+//mge.keyboard = {
+    ////////////////
+    // Properties
+    ////////////////
+//    get keysPressed() {
+//        return mge._keyboard._keyPressed
+//    },
+    
+    ////////////////
+    // Methods
+    ////////////////
+//    isKeyPressed: function (_key) {
+//        return mge._keyboard._isKeyPressed(_key)
+//    }
+//}
+///////////////////////////
+// Mouse API
+///////////////////////////
+mge.mouse = {
+
+    ////////////////
+    // Properties
+    ////////////////
+    get isClicked () {
+        return mge._mouse._isClicked
+    },
+//    get isDown () {
+//        return mge._mouse._isDown
+//    },
+//    get isUp () {
+//        return mge._mouse._isUp
+//    },
+//    get isPressed () {
+//        return mge._mouse._isPressed
+//    },
+//    get isReleased () {
+//        return mge._mouse._isReleased
+//    },
+    get x() {
+        return mge._mouse._x
+    },
+    get y() {
+        return mge._mouse._y
+    }
+
+}
+// API on sprite objects    
+mge._sprite = {
+    ////////////////
+    // Properties
+    ////////////////
+    // Draw function
+    set drawFunction(_value) {
+        this._drawFunction = _value
+    },
+    // width
+    get width() {
+        return this._width
+    },
+    set width(_value) {
+        this._width = _value
+    },
+    // height
+    get height() {
+        return this._height
+    },
+    set height(_value) {
+        this._height = _value
+    },
+    // x
+    get x() {
+        return this._x
+    },
+    set x(_value) {
+        this._x = _value
+    },
+    // y
+    get y() {
+        return this._y
+    },
+    set y(_value) {
+        this._y = _value
+    },
+    // scaleX
+    get scaleX() {
+        return this._scaleX
+    },
+    set scaleX(_value) {
+        this._scaleX = _value
+    },
+    // scaleY
+    get scaleY() {
+        return this._scaleY
+    },
+    set scaleY(_value) {
+        this._scaleY = _value
+    },
+    // isVisible
+    get isVisible() {
+        return this._isVisible
+    },
+    set isVisible(_value) {
+        this._isVisible = _value
+    },
+    // drawBoundaries
+//    get drawBoundaries() {
+//        return this._drawBoundaries
+//    },
+//    set drawBoundaries(_value) {
+//        this._drawBoundaries = _value
+//    },
+    // is touched by mouse
+//    get isTouched() {
+//        return this._isTouched()
+//    },   
+    // is clicked
+    get isClicked() {
+        return this._isClicked() 
+    },  
+    // is dragged
+//    get isDragged() {
+//        return this._isDragged() 
+//    },  
+    // is selected
+//    get isSelected() {
+//        return this._isSelected() 
+//    },  
+        
+    ////////////////
+    // Methods
+    ////////////////
+    draw : function () {
+        this._draw()
+    },
+    cloneCreate : function() {
+        return this._cloneCreate()
+    },
+    cloneDelete : function() {
+        this._cloneDelete()
+    },
+    cloneDeleteAll : function() {
+        this._cloneDeleteAll()
+    },
+    cloneExecuteForEach : function(_method) {
+        return this._cloneExecuteForEach(_method)
+    }
+}
+///////////////////////////
+// Apply an ADSR envelopp
+// to a given audio param
+///////////////////////////
+mge._audio._applyADSR = function (_envelop, _audioParam, _startTime, _duration) {
+
+    // Get parameters
+    let a = _envelop.a || 0.0001
+    let d = _envelop.d || 0.0001
+    let s = _envelop.s || 0.0001
+    let r = _envelop.r || 0.0001
+    let _minValue = _envelop.minValue || 0.0001
+    let _maxValue = _envelop.maxValue || 1
+
+    // Case 1: duration < attack
+    if (_duration <= a) {
+        // Attack
+        _audioParam.setValueAtTime(_minValue, _startTime)
+        _audioParam.exponentialRampToValueAtTime(_maxValue*_duration/a, _startTime+_duration)
+        // Release
+        _audioParam.exponentialRampToValueAtTime(_minValue, _startTime+_duration+r) 
+    } 
+    // Case 2: duration < attack + decay
+    else if (_duration <= a + d) {
+        // Attack
+        _audioParam.setValueAtTime(_minValue, _startTime)
+        _audioParam.exponentialRampToValueAtTime(_maxValue, _startTime+a)
+        // Decay
+        _audioParam.exponentialRampToValueAtTime(_maxValue*s*d/_duration, _startTime+_duration)
+        // Release
+        _audioParam.exponentialRampToValueAtTime(_minValue, _startTime+_duration+r) 
+
+    }
+    // Case 3: normal case
+    else {
+        // Attack
+        _audioParam.setValueAtTime(_minValue, _startTime)
+        _audioParam.exponentialRampToValueAtTime(_maxValue, _startTime+a)
+        // Decay
+        _audioParam.exponentialRampToValueAtTime(_maxValue*s, _startTime+a+d)
+        // Sustain
+        _audioParam.setValueAtTime(_maxValue*s, _startTime+_duration)
+        // Release
+        _audioParam.exponentialRampToValueAtTime(_minValue, _startTime+_duration+r)         
+    }
+}
+///////////////////////////
+// Create an audio context
+///////////////////////////
+mge._audio._create = function () {
+
+    // Properties
+    this._audioContext = ''
+    this._audioGain = ''
+    this._volume = 1
+
+    // Create the audio context, a gain node and connect it to speakers
+    this._audioContext = new (window.AudioContext||window.webkitAudioContext)()
+    this._audioGain = this._audioContext.createGain()
+    this._audioGain.connect(this._audioContext.destination)
+
+}
+///////////////////////////
+// Plays a sound given
+///////////////////////////
+//mge._audio._playSound = function (_synthConfig,_outputNode,_frequency,_startTime,_duration,_volume) {
+
+
+    // Parameters
+//    let _oscType = _synthConfig.oscType || 'sine'
+//    let _filterType = _synthConfig.filterType || 'lowpass'
+//    let _volumeADSR = _synthConfig.volumeADSR || {a:0, d:0, s:1, r:0, minValue:1, maxValue: 1}
+//    let _pitchADSR = _synthConfig.pitchADSR || {a:0, d:0, s:1, r:0, minValue:_frequency, maxValue: _frequency}
+//    let _detuneADSR = _synthConfig.detuneADSR || {a:0, d:0, s:1, r:0, minValue:0, maxValue: 0}
+//    let _filterFreqADSR = _synthConfig.filterFreqADSR || {a:0, d:0, s:1, r:0, minValue:20000, maxValue: 20000}
+//    let _filterQADSR = _synthConfig.filterQADSR || {a:0, d:0, s:1, r:0, minValue:1, maxValue: 1}
+//    let _reverb = _synthConfig.reverb || {delay: 0, feedbackLevel: 0}
+
+    // Osc
+//    let _osc = ''
+//    if (_oscType == 'noise') {
+//        _osc = this._audioContext.createBufferSource()
+//        let buffer = this._audioContext.createBuffer(1, this._audioContext.sampleRate * (_duration+_volumeADSR.r), this._audioContext.sampleRate)
+//        let noiseOutput = buffer.getChannelData(0)
+//        for (let i = 0; i < buffer.length; i++) {
+//            noiseOutput[i] = Math.random() * 2 - 1
+//        }
+//        _osc.buffer = buffer
+//    } else {
+//        _osc = this._audioContext.createOscillator()
+//        _osc.type = _oscType
+//        this._applyADSR(_pitchADSR, _osc.frequency, _startTime, _duration)
+//        this._applyADSR(_detuneADSR, _osc.detune, _startTime, _duration)
+//    }
+//    _osc.start(_startTime)
+//    _osc.stop(_startTime+_duration+_volumeADSR.r)
+
+    // Gain ADSR
+//    let _oscGainADSR = this._audioContext.createGain()
+//    this._applyADSR(_volumeADSR, _oscGainADSR.gain, _startTime, _duration)
+
+    // Volume
+//    let _oscVolume = this._audioContext.createGain()
+//    _oscVolume.gain.setValueAtTime(mge._audio._volumeToGain(_volume) * 0.04, _startTime)
+
+    // Filter
+//    let _filter = this._audioContext.createBiquadFilter()
+//    _filter.type = _filterType
+//    this._applyADSR(_filterFreqADSR, _filter.frequency, _startTime, _duration)
+//    this._applyADSR(_filterQADSR, _filter.Q, _startTime, _duration)
+
+    // Reverb
+//    let _delay = new DelayNode(this._audioContext, {delayTime: _reverb.delay})
+//    let _feedbackGain = this._audioContext.createGain()
+//    _feedbackGain.gain.value = _reverb.feedbackLevel
+
+    // Connections normal oscillator
+//    _osc.connect(_filter)
+//    _filter.connect(_oscGainADSR)
+//    _oscGainADSR.connect(_oscVolume)
+//    _oscVolume.connect(_outputNode)
+
+    // Connections delay
+//    _oscGainADSR.connect(_delay)
+//    _delay.connect(_feedbackGain)
+//    _feedbackGain.connect(_delay)
+//    _feedbackGain.connect(_oscVolume)
+    
+//}
+///////////////////////////
+// Set the general volume
+// of the game
+///////////////////////////
+mge._audio._setVolume = function (_volume) {
+
+    // Update  mge._audio._volume 
+    if (_volume <= 0) {
+        mge._audio._volume = 0
+    } 
+    else if (_volume >= 1) {
+        mge._audio._volume = 1
+    } 
+    else {
+        mge._audio._volume = _volume
+    }
+
+    // Change gain value
+    mge._audio._audioGain.gain.setValueAtTime(mge._audio._volumeToGain(mge._audio._volume), mge.audio.currentAudioTime)
+}
+
+///////////////////////////
+// Convert a volume to
+// a gain
+///////////////////////////
+mge._audio._volumeToGain = function (_volume) {
+
+    // DB reduction max
+    let _maxDBReduction = 30
+
+    // Return the gain
+    if (_volume <= 0) {
+        return 0
+    } else if (_volume >= 1) {
+        return 1
+    } else {
+        return Math.pow(10,(_volume - 1) * _maxDBReduction / 10)
+    }
+}
+
+
+///////////////////////////
+// Create a canvas
+///////////////////////////
+mge._canvas._create = function(_width,_height,_id) {
+
+    // Properties
+    this._renderCanvas = ''
+    this._renderContext = ''
+
+    // Define html element for the canvas
+    this._renderCanvas = document.getElementById(_id)
+
+    // Remove html canvas if already exists
+    if (this._renderCanvas) {
+        this._renderCanvas.remove()
+    } 
+
+    // Create new html canvas
+    this._renderCanvas = document.createElement('canvas')
+    this._renderCanvas.id = _id
+    this._renderCanvas.width = _width
+    this._renderCanvas.height = _height
+    document.body.appendChild(this._renderCanvas)
+
+    // Get context
+    this._renderContext = this._renderCanvas.getContext('2d')
+
+}
+
+///////////////////////////
+// Resize the canvas html
+// component in order
+// to fill the screen
+///////////////////////////
+mge._canvas._fitToScreen = function() {
+
+     // Get scale ratio
+    let _scaleX = (window.innerWidth - 10) / this._renderCanvas.width
+    let _scaleY = (window.innerHeight - 10) / this._renderCanvas.height
+    let _scale = Math.min(_scaleX, _scaleY)
+
+    // Modify the canvas style
+    this._renderCanvas.style.transform = 'scale(' + _scale + ')'
+    this._renderCanvas.display = 'block'
+}
+///////////////////////////
+// Create the game
+///////////////////////////
+mge._game._create = function (_width, _height) {
+
+    // Properties
+    this._curScene = ''
+    this._nextScene = ''
+    this._spritesList = []
+
+    // Create main canvas to render the game
+    mge._canvas._create(_width,_height,'GAME_RENDER_CANVAS')
+
+    // Create mouse
+    mge._mouse._create(mge._canvas._renderCanvas)
+
+    // Create keyboard
+//    mge._keyboard._create()
+
+    // Create the audio context
+    mge._audio._create()
+
+    // Create the audio sequencer
+    mge._sequencer._create()
+
+    // Create the game loop
+    mge._loop._create()
+
+}
+
+mge._game._createSprite = function () {
+
+    // Create the sprite
+    let _newSprite = Object.create(mge._sprite)
+    _newSprite._create(mge._canvas._renderContext)
+
+    // Add it to the list of game sprites
+    mge._game._spritesList.push(_newSprite)
+
+    // And return the sprite 
+    return _newSprite
+}
+///////////////////////////
+// Get the number of clones
+// in the game
+///////////////////////////
+
+//mge._game._getClonesNb = function () {
+    
+    // Initialize the number of clones to 0
+//    let _clonesNb = 0
+
+    // For each sprite, count the number of clones and sum it
+//    this._spritesList.forEach(_sprite => {
+//        _clonesNb += _sprite._clonesList.length
+//    })
+
+    // Return the result
+//    return _clonesNb
+
+//}
+///////////////////////////
+// Change the scene
+///////////////////////////
+
+mge._game._sceneChange = function (_scene) {
+
+    // Create empty start function if not exists
+    if (!_scene.start) {
+        _scene.start = function () {}
+    }
+
+    // Create update start function if not exists
+    if (!_scene.update) {
+        _scene.update = function () {}
+    }
+
+    // Create draw start function if not exists
+    if (!_scene.draw) {
+        _scene.draw = function () {}
+    }
+
+    // Defin this scene as the next scene to run 
+    this._nextScene = _scene
+
+}
+
+///////////////////////////
+// Start the game
+///////////////////////////
+
+mge._game._start = function (_scene) {
+
+    // Change scene and start the game loop
+    this._sceneChange(_scene)
+    mge._loop._start()
+
+}
+
+
+///////////////////////////
+// Check if a key is pressed
+///////////////////////////
+//mge._keyboard._isKeyPressed = function(_key) {
+
+//    if (this._keyPressed.indexOf(_key) == -1) {
+//        return false
+//    } else {
+//        return true
+//    }
+//}
+///////////////////////////
+// Event handler onkeydown
+///////////////////////////
+//mge._keyboard._onKeyDown = function(e) {
+
+    // Add _keyPressedDetected array 
+//    if (this._keyPressedDetected.indexOf(e.key) == -1) {
+//        this._keyPressedDetected.push(e.key)
+//    }
+
+//}
+///////////////////////////
+// Event handler onkeyup
+///////////////////////////
+//mge._keyboard._onKeyUp = function(e) {
+
+    // Remove fom _keyPressedDetected array 
+//    let indexOfKey = this._keyPressedDetected.indexOf(e.key)
+//    if (indexOfKey != -1) {
+//        this._keyPressedDetected.splice(indexOfKey,1)
+//    }
+//}
+///////////////////////////
+// Reset keyboard information
+///////////////////////////
+//mge._keyboard._reset = function() {
+//    this._keyPressed = []
+//    this._keyPressedDetected = []
+//}
+///////////////////////////
+// Update keyboard properties
+///////////////////////////
+//mge._keyboard._update = function() {
+
+    // Set list of pressed keys
+//    this._keyPressed = this._keyPressedDetected.slice()
+
+//}
+ ///////////////////////////
+// Create the keayboard
+///////////////////////////
+//mge._keyboard._create = function() {
+
+    // Properties
+//    this._keyPressed = []
+//    this._keyPressedDetected = []
+
+    // Create listeners
+//    document.onkeydown = function(e) {
+//        mge._keyboard._onKeyDown(e)
+//    }
+
+//    document.onkeyup = function(e) {
+//        mge._keyboard._onKeyUp(e)
+//    }
+
+//}
+///////////////////////////
+// Create the loop
+///////////////////////////
+mge._loop._create = function() {
+
+    // Properties
+    this._lastTick = 0
+    this._currentTick = 0
+    this._elapsedTick = 0
+//    this._fps = 0
+
+}
+
+///////////////////////////
+// Start game loop
+///////////////////////////
+mge._loop._start = function() {
+    this._tick()
+}
+
+///////////////////////////
+// Loop tick
+///////////////////////////
+
+mge._loop._tick = function () {
+
+    // Update tick metrics
+    mge._loop._currentTick = performance.now()
+    mge._loop._elapsedTick = mge._loop._currentTick - mge._loop._lastTick
+//    mge._loop._fps = 1 / (mge._loop._elapsedTick / 1000)
+
+    // Fixed time step 16.67ms (60 fps)
+    if (mge._loop._elapsedTick >= 16) {
+
+        // Get mouse & keyboard information
+        mge._mouse._update() 
+//        mge._keyboard._update() 
+
+        // Check if the scene must change
+        if (mge._game._curScene != mge._game._nextScene) {
+            // Update curScene, reset controls and launch the start function of the new scene
+            mge._game._curScene = mge._game._nextScene
+            mge._mouse._reset()
+//            mge._keyboard._reset()
+            mge._game._curScene.start()
+        }
+
+        // Call update function
+        mge._game._curScene.update()
+
+        // Clean the clone list of each sprite
+        mge._game._spritesList.forEach(_sprite => {
+            _sprite._cloneCleanList()
+        })
+
+        // Clear screen
+        mge._canvas._renderContext.clearRect(0,0,mge._canvas._renderCanvas.width,mge._canvas._renderCanvas.height)
+
+        // Call draw function
+        mge._game._curScene.draw()
+
+        // Scale the game render canvas in order to fit window size
+        mge._canvas._fitToScreen()
+
+        // Call audio sequencer
+        mge._sequencer._play()
+        
+        // Update tick timestamp
+        mge._loop._lastTick = mge._loop._currentTick
+
+    }
+
+    // Loop 
+    requestAnimationFrame(mge._loop._tick)
+}
+
+///////////////////////////
+// Event handler onmouseclick
+///////////////////////////
+mge._mouse._onClick = function(e) {
+    this._clickDetected = true
+    this._xDetected = e.offsetX
+    this._yDetected = e.offsetY
+}
+///////////////////////////
+// Event handler onmousedown
+///////////////////////////
+//mge._mouse._onDown = function(e) {
+//    this._downDetected = true
+//}
+///////////////////////////
+// Event handler onmousemouve
+///////////////////////////
+mge._mouse._onMove = function(e) {
+    this._xDetected = e.offsetX
+    this._yDetected = e.offsetY
+}
+///////////////////////////
+// Event handler onmouseout
+///////////////////////////
+mge._mouse._onOut = function(e) {
+    this._xDetected = ''
+    this._yDetected = ''
+//    this._upDetected = true
+}
+///////////////////////////
+// Event handler onmouseup
+///////////////////////////
+//mge._mouse._onUp = function(e) {
+//    this._upDetected = true
+//}
+///////////////////////////
+// Reset mouse information
+///////////////////////////
+mge._mouse._reset = function() {
+    this._x = 0
+    this._y = 0
+    this._isClicked = false
+//    this._isDown = false
+//    this._isUp = true
+//    this._isPressed = false
+//    this._isReleased = false
+    this._xDetected = 0
+    this._yDetected = 0
+    this._clickDetected = false
+//    this._downDetected = false
+//    this._upDetected = false
+}
+///////////////////////////
+// Update mouse properties
+///////////////////////////
+mge._mouse._update = function() {
+
+    // Set the new mouse coordinates
+    this._x = this._xDetected
+    this._y = this._yDetected
+
+    // Take into account click
+    this._isClicked = this._clickDetected
+    this._clickDetected = false
+
+    // Take into account mouse down
+//    this._isPressed = false
+//    if (this._downDetected) {
+//        this._isDown = true
+//        this._isUp = false
+//        this._downDetected = false    
+//        this._isPressed = true
+//    }
+
+    // Take into account mouse up
+//    this._isReleased = false
+//    if (this._upDetected) {
+//        this._isDown = false
+//        this._isUp = true
+//        this._upDetected = false
+//        this._isReleased = true
+//    }
+
+}
+///////////////////////////
+// Create the mouse
+///////////////////////////
+mge._mouse._create = function(_HtmlCanvas) {
+
+    // Properties
+    this._x = 0
+    this._y = 0
+    this._isClicked = false
+//    this._isDown = false
+//    this._isUp = true
+//    this._isPressed = false
+//    this._isReleased = false
+    this._xDetected = 0
+    this._yDetected = 0
+    this._clickDetected = false
+//    this._downDetected = false
+//    this._upDetected = false
+
+    // Create listeners
+    _HtmlCanvas.onclick = function(e) {
+        mge._mouse._onClick(e)
+    }
+
+//    _HtmlCanvas.onmousemove = function(e) {
+//        mge._mouse._onMove(e)
+//    }
+    
+//    _HtmlCanvas.onmouseout = function(e) {
+//        mge._mouse._onOut(e)
+//    }
+
+//    _HtmlCanvas.onmousedown = function(e) {
+//        mge._mouse._onDown(e)
+//    }
+
+//    _HtmlCanvas.onmouseup = function(e) {
+//        mge._mouse._onUp(e)
+//    }
+
+}
+///////////////////////////
+// Create the sprite
+///////////////////////////
+mge._sprite._create = function(_ctx) {
+
+    // Properties
+    this._ctx = _ctx
+    this._drawFunction = function () {}
+    this._width = 100
+    this._height = 100
+    this._x = 0
+    this._y = 0
+    this._scaleX = 1
+    this._scaleY = 1
+    this._isVisible = true
+//    this._drawBoundaries = false
+
+    // Properties for mouse
+//    this._dragState = false
+//    this._selectState = false
+
+    // Clone properties
+    this._clonesList = []
+    this._cloneIsValid = false
+
+
+}
+///////////////////////////
+// Draw the sprite
+///////////////////////////
+mge._sprite._draw = function() {
+
+    // Draw only if sprite is visible
+    if (this._isVisible) {
+
+        // Shortcuts
+        let _ctx = this._ctx
+
+        // Save context
+        _ctx.save()
+
+        // Apply transformations
+        _ctx.translate(this._x - this._width * this._scaleX / 2, this._y - this._height * this._scaleY / 2)
+        _ctx.scale(this._scaleX, this._scaleY)
+
+        // Draw
+        this._drawFunction(_ctx)   
+
+        // Draw boundaries if needed
+//        if (this._drawBoundaries) {
+//            _ctx.strokeStyle = 'red'
+//            _ctx.strokeRect(0, 0, this._width, this._height)
+//            _ctx.strokeRect(this._width / 2, this._height / 2, 1, 1)
+//        }
+
+        // Restore context
+        _ctx.restore()
+    }
+}
+///////////////////////////
+// Check if the sprite is
+// touched and if there is
+// a click
+///////////////////////////
+mge._sprite._isClicked = function() {
+
+    if (this._isTouched() && mge._mouse._isClicked) {
+        return true
+    } else {
+        return false
+    }
+}
+ ///////////////////////////
+// Check if the sprite is
+// being draged
+///////////////////////////
+//mge._sprite._isDragged = function() {
+
+    // Start dragging
+//    if (this._isTouched() && mge._mouse._isPressed ) {
+//        this._dragState = true
+//    } 
+
+    // Continue dragging
+//    if (this._dragState && mge._mouse._isDown ) {
+//        this._dragState = true
+//    } else {
+//        this._dragState = false
+//    }
+
+    // Return dragging state
+//    return this._dragState
+//}
+///////////////////////////
+// Check if the sprite is
+// selected
+///////////////////////////
+//mge._sprite._isSelected = function() {
+
+    // Click the sprite
+//    if (this._isTouched() && mge._mouse._isPressed ) {
+//        this._selectState = true
+//    } 
+    
+    // Click outside the sprite
+//    if (!this._isTouched() && mge._mouse._isPressed ) {
+//        this._selectState = false
+//    } 
+
+    // Return dragging state
+//    return this._selectState
+//}
+///////////////////////////
+// Check if the sprite is
+// touch for given x and y
+///////////////////////////
+mge._sprite._isTouched = function() {
+
+    // Calculate sprite min and max coordinates
+    // based in its width and height
+    let _xMaxSprite = this._x + (this._width / 2) * this._scaleX
+    let _xMinSprite = this._x - (this._width / 2) * this._scaleX
+    let _yMaxSprite = this._y + (this._height / 2) * this._scaleY
+    let _yMinSprite = this._y - (this._height / 2) * this._scaleY
+
+    // Check if inside
+    if (mge._mouse._x >= _xMinSprite && mge._mouse._x <= _xMaxSprite && mge._mouse._y >= _yMinSprite && mge._mouse._y <= _yMaxSprite) {
+        return true
+    } else {
+        return false
+    }
+}
+
+///////////////////////////
+// Clean the list of clones
+// (deletes items for which
+// _cloneIsValid is false)
+///////////////////////////
+mge._sprite._cloneCleanList = function() {
+
+    // Create an empty cleaned list
+    let _cleanedList = []
+
+    // Put in the clean list all the clones that are valid
+    this._clonesList.forEach(_clone => {
+        if (_clone._cloneIsValid) {
+            _cleanedList.push(_clone)
+        }
+    })
+
+    // Put the result in the clone list
+    this._clonesList = _cleanedList
+
+}
+
+///////////////////////////
+// Create a clone of 
+// the sprite
+///////////////////////////
+mge._sprite._cloneCreate = function() {
+
+    // Create the clone
+    let _clone = Object.create(this)
+    _clone._cloneIsValid = true
+
+    // Put it in the list of clones
+    this._clonesList.push(_clone)
+
+    // Return the clone
+    return _clone
+
+}
+///////////////////////////
+// Delete a clone of 
+// the sprite
+///////////////////////////
+mge._sprite._cloneDelete = function() {
+
+    // Delete the clone
+    this._cloneIsValid = false
+
+}
+///////////////////////////
+// Delete all the clones
+///////////////////////////
+mge._sprite._cloneDeleteAll = function() {
+
+    // Empty the clones list
+    this._clonesList = []
+
+}
+
+///////////////////////////
+// Execute a method for
+// each clone
+///////////////////////////
+mge._sprite._cloneExecuteForEach = function(_method) {
+
+    // Execute the method for eah clone
+    this._clonesList.forEach(_clone => {
+        _clone[_method]()
+    })
+
+}
+
+///////////////////////////
+// Create the sequencer
+///////////////////////////
+mge._sequencer._create = function() {
+
+    // Properties
+    this._tracks = []
+    this._bpm = 60
+    this._nextBarNum = 1
+    this._nextBarStartTime = 0
+    this._nextBarTriggerTime = 0
+    this._status = 'stopped'
+
+}
+
+
+///////////////////////////
+// Get the frequency in Hz
+// of a given note on a given
+// octave.
+// Example E2
+///////////////////////////
+mge._sequencer._noteToFrequency = function(_noteToEvaluate) {
+    // List of basic frequence octave 0
+    let _notesFrequence = {C:32.7,Db:34.6,D:36.7,Eb:38.9,E:41.2,F:43.6,Gb:46.2,G:49,Ab:51.9,A:55,Bb:58.3,B:61.7}
+    // Get the note and the octave
+    let _octave = parseInt(_noteToEvaluate.substr(_noteToEvaluate.length-1,_noteToEvaluate.length),10)
+    let _note = _noteToEvaluate.substr(0,_noteToEvaluate.length-1)
+    // Calculate the frequency
+    let _frequency = _notesFrequence[_note] * Math.pow(2,_octave)
+    return Math.round(_frequency)
+}
+///////////////////////////
+// Create a track with
+// - a list of bars
+// - an instrument with a "play" function
+// - the volume of the track
+///////////////////////////
+mge._sequencer._createTrack = function(_bars, _instrument, _volume) {
+  
+    // Create the track object
+    let _newTrack = Object.create(mge._sequencer._track)
+    _newTrack._bars = _bars
+    _newTrack._instrument = _instrument
+    _newTrack._volume = _volume
+
+    // Add it to the list of sequencer tracks
+    mge._sequencer._tracks.push(_newTrack)
+
+    // And return the track 
+    return _newTrack
+
+}
+///////////////////////////
+// Play a bar of a track
+///////////////////////////
+mge._sequencer._playTrackBar = function(_track, _barNum) {
+
+    // Get the bar to be played
+    let _bar = _track._getBar(_barNum)
+
+    // Initialze current time 
+    let _curTime = this._nextBarStartTime
+
+    // Play each note
+    for (let i=0; i < _bar.length; i+=2) {
+
+        // Get note and duration
+        let _note = _bar[i]
+        let _noteFrequency = this._noteToFrequency(_note)
+        let _duration = _bar[i+1] * 60 / this._bpm
+
+        // Play the note
+        _track._instrument.play(_noteFrequency, _curTime, _duration, _track._volume)
+
+        // Update current time
+        _curTime += _duration
+
+    }
+    
+}
+
+
+///////////////////////////
+// Schedule playing next bar
+// for all the tracks
+///////////////////////////
+mge._sequencer._play = function() {
+
+    // Play the bar only if is time to schedule it and if sequencer is started
+    if (mge._audio._audioContext.currentTime >= this._nextBarTriggerTime && this._status == 'started') {
+
+        // Play all trakcs
+        for (let i=0; i < this._tracks.length; i++) {
+            // Get track and play it
+            let _track = this._tracks[i]
+            this._playTrackBar(_track, this._nextBarNum)
+        }
+
+        // Update sequencer information
+        this._nextBarNum += 1
+        this._nextBarTriggerTime = this._nextBarStartTime + 3 * 60 / this._bpm
+        this._nextBarStartTime += 4 * 60 / this._bpm
+
+    }
+
+}
+
+
+///////////////////////////
+// Start the sequencer
+///////////////////////////
+mge._sequencer._start = function() {
+    
+    this._nextBarNum = 1
+    this._nextBarStartTime = mge._audio._audioContext.currentTime
+    this._nextBarTriggerTime = 0
+    this._status = 'started'
+
+}
+///////////////////////////
+// Stop the sequencer
+///////////////////////////
+mge._sequencer._stop = function() {
+    
+    this._status = 'stopped'
+
+}
+///////////////////////////
+// Track object
+///////////////////////////
+mge._sequencer._track = {
+    _bars: [],
+    _instrument: {},
+    _volume: 1,
+    _setVolume: function(_volume) {
+        // Change the volume of the track
+        if (_volume <= 0) {
+            this._volume = 0
+        } 
+        else if (_volume >= 1) {
+            this._volume = 1
+        } 
+        else {
+            this._volume = _volume
+        }
+    },
+    _getBar: function (_numBar) {
+        // Get the content of a given bar
+        let _nbBars = this._bars.length
+        if (_nbBars == 0) {
+          return ''
+        }
+        else if (_numBar%_nbBars == 0) {
+          return this._bars[_nbBars-1]
+        }
+        else {
+          return this._bars[_numBar%_nbBars-1]
+        }
+      }
+}
+
+
+///////////////////////////
+// Game object creation
+///////////////////////////
+mge._game._create(640,360)
+</script>
+        <script>
+////////////////////////////////////////
+// Add the animation extension to mge
+////////////////////////////////////////
+mge._extensionAnimation = {
+    _animationObject:{
+    }
+}
+////////////////////////////////////
+// Activate the animation of a clone
+// by copying its prototype animation
+////////////////////////////////////
+
+mge._extensionAnimation._activateOwnCloneAnimation = function (_clone) {
+
+    // Copy the animation prototype object in the clone itself
+    _clone.animation = Object.create(_clone.__proto__.animation)
+    
+}
+////////////////////////////////////
+// Copy an animation object inside
+// a given sprite
+////////////////////////////////////
+
+mge._extensionAnimation._loadExtension = function (_sprite) {
+
+    // Create object
+    _sprite.animation = Object.create(mge._extensionAnimation._animationObject)
+
+    // Add properties
+    _sprite.animation._create()
+    
+}
+///////////////////////////
+// Animation API
+///////////////////////////
+mge.animation = {
+
+    ////////////////
+    // Properties
+    ////////////////
+
+    ////////////////
+    // Methods
+    ////////////////
+    loadExtention: function(_sprite) {
+        mge._extensionAnimation._loadExtension(_sprite)
+    },
+
+    activateOwnCloneAnimation: function(_clone) {
+        mge._extensionAnimation._activateOwnCloneAnimation(_clone)
+    }
+
+}
+///////////////////////////
+// Animation API
+///////////////////////////
+mge._extensionAnimation._animationObject = {
+    
+    ////////////////
+    // Properties
+    ////////////////
+    // Time between 2 frames (ms)
+    set timeBetweenFrames(_value) {
+        this._timeBetweenFrames =_value
+        
+    },
+    get timeBetweenFrames() {
+        return this._timeBetweenFrames
+    },
+    // Animaiton frames
+    set frames(_frames) {
+        this._setFrames(_frames)
+    },
+
+    ////////////////
+    // Methods
+    ////////////////
+    draw: function(_ctx) {
+        this._draw(_ctx)
+    },
+
+    restart: function() {
+        this._restart()
+    }
+    
+}
+///////////////////////////
+// Draw the current frame
+// in the provided context
+///////////////////////////
+mge._extensionAnimation._animationObject._draw = function(_ctx) {
+
+    // Get right frame and update parameter
+    if(this._currentFrame==-1) {
+        // First time the animation is used
+        this._currentFrame=0
+        this._lastFrameTime=Date.now()
+    } else if (Date.now() -  this._lastFrameTime > this._timeBetweenFrames) {
+        // Frame must be changed
+        this._currentFrame+=1
+        if (this._currentFrame > this._frames.length-1) {
+            this._currentFrame=0
+        }
+        this._lastFrameTime=Date.now()
+    }
+
+    // Draw to context
+    this._frames[this._currentFrame].draw(_ctx)
+}
+///////////////////////////
+// Change the _frames of
+// the animation
+///////////////////////////
+mge._extensionAnimation._animationObject._setFrames = function(_frames) {
+
+    // Load the _frames array
+    this._frames = _frames
+
+    // Re initialize the other animation properties
+    this._currentFrame==-1
+    this._lastFrameTime=Date.now()
+}
+///////////////////////////
+// Draw the current frame
+// in the provided context
+///////////////////////////
+mge._extensionAnimation._animationObject._create = function() {
+
+    // Properties
+    this._frames=[]
+    this._currentFrame=-1
+    this._lastFrameTime=Date.now()
+    this._timeBetweenFrames=100
+}
+///////////////////////////
+// Restart the animation
+// (set _currenFrame = -1)
+///////////////////////////
+mge._extensionAnimation._animationObject._restart = function() {
+
+    // Restart the animation
+    this._currentFrame=-1
+}
+</script>
+        <script>
+////////////////////////////////////////
+// Add the song extension to mge
+////////////////////////////////////////
+mge._extensionSong = {
+    _songs:{
+        _list:[]
+    },
+    _songObject:{
+    }
+}
+///////////////////////////
+// Song API
+///////////////////////////
+mge._extensionSong._songObject= {
+    
+    ////////////////
+    // Properties
+    ////////////////
+    // Config
+    set config(_value) {
+        this._setConfig(_value)
+    },
+
+    ////////////////
+    // Methods
+    ////////////////
+    load: function() {
+        this._load()
+    },
+
+    play: function(_bpm, _instruments, _mix) {
+        this._play(_bpm, _instruments, _mix)
+    }
+}
+///////////////////////////
+// Song API
+///////////////////////////
+mge.song = {
+
+    ////////////////
+    // Properties
+    ////////////////
+
+    ////////////////
+    // Methods
+    ////////////////
+    create: function() {
+        return mge._extensionSong._songs._createSong()
+    }
+
+}
+///////////////////////////
+// Songs properties
+///////////////////////////
+mge._extensionSong._songObject._create = function() {
+
+    // Properties
+    this._config={}
+    this._isLoaded=false
+    this._tracks=[]
+
+}
+///////////////////////////
+// Load the song in an array of tracks
+///////////////////////////
+mge._extensionSong._songObject._load = function() {
+
+    // Shortcuts
+    let _config = this._config
+
+    // Initialaize tracks
+    let _tracks = []
+
+    // For each part
+    _config._p.forEach(function (_part) {
+        let _currentPart = []
+        // For each section
+        _config._str.forEach(function (_section) {
+            // For each bar of the section
+            _part._s[_section].forEach(function (_bar) {
+                _currentPart.push(_part._b[_bar])
+            })
+        })
+        _tracks.push(_currentPart)
+    })
+
+    // Sav the track content
+    this._tracks = _tracks
+
+    // Update status
+    this._isLoaded=true
+
+}
+///////////////////////////
+// Play the song at a given bpm
+///////////////////////////
+mge._extensionSong._songObject._play = function(_bpm, _instruments, _mix) {
+
+    // Default instrument
+    let _defaultInstrument = {
+        play: function (_frequency, _startTime, _duration, _volume) {
+            let _synthConfig = {volumeADSR: {a:0.02, d:400, s:0, r:0.1, minValue:0, maxValue: _volume},oscType:'sine'}      
+            mge.audio.playSound(_synthConfig, _frequency, _startTime, _duration, _volume)
+        }
+    }
+
+    // Check if song is loaded
+    if (!this._isLoaded) {
+        this._load()
+    }
+
+    // Reset sequencer
+    mge.sequencer.stop()
+    mge.sequencer.reset()
+
+    // Create each track
+    let _curTrack = 0
+    this._tracks.forEach(function (_track) {
+        mge.sequencer.createTrack(_track,_instruments[_curTrack]||_defaultInstrument,_mix[_curTrack]||1)
+        _curTrack+=1
+    })
+
+    // Play song
+    mge.sequencer.bpm = _bpm
+    mge.sequencer.start()
+
+}
+///////////////////////////
+// Change song configuration
+///////////////////////////
+mge._extensionSong._songObject._setConfig = function(_value) {
+
+    // Change properties
+    this._config = _value
+    this._isLoaded = false
+    this._tracks=[]
+
+}
+////////////////////////////////////
+// Create a new song object
+////////////////////////////////////
+
+mge._extensionSong._songs._createSong = function () {
+    
+    // Create a song object
+    let _newSong = Object.create(mge._extensionSong._songObject)
+    _newSong._create()
+
+    // Add it to images list
+    this._list.push(_newSong)
+
+    // Return the image
+    return _newSong
+}
+</script>
+
+        <!-- Game structure  -->  
+        <script>
+// Game description
+game = {
+  // Structure of the game
+  scenes: {
+    boot : {},
+    main : {}
+  },
+  sprites:{
+    button: mge.game.createSprite(),
+    cat: mge.game.createSprite(),
+    hydro: mge.game.createSprite(),
+    decoration: mge.game.createSprite(),
+    restartContinue: mge.game.createSprite()
+  },
+  // VAriables globales
+  levels:[],
+  curLevel:0,
+  isPaused:false,
+  mainColor:195, 
+  animationInProgress:false,
+  lclStorage:'wtc.maxLevelReached',
+  audioOn:true,
+ // Check level end
+  getLevelState: function () {
+    if (game.sprites.cat.cleanLevel >= 1) {game.levelState='won'}
+    else if (game.sprites.cat.x >= game.sprites.cat.maxX && game.sprites.cat.cleanLevel >= 0.8) {game.levelState='won'}
+    else if (game.sprites.cat.x >= game.sprites.cat.maxX && game.sprites.cat.cleanLevel < 0.8) {game.levelState='failed'}
+    else {game.levelState='running'}
+    if(game.levelState!='running') {game.isPaused=true}
+    //if()
+  },
+  // utils
+  hsl:function(h,s,l) {return 'hsl('+h+' '+s+'% '+l+'%)'},
+  // other
+  instruments:{},
+  songs:{},
+  background:{}
+}
+
+// Remove "Loading" div and start the game
+window.addEventListener("load", (event) => {
+  let loading = document.getElementById("loading")
+  loading.remove()
+  mge.game.width = 1280
+  mge.game.height = 720
+  mge.game.start(game.scenes.boot)
+}
+)
+</script>
+
+        <!-- Assets  -->  
+        <script>
+//////////////////////////////
+// Create pre rendered sounds
+//////////////////////////////
+// Pre rendered sounds
+game.instruments.preRenderedSounds = new Map()
+// Standard oscillator configuration
+game.instruments.standardOsc = {
+    type: 'sawtooth', octave: 0, 
+    volumeADSR: {a:0, d:0, s:0, r:0, minValue: 0, maxValue: 0},
+    detuneADSR: {a:0, d:0, s:1, r:0, minValue: 0, maxValue: 0},
+    filterType: 'lowpass', filterQ:1,
+    filterADSR: {a:0, d:0, s:1, r:0, minValue: 10000, maxValue: 10000},
+    reverb: {delay: 0, feedbackLevel: 0},
+    play: function (_ctx, _frequency, _startTime, _duration, _destination) {
+        let osc = _ctx.createOscillator()
+        osc.type = this.type
+        // Frequency
+        osc.frequency.setValueAtTime(_frequency, _startTime)
+        if (this.octave == -1) {
+            osc.frequency.setValueAtTime(_frequency / 2, _startTime)
+        }
+        if (this.octave == 1) {
+            osc.frequency.setValueAtTime(_frequency * 2, _startTime)
+        }
+        // Detune
+        mge._audio._applyADSR(this.detuneADSR, osc.detune, _startTime, _duration)
+        // Volume
+        let oscGain = _ctx.createGain()
+        mge._audio._applyADSR (this.volumeADSR, oscGain.gain, _startTime, _duration)
+        // Filter
+        let oscFilter = _ctx.createBiquadFilter()
+        oscFilter.type = this.filterType
+        oscFilter.Q.value = this.filterQ
+        mge._audio._applyADSR (this.filterADSR, oscFilter.frequency, _startTime, _duration)
+        // Reverb
+        let _delay = new DelayNode(_ctx, {delayTime: this.reverb.delay})
+        let _feedbackGain = _ctx.createGain()
+        _feedbackGain.gain.value = this.reverb.feedbackLevel
+        // Connections
+        osc.connect(oscFilter)
+        oscFilter.connect(oscGain)
+        oscGain.connect(_destination)
+        // Connections delay
+        oscGain.connect(_delay)
+        _delay.connect(_feedbackGain)
+        _feedbackGain.connect(_delay)
+        _feedbackGain.connect(_destination)
+            // Play
+        osc.start(_startTime)
+        osc.stop(_startTime + _duration + this.volumeADSR.r)
+    }
+}
+// Instrument constructor
+game.instruments.newInstrument = {
+    name: 'newInstrument',
+    osc1: {},
+    osc2: {},
+    osc3: {},
+    init: function () {
+        this.osc1 = Object.create(game.instruments.standardOsc)
+        this.osc2 = Object.create(game.instruments.standardOsc) 
+        this.osc3 = Object.create(game.instruments.standardOsc)
+    },
+    getBufferId: function (_frequency, _duration) {
+        return this.name + '-' + (Math.round(_frequency*100)/100).toString() + '-' + (Math.round(_duration*100)/100).toString()
+    },
+    preRender: function (_frequency, _duration) {
+        // Create offline context   
+        let  offlineContext = new OfflineAudioContext(2, _duration * 1.5 * 44100, 44100)
+        // Create an play oscillators
+        this.osc1.play(offlineContext, _frequency, 0, _duration, offlineContext.destination)
+        this.osc2.play(offlineContext, _frequency, 0, _duration, offlineContext.destination)
+        this.osc3.play(offlineContext, _frequency, 0, _duration, offlineContext.destination)
+        // Prerender
+        offlineContext.startRendering().then(renderedBuffer => {
+                game.instruments.preRenderedSounds.set(this.getBufferId(_frequency, _duration),renderedBuffer)
+            })
+    },
+    playLive: function (_frequency, _startTime, _duration, _volume) {
+        let _ctx = mge._audio._audioContext
+        // Create a gain node for volume
+        let _volumeGain = _ctx.createGain()
+        _volumeGain.gain.setValueAtTime(_volume, _startTime)
+        _volumeGain.connect(mge._audio._audioGain)
+        // Create an play oscillators
+        this.osc1.play(_ctx, _frequency, _startTime, _duration, _volumeGain)
+        this.osc2.play(_ctx, _frequency, _startTime, _duration, _volumeGain)
+        this.osc3.play(_ctx, _frequency, _startTime, _duration, _volumeGain)
+    },
+    playPreRendered: function (_frequency, _startTime, _duration, _volume) {
+        let ctx = mge._audio._audioContext
+        // Get prerendered buffer
+        let source = ctx.createBufferSource()
+        source.buffer = game.instruments.preRenderedSounds.get(this.getBufferId(_frequency, _duration))
+        // Volume
+        let soundGain = ctx.createGain()
+        soundGain.gain.setValueAtTime(_volume, _startTime)
+        // Connect and play
+        source.connect(soundGain)
+        soundGain.connect(mge._audio._audioGain)
+        source.start(_startTime)
+        source.stop(_startTime + _duration * 1.5)
+    },
+    play: function (_frequency, _startTime, _duration, _volume) {
+        if (!isNaN(_frequency)) {
+            // Check if the sound is already pre-rendered
+            if (game.instruments.preRenderedSounds.get (this.getBufferId(_frequency, _duration)) == undefined) {
+                //console.log('Real time')
+                this.playLive(_frequency, _startTime, _duration, _volume)
+                this.preRender(_frequency, _duration)
+            } else {
+                //console.log('Pre rendered')
+                this.playPreRendered(_frequency, _startTime, _duration, _volume)
+            }
+        }
+    }
+}
+
+game.instruments.init = function () {
+    /////////////////////////////
+    // Bass
+    /////////////////////////////
+    game.instruments.bass = Object.create(game.instruments.newInstrument)
+    game.instruments.bass.init()
+    game.instruments.bass.name = 'bass'
+    // osc1
+    game.instruments.bass.osc1.type = 'sawtooth'
+    game.instruments.bass.osc1.volumeADSR = {a:0.02, d:0.3, s:0.8, r:0.1, minValue: 0, maxValue: 1}
+    game.instruments.bass.osc1.filterType = 'lowpass'
+    game.instruments.bass.osc1.filterADSR = {a:0.1, d:0.1, s:0.8, r:0.1, minValue: 1000, maxValue: 2000}
+    game.instruments.bass.osc1.reverb = {delay: 0.1, feedbackLevel: 0.4}
+    // osc2 (1 octave down)
+    game.instruments.bass.osc2.type = 'sawtooth'
+    game.instruments.bass.osc2.octave = -1
+    game.instruments.bass.osc2.volumeADSR = {a:0.02, d:0.3, s:0.8, r:0.1, minValue: 0, maxValue: 0.8}
+    game.instruments.bass.osc2.filterType = 'lowpass'
+    game.instruments.bass.osc2.filterADSR = {a:0.1, d:0.1, s:0.8, r:0.1, minValue: 1000, maxValue: 2000}
+    game.instruments.bass.osc2.reverb = {delay: 0.1, feedbackLevel: 0.4}
+    // osc3 (detune)
+    game.instruments.bass.osc3.type = 'sawtooth'
+    game.instruments.bass.osc3.volumeADSR = {a:0.02, d:0.3, s:0.8, r:0.1, minValue: 0, maxValue: 1}
+    game.instruments.bass.osc3.filterType = 'lowpass'
+    game.instruments.bass.osc3.filterADSR = {a:0.1, d:0.1, s:0.8, r:0.1, minValue: 1000, maxValue: 2000}
+    game.instruments.bass.osc3.detuneADSR = {a:0.02, d:0.3, s:0.8, r:0.1, minValue:-4, maxValue: 4}
+    game.instruments.bass.osc3.reverb = {delay: 0.1, feedbackLevel: 0.4}
+    /////////////////////////////
+    // Arpege
+    /////////////////////////////
+    game.instruments.arpege = Object.create(game.instruments.newInstrument)
+    game.instruments.arpege.name = 'arpege'
+    game.instruments.arpege.init()
+    // osc1
+    game.instruments.arpege.osc1.type = 'sawtooth'
+    game.instruments.arpege.osc1.volumeADSR = {a:0.005, d:0.15, s:0.3, r:0.1, minValue:0, maxValue: 1}
+    game.instruments.arpege.osc1.filterType = 'lowpass'
+    game.instruments.arpege.osc1.filterADSR = {a:0.02, d:0.12, s:0.25, r:0.08, minValue:1800, maxValue: 2200}
+    game.instruments.arpege.osc1.reverb = {delay: 0.1, feedbackLevel: 0.5}
+    // osc2 (1 octave down)
+    game.instruments.arpege.osc2.type = 'sawtooth'
+    game.instruments.arpege.osc2.octave = 0
+    game.instruments.arpege.osc2.volumeADSR = {a:0.005, d:0.15, s:0.3, r:0.1, minValue:0, maxValue: 0.7}
+    game.instruments.arpege.osc2.detuneADSR = {a:0, d:0, s:1, r:0, minValue:3, maxValue: 3}
+    game.instruments.arpege.osc2.filterType = 'lowpass'
+    game.instruments.arpege.osc2.filterADSR = {a:0.02, d:0.12, s:0.25, r:0.08, minValue:1800, maxValue: 2200}
+    game.instruments.arpege.osc2.reverb = {delay: 0.1, feedbackLevel: 0.5}
+    // osc3 (not used)
+    /////////////////////////////
+    // Lead
+    /////////////////////////////
+    game.instruments.lead = Object.create(game.instruments.newInstrument)
+    game.instruments.lead.name = 'lead'
+    game.instruments.lead.init()
+    // osc1
+    game.instruments.lead.osc1.type = 'sawtooth'
+    game.instruments.lead.osc1.volumeADSR = {a:0.01, d:0.2, s:0.7, r:0.5, minValue:0, maxValue: 1}
+    game.instruments.lead.osc1.filterType = 'lowpass'
+    game.instruments.lead.osc1.filterADSR = {a:0.005, d:0.3, s:0.4, r:0.8, minValue:3500, maxValue: 4900}
+    game.instruments.lead.osc1.filterQ = 8
+    game.instruments.lead.osc1.reverb = {delay: 0.1, feedbackLevel: 0.5}
+    // osc2 (1 octave down)
+    game.instruments.lead.osc2.type = 'sawtooth'
+    game.instruments.lead.osc2.octave = 0
+    game.instruments.lead.osc2.volumeADSR = {a:0.01, d:0.2, s:0.7, r:0.5, minValue:0, maxValue: 1}
+    game.instruments.lead.osc2.filterType = 'lowpass'
+    game.instruments.lead.osc2.filterADSR = {a:0.005, d:0.3, s:0.4, r:0.8, minValue:3500, maxValue: 4900}
+    game.instruments.lead.osc2.detuneADSR = {a:0, d:0, s:1, r:0, minValue:7, maxValue: 7}
+    game.instruments.lead.osc2.filterQ = 8
+    game.instruments.lead.osc2.reverb = {delay: 0.1, feedbackLevel: 0.5}
+    // osc3 (not used)
+    /////////////////////////////
+    // cat
+    /////////////////////////////
+    game.instruments.cat = Object.create(game.instruments.newInstrument)
+    game.instruments.cat.name = 'cat'
+    game.instruments.cat.init()
+    // osc1
+    game.instruments.cat.osc1.type = 'sawtooth'
+    game.instruments.cat.osc1.volumeADSR = {a:0.05, d:0.1, s:0.5, r:0.2, minValue:0, maxValue: 1}
+    game.instruments.cat.osc1.filterType = 'lowpass'
+    game.instruments.cat.osc1.filterADSR = {a:0.1, d:0.1, s:0.5, r:0.2, minValue:500, maxValue: 2000}
+    game.instruments.cat.osc1.detuneADSR = {a:0.05, d:0.1, s:0.5, r:0.2, minValue:0, maxValue: 100}
+    //game.instruments.cat.osc1.filterQ = 12
+    game.instruments.cat.osc1.reverb = {delay: 0.1, feedbackLevel: 0.2}
+    // osc2 (1 octave down)
+    //game.instruments.cat.osc2.type = 'sawtooth'
+    //game.instruments.arpege.osc2.octave = 1
+    //game.instruments.cat.osc2.volumeADSR = {a:0.1, d:0.2, s:0.7, r:0.5, minValue:0, maxValue: 0.8}
+    //game.instruments.cat.osc2.filterType = 'lowpass'
+    //game.instruments.cat.osc2.filterADSR = {a:0.005, d:0.3, s:0.4, r:0.8, minValue:3500, maxValue: 4900}
+    //game.instruments.cat.osc2.detuneADSR = {a:0.1, d:0, s:0.6, r:0.5, minValue:0, maxValue: 70}
+    //game.instruments.cat.osc2.filterQ = 12
+    //game.instruments.cat.osc2.reverb = {delay: 0.1, feedbackLevel: 0.5}
+    // osc3 (not used)
+}
+
+
+
+
+
+
+
+
+</script>
+        <script>
+game.songs.init = function () {
+
+    // Main song
+    game.songs.mainSong = mge.song.create()
+    game.songs.mainSong.config = {"_str":[0,1,2,3,4,5,6,7,8,9],"_p":[{"_b":[["r",4],["D1",4],["G1",4],["C1",4],["D1",1,"r",0.5,"D1",1,"r",0.5,"D1",1],["G1",1,"r",0.5,"G1",1,"r",0.5,"G1",1],["C1",1,"r",0.5,"C1",1,"r",0.5,"C1",1],["F1",4],["Bb1",4],["F1",1,"r",0.5,"F1",1,"r",0.5,"F1",1],["Bb1",1,"r",0.5,"Bb1",1,"r",0.5,"Bb1",1],["E1",1,"r",0.5,"E1",1,"r",0.5,"E1",1],["A1",1,"r",0.5,"A1",1,"r",0.5,"A1",1]],"_s":[[0,0,0,0],[1,2,3,3],[1,2,3,3],[1,2,3,3],[4,5,6,6],[4,5,6,6],[3,7,8,8],[0,0,0,0],[5,6,9,10,11,12,4,12],[0,0,0,0]]},{"_b":[["D2",1.5,"A2",1.5,"F2",1],["G2",1.5,"D2",1.5,"B2",1],["C2",1.5,"G2",1.5,"E2",1],["r",4],["C2",1.5,"G2",1.5,"Eb2",1],["F2",1.5,"C2",1.5,"A2",1],["Bb2",1.5,"F2",1.5,"D2",1],["D2",1.5,"A2",1.5,"Gb2",1],["G2",1.5,"D2",1.5,"Bb2",1],["E2",1.5,"Bb2",1.5,"G2",1],["A2",1.5,"E2",1.5,"Db2",1]],"_s":[[0,1,2,2],[0,1,2,2],[0,1,2,2],[0,1,2,2],[0,1,2,2],[0,1,2,2],[3,3,3,3],[4,5,6,7],[8,2,5,6,9,10,0,10],[0,1,2,2]]},{"_b":[["r",0.5,"F3",0.5,"F3",1,"A3",1,"C3",1],["r",0.5,"B3",0.5,"B3",1,"D3",1,"F3",1],["r",0.5,"E3",0.5,"E3",1,"G3",1,"B3",1],["F3",0.5,"F3",0.5,"F3",0.5,"F3",0.5,"A3",0.5,"A3",0.5,"C3",0.5,"C3",0.5],["B3",0.5,"B3",0.5,"B3",0.5,"B3",0.5,"D3",0.5,"D3",0.5,"F3",0.5,"F3",0.5],["E3",0.5,"E3",0.5,"E3",0.5,"E3",0.5,"G3",0.5,"G3",0.5,"B3",0.5,"B3",0.5],["r",4],["Bb3",0.5,"Bb3",0.5,"Bb3",0.5,"Bb3",0.5,"D3",0.5,"D3",0.5,"F3",0.5,"F3",0.5],["E3",0.5,"E3",0.5,"E3",0.5,"E3",0.5,"G3",0.5,"G3",0.5,"Bb3",0.5,"Bb3",0.5],["A3",0.5,"A3",0.5,"A3",0.5,"A3",0.5,"C3",0.5,"C3",0.5,"E3",0.5,"E3",0.5],["D3",0.5,"D3",0.5,"D3",0.5,"D3",0.5,"F3",0.5,"F3",0.5,"A3",0.5,"A3",0.5],["G3",0.5,"G3",0.5,"G3",0.5,"G3",0.5,"Bb3",0.5,"Bb3",0.5,"D3",0.5,"D3",0.5],["Db3",0.5,"Db3",0.5,"Db3",0.5,"Db3",0.5,"E3",0.5,"E3",0.5,"G3",0.5,"G3",0.5]],"_s":[[0,1,2,2],[0,1,2,2],[3,4,5,5],[3,4,5,5],[3,4,5,5],[3,4,5,5],[6,6,6,6],[6,6,6,6],[7,8,9,10,11,12,3,12],[6,6,6,6]]},{"_b":[["r",4],["F4",4],["B4",2,"F4",2],["E4",4],["E4",2,"B4",2],["D4",0.5,"F4",0.5,"A4",0.25,"F4",0.25,"A4",0.25,"C4",0.25,"D4",0.5,"F4",0.5,"A4",0.25,"F4",0.25,"A4",0.25,"C4",0.25],["G4",0.5,"B4",0.5,"D4",0.25,"B4",0.25,"D4",0.25,"F4",0.25,"G4",0.5,"B4",0.5,"D4",0.25,"B4",0.25,"D4",0.25,"F4",0.25],["C4",0.5,"E4",0.5,"G4",0.25,"E4",0.25,"G4",0.25,"B4",0.25,"C4",0.5,"E4",0.5,"G4",0.25,"E4",0.25,"G4",0.25,"B4",0.25],["D4",0.25,"A4",0.25,"F4",0.5,"A4",0.25,"F4",0.25,"A4",0.5,"D4",0.25,"A4",0.25,"F4",0.5,"A4",0.25,"F4",0.25,"A4",0.25,"C4",0.25],["G4",0.25,"D4",0.25,"B4",0.5,"D4",0.25,"B4",0.25,"D4",0.5,"G4",0.25,"D4",0.25,"B4",0.5,"D4",0.25,"B4",0.25,"D4",0.25,"F4",0.25],["C4",0.25,"G4",0.25,"E4",0.5,"G4",0.25,"E4",0.25,"G4",0.5,"C4",0.25,"G4",0.25,"E4",0.5,"G4",0.25,"E4",0.25,"G4",0.25,"B4",0.25],["Eb4",4],["A4",2,"Eb4",2],["D4",4],["D4",2,"A4",2],["Eb4",2,"Bb4",2],["A4",1,"C4",1,"Eb4",2],["Gb4",1,"A4",1,"C4",2],["G4",0.25,"D4",0.25,"Bb4",0.25,"F4",0.25,"D4",0.25,"Bb4",0.25,"D4",0.25,"F4",0.25,"G4",0.25,"D4",0.25,"Bb4",0.25,"F4",0.25,"D4",0.25,"Bb4",0.25,"D4",0.25,"F4",0.25],["C4",0.25,"G4",0.25,"E4",0.25,"Bb4",0.25,"G4",0.25,"E4",0.25,"G4",0.25,"Bb4",0.25,"C4",0.25,"G4",0.25,"E4",0.25,"Bb4",0.25,"G4",0.25,"E4",0.25,"G4",0.25,"Bb4",0.25],["F4",0.25,"C4",0.25,"A4",0.25,"E4",0.25,"C4",0.25,"A4",0.25,"C4",0.25,"E4",0.25,"F4",0.25,"C4",0.25,"A4",0.25,"E4",0.25,"C4",0.25,"A4",0.25,"C4",0.25,"E4",0.25],["Bb4",0.25,"F4",0.25,"D4",0.25,"A4",0.25,"F4",0.25,"D4",0.25,"F4",0.25,"A4",0.25,"Bb4",0.25,"F4",0.25,"D4",0.25,"A4",0.25,"F4",0.25,"D4",0.25,"F4",0.25,"A4",0.25],["E4",0.25,"Bb4",0.25,"G4",0.25,"D4",0.25,"Bb4",0.25,"G4",0.25,"Bb4",0.25,"D4",0.25,"E4",0.25,"Bb4",0.25,"G4",0.25,"D4",0.25,"Bb4",0.25,"G4",0.25,"Bb4",0.25,"D4",0.25],["A4",0.25,"E4",0.25,"Db4",0.25,"G4",0.25,"E4",0.25,"Db4",0.25,"E4",0.25,"G4",0.25,"A4",0.25,"E4",0.25,"Db4",0.25,"G4",0.25,"E4",0.25,"Db4",0.25,"E4",0.25,"G4",0.25],["D4",0.25,"A4",0.25,"F4",0.25,"C4",0.25,"A4",0.25,"F4",0.25,"A4",0.25,"C4",0.25,"D4",0.25,"A4",0.25,"F4",0.25,"C4",0.25,"A4",0.25,"F4",0.25,"A4",0.25,"C4",0.25],["A4",4]],"_s":[[0,0,0,0],[0,0,0,0],[0,0,0,0],[1,2,3,4],[5,6,7,7],[8,9,10,10],[11,12,13,14],[15,16,14,17],[18,19,20,21,22,23,24,23],[25,0,0,0]]}]}
+    game.songs.mainSong.playSong = function() {
+
+        // Restart mge sequencer
+        mge.sequencer.stop()
+        mge.sequencer.reset()
+
+        // Create the orchestra (list of instruments)
+        let orchestra = []
+        orchestra.push(game.instruments.bass)
+        orchestra.push(game.instruments.arpege)
+        orchestra.push(game.instruments.arpege)
+        orchestra.push(game.instruments.lead)
+
+        // Create the mix
+        let mix = [0.1,0.1,0.1,0.06]
+
+        // Define the tempo
+        let bpm = 110
+
+        // And finally play the song
+        mge.audio.volume = 0.75
+        game.songs.mainSong.play(bpm,orchestra,mix)
+    }    
+}
+</script>
+        <script>
+// Laod a level
+game.loadLevel = function(levelID) {
+    // Generate background
+    if (game.curLevel != levelID) {game.background.generate()}
+    // Init cat
+    game.sprites.cat.cleanLevel = 0
+    // Init hydro
+    game.sprites.hydro.reInit()
+    game.sprites.hydro.cloneDeleteAll()
+    // Check level id
+    if (levelID >= game.levels.length) {levelID=0}
+    // Update curLevel
+    game.curLevel = levelID
+    // Load level
+    game.levels[game.curLevel]()
+}
+
+// Introduction
+game.levels.push(function() {
+        game.sprites.cat.x = 500
+        game.sprites.cat.maxX = 740
+        game.sprites.hydro.newTank({X:630,altitude:350,tankWidth:100,tankHeight:200,curHeight:180})
+        game.sprites.hydro.newTank({X:630,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:630,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D0'],isVisible:'0'})
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:0})
+        game.sprites.hydro.newShower({X:630,altitude:180,triggerPipe:1})
+        }
+)
+
+// Consolidation with 2 tanks
+//   T0         T1
+//   D0         D1
+//   T2T3     T4T5
+//     D2     D3
+//         T6
+game.levels.push(function() {
+        game.sprites.cat.x = 450
+        game.sprites.cat.maxX = 820
+        game.sprites.hydro.newTank({X:400,altitude:400,tankWidth:100,tankHeight:75,curHeight:25})
+        game.sprites.hydro.newTank({X:850,altitude:400,tankWidth:100,tankHeight:75,curHeight:25})
+        game.sprites.hydro.newTank({X:520,altitude:270,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:570,altitude:270,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:710,altitude:270,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:760,altitude:270,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:540,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([4,5])
+        game.sprites.hydro.newDistributor({X:500,altitude:285,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:780,altitude:285,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:570,altitude:200})
+        game.sprites.hydro.newDistributor({X:710,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T2','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T5','D1']})
+        game.sprites.hydro.newPipe({obj:['T3','D2']})
+        game.sprites.hydro.newPipe({obj:['T6','D2'],isVisible:'0'})
+        game.sprites.hydro.newPipe({obj:['T4','D3']})
+        game.sprites.hydro.newPipe({obj:['T6','D3'],isVisible:'0'})
+        game.sprites.hydro.newValve({linkedTank:3,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:4,isOpen:0})
+        game.sprites.hydro.newShower({X:570,altitude:180,triggerPipe:5})
+        game.sprites.hydro.newShower({X:710,altitude:180,triggerPipe:7})
+        }
+)
+
+// 1 tank, one vales opened
+// T0                 T1
+// D0                 D3
+// T2T3
+//   D1   T4T5T6        
+//          D2        
+//          T7        
+
+game.levels.push(function() {
+        game.sprites.cat.x = 580
+        game.sprites.cat.maxX = 800
+        game.sprites.hydro.newTank({X:400,altitude:450,tankWidth:100,tankHeight:100,curHeight:60})
+        game.sprites.hydro.newTank({X:850,altitude:450,tankWidth:100,tankHeight:100,curHeight:60})
+        game.sprites.hydro.newTank({X:500,altitude:300,tankWidth:50,tankHeight:120,curHeight:1})
+        game.sprites.hydro.newTank({X:550,altitude:300,tankWidth:50,tankHeight:120,curHeight:1})
+        game.sprites.hydro.newTank({X:650,altitude:250,tankWidth:50,tankHeight:170,curHeight:1})
+        game.sprites.hydro.newTank({X:700,altitude:250,tankWidth:50,tankHeight:170,curHeight:1})
+        game.sprites.hydro.newTank({X:750,altitude:250,tankWidth:50,tankHeight:170,curHeight:1})
+        game.sprites.hydro.newTank({X:1000,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([4,5,6])
+        game.sprites.hydro.newDistributor({X:420,altitude:250,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:570,altitude:200,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:700,altitude:200})
+        game.sprites.hydro.newDistributor({X:770,altitude:200,isVisible:'0'})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T2','D0']})
+        game.sprites.hydro.newPipe({obj:['T3','D1']})
+        game.sprites.hydro.newPipe({obj:['T4','D1']})
+        game.sprites.hydro.newPipe({obj:['T5','D2']})
+        game.sprites.hydro.newPipe({obj:['T7','D2'],isVisible:'0'})
+        game.sprites.hydro.newPipe({obj:['T1','D3']})
+        game.sprites.hydro.newPipe({obj:['T6','D3']})
+        game.sprites.hydro.newShower({X:700,altitude:180,triggerPipe:5})
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:1})
+        game.sprites.hydro.newValve({linkedTank:1,isOpen:1})
+        game.sprites.hydro.newValve({linkedTank:3,isOpen:1})
+        }
+)
+
+
+// Add triggered valvle concept
+//   T0         T1
+//   D0         D1
+//   T2T3     T4T5
+//     D2     D3
+//        T6T7  -->  T8
+//                   D4
+//                   T9
+game.levels.push(function() {
+        game.sprites.cat.x = 600
+        game.sprites.cat.maxX = 995
+        game.sprites.hydro.newTank({X:330,altitude:470,tankWidth:80,tankHeight:100,curHeight:47})
+        game.sprites.hydro.newTank({X:780,altitude:470,tankWidth:80,tankHeight:100,curHeight:47})
+        game.sprites.hydro.newTank({X:430,altitude:370,tankWidth:40,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:470,altitude:370,tankWidth:40,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:640,altitude:370,tankWidth:40,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:680,altitude:370,tankWidth:40,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:530,altitude:170,tankWidth:50,tankHeight:155,curHeight:0})
+        game.sprites.hydro.newTank({X:580,altitude:170,tankWidth:50,tankHeight:155,curHeight:0})
+        game.sprites.hydro.newTank({X:885,altitude:285,tankWidth:80,tankHeight:185,curHeight:100})
+        game.sprites.hydro.newTank({X:885,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:340,altitude:375,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:770,altitude:375,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:480,altitude:280,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:630,altitude:280,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:885,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T2','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T5','D1']})
+        game.sprites.hydro.newPipe({obj:['T3','D2']})
+        game.sprites.hydro.newPipe({obj:['T6','D2']})
+        game.sprites.hydro.newPipe({obj:['T4','D3']})
+        game.sprites.hydro.newPipe({obj:['T7','D3']})
+        game.sprites.hydro.newPipe({obj:['T8','D4']})
+        game.sprites.hydro.newPipe({obj:['T9','D4'],isVisible:'0'})
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([4,5])
+        game.sprites.hydro.newCombo([6,7])
+        game.sprites.hydro.newValve({linkedTank:3,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:4,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:8,isOpen:0,trigger:{tank:7,height:80,direction:'L',length:300}})
+        game.sprites.hydro.newShower({X:885,altitude:180,triggerPipe:9})
+        }
+)
+
+
+
+
+
+
+
+// Two triggered tanks
+game.levels.push(function() {
+        game.sprites.cat.x = 400
+        game.sprites.cat.maxX = 1000
+        game.sprites.hydro.newTank({X:400,altitude:460,tankWidth:100,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:650,altitude:460,tankWidth:100,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:900,altitude:415,tankWidth:100,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:500,altitude:350,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:550,altitude:350,tankWidth:50,tankHeight:100,curHeight:0})
+        game.sprites.hydro.newTank({X:750,altitude:250,tankWidth:50,tankHeight:200,curHeight:0})
+        game.sprites.hydro.newTank({X:800,altitude:250,tankWidth:50,tankHeight:200,curHeight:0})
+        game.sprites.hydro.newTank({X:1050,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:420,altitude:355,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:670,altitude:255,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:570,altitude:200,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:900,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T3','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T5','D1']})
+        game.sprites.hydro.newPipe({obj:['T4','D2']})
+        game.sprites.hydro.newPipe({obj:['T6','D2']})
+        game.sprites.hydro.newPipe({obj:['T2','D3']})
+        game.sprites.hydro.newPipe({obj:['T7','D3'],isVisible:'0'})
+        game.sprites.hydro.newCombo([3,4])
+        game.sprites.hydro.newCombo([5,6])
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:4,isOpen:1})
+        game.sprites.hydro.newValve({linkedTank:1,isOpen:0,trigger:{tank:4,height:80,direction:'L',length:100}})
+        game.sprites.hydro.newValve({linkedTank:2,isOpen:0,trigger:{tank:6,height:135,direction:'L',length:100}})
+        game.sprites.hydro.newShower({X:900,altitude:180,triggerPipe:7})
+        }
+)
+
+
+// Trigger that needs specific order to open
+//                  T0T1
+//      D0    D1
+//    T2T3  
+//            T4T5
+//    D2        D3 
+//                  T6T7   --> T8
+//                             D4
+//                             T9
+game.levels.push(function() {
+        game.sprites.cat.x = 600
+        game.sprites.cat.maxX = 1100
+        game.sprites.hydro.newTank({X:440,altitude:470,tankWidth:100,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:540,altitude:470,tankWidth:100,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:310,altitude:350,tankWidth:40,tankHeight:170,curHeight:0})
+        game.sprites.hydro.newTank({X:350,altitude:350,tankWidth:40,tankHeight:170,curHeight:0})
+        game.sprites.hydro.newTank({X:620,altitude:250,tankWidth:40,tankHeight:150,curHeight:0})
+        game.sprites.hydro.newTank({X:660,altitude:250,tankWidth:40,tankHeight:150,curHeight:0})
+        game.sprites.hydro.newTank({X:800,altitude:240,tankWidth:45,tankHeight:160,curHeight:0})
+        game.sprites.hydro.newTank({X:845,altitude:240,tankWidth:45,tankHeight:160,curHeight:0})
+        game.sprites.hydro.newTank({X:1000,altitude:397,tankWidth:150,tankHeight:120,curHeight:80})
+        game.sprites.hydro.newTank({X:1000,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:430,altitude:355,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:550,altitude:255,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:320,altitude:150,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:785,altitude:180,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:1000,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T3','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T4','D1']})
+        game.sprites.hydro.newPipe({obj:['T2','D2']})
+        game.sprites.hydro.newPipe({obj:['T7','D2']})
+        game.sprites.hydro.newPipe({obj:['T5','D3']})
+        game.sprites.hydro.newPipe({obj:['T6','D3']})
+        game.sprites.hydro.newPipe({obj:['T8','D4']})
+        game.sprites.hydro.newPipe({obj:['T9','D4'],isVisible:'0'})
+        game.sprites.hydro.newCombo([0,1])
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([4,5])
+        game.sprites.hydro.newCombo([6,7])
+        game.sprites.hydro.newValve({linkedTank:2,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:5,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:8,isOpen:0,trigger:{tank:7,height:125,direction:'L',length:130}})
+        game.sprites.hydro.newShower({X:1000,altitude:180,triggerPipe:9})
+        }
+)
+
+// Trigger that needs to be closed
+// T0T1       D0           T2T3
+//       T4
+//            D1   T5T6  -->    
+//                   D2     D3
+//                          T7
+
+game.levels.push(function() {
+        game.sprites.cat.x = 500
+        game.sprites.cat.maxX = 1050
+        game.sprites.hydro.newTank({X:300,altitude:270,tankWidth:50,tankHeight:300,curHeight:0})
+        game.sprites.hydro.newTank({X:350,altitude:270,tankWidth:50,tankHeight:300,curHeight:0})
+        game.sprites.hydro.newTank({X:850,altitude:370,tankWidth:100,tankHeight:200,curHeight:180})
+        game.sprites.hydro.newTank({X:950,altitude:370,tankWidth:100,tankHeight:200,curHeight:180})
+        game.sprites.hydro.newTank({X:500,altitude:340,tankWidth:100,tankHeight:100,curHeight:80})
+        game.sprites.hydro.newTank({X:650,altitude:290,tankWidth:50,tankHeight:150,curHeight:0})
+        game.sprites.hydro.newTank({X:700,altitude:290,tankWidth:50,tankHeight:150,curHeight:0})
+        game.sprites.hydro.newTank({X:950,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newCombo([0,1])
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([5,6])
+        game.sprites.hydro.newDistributor({X:320,altitude:170,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:520,altitude:270,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:680,altitude:220,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:950,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T2','D0']})
+        game.sprites.hydro.newPipe({obj:['T4','D1']})
+        game.sprites.hydro.newPipe({obj:['T5','D1']})
+        game.sprites.hydro.newPipe({obj:['T1','D2']})
+        game.sprites.hydro.newPipe({obj:['T6','D2']})
+        game.sprites.hydro.newPipe({obj:['T3','D3']})
+        game.sprites.hydro.newPipe({obj:['T7','D3'],isVisible:'0'})
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:6,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:3,isOpen:0,trigger:{tank:6,height:50,direction:'L',length:220}})
+        game.sprites.hydro.newShower({X:950,altitude:180,triggerPipe:7})
+        }
+)
+
+
+// Double trigger
+// T0            T5              T10
+// D0
+//    T1
+//    D1
+//       T2T3T4
+//           D2  D3
+//                   T6T7
+//                   D4D5
+//                         T8T9  D6
+//                               T11
+game.levels.push(function() {
+        game.sprites.cat.x = 300
+        game.sprites.cat.maxX = 1000
+        game.sprites.hydro.newTank({X:350,altitude:350,tankWidth:50,tankHeight:200,curHeight:80})
+        game.sprites.hydro.newTank({X:430,altitude:450,tankWidth:50,tankHeight:100,curHeight:80})
+        game.sprites.hydro.newTank({X:490,altitude:300,tankWidth:30,tankHeight:120,curHeight:0})
+        game.sprites.hydro.newTank({X:520,altitude:300,tankWidth:30,tankHeight:120,curHeight:0})
+        game.sprites.hydro.newTank({X:550,altitude:300,tankWidth:30,tankHeight:120,curHeight:0})
+        game.sprites.hydro.newTank({X:610,altitude:420,tankWidth:60,tankHeight:130,curHeight:80})
+        game.sprites.hydro.newTank({X:680,altitude:260,tankWidth:30,tankHeight:160,curHeight:0})
+        game.sprites.hydro.newTank({X:710,altitude:260,tankWidth:30,tankHeight:160,curHeight:0})
+        game.sprites.hydro.newTank({X:780,altitude:185,tankWidth:30,tankHeight:235,curHeight:0})
+        game.sprites.hydro.newTank({X:810,altitude:185,tankWidth:30,tankHeight:235,curHeight:0})
+        game.sprites.hydro.newTank({X:900,altitude:370,tankWidth:80,tankHeight:180,curHeight:80})
+        game.sprites.hydro.newTank({X:900,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newCombo([2,3,4])
+        game.sprites.hydro.newCombo([6,7])
+        game.sprites.hydro.newCombo([8,9])
+        game.sprites.hydro.newDistributor({X:370,altitude:270,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:450,altitude:305,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:570,altitude:150,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:630,altitude:265,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:730,altitude:190,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:900,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T3','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T2','D1']})
+        game.sprites.hydro.newPipe({obj:['T4','D2']})
+        game.sprites.hydro.newPipe({obj:['T9','D2']})
+        game.sprites.hydro.newPipe({obj:['T5','D3']})
+        game.sprites.hydro.newPipe({obj:['T6','D3']})
+        game.sprites.hydro.newPipe({obj:['T7','D4']})
+        game.sprites.hydro.newPipe({obj:['T8','D4']})
+        game.sprites.hydro.newPipe({obj:['T10','D5']})
+        game.sprites.hydro.newPipe({obj:['T11','D5'],isVisible:'0'})
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:1,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:4,isOpen:1})
+        game.sprites.hydro.newValve({linkedTank:7,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:5,isOpen:0,trigger:{tank:4,height:85,direction:'L',length:50}})
+        game.sprites.hydro.newValve({linkedTank:10,isOpen:0,trigger:{tank:9,height:150,direction:'L',length:80}})
+        game.sprites.hydro.newShower({X:900,altitude:180,triggerPipe:11})
+        }
+)
+
+
+// Triple trigger
+game.levels.push(function() {
+        game.sprites.cat.x = 300
+        game.sprites.cat.maxX = 1100
+        game.sprites.hydro.newTank({X:200,altitude:370,tankWidth:60,tankHeight:180,curHeight:60})
+        game.sprites.hydro.newTank({X:280,altitude:370,tankWidth:50,tankHeight:180,curHeight:60})
+        game.sprites.hydro.newTank({X:350,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:380,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:460,altitude:420,tankWidth:60,tankHeight:130,curHeight:15})
+        game.sprites.hydro.newTank({X:550,altitude:380,tankWidth:50,tankHeight:170,curHeight:80})
+        game.sprites.hydro.newTank({X:620,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:650,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:730,altitude:420,tankWidth:60,tankHeight:130,curHeight:15})
+        game.sprites.hydro.newTank({X:820,altitude:380,tankWidth:50,tankHeight:170,curHeight:80})
+        game.sprites.hydro.newTank({X:890,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:920,altitude:300,tankWidth:30,tankHeight:140,curHeight:0})
+        game.sprites.hydro.newTank({X:1000,altitude:450,tankWidth:80,tankHeight:100,curHeight:85})
+        game.sprites.hydro.newTank({X:900,altitude:-100,tankWidth:2000,tankHeight:200,curHeight:1,isVisible:'0'})
+        game.sprites.hydro.newCombo([2,3])
+        game.sprites.hydro.newCombo([6,7])
+        game.sprites.hydro.newCombo([10,11])
+        game.sprites.hydro.newDistributor({X:220,altitude:250,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:300,altitude:302,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:480,altitude:250,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:570,altitude:302,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:750,altitude:250,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:840,altitude:302,isVisible:'0'})
+        game.sprites.hydro.newDistributor({X:1000,altitude:200})
+        game.sprites.hydro.newPipe({obj:['T0','D0']})
+        game.sprites.hydro.newPipe({obj:['T3','D0']})
+        game.sprites.hydro.newPipe({obj:['T1','D1']})
+        game.sprites.hydro.newPipe({obj:['T2','D1']})
+        game.sprites.hydro.newPipe({obj:['T4','D2']})
+        game.sprites.hydro.newPipe({obj:['T7','D2']})
+        game.sprites.hydro.newPipe({obj:['T5','D3']})
+        game.sprites.hydro.newPipe({obj:['T6','D3']})
+        game.sprites.hydro.newPipe({obj:['T8','D4']})
+        game.sprites.hydro.newPipe({obj:['T11','D4']})
+        game.sprites.hydro.newPipe({obj:['T9','D5']})
+        game.sprites.hydro.newPipe({obj:['T10','D5']})
+        game.sprites.hydro.newPipe({obj:['T12','D6']})
+        game.sprites.hydro.newPipe({obj:['T13','D6'],isVisible:'0'})
+        game.sprites.hydro.newValve({linkedTank:0,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:1,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:5,isOpen:0})
+        game.sprites.hydro.newValve({linkedTank:9,isOpen:0})
+        game.sprites.hydro.newShower({X:1000,altitude:180,triggerPipe:13})
+        game.sprites.hydro.newValve({linkedTank:4,isOpen:0,trigger:{tank:3,height:90,direction:'L',length:50}})
+        game.sprites.hydro.newValve({linkedTank:8,isOpen:0,trigger:{tank:7,height:85,direction:'L',length:50}})
+        game.sprites.hydro.newValve({linkedTank:12,isOpen:0,trigger:{tank:11,height:85,direction:'L',length:50}})
+        }
+)
+
+</script>
+        <script>
+game.background.create = function () {
+    /////////////////////////////
+    // Create a specific canvas
+    /////////////////////////////
+    let htmlCanvas =  document.createElement('canvas')
+	htmlCanvas.width = mge.game.width
+	htmlCanvas.height = mge.game.height
+    htmlCanvas.style.display = 'none'
+	document.body.appendChild(htmlCanvas)
+    // save context and html reference
+    this.canvasCtx = htmlCanvas.getContext('2d')
+    this.canvasHtmlRef = htmlCanvas
+}
+
+game.background.generate = function () {
+    /////////////////////////////
+    // Colors
+    /////////////////////////////
+    let cloudCol = game.hsl(game.mainColor,100,65)
+    let skyCol = game.hsl(game.mainColor,100,80)
+    let build1Col = game.hsl(game.mainColor,100,55)
+    let build1Co2 = game.hsl(game.mainColor,100,45)
+    let build1Co3 = game.hsl(game.mainColor,100,35)
+    let groundCol = game.hsl(game.mainColor,35,15)
+    /////////////////////////////
+    // Draw background
+    /////////////////////////////
+    let ctx = this.canvasCtx
+    // SKY
+    ctx.fillStyle = cloudCol
+    ctx.fillRect(0, 0, mge.game.width, mge.game.height)
+    // CLOUDS
+    ctx.shadowColor = 'white'
+    ctx.shadowBlur = 10
+    ctx.fillStyle = skyCol
+    for (let i = 0; i < 10; i++) {
+        let startX = Math.random() * mge.game.width * 0.8
+        let startY = Math.random() * mge.game.height * 0.6
+        ctx.beginPath()
+        ctx.moveTo(startX, startY)
+        for (let j = 0; j < 6; j++) {
+            startX+=Math.random() * 50
+            ctx.lineTo(startX, startY - Math.random() * 25)
+        }
+        ctx.lineTo(startX+30, startY)
+        ctx.fill()
+    }
+    // BUILDINGS
+    ctx.shadowColor = 'white'
+    ctx.shadowBlur = 0
+    ctx.fillStyle = build1Col
+    this.drawBuildings(ctx,30,400)
+    ctx.fillStyle = build1Co2
+    this.drawBuildings(ctx,40,300)
+    ctx.fillStyle = build1Co3
+    this.drawBuildings(ctx,50,200)
+    ctx.fillRect(0,650,2000,200)
+    // GROUND
+    ctx.fillStyle = groundCol
+    ctx.fillRect(0,680,2000,2000)
+    // STRUCTURE
+    ctx.strokeStyle = groundCol
+    for (let i = 1; i < 13; i++) {
+        // left
+        game.background.drawStructure(ctx,80,i*50+30)
+        // right
+        game.background.drawStructure(ctx,1130,i*50+30)
+    }
+    for (let i = 1; i < 21; i++) {
+        // top
+        game.background.drawStructure(ctx,80+i*50,80)
+    }
+    // CAT WASH
+    // Box
+    ctx.fillStyle = game.hsl(game.mainColor,35,50)
+    ctx.strokeStyle = groundCol
+    ctx.lineWidth = 4
+    ctx.fillRect(380,40,500,90)
+    ctx.strokeRect(380,40,500,90)
+    // Text
+    ctx.font = "bold 72px sans-serif"
+    ctx.fillStyle = 'white'
+    ctx.shadowColor = 'white'
+    ctx.shadowBlur = 20
+    ctx.fillText("CAT WASH",450,110)
+    ctx.strokeStyle = groundCol
+    ctx.lineWidth = 3
+    ctx.strokeText("CAT WASH",450,110)
+}
+
+
+game.background.drawBuildings = function (ctx,maxWidth,maxHeight) {
+    let x=-10
+    while (x<mge.game.width) {
+        let buildingWidth = Math.random() * maxWidth
+        let buildingHeight = Math.random() * maxHeight
+        ctx.fillRect(x-buildingWidth/2,680,buildingWidth,-buildingHeight)
+        x+= Math.random() * maxWidth
+    }
+}
+
+game.background.drawStructure = function (ctx,x,y) {
+    ctx.lineWidth = 4
+    ctx.strokeRect (x,y,50,50)
+    ctx.beginPath()
+    ctx.moveTo(x,y)
+    ctx.lineTo(x+50,y+50)
+    ctx.moveTo(x+50,y)
+    ctx.lineTo(x,y+50)
+    ctx.stroke()
+}
+
+game.background.draw = function() {
+    mge.game.context.drawImage(this.canvasHtmlRef,0,0)
+}
+</script>
+
+        <!-- Sprites  -->  
+        <script>
+game.sprites.button.create = function() {
+    //this.drawBoundaries = true
+
+    // Restart Button
+    p = game.sprites.button.cloneCreate()
+    p.id = 'restart'
+    p.width = 50
+    p.height = 50
+    p.x = 200
+    p.y = 600
+    p.svg = new Path2D('M16 12 A17 17 0 1 0 34 12 L30 20 M34 12 L45 15')
+
+    // Pause Button
+    p = game.sprites.button.cloneCreate()
+    p.id = 'pause'
+    p.width = 50
+    p.height = 50
+    p.x = 260
+    p.y = 600
+    p.svgPlay = new Path2D('M10 10 L40 25 L10 40 L10 10')
+    p.svgPause = new Path2D('M20 12 L20 40 M30 12 L30 40')
+
+    // Audio Button
+    p = game.sprites.button.cloneCreate()
+    p.id = 'audio'
+    p.width = 50
+    p.height = 50
+    p.x = 320
+    p.y = 600
+    p.svgOn = new Path2D('M7 20 L7 30 L15 30 L30 40 L30 10 L15 20 L7 20 M37 15 L37 35 M44 10 L44 40')
+    p.svgOff = new Path2D('M7 20 L7 30 L15 30 L30 40 L30 10 L15 20 L7 20 M37 20 L44 30 M44 20 L37 30')
+
+    // Next level Button
+    p = game.sprites.button.cloneCreate()
+    p.id = 'next'
+    p.width = 50
+    p.height = 50
+    p.x = 670
+    p.y = 450
+    p.svg = new Path2D('M10 10 L40 25 L10 40')
+
+    // Level button
+    for (let i = 1; i <= game.levels.length; i++) {
+        p = game.sprites.button.cloneCreate()
+        p.id = 'lvl'
+        p.width = 30
+        p.height = 30
+        p.x = 430 + i*40
+        p.y = 515
+        p.lvlNb = i
+    }  
+
+}
+
+game.sprites.button.update = function () {
+    // Restart level
+    if (this.id == 'restart') {
+        if (this.isClicked) {
+            game.isPaused=false
+            game.loadLevel(game.curLevel)
+        }
+        if (game.levelState != 'running' && !game.animationInProgress) {
+            if (game.levelState=='failed') {
+                this.x = 630
+                this.y = 450
+            } else {
+                this.x = 590
+                this.y = 450
+            }
+        } else {
+            this.x = 200
+            this.y = 600
+        }
+    }
+    // Play/pause
+    if (this.id == 'pause') {
+        if (this.isClicked) {
+            game.isPaused=!game.isPaused
+            if(game.isPaused) {
+                mge.sequencer.stop()
+            } else {
+                mge.sequencer.start()
+            }
+        }
+        this.isVisible=true
+        if (game.levelState!='running' && !game.animationInProgress) {this.isVisible=false}
+    }
+    // Audio
+    if (this.id == 'audio') {
+        if (this.isClicked) {
+            game.audioOn=!game.audioOn
+            if(!game.audioOn) {
+                mge.audio.volume = 0
+            } else {
+                mge.audio.volume = 0.75
+            }
+        }
+        this.isVisible=true
+        if (game.levelState!='running' && !game.animationInProgress) {this.isVisible=false}
+    }
+    // Next level
+    if (this.id == 'next') {
+        // Visibility
+        if (game.levelState=='won' &&  !game.animationInProgress) {this.isVisible=true} else {this.isVisible=false}
+        // If is cliked
+        if (this.isClicked && this.isVisible) {
+            game.isPaused=false
+            game.loadLevel(game.curLevel+1)
+        }
+    }
+    // Level
+    if (this.id == 'lvl' && this.isClicked && this.lvlNb -1 <= Number(localStorage.getItem(game.lclStorage))) {
+        game.isPaused=false
+        game.loadLevel(this.lvlNb-1)
+    }
+}
+
+game.sprites.button.drawFunction = function (ctx) {
+    if (this.id != 'lvl') {
+        // Style
+        ctx.fillStyle = game.hsl(game.mainColor,100,95)
+        ctx.strokeStyle = game.hsl(game.mainColor,100,15)
+        ctx.lineWidth = 4
+        ctx.lineCap = "round"
+        if (this.isClicked) {
+            ctx.fillStyle = "white"
+        }
+        // Draw button box
+        ctx.fillRect(0,0,50,50)
+        ctx.strokeRect(0,0,50,50)
+        // restart
+        if (this.id == 'restart') {
+            ctx.stroke(this.svg)
+        } 
+        // next
+        if (this.id == 'next') {
+            ctx.stroke(this.svg)
+        } 
+        // Pause
+        if (this.id == 'pause') {
+            if (game.isPaused) {ctx.stroke(this.svgPlay)} 
+            else {ctx.stroke(this.svgPause)}
+        } 
+        // Audio
+        if (this.id == 'audio') {
+            if (game.audioOn) {ctx.stroke(this.svgOn)} 
+            else {ctx.stroke(this.svgOff)}
+        } 
+    } else {
+        if (game.levelState != 'running' && !game.animationInProgress) {
+            // Levels
+            if (this.lvlNb -1 <= Number(localStorage.getItem(game.lclStorage))) {ctx.fillStyle = game.hsl(game.mainColor,100,95)} else {ctx.fillStyle = game.hsl(game.mainColor,50,50)}
+            ctx.strokeStyle = game.hsl(game.mainColor,100,15)
+            ctx.lineWidth = 2
+            ctx.fillRect (0,0,this.width,this.height)
+            ctx.strokeRect (0,0,this.width,this.height)
+            ctx.font = "bold 16px sans-serif"
+            ctx.textAlign = 'center'
+            ctx.textBaseline = 'middle'
+            ctx.fillStyle = game.hsl(game.mainColor,100,15)
+            ctx.fillText(this.lvlNb,this.width/2,this.height/2)
+        }
+    }
+
+}
+</script>
+        <script>
+game.sprites.cat.create = function() {
+
+    //this.drawBoundaries = true
+
+    // Init sprite properties
+    this.width = 140
+    this.height = 110
+    this.x = 200
+    this.y = 200
+    this.scaleX = 1.3
+    this.scaleY = 1.3
+    this.cleanLevel = 0
+    this.speed = 0.7
+    this.maxX = 800
+    // Constants
+    this.touchThresehold = 95
+    this.blockedThresehold = 20
+    this.touchCleanSpeed = 0.005
+    this.blockedCleanSpeed = 0.02
+    // Animation
+    this.curAnimation = 'idle'
+    this.lastAnimation = ''
+    // Load animation extension
+    mge.animation.loadExtention(this)
+    this.animation.timeBetweenFrames = 220
+
+    // Draw cat generic function
+    this.drawCat = function(ctx, pathBody, pathLegs, pathTail, pahtStain, pathEyes) {
+        ctx.fillStyle = "black"
+        ctx.strokeStyle = "black"
+        ctx.lineWidth = 3
+        ctx.lineCap = "round"
+        ctx.fill(pathBody)
+        ctx.fill(pathLegs)
+        ctx.stroke(pathTail)
+        // Tache
+        let alpha = Math.min(1,1.2-this.cleanLevel)
+        if (this.cleanLevel>=1) {alpha = 0}
+        //ctx.fillStyle = 'rgba(135,60,45,'+alpha+')'
+        //ctx.fillStyle = 'rgba(220,220,220,'+alpha+')'
+        ctx.fillStyle = 'rgba(80,220,80,'+alpha+')'
+        ctx.fill(pahtStain)
+        if (pathEyes) {
+            ctx.strokeStyle = "yellow"
+            ctx.stroke(pathEyes)
+        }
+    }
+
+    // Stain
+    this.walkStain = new Path2D("M60 44 C35 67,85 60,77 54 C90 63,96 52,95 47 C81 44,66 43,60 44")
+    this.walkStain3 = new Path2D("M60 46 C35 69,85 62,77 56 C90 65,96 54,95 49 C81 46,66 45,60 46")
+    this.blockedStain = new Path2D("M60 59 C35 82,85 75,77 69 C90 78,96 67,95 62 C81 59,66 58,60 59")
+
+    // Walk
+    this.walk1Body = new Path2D("M122 36 C100 64,50 24,38 60 C52 78,43 92,37 107 C61 55,93 56,82 107 C92 66,105 64,116 58 Q133 54,121 43")
+    this.walk1Legs = new Path2D("M38 60 C53 77,50 98,51 110 C63 40,92 71,97 110 C97 88,92 65,116 58")
+    this.walk1Tail = new Path2D("M38 60 C27 63,25 76,11 78")
+    this.walk1Image = {draw: function (ctx) {game.sprites.cat.drawCat(ctx,game.sprites.cat.walk1Body, game.sprites.cat.walk1Legs, game.sprites.cat.walk1Tail, game.sprites.cat.walkStain)}}
+
+    this.walk2Body = new Path2D("M122 36 C100 64,50 24,38 60 C55 78,47 92,46 105 C61 55,93 56,91 105 C92 66,105 64,116 58 Q133 54,121 43")
+    this.walk2Legs = new Path2D("M38 60 C53 77,50 98,51 110 C63 40,92 71,97 110 C97 88,92 65,116 58")
+    this.walk2Tail = new Path2D("M38 60 C27 63,25 76,11 78")
+    this.walk2Image = {draw: function (ctx) {game.sprites.cat.drawCat(ctx,game.sprites.cat.walk2Body, game.sprites.cat.walk2Legs, game.sprites.cat.walk2Tail, game.sprites.cat.walkStain)}}
+
+    this.walk3Body = new Path2D("M122 38 C100 66,50 26,38 62 C55 78,47 92,46 110 C61 57,93 58,89 110 C92 68,105 66,116 60 Q133 56,121 45")
+    this.walk3Legs = new Path2D("M38 62 C58 77,60 98,62 110 C57 44,96 73,105 110 C102 90,93 67,116 60")
+    this.walk3Tail = new Path2D("M38 62 C27 63,25 76,11 80")
+    this.walk3Image = {draw: function (ctx) {game.sprites.cat.drawCat(ctx,game.sprites.cat.walk3Body, game.sprites.cat.walk3Legs, game.sprites.cat.walk3Tail, game.sprites.cat.walkStain3)}}
+
+    this.walkAnimation = [this.walk1Image, this.walk2Image, this.walk3Image]
+
+    // Facing
+    this.faceBody = new Path2D("M110 36 C100 64,50 24,38 60 C55 78,47 92,46 105 C61 55,93 56,91 105 C92 66,105 64,116 58 Q133 54,122 35 Q117 48,110 36")
+    this.faceEyes = new Path2D("M110 45 Q112 48, 115 45 M119 45 Q122 48,124 45")
+    this.faceImage = {draw: function (ctx) {game.sprites.cat.drawCat(ctx,game.sprites.cat.faceBody, game.sprites.cat.walk2Legs, game.sprites.cat.walk2Tail, game.sprites.cat.walkStain, game.sprites.cat.faceEyes)}}
+
+    this.faceAnimation = [this.faceImage]
+
+    // Blocked
+    this.blockedBody = new Path2D("M121 47 C100 84,50 39,38 72 C48 78,41 92,23 110 C61 67,93 81,140 95 C91 72,110 71,120 68 Q127 64,121 54 ")
+    this.blockedLegs = new Path2D("M38 72 C40 77,19 98,13 100 C84 65,92 80,129 110 C105 88,92 65,114 68")
+    this.blockedTail = new Path2D("M37 73 C27 66,25 76,9 70")
+    this.blockedImage = {draw: function (ctx) {game.sprites.cat.drawCat(ctx,game.sprites.cat.blockedBody, game.sprites.cat.blockedLegs, game.sprites.cat.blockedTail, game.sprites.cat.blockedStain)}}
+
+    this.blockedAnimation = [this.blockedImage]
+
+}
+
+game.sprites.cat.update = function () {
+    // y
+    this.y = mge.game.height - 50 - this.height/2
+
+    // Get distance to closest shower
+    let closestShowerAbsDistance = 10000
+    let closestShowerDistance = 10000
+    game.sprites.hydro.showers.forEach(function (shower) {
+        if(shower.linkedPipe.flow < 0) {
+            if (Math.abs(shower.x-game.sprites.cat.x) < closestShowerAbsDistance) {
+                closestShowerAbsDistance = Math.abs(shower.x-game.sprites.cat.x)
+                closestShowerDistance = shower.x-game.sprites.cat.x
+            }
+        }
+    })
+    // No open shower, just walk
+    if (closestShowerAbsDistance == 10000) {
+        game.sprites.cat.x+=game.sprites.cat.speed
+        game.sprites.cat.curAnimation = 'walk'                
+    } 
+    // Cat far from shower --> walk
+    else if (closestShowerAbsDistance > game.sprites.cat.touchThresehold + 10) {
+        game.sprites.cat.x+=game.sprites.cat.speed
+        game.sprites.cat.curAnimation = 'walk'                
+    }
+    // Cat not in the shower but seeing it --> idle
+    else if (closestShowerAbsDistance > game.sprites.cat.touchThresehold) {
+        game.sprites.cat.curAnimation = 'idle'                
+    }
+    // Cat inside shower --> blocked
+    else if (closestShowerAbsDistance <= game.sprites.cat.blockedThresehold) {
+        game.sprites.cat.curAnimation = 'blocked'
+        game.sprites.cat.x+=game.sprites.cat.speed*0.5
+        game.sprites.cat.cleanLevel+=game.sprites.cat.blockedCleanSpeed
+    }
+    // Cat touched on face --> walk back
+    else if (closestShowerDistance > 0) {
+        game.sprites.cat.x-=game.sprites.cat.speed*2
+        game.sprites.cat.curAnimation = 'walk'                
+        game.sprites.cat.cleanLevel+=game.sprites.cat.touchCleanSpeed
+    }
+    // Cat end of level --> stop walkinf
+    else if (this.x > this.maxX) {
+        game.sprites.cat.curAnimation = 'idle'
+    } 
+    // Cat touched on back --> keep walking
+    else {
+        game.sprites.cat.x+=game.sprites.cat.speed*2
+        game.sprites.cat.curAnimation = 'walk'                
+        game.sprites.cat.cleanLevel+=game.sprites.cat.touchCleanSpeed
+    }
+    // Cat end of level --> stop walking
+    if (this.x > this.maxX) {
+        game.sprites.cat.curAnimation = 'idle'
+        this.x = this.maxX
+    }
+    // Cap clean level
+    if(this.cleanLevel>1) {this.cleanLevel=1}
+
+}
+
+game.sprites.cat.drawFunction = function (ctx) {
+    // If game is paused, then animation = idle
+    if (game.isPaused) {this.curAnimation='idle'}
+    // Update animation
+    if (this.curAnimation != this.lastAnimation ) {
+        if(this.curAnimation == 'idle') {
+            this.animation.frames = this.faceAnimation
+        }
+        if(this.curAnimation == 'walk') {
+            this.animation.frames = this.walkAnimation
+        }
+        if(this.curAnimation == 'blocked') {
+            this.animation.frames = this.blockedAnimation
+            // Horrible de mettre ça là...
+            game.instruments.cat.play(440,mge.audio.currentAudioTime,0.5,0.4)
+        }
+        this.animation.restart()
+    }
+    this.lastAnimation = this.curAnimation
+
+    // Draw animation
+    this.animation.draw(ctx)
+ 
+}
+</script>
+        <script>
+// *************************************************
+// *************************************************
+// Sprite general initialisation
+// *************************************************
+// *************************************************
+game.sprites.hydro.reInit = function() {
+    this.tanks = []
+    this.distributors = []
+    this.pipes = []
+    this.combos = []
+    this.valves = []
+    this.showers = []
+//    this.linkedTanks = []
+}
+game.sprites.hydro.create = function() {
+    // Constants shared by all clones
+    //this.drawBoundaries = true
+    this.width = 100
+    this.height = 100
+    // Hydro constants
+    this.flowConst = 0.5
+    this.minPipeFlow = 50
+    // List of objects by type
+    this.reInit()
+    // Colours
+    this.waterCol = game.hsl(game.mainColor,100,75)
+}
+
+// *************************************************
+// *************************************************
+// CREATE
+// *************************************************
+// *************************************************
+game.sprites.hydro.newTank = function (c) {
+    // Create tank object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'T'
+    // Hydro properties
+    o.tankWidth = c.tankWidth
+    o.tankHeight = c.tankHeight
+    o.curHeight = c.curHeight
+    o.isOpen = 1
+    // World coordinates
+    o.X = c.X
+    o.altitude = c.altitude
+    // Sprite properties
+    o.width = c.tankWidth
+    o.height = c.tankHeight
+    o.x = c.X
+    o.y = mge.game.height - c.altitude - c.tankHeight / 2
+    o.isVisible = c.isVisible || '1'
+    // Connection point
+    o.connectionPointx = o.x
+    o.connectionPointy = o.y + o.height / 2
+    // Linked objects
+    o.linkedObjects = []
+    // Push to list
+    game.sprites.hydro.tanks.push(o)
+}
+
+game.sprites.hydro.newDistributor = function (c) {
+    // Create distributor object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'D'
+    // Hydro properties
+    o.pressure = 0
+    // World coordinates
+    o.X = c.X
+    o.altitude = c.altitude
+    // Sprite properties
+    o.width = 20
+    o.height = 20
+    o.x = c.X
+    o.y = mge.game.height - c.altitude - 10
+    o.isVisible = c.isVisible || '1'
+    // Connection point
+    o.connectionPointx = o.x
+    o.connectionPointy = o.y
+    // Linked objects
+    o.linkedObjects = []
+    // Push to list
+    game.sprites.hydro.distributors.push(o)
+}
+
+game.sprites.hydro.newValve = function (c) {
+    // Create shower object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'V'
+    // Hydro properties
+    o.linkedTank = game.sprites.hydro.tanks[c.linkedTank]
+    o.linkedTank.isOpen = c.isOpen
+    o.trigger = c.trigger || 'click'
+    // World coordinates
+    //o.X = c.X
+    //o.altitude = c.altitude
+    o.X = o.linkedTank.X+15
+    o.altitude = o.linkedTank.altitude-35
+    // Sprite properties
+    o.width = 50
+    o.height = 50
+    o.x = o.X
+    o.y = mge.game.height - o.altitude - 10
+    o.isVisible = c.isVisible || '1'
+    // Push to list
+    game.sprites.hydro.valves.push(o)
+}
+
+game.sprites.hydro.newPipe = function (c) {
+    // Create pipe object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'P'
+    let idObj1 = c.obj[0].slice(1)
+    let idObj2 = c.obj[1].slice(1)
+    // Connection 1
+    if (c.obj[0][0] == 'T') {o.connection1 = game.sprites.hydro.tanks[idObj1]}
+    if (c.obj[0][0] == 'D') {o.connection1 = game.sprites.hydro.distributors[idObj1]}
+    // Connection 2
+    if (c.obj[1][0] == 'T') {o.connection2 = game.sprites.hydro.tanks[idObj2]}
+    if (c.obj[1][0] == 'D') {o.connection2 = game.sprites.hydro.distributors[idObj2]}
+    // Update 'connected objects' list of each object
+    o.connection1.linkedObjects.push(o.connection2)
+    o.connection2.linkedObjects.push(o.connection1)
+    // hydraulic properties
+    o.flow = 0
+    // Sprite properties
+    o.width = Math.abs(o.connection1.connectionPointx-o.connection2.connectionPointx)
+    o.height = Math.abs(o.connection1.connectionPointy-o.connection2.connectionPointy)
+    o.x = (o.connection1.connectionPointx+o.connection2.connectionPointx) / 2
+    o.y = (o.connection2.connectionPointy+o.connection1.connectionPointy) / 2
+    // relative connexon points inside sprite
+    o.connectionPoint1={}
+    o.connectionPoint2={}
+    // --> x
+    if (o.connection1.connectionPointx < o.connection2.connectionPointx) {
+        o.connectionPoint1.x = 0
+        o.connectionPoint2.x = o.width
+    }
+    else {
+        o.connectionPoint1.x = o.width
+        o.connectionPoint2.x = 0
+    }
+    // --> y
+    if (o.connection1.connectionPointy < o.connection2.connectionPointy) {
+        o.connectionPoint1.y = 0
+        o.connectionPoint2.y = o.height
+    }
+    else {
+        o.connectionPoint1.y = o.height
+        o.connectionPoint2.y = 0
+    }
+    o.isVisible = c.isVisible || '1'
+    // Push to list
+    game.sprites.hydro.pipes.push(o)
+}
+
+game.sprites.hydro.newCombo = function (c) {
+    // Create combo of tanks object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'C'
+    // Linked tanks
+    let tanksNb = 0
+    let tanksX = 0
+    let tanksAltitude = 0
+    let tanksWidth = 0
+    let tanksHeight = 0
+    o.linkedObjects = []
+    c.forEach(function (tankIndex) {
+        // Get tank object
+        let tank = game.sprites.hydro.tanks[tankIndex]
+        // Add to linked objects
+        o.linkedObjects.push(tank)
+        // For avg calculations
+        tanksNb+=1
+        tanksX+=tank.X
+        tanksAltitude+=tank.altitude
+        tanksWidth+=tank.width
+        tanksHeight+=tank.height
+        tank.isVisible = 0
+    })
+    // Hydro properties
+    o.curHeight = 0
+    o.tankWidth = tanksWidth
+    o.tankHeight = tanksHeight / tanksNb
+    // World coordinates
+    o.X = tanksX / tanksNb
+    o.altitude = tanksAltitude / tanksNb
+    // Sprite properties
+    o.width = o.tankWidth
+    o.height = o.tankHeight
+    o.x = o.X
+    o.y = mge.game.height - o.altitude - o.tankHeight / 2
+    o.isVisible = c.isVisible || '1'
+    // Push to list
+    game.sprites.hydro.combos.push(o)
+}
+
+game.sprites.hydro.newShower = function (c) {
+    // Create shower object
+    let o = game.sprites.hydro.cloneCreate()
+    o.type = 'S'
+    // Hydro properties
+    o.linkedPipe = game.sprites.hydro.pipes[c.triggerPipe]
+    o.isOpen = game.sprites.hydro.pipes[c.triggerPipe]
+    // World coordinates
+    o.X = c.X
+    o.altitude = c.altitude
+    // Sprite properties
+    o.width = 50
+    o.height = 50
+    o.x = c.X
+    o.y = mge.game.height - c.altitude - 10
+    o.isVisible = c.isVisible || '1'
+    // Push to list
+    game.sprites.hydro.showers.push(o)
+}
+
+//game.sprites.hydro.newLinkedTanks = function (c) {
+//    // Create combo of tanks object
+//    let o = game.sprites.hydro.cloneCreate()
+//    o.type = 'L'
+//    // Linked tanks
+//    o.sourceTank = game.sprites.hydro.tanks[c[0]]
+//    o.targetTank = game.sprites.hydro.tanks[c[1]]
+//    o.sourceHeighTrigger = game.sprites.hydro.tanks[c[1]].altitude - game.sprites.hydro.tanks[c[0]].altitude
+//    o.sourceTank.isVisible = 0
+//    o.targetTank.isVisible = 0
+//    // Hydro properties
+//    o.tankWidth = o.sourceTank.tankWidth
+//    o.tankHeight = o.sourceTank.tankHeight + o.targetTank.tankHeight
+//    o.curHeight =  o.sourceTank.curHeight + o.targetTank.curHeight
+//    // World coordinates
+//    o.X = o.sourceTank.X
+//    o.altitude = o.sourceTank.altitude
+//    // Sprite properties
+//    o.width = o.tankWidth
+//    o.height = o.tankHeight
+//    o.x = o.X
+//    o.y = mge.game.height - o.altitude - o.tankHeight / 2
+//    o.isVisible = c.isVisible || '1'
+//    // Push to list
+//    game.sprites.hydro.linkedTanks.push(o)
+//}
+
+// *************************************************
+// *************************************************
+// UPDATE
+// *************************************************
+// *************************************************
+game.sprites.hydro.update = function () {
+    game.sprites.hydro.calcTanksPressure()
+    game.sprites.hydro.updateValves()
+    game.sprites.hydro.calcDistributorsPressure()
+    game.sprites.hydro.calcPipesFlow()
+    game.sprites.hydro.updateTankCurHeight()
+//    game.sprites.hydro.transferLinkedTanks()
+    game.sprites.hydro.updateComboCurHeight()
+}
+
+game.sprites.hydro.calcTanksPressure = function () {
+    game.sprites.hydro.tanks.forEach(function (tank) {
+        // Calculate hydro properties
+        tank.volume = tank.tankWidth * tank.curHeight
+        tank.pressure = tank.altitude + tank.curHeight
+        // If tank is empty
+        if (tank.curHeight == 0) {tank.pressure = Math.min(tank.linkedObjects[0].pressure,tank.pressure)}
+    })
+}
+
+game.sprites.hydro.updateValves = function () {
+    game.sprites.hydro.valves.forEach(function (valve) {
+        // Clickable valve
+        if (valve.trigger == 'click') {
+            if (valve.isClicked) {
+                if(valve.linkedTank.isOpen == 1) {valve.linkedTank.isOpen = 0}
+                else {valve.linkedTank.isOpen = 1}
+            }
+        } else {
+            // Valve triggered by tank height
+            valve.linkedTank.isOpen = 0
+            if (game.sprites.hydro.tanks[valve.trigger.tank].curHeight >= valve.trigger.height) {valve.linkedTank.isOpen = 1}
+        }
+    })
+}
+
+game.sprites.hydro.calcDistributorsPressure = function () {
+    game.sprites.hydro.distributors.forEach(function (distributor) {
+        // Init
+        let inputPressure = 0
+        let inputNb = 0
+        distributor.pressure = 0
+        // For each linked and opened objects
+        distributor.linkedObjects.forEach(function (linkedObject) {
+            if (linkedObject.isOpen == 1) {
+                inputPressure += linkedObject.pressure
+                inputNb+=1
+            }
+        })
+        if (inputNb > 0) {distributor.pressure = inputPressure / inputNb}
+    })
+}
+
+game.sprites.hydro.calcPipesFlow = function () {
+    game.sprites.hydro.pipes.forEach(function (pipe) {
+        // Calculate flow
+        pipe.flow = pipe.connection1.pressure - pipe.connection2.pressure
+        pipe.flow = Math.round(pipe.flow * game.sprites.hydro.flowConst)
+        // If tank is closed, then flow = 0
+        if (pipe.connection1.isOpen == 0) {pipe.flow = 0} 
+        if (pipe.connection2.isOpen == 0) {pipe.flow = 0} 
+        if (pipe.flow>0 && pipe.flow < game.sprites.hydro.minPipeFlow) {pipe.flow = game.sprites.hydro.minPipeFlow}
+        if (pipe.flow<0 && pipe.flow > -game.sprites.hydro.minPipeFlow) {pipe.flow = -game.sprites.hydro.minPipeFlow}
+    })
+}
+
+game.sprites.hydro.updateTankCurHeight = function () {
+    // For each pipe, update the linked tank if exists
+    game.sprites.hydro.pipes.forEach(function (pipe) {
+        // Get linked tank and second linked object
+        let linkedTank = {}
+        if (pipe.connection1.type == 'T') {linkedTank = pipe.connection1}
+        if (pipe.connection2.type == 'T') {linkedTank = pipe.connection2}
+        // Calculate volume to move and height difference
+        let volumeToMove = pipe.flow
+        let heightDifference = volumeToMove / linkedTank.tankWidth
+        // Update tank height
+        linkedTank.curHeight -= heightDifference
+        // Check curHeight is not negative
+        if (linkedTank.curHeight < 0) {linkedTank.curHeight = 0}
+    })
+}
+
+//game.sprites.hydro.transferLinkedTanks = function () {
+//    // For each linked tanks
+//    game.sprites.hydro.linkedTanks.forEach(function (link) {
+//        // if minimal height reached in source tank, then transfer water
+//        if (link.sourceTank.curHeight > link.sourceHeighTrigger) {
+//            link.targetTank.curHeight+=link.sourceTank.curHeight-link.sourceHeighTrigger
+//            link.sourceTank.curHeight = link.sourceHeighTrigger
+//        } 
+//        // Update cur height of the linkedtanks object
+//        link.curHeight =  link.sourceTank.curHeight + link.targetTank.curHeight
+//    })
+//}
+
+game.sprites.hydro.updateComboCurHeight = function () {
+    // For each combo, update the linked tanks
+    game.sprites.hydro.combos.forEach(function (combo) {
+        // Calculate combo height
+        let comboHeight = 0
+        let tanksNb = 0
+        combo.linkedObjects.forEach(function (tank) {
+            tanksNb+=1
+            if(tank.curHeight >= 1) {
+                comboHeight += tank.curHeight
+            }
+        })
+        // Calculate average height
+        comboHeight = comboHeight / tanksNb
+        combo.curHeight = comboHeight
+        // Update linked tanks height
+        combo.linkedObjects.forEach(function (tank) {
+            tank.curHeight = comboHeight
+        })
+    })
+}
+
+// *************************************************
+// *************************************************
+// DRAW
+// *************************************************
+// *************************************************
+game.sprites.hydro.drawFunction = function (ctx) {
+    if (this.isVisible == 1 && this.drawMode == 'pipe') {
+        if (this.type == 'P') {this.drawPipe(ctx)}
+    }
+    if (this.isVisible == 1 && this.drawMode == 'distributor') {
+        if (this.type == 'D') {this.drawDistributor(ctx)}
+        if (this.type == 'V') {this.drawValve(ctx)}
+    }
+    if (this.isVisible == 1 && this.drawMode == 'other') {
+        if (this.type == 'T') {this.drawTank(ctx)}
+        if (this.type == 'S') {this.drawShower(ctx)}
+        if (this.type == 'C') {this.drawCombo(ctx)}
+        if (this.type == 'L') {this.linkTanks(ctx)}
+    }
+}
+
+game.sprites.hydro.drawTank = function (ctx) {
+    // Draw tank
+    ctx.fillStyle = "black"
+    ctx.fillRect(0, 0, this.tankWidth, this.tankHeight)
+    ctx.fillStyle = "darkgrey"
+    ctx.fillRect(2, 2, this.tankWidth-4, this.tankHeight-4)
+    ctx.fillStyle = "black"
+    ctx.fillRect(4, 4, this.tankWidth-8, this.tankHeight-8)
+    ctx.fillStyle = "dimgrey"
+    ctx.fillRect(6, 6, this.tankWidth-12, this.tankHeight-12)
+    // Draw water
+    ctx.fillStyle = this.waterCol
+    ctx.strokeStyle = "black"
+    ctx.lineWidth = 2
+    ctx.fillRect(6, this.tankHeight-6, this.tankWidth-12, -this.curHeight)
+    ctx.strokeRect(6, this.tankHeight-6, this.tankWidth-12, -this.curHeight)
+    // Draw Link to structure
+    ctx.fillStyle = game.hsl(game.mainColor,35,15)
+    ctx.fillRect(this.width/2,0,4,130-this.y+this.height/2)
+}
+
+game.sprites.hydro.drawDistributor = function (ctx) {
+    ctx.strokeStyle = "black"
+    ctx.fillStyle = "darkgrey"
+    ctx.lineWidth = 2
+    ctx.fillRect(0, 0, 20, 20)
+    ctx.strokeRect(0, 0, 20, 20)
+}
+
+game.sprites.hydro.drawValve = function (ctx) {
+    ctx.fillStyle = "black"
+    ctx.strokeStyle = "black"
+    ctx.lineWidth = 2
+    // Clickable valve
+    if (this.trigger == 'click') {
+        if (this.linkedTank.isOpen == 0) {
+            ctx.fillRect(5, 0, 10, 50)
+            ctx.fillRect(15, 15, 15, 20)
+            ctx.fillStyle = "red"
+            ctx.fillRect(30, 10, 10, 30)
+            ctx.strokeRect(30, 10, 10, 30)
+        } else {
+            ctx.fillRect(15, 0, 10, 50)
+            ctx.fillRect(20, 15, 20, 20)
+            ctx.fillStyle = "green"
+            ctx.fillRect(40, 10, 10, 30)
+            ctx.strokeRect(40, 10, 10, 30)
+        }
+    } else {
+    // Triggered valve
+        if (this.linkedTank.isOpen == 0) {
+            // Valve
+            ctx.fillRect(-10, 15, 40, 20)
+            ctx.fillRect(5, 0, 10, 50)
+            // Link to tank (left)
+            ctx.fillStyle = "red"
+            ctx.fillRect(-10,23,-this.trigger.length,4)
+            ctx.strokeRect(-10,23,-this.trigger.length,4)
+        } else {
+            // Valve
+            ctx.fillRect(-10, 15, 10, 20)
+            ctx.fillRect(20, 15, 10, 20)
+            // Link to tank
+            ctx.fillStyle = "green"
+            ctx.fillRect(-10,23,-this.trigger.length,4)
+            ctx.strokeRect(-10,23,-this.trigger.length,4)
+        }
+    }
+}
+
+game.sprites.hydro.drawPipe = function (ctx) {
+
+    ctx.beginPath()
+    ctx.moveTo(this.connectionPoint1.x,this.connectionPoint1.y)
+    ctx.lineTo(this.connectionPoint1.x,this.connectionPoint2.y)
+    ctx.lineTo(this.connectionPoint2.x,this.connectionPoint2.y)
+
+    // Draw pipe border
+    ctx.lineJoin = "round"
+    ctx.strokeStyle = "black"
+    ctx.lineWidth = 22
+    ctx.stroke()
+    ctx.strokeStyle = "darkgrey"
+    ctx.lineWidth = 18
+    ctx.stroke()
+    ctx.strokeStyle = "black"
+    ctx.lineWidth = 14
+    ctx.stroke()
+    // Water
+    ctx.strokeStyle = "dimgrey"
+    //if (Math.abs(this.flow) > 0) {ctx.strokeStyle = this.waterCol}
+    if (Math.abs(this.flow) > 0) {ctx.strokeStyle = this.waterCol}
+    if (this.connection1.curHeight != 0 && this.connection1.isOpen == 1) {ctx.strokeStyle = this.waterCol}
+    if (this.connection2.curHeight != 0 && this.connection2.isOpen == 1) {ctx.strokeStyle = this.waterCol}
+    ctx.lineWidth = 10
+    ctx.stroke()
+}
+
+game.sprites.hydro.drawShower = function (ctx) {
+    // Draw shower
+    ctx.strokeStyle = "black"
+    ctx.fillStyle = "darkgrey"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(this.width/2,-2)
+    ctx.lineTo(this.width+2,this.height+2)
+    ctx.lineTo(-2,this.height+2)
+    ctx.lineTo(this.width/2,-2)
+    ctx.fill()
+    ctx.stroke()
+    // Draw water
+    if(this.linkedPipe.flow < 0 && game.levelState=='running') {
+        ctx.fillStyle = this.waterCol
+        ctx.fillRect(-3,53,56,122)
+    }
+}
+
+game.sprites.hydro.drawCombo = function (ctx) {
+    // Draw as a tank
+    this.drawTank(ctx)
+}
+
+//game.sprites.hydro.linkTanks = function (ctx) {
+//    // Draw as a tank
+//    this.drawTank(ctx)
+//}
+
+</script>
+        <script>
+game.sprites.decoration.create = function() {
+    //this.drawBoundaries = true
+
+    // End level
+    p = game.sprites.decoration.cloneCreate()
+    p.id = 'endLevel'
+    p.width = 700
+    p.height = 350
+    p.x = 630
+    p.y = 330
+    p.txt = ''
+    p.curDisplayScore = 0
+
+    // Arrow
+    p = game.sprites.decoration.cloneCreate()
+    p.id = 'arrow'
+    p.width = 100
+    p.height = 100
+    p.x = 750
+    p.y = 395
+    p.path = new Path2D("M0 50 L20 30 V40 L100 50 L20 60 V70 L0 50")
+    p.vx = 1
+
+    // Help
+    p = game.sprites.decoration.cloneCreate()
+    p.id = 'help'
+    p.width = 100
+    p.height = 100
+    p.x = 740
+    p.y = 480
+
+    // Perfect hit
+    p = game.sprites.decoration.cloneCreate()
+    p.id = 'perfect'
+    p.width = 0
+    p.height = 0
+    p.x = 650
+    p.y = 300
+    p.perfectTxt = 'GREAT!'
+
+    // PAuse
+    p = game.sprites.decoration.cloneCreate()
+    p.id = 'pause'
+    p.width = 0
+    p.height = 0
+    p.x = 650
+    p.y = 150
+}
+
+game.sprites.decoration.update = function () {
+    // End level
+    if (this.id == 'endLevel') {
+        if (game.levelState == 'running') {
+            this.scaleY=0
+            this.curDisplayScore=0
+        }
+        else {
+            game.animationInProgress=true
+            this.scaleY+=0.05
+        }
+        if (this.scaleY>=1) {
+            this.scaleY=1
+            // Clean level progression
+            if (this.curDisplayScore<game.sprites.cat.cleanLevel*100) {
+                this.curDisplayScore+=2
+            } else {game.animationInProgress=false}
+        }
+        if (game.levelState=='failed') {this.txt='LEVEL ' + Number(game.curLevel+1) + ' FAILED'}
+        else {this.txt='LEVEL ' + Number(game.curLevel+1) + ' COMPLETED'}
+        if (this.curDisplayScore<game.sprites.cat.cleanLevel*100) {this.txt=''}
+    }
+    // Arrow
+    if (this.id == 'arrow') {
+        if (this.x < 740) {this.vx=0.4}
+        if (this.x > 760) {this.vx=-0.4}
+        this.x+=this.vx
+    }
+    // Perfect
+    if (this.id == 'perfect' && game.sprites.cat.curAnimation == 'blocked') {
+        this.scaleX = Math.min(1,this.scaleX+0.05)
+        this.scaleY = Math.min(1,this.scaleY+0.05)
+    }
+    if (this.id == 'perfect' && game.sprites.cat.curAnimation != 'blocked') {
+        this.scaleX=0
+        this.scaleY=0
+        let array = ['GREAT!','AMAZING!','FANTASTIC!','SUPERB!','EXCELLENT!','NICE!']
+        this.perfectTxt=array[Math.floor(Math.random() * array.length)]
+    }
+}
+
+game.sprites.decoration.drawFunction = function (ctx) {
+    // End level
+    if (this.id == 'endLevel' && game.levelState != 'running') {
+        // Rectangle
+        ctx.fillStyle = game.hsl(game.mainColor,100,98)
+        ctx.strokeStyle = game.hsl(game.mainColor,100,15)
+        ctx.lineWidth = 4
+        ctx.fillRect(0,0,this.width,this.height+50)
+        ctx.strokeRect(0,0,this.width,this.height+50)
+        // Text
+        ctx.font = "bold 50px sans-serif"
+        ctx.fillStyle = game.hsl(game.mainColor,100,15)
+        ctx.textAlign = 'center'
+        ctx.fillText(this.txt,this.width/2,80)
+        // Score bar
+        ctx.fillRect(100,190,this.curDisplayScore*5,50)
+        ctx.strokeRect(100,190,500,50)
+        ctx.fillText(Math.round(this.curDisplayScore) + '%',this.width/2,150)
+    }
+    // Arrow
+    if (this.id == 'arrow' && game.curLevel == 0 && game.levelState == 'running') {
+        ctx.fillStyle = 'yellow'
+        ctx.strokeStyle = 'black'
+        ctx.lineWidth = 2
+        ctx.fill(this.path)
+        ctx.stroke(this.path)
+    }
+    // Help
+    if (this.id == 'help' && game.curLevel == 0 && game.levelState == 'running') {
+        ctx.fillStyle = 'black'
+        ctx.font = "bold 12px sans-serif"
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('OPEN / CLOSE THE TAP',80,0)
+    }
+    if (this.id == 'help' && game.curLevel == 3 && game.levelState == 'running') {
+        ctx.fillStyle = 'black'
+        ctx.font = "bold 12px sans-serif"
+        ctx.fillText('REACH THIS POINT TO OPEN VALVE',40,50)
+    }
+    // Perfect hit
+    if (this.id == 'perfect' && game.sprites.cat.curAnimation == 'blocked') {
+        ctx.fillStyle = '#FF0000'
+        ctx.strokeStyle = 'black'
+        ctx.font = "bold 200px sans-serif"
+        ctx.lineWidth = 4
+        ctx.fillText(this.perfectTxt,0,0)
+        ctx.strokeText(this.perfectTxt,0,0)
+    }
+    // Pause
+    if (this.id == 'pause' && game.isPaused && game.levelState=='running') {
+        ctx.fillStyle = 'yellow'
+        ctx.strokeStyle = 'black'
+        ctx.font = "bold 200px sans-serif"
+        ctx.lineWidth = 4
+        ctx.fillText('PAUSE',0,0)
+        ctx.strokeText('PAUSE',0,0)
+    }
+}
+</script>
+        <script>
+game.sprites.restartContinue.create = function() {
+    //this.drawBoundaries = true
+    this.width = 200
+    this.height = 50
+    this.x = 640
+    // Restart
+    p = game.sprites.restartContinue.cloneCreate()
+    p.id = 'restart'
+    p.y = 495
+    p.txt = 'RESTART'
+    // Continue
+    p = game.sprites.restartContinue.cloneCreate()
+    p.id = 'continue'
+    p.y = 430
+    p.txt = 'CONTINUE'
+    // Play
+    p = game.sprites.restartContinue.cloneCreate()
+    p.id = 'play'
+    p.y = 430
+    p.txt = 'PLAY'
+}
+
+game.sprites.restartContinue.update = function () {
+    // There is a level in local storage
+    if (Number(localStorage.getItem(game.lclStorage) || '0') > 0) {
+        if (this.id == 'continue') {
+            this.isVisible = true
+            if (this.isClicked) {
+                game.songs.mainSong.playSong()
+                game.curLevel = Number(localStorage.getItem(game.lclStorage))
+                mge.game.changeScene(game.scenes.main)
+            }
+        }
+        if (this.id == 'restart') {
+            this.isVisible = true
+            if (this.isClicked) {
+                game.songs.mainSong.playSong()
+                //localStorage.removeItem(game.lclStorage)
+                game.curLevel = 0
+                mge.game.changeScene(game.scenes.main)
+            }
+        }
+        if (this.id == 'play') {this.isVisible = false}
+    } else {
+    // There is no level in local storage
+        if (this.id == 'continue') {this.isVisible = false}
+        if (this.id == 'restart') {this.isVisible = false}
+        if (this.id == 'play') {
+            this.isVisible = true
+            if (this.isClicked) {
+                game.songs.mainSong.playSong()
+                game.curLevel = 0
+                mge.game.changeScene(game.scenes.main)
+            }
+        }
+    }
+}
+
+game.sprites.restartContinue.drawFunction = function (ctx) {
+        ctx.fillStyle = game.hsl(game.mainColor,100,95)
+        ctx.strokeStyle = game.hsl(game.mainColor,100,5)
+        ctx.lineWidth = 3
+        ctx.fillRect(0,0,this.width,this.height)
+        ctx.strokeRect(0,0,this.width,this.height)
+        // Text
+        ctx.font = "bold 20px sans-serif"
+        ctx.fillStyle = game.hsl(game.mainColor,100,5)
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(this.txt,this.width/2,this.height/2)
+}
+</script>
+
+        <!-- Scenes  -->  
+        <script>
+//////////////////////
+// Start scene 
+//////////////////////
+game.scenes.boot.start = function() {
+    // Load instruments
+    game.instruments.init()
+    // Load songs
+    game.songs.init()
+    // Create background
+    game.background.create()
+    // Create sprites
+    game.sprites.button.create()
+    game.sprites.cat.create()
+    game.sprites.hydro.create()
+    game.sprites.decoration.create()
+    game.sprites.restartContinue.create()
+    // Init cat
+    game.sprites.cat.x = 550
+    game.sprites.cat.maxX = 640
+    game.sprites.cat.cleanLevel = 1
+    // Green ball for introducvtion
+    game.ball={x:mge.game.width/2,y:100}
+    // Play song
+    //game.songs.mainSong.playSong()
+}
+
+//////////////////////
+// Update scene
+//////////////////////
+game.scenes.boot.update = function() {
+    game.sprites.cat.update()
+    // When cat in the center:
+    if(game.sprites.cat.x >= game.sprites.cat.maxX) {
+        game.sprites.cat.cleanLevel*=0.97
+    }
+    // When cat is dirty
+    if (game.sprites.cat.cleanLevel <= 0.4) {
+        game.sprites.restartContinue.cloneExecuteForEach('update')
+    }
+    // Force y position of cat
+    game.sprites.cat.y = 300
+    // Ball
+    game.ball.y = Math.min(300,game.ball.y+1.5)
+}
+
+//////////////////////
+// Draw scene
+//////////////////////
+game.scenes.boot.draw = function() {
+    // Backgroud
+    let ctx = mge.game.context
+    ctx.fillStyle = game.hsl(game.mainColor,100,70)
+    ctx.fillRect(0,0,mge.game.width,mge.game.height)
+    // Ball
+    ctx.fillStyle = '#008000'
+    ctx.beginPath()
+    ctx.arc(game.ball.x, game.ball.y,9,0,2*Math.PI)
+    ctx.fill()
+    // Sprites & title
+    game.sprites.cat.draw()
+    // Title 'T'
+    ctx.font = "bold 150px sans-serif"
+    ctx.fillStyle = '#008000'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('T',mge.game.width/2,150)
+    // Title other letters
+    let a = 1-game.sprites.cat.cleanLevel
+    ctx.fillStyle = 'rgba(0,0,0,'+a+')'
+    ctx.fillText('WASH    HE CAT',mge.game.width/2+20,150)
+    // JS13
+    ctx.font = "italic bold 40px sans-serif"
+    ctx.fillStyle = 'black'
+    ctx.fillText('A game created for JS13K 2025 challenge',mge.game.width/2,610)
+    // Homer Dilpleu
+    ctx.font = "italic bold 20px sans-serif"
+    ctx.fillText('by Homer Dilpleu',mge.game.width/2,650)
+    if (game.sprites.cat.cleanLevel <= 0.4) {
+        // Buttons
+        game.sprites.restartContinue.cloneExecuteForEach('draw')
+    }
+}
+</script>
+        <script>
+//////////////////////
+// Start scene 
+//////////////////////
+game.scenes.main.start = function() {
+    // Start curlevel
+    game.background.generate()
+    game.loadLevel(game.curLevel)
+}
+
+//////////////////////
+// Update scene
+//////////////////////
+game.scenes.main.update = function() {
+    // Get level state
+    game.getLevelState()
+    // Update sprites
+    game.sprites.decoration.cloneExecuteForEach('update')
+    if (!game.isPaused) {
+        game.sprites.cat.update()
+        game.sprites.hydro.update()
+    }
+    game.sprites.button.cloneExecuteForEach('update')
+    // Update local storge if nneded
+    if(game.levelState=='won'){localStorage.setItem(game.lclStorage, Math.max(game.curLevel,Number(localStorage.getItem(game.lclStorage)))) }
+}
+
+//////////////////////
+// Draw scene
+//////////////////////
+game.scenes.main.draw = function() {
+    // Draw backgroun
+    game.background.draw()
+    // Draw hydraulic components
+    game.sprites.hydro.drawMode = 'pipe'
+    game.sprites.hydro.cloneExecuteForEach('draw')
+    game.sprites.hydro.drawMode = 'other'
+    game.sprites.hydro.cloneExecuteForEach('draw')
+    game.sprites.hydro.drawMode = 'distributor'
+    game.sprites.hydro.cloneExecuteForEach('draw')
+    // Draw sprites
+    game.sprites.decoration.cloneExecuteForEach('draw')
+    game.sprites.button.cloneExecuteForEach('draw')
+    game.sprites.cat.draw()
+}
+</script>
+
+    <script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body>
+
+</html>

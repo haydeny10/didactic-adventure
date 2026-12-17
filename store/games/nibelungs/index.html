@@ -1,0 +1,5316 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+The Treasure of the Nibelungs by Sebastian Dorn (sebadorn), js13k 2023 — MIT licence; ZzFX Micro by Frank Force (MIT); timer based on LittleJS by Frank Force (MIT)
+-->
+
+<title>The Treasure of the Nibelungs</title>
+<style>
+*{margin:0;padding:0;user-select:none}
+html{background:#111;height:100%}
+body{align-items:center;display:flex;height:100%;overflow:hidden}
+canvas{left:0;position:absolute;top:0;z-index:2}
+#c{z-index:1}
+</style>
+<script>
+// ZzFX - Zuper Zmall Zound Zynth - Micro Edition
+// MIT License - Copyright 2019 Frank Force
+// https://github.com/KilledByAPixel/ZzFX
+
+// This is a tiny build of zzfx with only a zzfx function to play sounds.
+// You can use zzfxV to set volume.
+// Feel free to minify it further for your own needs!
+
+'use strict';let zzfx,zzfxV,zzfxX
+
+// ZzFXMicro - Zuper Zmall Zound Zynth - v1.2.1 by Frank Force ~ 880 bytes
+zzfxV=.3    // volume
+zzfx=       // play sound
+(p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=
+0,B=0,M=Math,R=44100,d=2*M.PI,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,g
+=0,H=0,a=0,n=1,I=0,J=0,f=0,x,h)=>{e=R*e+9;m*=R;r*=R;t*=R;c*=R;y*=500*d/R**3;A*=d
+/R;v*=d/R;z*=R;l=R*l|0;for(h=e+m+r+t+c|0;a<h;k[a++]=f)++J%(100*F|0)||(f=q?1<q?2<
+q?3<q?M.sin((g%d)**3):M.max(M.min(M.tan(g),1),-1):1-(2*g/d%2+2)%2:1-4*M.abs(M.
+round(g/d)-g/d):M.sin(g),f=(l?1-B+B*M.sin(d*a/l):1)*(0<f?1:-1)*M.abs(f)**D*zzfxV
+*p*(a<e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)/t*w:0),f=c?f/2+(c>a?0:
+(a<h-c?1:(h-a)/c)*k[a-c|0]/2):f),x=(b+=u+=y)*M.cos(A*H++),g+=x-x*E*(1-1E9*(M.sin
+(a)+1)%2),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l||(b=C,u=G,n=n||1);p=zzfxX.
+createBuffer(1,h,R);p.getChannelData(0).set(k);b=zzfxX.createBufferSource();b.
+buffer=p;b.connect(zzfxX.destination);b.start();return b};zzfxX=new AudioContext;
+</script>
+<script>
+'use strict';
+
+
+/**
+ * @namespace js13k
+ */
+// eslint-disable-next-line no-redeclare
+const js13k = {
+
+
+	// Config
+	FONT_SANS: 'Arial, sans-serif',
+	FONT_SERIF: '"Times New Roman", serif',
+	FONT_MONO: '"Courier New", monospace',
+	TARGET_FPS: 60,
+	TILE_SIZE: 96,
+	TILE_SIZE_HALF: 48,
+
+	STATE_IDLE: 1,
+	STATE_WALKING: 2,
+	STATE_DEAD: 3,
+
+
+	/**
+	 * Calculate the overlapping area of two axis-aligned bounding boxes.
+	 * @param  {object} a   - An axis-aligned bounding box.
+	 * @param  {number} a.h - Height.
+	 * @param  {number} a.w - Width.
+	 * @param  {number} a.x - Position on X axis.
+	 * @param  {number} a.y - Position on Y axis.
+	 * @param  {object} b   - An axis-aligned bounding box.
+	 * @param  {number} b.h - Height.
+	 * @param  {number} b.w - Width.
+	 * @param  {number} b.x - Position on X axis.
+	 * @param  {number} b.y - Position on Y axis.
+	 * @return {number}
+	 */
+	calcOverlap( a, b ) {
+		let overlapX = Math.min( a.x + a.w, b.x + b.w ) - Math.max( a.x, b.x );
+		overlapX = ( overlapX < 0 ) ? 0 : overlapX;
+
+		let overlapY = Math.min( a.y + a.h, b.y + b.h ) - Math.max( a.y, b.y );
+		overlapY = ( overlapY < 0 ) ? 0 : overlapY;
+
+		return overlapX * overlapY;
+	},
+
+
+	/**
+	 *
+	 * @param  {number} id
+	 * @return {js13k.Level?}
+	 */
+	getLevel( id ) {
+		if( id == 1 ) {
+			return new js13k.Level.Intro();
+		}
+
+		if( id == 2 ) {
+			return new js13k.Level.Tutorial();
+		}
+
+		if( id == 3 ) {
+			return new js13k.Level.Port();
+		}
+
+		if( id == 4 ) {
+			return new js13k.Level.Ship();
+		}
+
+		if( id == 5 ) {
+			return new js13k.Level.Finale();
+		}
+
+		if( id == 6 ) {
+			return new js13k.Level.Ending();
+		}
+	},
+
+
+	/**
+	 *
+	 */
+	init() {
+		js13k.Input.init();
+
+		js13k.Renderer.init( () => {
+			js13k.Renderer.level = new js13k.Level.Start();
+			js13k.Renderer.mainLoop();
+		} );
+	},
+
+
+	/**
+	 *
+	 * @return {object?}
+	 */
+	loadGame() {
+		const json = localStorage.getItem( '2023_sd_nibelungs.save' );
+		return json ? JSON.parse( json ) : null;
+	},
+
+
+	/**
+	 * Check if two axis-aligned bounding boxes overlap.
+	 * @param  {object} a   - An axis-aligned bounding box.
+	 * @param  {number} a.h - Height.
+	 * @param  {number} a.w - Width.
+	 * @param  {number} a.x - Position on X axis.
+	 * @param  {number} a.y - Position on Y axis.
+	 * @param  {object} b   - An axis-aligned bounding box.
+	 * @param  {number} b.h - Height.
+	 * @param  {number} b.w - Width.
+	 * @param  {number} b.x - Position on X axis.
+	 * @param  {number} b.y - Position on Y axis.
+	 * @return {boolean}
+	 */
+	overlap( a, b ) {
+		return this.calcOverlap( a, b ) > Number.EPSILON;
+	},
+
+
+	/**
+	 *
+	 * @param {number} levelId
+	 */
+	saveGame( levelId ) {
+		if( levelId < 2 || levelId > 5 ) {
+			return;
+		}
+
+		localStorage.setItem(
+			'2023_sd_nibelungs.save',
+			JSON.stringify( { level: levelId } )
+		);
+	},
+
+
+};
+
+
+window.addEventListener( 'load', () => js13k.init() );
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Vector2D = class {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {number} [x = 0]
+	 * @param {number} [y = 0]
+	 */
+	constructor( x = 0, y = 0 ) {
+		this.x = x;
+		this.y = y;
+	}
+
+
+	/**
+	 *
+	 * @return {js13k.Vector2D}
+	 */
+	clone() {
+		return new js13k.Vector2D( this.x, this.y );
+	}
+
+
+	/**
+	 * Get the length of the vector.
+	 * @return {number} Length of the vector.
+	 */
+	length() {
+		if( this.x + this.y == 0 ) {
+			return 0;
+		}
+
+		return Math.sqrt( this.x * this.x + this.y * this.y );
+	}
+
+
+	/**
+	 * Multiply with a number.
+	 * @param  {number} v
+	 * @return {js13k.Vector2D}
+	 */
+	mul( v ) {
+		this.x *= v;
+		this.y *= v;
+
+		return this;
+	}
+
+
+	/**
+	 * Normalize the vector.
+	 * @return {js13k.Vector2D}
+	 */
+	normalize() {
+		const length = this.length();
+
+		if( length ) {
+			this.x /= length;
+			this.y /= length;
+		}
+
+		return this;
+	}
+
+
+	/**
+	 *
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	set( x, y ) {
+		this.x = x;
+		this.y = y;
+	}
+
+
+	/**
+	 * Subtract a vector.
+	 * @param  {js13k.Vector2D} v
+	 * @return {js13k.Vector2D}
+	 */
+	sub( v ) {
+		this.x -= v.x;
+		this.y -= v.y;
+
+		return this;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+/**
+ * @namespace js13k.Audio
+ */
+js13k.Audio = {
+
+
+	ATTACK: [.3,0,8,.01,.01,.01,1,2.29,86,,,,,,-82,,,.42,.01],
+	DAMAGE_TAKEN: [.15,0,68,.02,.01,.18,2,1.89,-0.3,,,,,1.4,,.3,,.59,.06,.12],
+	DODGE: [.15,0,382,.1,.01,.09,,2.2,-1.2,-3.8,,,,5,,,,.48,.05],
+	SELECT: [.2,0,883,.01,.07,,1,1.74,,,366,.1,.06,,,,,.62,.01],
+
+
+	/**
+	 *
+	 * @param {number[]} sound
+	 */
+	play( sound ) {
+		zzfx( ...sound );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+/**
+ * @namespace js13k.Input
+ */
+js13k.Input = {
+
+
+	ACTION: {
+		PAUSE: 1,
+		DO: 2,
+		CANCEL: 3,
+		ATTACK: 4,
+		INTERACT: 5,
+		DODGE: 6,
+
+		LEFT: 10,
+		UP: 11,
+		RIGHT: 12,
+		DOWN: 13,
+
+		SELECT_NEXT: 14,
+		SELECT_PREV: 15,
+	},
+
+	_gpButtons: {},
+	_ignoreUntilReleased: {},
+	_on: {
+		'gp_connect': [],
+		'gp_disconnect': []
+	},
+	_onKeyDown: {},
+	_onKeyUp: {},
+
+	gamepads: {},
+	keystate: {},
+	numGamepads: 0,
+
+
+	/**
+	 *
+	 */
+	buildActionKeyMap() {
+		// I wish I knew which gamepad button is which, but it is
+		// absolutely inconsistent on Linux with Firefox and Chromium.
+		this.ACTION_KEY_MAP = {
+			[this.ACTION.PAUSE]: {
+				keyboard: ['Escape'],
+				gamepad: [9]
+			},
+			[this.ACTION.UP]: {
+				keyboard: ['ArrowUp', 'KeyW', 'KeyZ', 'KeyY'], // Z: French layout, Y: Also french layout, because Firefox behaves weird
+				gamepad: [12]
+			},
+			[this.ACTION.LEFT]: {
+				keyboard: ['ArrowLeft', 'KeyA', 'KeyQ'], // Q: French layout
+				gamepad: [14]
+			},
+			[this.ACTION.DOWN]: {
+				keyboard: ['ArrowDown', 'KeyS'],
+				gamepad: [13]
+			},
+			[this.ACTION.RIGHT]: {
+				keyboard: ['ArrowRight', 'KeyD'],
+				gamepad: [15]
+			},
+			[this.ACTION.ATTACK]: {
+				keyboard: ['Space', 'Enter'],
+				gamepad: [0, 2] // X, Square?
+			},
+			[this.ACTION.DODGE]: {
+				keyboard: ['ShiftLeft', 'ShiftRight'],
+				gamepad: [4, 5] // R1, R2
+			},
+			[this.ACTION.DO]: {
+				keyboard: ['Space', 'Enter'],
+				gamepad: [0, 2] // X, Square?
+			},
+			[this.ACTION.INTERACT]: {
+				keyboard: ['KeyE', 'CtrlLeft'],
+				gamepad: [1, 3] // Triangle, Circle?
+			},
+		};
+	},
+
+
+	/**
+	 *
+	 * @return {object}
+	 */
+	getDirections() {
+		let x = 0;
+		let y = 0;
+
+		if( this.isPressed( this.ACTION.LEFT ) ) {
+			x = -1;
+		}
+		else if( this.isPressed( this.ACTION.RIGHT ) ) {
+			x = 1;
+		}
+
+		if( this.isPressed( this.ACTION.UP ) ) {
+			y = -1;
+		}
+		else if( this.isPressed( this.ACTION.DOWN ) ) {
+			y = 1;
+		}
+
+		if( !x || !y ) {
+			const threshold = 0.3;
+
+			for( const index in this.gamepads ) {
+				const gp = this.gamepads[index];
+
+				if( gp.axes[0] && Math.abs( gp.axes[0] ) > threshold ) {
+					x = ( gp.axes[0] > 0 ) ? 1 : -1;
+				}
+				else if( gp.axes[2] && Math.abs( gp.axes[2] ) > threshold ) {
+					x = ( gp.axes[2] > 0 ) ? 1 : -1;
+				}
+
+				if( gp.axes[1] && Math.abs( gp.axes[1] ) > threshold ) {
+					y = ( gp.axes[1] > 0 ) ? 1 : -1;
+				}
+				else if( gp.axes[3] && Math.abs( gp.axes[3] ) > threshold ) {
+					y = ( gp.axes[3] > 0 ) ? 1 : -1;
+				}
+			}
+		}
+
+		return { x, y };
+	},
+
+
+	/**
+	 * Get the keyboard key codes and gamepad
+	 * button codes for a certain action.
+	 * @param  {number} action
+	 * @return {object}
+	 */
+	getKeysForAction( action ) {
+		return this.ACTION_KEY_MAP[action];
+	},
+
+
+	/**
+	 * Initialize the input handler.
+	 */
+	init() {
+		this.buildActionKeyMap();
+		this.registerEvents();
+	},
+
+
+	/**
+	 *
+	 * @param  {number}   action
+	 * @param  {?boolean} forget
+	 * @return {boolean}
+	 */
+	isPressed( action, forget ) {
+		const keys = this.getKeysForAction( action );
+
+		for( const key of keys.keyboard ) {
+			if( this.isPressedKey( key, forget ) ) {
+				return true;
+			}
+		}
+
+		for( const key of keys.gamepad ) {
+			if( this.isPressedGamepad( key, forget ) ) {
+				return true;
+			}
+		}
+
+		// Also check axes.
+		// Has to be done as workaround for Firefox which does
+		// not recognize D-Pad input as buttons on Linux.
+		// @see https://bugzilla.mozilla.org/show_bug.cgi?id=1464940
+		if( action == this.ACTION.LEFT ) {
+			for( const index in this.gamepads ) {
+				const gp = this.gamepads[index];
+
+				if( gp.axes[6] && gp.axes[6] <= -0.2 ) {
+					if( this._ignoreUntilReleased['axis6-'] ) {
+						return false;
+					}
+
+					if( forget ) {
+						this._ignoreUntilReleased['axis6-'] = true;
+					}
+
+					return true;
+				}
+			}
+		}
+		else if( action == this.ACTION.RIGHT ) {
+			for( const index in this.gamepads ) {
+				const gp = this.gamepads[index];
+
+				if( gp.axes[6] && gp.axes[6] >= 0.2 ) {
+					if( this._ignoreUntilReleased['axis6+'] ) {
+						return false;
+					}
+
+					if( forget ) {
+						this._ignoreUntilReleased['axis6+'] = true;
+					}
+
+					return true;
+				}
+			}
+		}
+		else if( action == this.ACTION.UP ) {
+			for( const index in this.gamepads ) {
+				const gp = this.gamepads[index];
+
+				if( gp.axes[7] && gp.axes[7] <= -0.2 ) {
+					if( this._ignoreUntilReleased['axis7-'] ) {
+						return false;
+					}
+
+					if( forget ) {
+						this._ignoreUntilReleased['axis7-'] = true;
+					}
+
+					return true;
+				}
+			}
+		}
+		else if( action == this.ACTION.DOWN ) {
+			for( const index in this.gamepads ) {
+				const gp = this.gamepads[index];
+
+				if( gp.axes[7] && gp.axes[7] >= 0.2 ) {
+					if( this._ignoreUntilReleased['axis7+'] ) {
+						return false;
+					}
+
+					if( forget ) {
+						this._ignoreUntilReleased['axis7+'] = true;
+					}
+
+					return true;
+				}
+			}
+		}
+
+		return false;
+	},
+
+
+	/**
+	 * Check if a button is currently being pressed.
+	 * @param  {number}  code   - Button code.
+	 * @param  {boolean} forget
+	 * @return {boolean}
+	 */
+	isPressedGamepad( code, forget ) {
+		for( const index in this.gamepads ) {
+			const buttons = this.gamepads[index].buttons;
+			const button = buttons[code];
+
+			if( button && button.pressed ) {
+				if( this._ignoreUntilReleased[code] ) {
+					return false;
+				}
+
+				if( forget ) {
+					this._ignoreUntilReleased[code] = true;
+				}
+
+				return true;
+			}
+		}
+
+		return false;
+	},
+
+
+	/**
+	 * Check if a key is currently being pressed.
+	 * @param  {number}  code   - Key code.
+	 * @param  {boolean} forget
+	 * @return {boolean}
+	 */
+	isPressedKey( code, forget ) {
+		const ks = this.keystate[code];
+
+		if( ks && ks.time ) {
+			if( forget ) {
+				ks.time = 0;
+				ks.waitForReset = true;
+			}
+
+			return true;
+		}
+
+		return false;
+	},
+
+
+	// /**
+	//  * Remove an event listener.
+	//  * @param {string}    type
+	//  * @param {?function} cb
+	//  */
+	// off( type, cb ) {
+	// 	if( typeof cb !== 'function' ) {
+	// 		this._on[type] = [];
+	// 		return;
+	// 	}
+
+	// 	const pos = this._on[type].indexOf( cb );
+
+	// 	if( pos >= 0 ) {
+	// 		this._on[type].splice( pos, 1 );
+	// 	}
+	// },
+
+
+	/**
+	 * Add an event listener.
+	 * @param {string}   type
+	 * @param {function} cb
+	 */
+	on( type, cb ) {
+		this._on[type].push( cb );
+	},
+
+
+	/**
+	 * Add a listener for the keydown event.
+	 * @param {string}   code - Key code.
+	 * @param {function} cb   - Callback.
+	 */
+	onKeyDown( code, cb ) {
+		const list = this._onKeyDown[code] || [];
+		list.push( cb );
+		this._onKeyDown[code] = list;
+	},
+
+
+	/**
+	 * Add a listener for the keyup event.
+	 * @param {string}   code - Key code.
+	 * @param {function} cb   - Callback.
+	 */
+	onKeyUp( code, cb ) {
+		const list = this._onKeyUp[code] || [];
+		list.push( cb );
+		this._onKeyUp[code] = list;
+	},
+
+
+	/**
+	 *
+	 */
+	registerEvents() {
+		document.body.onkeydown = ev => {
+			const ks = this.keystate[ev.code];
+
+			if( !ks || !ks.waitForReset ) {
+				this.keystate[ev.code] = {
+					time: Date.now()
+				};
+
+				if( this._onKeyDown[ev.code] ) {
+					this._onKeyDown[ev.code].forEach( cb => cb() );
+				}
+			}
+		};
+
+		document.body.onkeyup = ev => {
+			this.keystate[ev.code] = {
+				time: 0
+			};
+
+			if( this._onKeyUp[ev.code] ) {
+				this._onKeyUp[ev.code].forEach( cb => cb() );
+			}
+		};
+
+		window.addEventListener( 'gamepadconnected', ev => {
+			this.numGamepads++;
+			this.gamepads[ev.gamepad.index] = ev.gamepad;
+
+			this._on['gp_connect'].forEach( cb => cb() );
+		} );
+
+		window.addEventListener( 'gamepaddisconnected', ev => {
+			this.numGamepads--;
+			delete this.gamepads[ev.gamepad.index];
+
+			this._on['gp_disconnect'].forEach( cb => cb() );
+		} );
+	},
+
+
+	/**
+	 * Update gamepad data.
+	 */
+	update() {
+		const gamepads = navigator.getGamepads();
+
+		for( const gamepad of gamepads ) {
+			// Chromium has 4 indices, but they may be null as value.
+			if( !gamepad ) {
+				continue;
+			}
+
+			this.gamepads[gamepad.index] = gamepad;
+
+			for( const code in this._ignoreUntilReleased ) {
+				if( code == 'axis6-' || code == 'axis6+' ) {
+					if( !gamepad.axes[6] ) {
+						delete this._ignoreUntilReleased[code];
+					}
+				}
+				else if( code == 'axis7-' || code == 'axis7+' ) {
+					if( !gamepad.axes[7] ) {
+						delete this._ignoreUntilReleased[code];
+					}
+				}
+				else if( gamepad.buttons[code] && !gamepad.buttons[code].pressed ) {
+					delete this._ignoreUntilReleased[code];
+				}
+			}
+		}
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+/**
+ * @namespace js13k.Renderer
+ */
+js13k.Renderer = {
+
+
+	// No need to set these attributes right now.
+	// Leaving them as comment to know they (will) exist.
+	// --------------------------------------------------
+	//
+	// images: null,
+	// imageShadow: null,
+	// imagesWhite: null,
+	// patternWater: null,
+	//
+	// last: 0,
+	// level: null,
+	//
+	// cnv: null,
+	// ctx: null,
+	//
+	// cnvUI: null,
+	// ctxUI: null,
+
+	/**
+	 * Center position for the canvas content
+	 * @type {js13k.Vector2D}
+	 */
+	center: new js13k.Vector2D(),
+
+	// Scaling factor. Updated in resize().
+	scale: 1,
+	timer: 0,
+	translateX: 0,
+	translateY: 0,
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {number[]}         color
+	 * @param  {number}           sy
+	 * @param  {js13k.Character?} char
+	 * @return {HTMLCanvasElement}
+	 */
+	_getCharacterCanvas( color, sy, char, sx = 0 ) {
+		// Include a 1px transparent border around each cell (2x2)
+		// to fix jagged borders when applying rotation.
+		const [cnv, ctx] = this.getOffscreenCanvas( 36, 36 );
+
+		ctx.drawImage(
+			this.images,
+			sx, sy, 16, 16,
+			1, 1, 16, 16
+		);
+		ctx.drawImage(
+			this.images,
+			sx + 16, sy, 16, 16,
+			18, 1, 16, 16
+		);
+
+		ctx.fillStyle = '#000';
+		char && char.drawFace( ctx );
+
+		let imgData = ctx.getImageData( 1, 1, 35, 16 );
+
+		for( let i = 0; i < imgData.data.length; i += 4 ) {
+			let r = imgData.data[i];
+			let g = imgData.data[i + 1];
+			let b = imgData.data[i + 2];
+
+			// Set character color
+			if( r + g + b == 255 * 3 ) {
+				imgData.data[i] = color[0];
+				imgData.data[i + 1] = color[1];
+				imgData.data[i + 2] = color[2];
+			}
+		}
+
+		ctx.putImageData( imgData, 1, 1 );
+		ctx.putImageData( imgData, 1, 18 ); // Copy top row for bottom
+
+		// Get bottom row to convert to white
+		imgData = ctx.getImageData( 1, 18, 34, 16 );
+
+		for( let i = 0; i < imgData.data.length; i += 4 ) {
+			const alpha = imgData.data[i + 3];
+
+			// Set to white if not transparent
+			if( alpha !== 0 ) {
+				imgData.data[i] = 255; // R
+				imgData.data[i + 1] = 255; // G
+				imgData.data[i + 2] = 255; // B
+			}
+		}
+
+		ctx.putImageData( imgData, 1, 18 );
+
+		return cnv;
+	},
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {number} sx 
+	 * @param  {number} sy 
+	 * @param  {number} sw 
+	 * @param  {number} sh 
+	 * @return {HTMLCanvasElement} 
+	 */
+	_getObjectCanvas( sx, sy, sw, sh ) {
+		// Include a 1px transparent border to fix
+		// jagged borders when applying rotation.
+		const [cnv, ctx] = this.getOffscreenCanvas( sw + 2, sh + 2 );
+
+		ctx.drawImage(
+			this.images,
+			sx, sy, sw, sh,
+			1, 1, sw, sh
+		);
+
+		return cnv;
+	},
+
+
+	/**
+	 *
+	 * @param {js13k.LevelObject} o
+	 */
+	centerOn( o ) {
+		const oc = o.getOffsetCenter();
+		this.translateX = this.center.x - oc.x;
+		this.translateY = ( this.center.y - oc.y ) * this.scale;
+
+		// Limit camera offset to horizontal level limits
+		if( o.level ) {
+			const limits = o.level.limits;
+
+			this.translateX = Math.min(
+				0, Math.max( -limits.w + this.center.x * 2, this.translateX )
+			);
+		}
+
+		this.translateX *= this.scale;
+	},
+
+
+	/**
+	 *
+	 * @param {number} id
+	 */
+	changeLevel( id ) {
+		if( this.changeTimer ) {
+			return;
+		}
+
+		this.changeTimer = new js13k.Timer( this, 2 );
+		this.nextLevelId = id;
+		js13k.saveGame( id );
+	},
+
+
+	/**
+	 * Clear the canvas.
+	 */
+	clear() {
+		this.ctx.setTransform( 1, 0, 0, 1, 0, 0 );
+		this.ctx.clearRect( 0, 0, window.innerWidth, window.innerHeight );
+		this.ctxUI.setTransform( 1, 0, 0, 1, 0, 0 );
+		this.ctxUI.clearRect( 0, 0, window.innerWidth, window.innerHeight );
+	},
+
+
+	/**
+	 *
+	 * @param  {number} x0 
+	 * @param  {number} y0 
+	 * @param  {number} x1 
+	 * @param  {number} y1 
+	 * @param  {string} colorStart
+	 * @param  {string} colorEnd 
+	 * @return {CanvasGradient}
+	 */
+	createLinearGradient( x0, y0, x1, y1, colorStart = '#0003', colorEnd = '#fff1' ) {
+		const gradient = this.ctx.createLinearGradient( x0, y0, x1, y1 );
+		gradient.addColorStop( 0, colorStart );
+		gradient.addColorStop( 1, colorEnd );
+
+		return gradient;
+	},
+
+
+	/**
+	 * Draw to the canvas.
+	 */
+	draw() {
+		this.clear();
+		this.ctx.setTransform( this.scale, 0, 0, this.scale, this.translateX, this.translateY );
+		this.ctxUI.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+
+		this.level && this.level.draw();
+
+		if( this.changeTimer ) {
+			const progress = this.changeTimer.progress() * 2;
+			const w = this.cnvUI.width / this.scale * 2;
+
+			this.ctxUI.fillStyle = '#0d161e';
+			this.ctxUI.fillRect(
+				w * ( 1 - progress ), 0,
+				w, this.cnvUI.height / this.scale 
+			);
+		}
+	},
+
+
+	/**
+	 * Draw the game over screen.
+	 */
+	drawGameOver() {
+		this.ctxUI.setTransform( 1, 0, 0, 1, 0, 0 );
+		this.ctxUI.clearRect( 0, 0, window.innerWidth, window.innerHeight );
+
+		this.ctxUI.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+		this.ctxUI.fillStyle = '#0006';
+		this.ctxUI.fillRect( 0, 0, this.cnvUI.width / this.scale, this.cnvUI.height / this.scale );
+
+		this.ctxUI.fillStyle = '#fff';
+		this.ctxUI.font = '600 56px ' + js13k.FONT_MONO;
+		this.ctxUI.textAlign = 'center';
+		this.ctxUI.textBaseline = 'top';
+		this.ctxUI.fillText( 'GAME OVER', this.center.x, this.center.y - 77 );
+
+		let x = this.center.x + 60;
+
+		this.ctxUI.fillStyle = '#fa0';
+		this.ctxUI.font = '600 28px ' + js13k.FONT_MONO;
+		this.ctxUI.fillText( 'Try again', x, this.center.y - 7 );
+
+		let dw = js13k.TILE_SIZE_HALF / 2;
+		let dh = js13k.TILE_SIZE;
+		let dx = x - 155;
+		let dy = this.center.y - 42;
+		let c = {
+			x: dx + dw / 2,
+			y: dy + dh / 2
+		};
+
+		js13k.Renderer.rotateCenter( this.ctxUI, Math.PI / 2, c );
+		js13k.Renderer.scaleCenter( this.ctxUI, Math.sin( this.level.timer * 0.08 ), 1, c );
+
+		this.ctxUI.drawImage(
+			js13k.Renderer.imageWeaponSword,
+			1, 1, 8, 32,
+			dx, dy, dw, dh
+		);
+
+		this.ctxUI.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+	},
+
+
+	/**
+	 *
+	 * @param {js13k.Character} char
+	 * @param {string[]}        text
+	 */
+	drawMonologueBox( char, text ) {
+		let w = js13k.TILE_SIZE * 9;
+		let h = js13k.TILE_SIZE * 2;
+		let x = this.center.x - w / 2;
+		let y = js13k.TILE_SIZE_HALF;
+
+		this.ctxUI.fillStyle = '#0004';
+		this.ctxUI.fillRect( x - 12, y - 12, w + 24, h + 24 );
+
+		this.ctxUI.fillStyle = '#444';
+		this.ctxUI.fillRect( x, y, w, h );
+
+		this.ctxUI.drawImage(
+			char.images,
+			0, 0, 16, 16,
+			x, y + 24, 168, 168
+		);
+
+		this.ctxUI.lineWidth = 12;
+		this.ctxUI.strokeStyle = '#847e87';
+		this.ctxUI.strokeRect( x + 6, y + 6, js13k.TILE_SIZE * 2 - 12, js13k.TILE_SIZE * 2 - 12 );
+
+		this.ctxUI.fillStyle = '#fff';
+		this.ctxUI.font = '600 31px ' + js13k.FONT_MONO;
+		this.ctxUI.textAlign = 'left';
+		this.ctxUI.textBaseline = 'alphabetic';
+
+		let xText = x + 28;
+		let yText = y + 48;
+
+		text.forEach( line => {
+			this.ctxUI.fillText( line, xText + js13k.TILE_SIZE * 2, yText );
+			yText += 38;
+		} );
+	},
+
+
+	/**
+	 * Draw the pause screen.
+	 */
+	drawPause() {
+		this.ctxUI.setTransform( 1, 0, 0, 1, 0, 0 );
+		this.ctxUI.clearRect( 0, 0, window.innerWidth, window.innerHeight );
+
+		this.ctxUI.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+		this.ctxUI.fillStyle = '#0006';
+		this.ctxUI.fillRect( 0, 0, this.cnvUI.width / this.scale, this.cnvUI.height / this.scale );
+
+		this.ctxUI.fillStyle = '#fff';
+		this.ctxUI.font = '600 56px ' + js13k.FONT_MONO;
+		this.ctxUI.textAlign = 'center';
+		this.ctxUI.textBaseline = 'top';
+		this.ctxUI.fillText( 'PAUSED', this.center.x, this.center.y - 56 );
+	},
+
+
+	/**
+	 *
+	 */
+	fillBackground() {
+		this.ctx.fillRect(
+			-this.translateX / this.scale - js13k.TILE_SIZE,
+			-this.translateY / this.scale - js13k.TILE_SIZE,
+			this.cnv.width / this.scale + js13k.TILE_SIZE * 2,
+			this.cnv.height / this.scale + js13k.TILE_SIZE * 2
+		);
+	},
+
+
+	/**
+	 * Get an offset canvas and its context.
+	 * @param  {number} w
+	 * @param  {number} h
+	 * @return {[HTMLCanvasElement, CanvasRenderingContext2D]}
+	 */
+	getOffscreenCanvas( w, h ) {
+		const canvas = document.createElement( 'canvas' );
+		canvas.width = w;
+		canvas.height = h;
+
+		const ctx = canvas.getContext( '2d', { alpha: true } );
+		ctx.imageSmoothingEnabled = false;
+
+		return [canvas, ctx];
+	},
+
+
+	/**
+	 * Initialize the renderer.
+	 * @param {function} cb
+	 */
+	init( cb ) {
+		this.cnv = document.getElementById( 'c' );
+		this.ctx = this.cnv.getContext( '2d', { alpha: true } );
+		this.ctx.imageSmoothingEnabled = false;
+
+		this.cnvUI = document.getElementById( 'ui' );
+		this.ctxUI = this.cnvUI.getContext( '2d', { alpha: true } );
+		this.ctxUI.imageSmoothingEnabled = false;
+
+		this.loadAssets( () => {
+			this.registerEvents();
+			cb();
+		} );
+	},
+
+
+	/**
+	 *
+	 * @param {function} cb
+	 */
+	loadAssets( cb ) {
+		const img = new Image();
+
+		img.onload = () => {
+			this.images = img;
+
+
+			// Pickup arrow
+
+			const [cnvArrow, ctxArrow] = this.getOffscreenCanvas( 5, 3 );
+
+			let imgData = new ImageData( 5, 3 );
+			imgData.data.set( [
+				// Top row
+				255, 255, 255, 196,
+				255, 255, 255, 255,
+				255, 255, 255, 255,
+				255, 255, 255, 255,
+				255, 255, 255, 196,
+				// Second row
+				0, 0, 0, 0,
+				255, 255, 255, 196,
+				255, 255, 255, 255,
+				255, 255, 255, 196,
+				0, 0, 0, 0,
+				// Bottom row
+				0, 0, 0, 0,
+				0, 0, 0, 0,
+				255, 255, 255, 196,
+				0, 0, 0, 0,
+				0, 0, 0, 0,
+			] );
+			ctxArrow.putImageData( imgData, 0, 0 );
+
+			this.imageArrow = cnvArrow;
+
+
+			// Characters
+			this.imagesPlayer = this._getCharacterCanvas( [255, 255, 0], 16, js13k.Player );
+			this.imagesKnight = this._getCharacterCanvas( [255, 0, 0], 16, js13k.Knight );
+			this.imagesBoss = this._getCharacterCanvas( [127, 0, 0], 16, js13k.Boss );
+			this.imagesDummy = this._getCharacterCanvas( [0, 0, 0], 48 );
+			this.imagesPirate = this._getCharacterCanvas( [255, 255, 255], 32 );
+			this.imagesCrate = this._getCharacterCanvas( [0, 0, 0], 48, null, 32 );
+
+			// Weapons
+			this.imageWeaponFist = this._getObjectCanvas( 41, 16, 7, 6 );
+			this.imageWeaponSword = this._getObjectCanvas( 32, 16, 8, 32 );
+			this.imageWeaponSaber = this._getObjectCanvas( 40, 32, 6, 14 );
+
+
+			// Repeating water pattern
+
+			const [cnvWater, ctxWater] = this.getOffscreenCanvas( js13k.TILE_SIZE, js13k.TILE_SIZE );
+
+			ctxWater.drawImage(
+				this.images,
+				16, 0, 16, 16,
+				0, 0, js13k.TILE_SIZE, js13k.TILE_SIZE
+			);
+
+			this.patternWater = ctxWater.createPattern( cnvWater, 'repeat' );
+
+
+			// Radial shadow
+
+			const [cnvShadow, ctxShadow] = js13k.Renderer.getOffscreenCanvas( js13k.TILE_SIZE, js13k.TILE_SIZE );
+
+			const gradient = ctxShadow.createRadialGradient(
+				// Circle inner: x0, y0, r0
+				js13k.TILE_SIZE_HALF, js13k.TILE_SIZE_HALF, 0,
+				// Circle outer: x1, y1, r1
+				js13k.TILE_SIZE_HALF, js13k.TILE_SIZE_HALF, js13k.TILE_SIZE_HALF
+			);
+			gradient.addColorStop( 0, '#000a' );
+			gradient.addColorStop( 0.9, '#0002' );
+			gradient.addColorStop( 1, '#0000' );
+
+			ctxShadow.fillStyle = gradient;
+			ctxShadow.fillRect( 0, 0, js13k.TILE_SIZE, js13k.TILE_SIZE );
+
+			this.imageShadow = cnvShadow;
+
+
+			cb();
+		};
+
+		img.src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAABACAYAAABcIPRGAAAAAXNSR0IArs4c6QAABoZJREFUaIHtWl1oFFcYPZNuirup0tposk03dYNKsqnWJLaQNCAYFtOqSFH2oWjfGnRFbfDF1GBrqvWhvw8Sib4I9mlroFBTI8HQQI1giYkJmoAxC9mGbDBgqWR3wdTpw+6d3Dtz752ZzGq24IGwM/f3nPt93/3uzES5frFNBQe91wewtaGGV8Xg+5GAaRsZur7bozjpn+do9hwAV4DV1c8FuHqvD3ArROV6zG/cvjBYPIr5Kj9cg9F0XbEfrnjUOUsJXFZWWmaRoRGWICEP4JmTByzEQK67k6UgtupOSwFhDOghbLfa2TbqFIYYsOsyQyPZpmQPBhfa2lCT0y6jh0FArgetHtwYsGUBkxigcwG5nq/yA9O2eAphKQ8QEGF0H7MYoHMBuaZzhQzbj15W54v96Rtv+ufa3hrm7OSyNBKF5+Fe249e1g6Y2gLE0xbc9s2ACu+CEMsCnkds0MR50FwRfmz7aUC9trdGUY7v2yXtZIah1fucdHeE+WI/GH9SVZURoyiKo7O63XFPnTijAkBrWwu3vqm2ihnn/M1BRXMh/SSkzKmIbIxLiFf4PACA0VhCK8+jJ1F0cEKcBm9cvTCy+vprPUZjCVT4PJoYLZHpCQfL69XwwYPSwcwgGiOri8ObdO3WjdzGJYU+oX866X8gHFZLCn1MWdE7m/Dp7g8UgHUhYgEgbQ3mKCGbHACmZmNSiyy2f0mhD1OzMYb8zJ0h4TijsYQWB7YT2VLg/M3BtNVuGuty5q0EsYLZ6uuRMwIWixcClhovBCw1DNvoeO8wesb+4CY4ADg31i5MZJl+KnVtGGMcw44I62GwgCwRyeqy1d8uGAHZmvx5isjaocoJyPFiajaG6oadWiIj56ZTJ86o9NmIxv8iiKdmY5i5M4QLnVcN5yjuWejHQEB9c9kyAMByf/qtwLbOTlvWysYYBOfa25UD4bCKO8CFzqsqbQlGAD0pweNo+kH6cnW1utzvNyWRjTHsQHMh3sR6PI5GcW33buFxOhtj2EWeaOKOhAcdCY+h7Nu7M8LBup6u5PbRly1GxLn2doUXC0wQ/5VKYcPhzdhweDPOHgvgQSqFjoQHGw5vRkfCgwepFM6faRBO0vzJG9w+Z48FtHFJPBAEy+vVvkiXYay+SJeWPGXIA4DP7t1TAGD93rcNDc4eCzC/ViDrQ+YgcUAydl+kC+O9w4gcPw0iiJfN9ZA+kV39slp6n60+hChZcSvECTQBe27fVu5euqSuD1hZ6ZPc0rd2fQEr/f0fneQS9L82hwqfBz1jxjqROzEWuDv5FImX/5VOvixfXOe0vxnGe4dRfXonhHmgsjQPgbUvLXoCp/1F+CH0vjoam0P0UQEix08zdbYt8O46l9A/KysrlT/vz0t3DrsWCJbXq6OxOQD82GAEvDL4FR4OAh9+HjE0/O3rkKV9++HPHwNY3BjRRwWIPuKXiwKbEXAxMoJX3fxMKquj8cuv9/F3MmW7jg7SYHm9Sgib7UhMIpMRtELeyTg0UTvbqLRhU22VWhoMoWDsCpojN57ps8ORcLOaHPzdtJ13jR/eukbsP9SkABIBTbVVKnmJOle+AwCeiZAj4WYVANwTfQCAohVubruVJWuY+2TZFgACATR5+m0wEWL2hhoAnvzznubT+StuCdsTATysKlxtKCtc9Tpzb3giE5EHgMmeCArGrph+M6DJ8+5pTPd3a6tvRp6Ge6IP0/3d7C4kI0/fT/ZE5ORnABRRhTMLIkTWmO7vRllx2n0m4km4i92MO5H53Y/XYCKe1NoyFigNhjBXvkNKfjSWWHjdzSOPDPkZ6q+I0yZLyAMWvoC0trUorW0tChGiJ28K+lmnyEIbAN66RluE9X01C9CfMFvbWpTJngjmynegNBjSOpiuPm/lJdYgSJZtsSXEW9fI7kKEPCGXPjwltA5EhGj3Efk9wCnL3JNYCG2qUHnkRUFM70LT/d0LAsgHNAJ9DOhR4fOgOXJDYXya50ISt8pfcUsJbapQy4rdmIgnGSvIBJCAn4gn07uQnryMuKE9vfLEXWjwyvTCMiDbqdkuRMMFwJBdiQvRViBt9O5lIChbeStBbhPcZ+LmyA2lqbZKI0oHLhGiBb1V3xeUeesaAU4iswJvXePiP7NqorJggWTZFnjLYFmIt64Rycy19DDHEBXgyf3M9klgwwL569I7Ee88ZGUX2n+oSfw/C3ResCQiA0LKahkNvRDRYY4cpQHgP+gHTVDQLv7eAAAAAElFTkSuQmCC';
+	},
+
+
+	/**
+	 * Start the main loop. Update logic, render to the canvas.
+	 * @param {number} [timestamp = 0]
+	 */
+	mainLoop( timestamp = 0 ) {
+		js13k.Input.update();
+
+		if( timestamp && this.last ) {
+			const timeElapsed = timestamp - this.last; // Time that passed between frames. [ms]
+
+			// Target speed of 60 FPS (=> 1000 / 60 ~= 16.667 [ms]).
+			const dt = timeElapsed / ( 1000 / js13k.TARGET_FPS );
+
+			this.ctx.imageSmoothingEnabled = false;
+			this.ctxUI.imageSmoothingEnabled = false;
+
+			this.ctx.lineWidth = 1;
+			this.ctx.textBaseline = 'alphabetic';
+
+			if( this.isPaused ) {
+				this.drawPause();
+				return; // Stop the loop.
+			}
+
+			this.timer += dt;
+
+			if( this.changeTimer ) {
+				if( this.nextLevelId && this.changeTimer.progress() > 0.5 ) {
+					this.level = js13k.getLevel( this.nextLevelId );
+					this.levelId = this.nextLevelId;
+					this.nextLevelId = null;
+				}
+
+				if( this.changeTimer.elapsed() ) {
+					this.changeTimer = null;
+				}
+			}
+
+			this.level.update( dt );
+			this.draw();
+
+			// // Draw FPS info
+			// this.ctxUI.fillStyle = '#fff';
+			// this.ctxUI.font = '600 16px ' + js13k.FONT_MONO;
+			// this.ctxUI.textAlign = 'left';
+			// this.ctxUI.fillText(
+			// 	~~( js13k.TARGET_FPS / dt ) + ' FPS, ' + Math.round( this.scale * 1000 ) / 1000,
+			// 	js13k.TILE_SIZE, this.cnv.height / this.scale - js13k.TILE_SIZE
+			// );
+		}
+
+		this.last = timestamp;
+
+		requestAnimationFrame( t => this.mainLoop( t ) );
+	},
+
+
+	/**
+	 *
+	 */
+	pause() {
+		this.isPaused = true;
+	},
+
+
+	/**
+	 *
+	 */
+	registerEvents() {
+		window.addEventListener( 'resize', _ev => this.resize() );
+		this.resize();
+
+		const keys = js13k.Input.getKeysForAction( js13k.Input.ACTION.PAUSE );
+
+		setInterval(
+			() => {
+				// Inputs are not updated if main loop is not running.
+				if( this.isPaused ) {
+					js13k.Input.update();
+				}
+
+				keys.gamepad.forEach( key => {
+					if( js13k.Input.isPressedGamepad( key, true ) ) {
+						this.togglePause();
+					}
+				} );
+			},
+			100
+		);
+
+		const cbPause = () => this.togglePause();
+		keys.keyboard.forEach( key => js13k.Input.onKeyUp( key, cbPause ) );
+
+		js13k.Input.on( 'gp_disconnect', () => this.pause() );
+	},
+
+
+	/**
+	 *
+	 */
+	reloadLevel() {
+		this.changeLevel( this.levelId );
+	},
+
+
+	/**
+	 *
+	 */
+	resetTransform() {
+		this.ctx.setTransform( this.scale, 0, 0, this.scale, this.translateX, this.translateY );
+	},
+
+
+	/**
+	 * Resize the canvas.
+	 */
+	resize() {
+		const targetRatio = 1920 / 1080;
+
+		let height = window.innerHeight;
+		let width = Math.round( height * targetRatio );
+
+		if( width > window.innerWidth ) {
+			width = window.innerWidth;
+			height = width / targetRatio;
+		}
+
+		this.scale = height / 1080;
+
+		this.center.x = width / 2 / this.scale;
+		this.center.y = height / 2 / this.scale;
+
+		let posTop = ~~( ( window.innerHeight - height ) / 2 ) + 'px';
+		let posLeft = ~~( ( window.innerWidth - width ) / 2 ) + 'px';
+
+		this.cnv.width = width;
+		this.cnv.height = height;
+		this.cnv.style.top = posTop;
+		this.cnv.style.left = posLeft;
+
+		this.cnvUI.width = width;
+		this.cnvUI.height = height;
+		this.cnvUI.style.top = posTop;
+		this.cnvUI.style.left = posLeft;
+
+		if( this.isPaused ) {
+			clearTimeout( this._timeoutDrawPause );
+			this._timeoutDrawPause = setTimeout( () => this.drawPause(), 100 );
+		}
+	},
+
+
+	/**
+	 * Rotate around a given coordinate.
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number}                   rad - Rotation in radians.
+	 * @param {object}                   c
+	 * @param {number}                   c.x - X coordinate to rotate around
+	 * @param {number}                   c.y - Y coordinate to rotate around
+	 */
+	rotateCenter( ctx, rad, c ) {
+		ctx.translate( c.x, c.y );
+		ctx.rotate( rad );
+		ctx.translate( -c.x, -c.y );
+	},
+
+
+	/**
+	 * Scale around a given coordinate.
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number}                   sx
+	 * @param {number}                   sy
+	 * @param {object}                   c
+	 * @param {number}                   c.x - X coordinate to scale around
+	 * @param {number}                   c.y - Y coordinate to scale around
+	 */
+	scaleCenter( ctx, sx, sy, c ) {
+		ctx.translate( c.x, c.y );
+		ctx.scale( sx, sy );
+		ctx.translate( -c.x, -c.y );
+	},
+
+
+	/**
+	 *
+	 */
+	togglePause() {
+		this.isPaused ? this.unpause() : this.pause();
+	},
+
+
+	/**
+	 *
+	 */
+	unpause() {
+		if( this.isPaused ) {
+			this.isPaused = false;
+			this.mainLoop();
+		}
+	},
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+/**
+ * Timer class to time e.g. animations.
+ * Based on the Timer class of LittleJS:
+ * https://killedbyapixel.github.io/LittleJS/docs/Timer.html
+ */
+js13k.Timer = class {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {js13k.Level} level          - Level to which this timer sets its time to.
+	 * @param {number}      [duration = 0] - Duration in game seconds.
+	 */
+	constructor( level, duration = 0 ) {
+		this.level = level;
+		this.set( duration );
+	}
+
+
+	/**
+	 *
+	 * @return {boolean}
+	 */
+	elapsed() {
+		return this.level.timer > this.timeEnd;
+	}
+
+
+	/**
+	 * 
+	 * @return {number} Progress as [0, 1]
+	 */
+	progress() {
+		return Math.min( 1, 1 - ( this.timeEnd - this.level.timer ) / this.duration );
+	}
+
+
+	/**
+	 * Reset the timer to a new duration.
+	 * @param {number} duration - Duration in game seconds.
+	 */
+	set( duration ) {
+		this.duration = duration * js13k.TARGET_FPS;
+		this.timeEnd = this.level.timer + this.duration;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level = class {
+
+
+	/**
+	 *
+	 * @constructor
+	 */
+	constructor() {
+		// this.isGameOver = false;
+		// this.locked = false;
+
+		this.limits = {};
+		this.timer = 0;
+
+		/** @type {js13k.LevelObject[]} */
+		this.objects = [];
+		/** @type {js13k.Character[]} */
+		this.characters = [];
+		/** @type {js13k.LevelObject[]} */
+		this.items = [];
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {js13k.Character} player
+	 * @param {number}          dt
+	 */
+	_updatePlayer( player, dt ) {
+		js13k.Renderer.centerOn( player );
+
+		if( !player.isDodging && !player.isAttacking ) {
+			if( js13k.Input.isPressed( js13k.Input.ACTION.DODGE, true ) ) {
+				player.dodge();
+			}
+			else if( js13k.Input.isPressed( js13k.Input.ACTION.ATTACK, true ) ) {
+				player.attack();
+			}
+
+			let dir = js13k.Input.getDirections();
+			dir = new js13k.Vector2D( dir.x, dir.y );
+			player.update( dt, dir.normalize() );
+
+			const p1HB = player.getInteractHitbox();
+
+			this.items.forEach( item => {
+				item.highlight = false;
+
+				if(
+					item.canInteract &&
+					js13k.overlap( item.getInteractHitbox(), p1HB )
+				) {
+					item.highlight = true;
+
+					if( js13k.Input.isPressed( js13k.Input.ACTION.INTERACT, true ) ) {
+						player.takeItem( item );
+					}
+				}
+			} );
+		}
+		else {
+			player.update( dt );
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {js13k.Character[]} characters
+	 */
+	addCharacters( ...characters ) {
+		this.characters.push( ...characters );
+		this.addObjects( ...characters );
+	}
+
+
+	/**
+	 *
+	 * @param  {js13k.LevelObject[]} items
+	 */
+	addItems( ...items ) {
+		this.items.push( ...items );
+		this.addObjects( ...items );
+	}
+
+
+	/**
+	 *
+	 * @param  {...js13k.LevelObject[]} objects
+	 */
+	addObjects( ...objects ) {
+		objects.forEach( o => o.level = this );
+		this.objects.push( ...objects );
+	}
+
+
+	/**
+	 *
+	 */
+	draw() {
+		this.drawBackground && this.drawBackground( js13k.Renderer.ctx );
+		this.objects.forEach( o => o.draw( js13k.Renderer.ctx ) );
+		this.drawForeground && this.drawForeground( js13k.Renderer.ctx );
+
+		if( this.isGameOver ) {
+			js13k.Renderer.drawGameOver();
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number}                   offsetX
+	 */
+	drawWater( ctx, offsetX ) {
+		/** @type {js13k.Renderer} */
+		const R = js13k.Renderer;
+
+		if( !this._cnvWater ) {
+			const [cnvWater, ctxWater] = R.getOffscreenCanvas(
+				R.center.x * 2 + js13k.TILE_SIZE * 3,
+				R.center.y * 2 + js13k.TILE_SIZE * 2
+			);
+			ctxWater.fillStyle = R.patternWater;
+			ctxWater.fillRect( 0, 0, cnvWater.width, cnvWater.height );
+			this._cnvWater = cnvWater;
+		}
+
+		let x = Math.ceil( -R.translateX / R.scale / js13k.TILE_SIZE ) * js13k.TILE_SIZE;
+		let y = Math.ceil( -R.translateY / R.scale / js13k.TILE_SIZE ) * js13k.TILE_SIZE;
+
+		ctx.drawImage(
+			this._cnvWater,
+			x - js13k.TILE_SIZE * 1.5 - offsetX,
+			y - js13k.TILE_SIZE
+		);
+	}
+
+
+	/**
+	 *
+	 * @return {number}
+	 */
+	numEnemiesAlive() {
+		let alive = 0;
+
+		this.objects.forEach( o => {
+			if( o instanceof js13k.Enemy ) {
+				alive += o.health > 0 ? 1 : 0;
+			}
+		} );
+
+		return alive;
+	}
+
+
+	/**
+	 *
+	 * @param {js13k.LevelObject} item
+	 */
+	removeItem( item ) {
+		let index = this.items.indexOf( item );
+
+		if( index >= 0 ) {
+			this.items.splice( index, 1 );
+		}
+
+		index = this.objects.indexOf( item );
+
+		if( index >= 0 ) {
+			this.objects.splice( index, 1 );
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		this.timer += dt;
+
+		if( this.isGameOver ) {
+			if( js13k.Input.isPressed( js13k.Input.ACTION.DO, true ) ) {
+				js13k.Renderer.reloadLevel();
+			}
+
+			return;
+		}
+
+		if( !this.locked ) {
+			const p1 = this.player;
+
+			if( p1 ) {
+				if( p1.drawnHealth <= 0 ) {
+					this.isGameOver = true;
+					return;
+				}
+
+				this._updatePlayer( p1, dt );
+			}
+
+			this.objects.sort( ( a, b ) => a.prio() - b.prio() );
+			this.objects.forEach( o => {
+				if( o == p1 ) {
+					return;
+				}
+
+				o.update( dt );
+
+				if(
+					// Is the player attacking?
+					p1?.isAttacking &&
+					o.health > 0 &&
+					o.canTakeDamage() &&
+					// Does the attack hit?
+					p1.item?.checkHit( o )
+				) {
+					o.takeDamage( p1.item );
+				}
+
+				if( !o.action ) {
+					js13k.Puppeteer.decideAction( o, p1 );
+				}
+			} );
+		}
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.LevelObject = class {
+
+
+	/**
+     * 
+     * @constructor
+     * @param {object?} data
+     * @param {number?} data.facingX
+     * @param {number}  data.x       - X coordinate
+     * @param {number}  data.y       - Y coordinate
+     * @param {number}  data.w       - Width
+     * @param {number}  data.h       - Height
+     */
+	constructor( data = {} ) {
+		this.pos = new js13k.Vector2D( data.x, data.y );
+		this.w = data.w || 0;
+		this.h = data.h || 0;
+
+		this._animTimerState = 0;
+
+		// /** @type {js13k.Timer} */
+		// this.noDamageTimer = null;
+
+		this.afflicted = {};
+		// this.canInteract = false;
+		this.effects = [];
+		this.facingX = data.facingX || 1;
+		this.health = this.healthTotal = Infinity;
+		// this.highlight = false;
+		// this.level = null;
+		this.speed = new js13k.Vector2D( 4, 4 );
+		this.state = js13k.STATE_IDLE;
+		this.weight = 0;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} dt
+	 */
+	_updateEffects( dt ) {
+		for( let i = this.effects.length - 1; i >= 0; i-- ) {
+			const effectFn = this.effects[i];
+			const isDone = effectFn( dt );
+
+			if( isDone ) {
+				this.effects.splice( i, 1 );
+			}
+		}
+	}
+
+
+	/**
+	 *
+	 * @return {boolean}
+	 */
+	canTakeDamage() {
+		return (
+			// Is the target currently invincible, e.g. due to a prio hit?
+			( !this.noDamageTimer || this.noDamageTimer.elapsed() ) &&
+			// Is the target currently dodging?
+			!this.isDodging
+		);
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw() {}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {js13k.Vector2D} oldPos
+	 * @param {boolean?}       isAfterDodge
+	 */
+	fixPosition( oldPos, isAfterDodge ) {
+		if( !this.level || this.noFixPos ) {
+			return;
+		}
+
+		this.pos.x = Math.min(
+			this.level.limits.w - this.w,
+			Math.max( 0, this.pos.x )
+		);
+
+		this.pos.y = Math.min(
+			this.level.limits.h - this.h - 8,
+			Math.max( -js13k.TILE_SIZE_HALF, this.pos.y )
+		);
+
+		const dir = this.pos.clone().sub( oldPos );
+		dir.set(
+			dir.x < 0 ? -dir.x : dir.x,
+			dir.y < 0 ? -dir.y : dir.y
+		);
+
+		const aabb = this.getInteractHitbox();
+
+		this.level.objects.forEach( lo => {
+			if(
+				lo == this || !lo.isSolid || lo.health <= 0 ||
+				// Dodging through characters is possible
+				( lo instanceof js13k.Character && this.isDodging )
+			) {
+				return;
+			}
+
+			const itemHb = lo.getInteractHitbox();
+			const overlap = js13k.calcOverlap( aabb, itemHb );
+
+			// Position overlap, needs correction
+			if( overlap > Number.EPSILON ) {
+				// Objects are stuck inside each other. Could happen
+				// through a dodge roll that ends inside an enemy.
+				if( isAfterDodge && overlap >= 8 ) {
+					this.pos.set(
+						dir.x > 0 ? itemHb.x + itemHb.w : itemHb.x - aabb.w,
+						oldPos.y
+					);
+				}
+				else {
+					this.pos.set( oldPos.x, oldPos.y );
+				}
+			}
+		} );
+	}
+
+
+	/**
+	 *
+	 * @return {object}
+	 */
+	getInteractHitbox() {
+		return {
+			x: this.pos.x,
+			y: this.pos.y,
+			w: this.w,
+			h: this.h
+		};
+	}
+
+
+	/**
+	 *
+	 * @return {object}
+	 */
+	getOffsetCenter() {
+		return {
+			x: this.pos.x + this.w / 2,
+			y: this.pos.y + this.h / 2,
+		};
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {js13k.Vector2D} dir 
+	 * @param  {number}         dt 
+	 * @param  {number}         newState 
+	 * @return {number}
+	 */
+	moveInDir( dir, dt, newState ) {
+		// Cannot move at the moment
+		if( this.afflicted.stun && this !== this.level?.player ) {
+			return newState;
+		}
+
+		const oldPos = this.pos.clone();
+		this.pos.x += Math.round( dt * dir.x * this.speed.x );
+		this.pos.y += Math.round( dt * dir.y * this.speed.y );
+
+		// Only update facing direction if object moved
+		if( dir.x || dir.y ) {
+			newState = js13k.STATE_WALKING;
+
+			// 1: facing right, -1: facing left
+			this.facingX = dir.x == 0 ? this.facingX : ( dir.x > 0 ? 1 : -1 );
+		}
+
+		this.fixPosition( oldPos );
+
+		return newState;
+	}
+
+
+	/**
+	 * Get the render sorting priority.
+	 * @return {number}
+	 */
+	prio() {
+		return this.pos.y + this.h;
+	}
+
+
+	/**
+	 *
+	 * @return {boolean}
+	 */
+	shouldBlinkFromDamage() {
+		if( !this.noDamageTimer || this.noDamageTimer.elapsed() ) {
+			return false;
+		}
+
+		const progress = this.noDamageTimer.progress();
+
+		return (
+			( progress >= 0 && progress <= 0.2 ) ||
+			( progress >= 0.4 && progress <= 0.6 ) ||
+			( progress >= 0.8 && progress <= 1 )
+		);
+	}
+
+
+	/**
+	 * Take damage from an item, e.g. a weapon.
+	 * @param {js13k.Weapon} fromItem
+	 */
+	takeDamage( fromItem ) {
+		if( !fromItem || !this.canTakeDamage() ) {
+			return;
+		}
+
+		if( this == this.level.player ) {
+			js13k.Audio.play( js13k.Audio.DAMAGE_TAKEN );
+		}
+
+		this.noDamageTimer = this.noDamageTimer || new js13k.Timer( this.level );
+		this.noDamageTimer.set( 0.5 );
+
+		this.health = Math.max( 0, this.health - fromItem.damage );
+
+		const effect = fromItem.getHitEffect( this );
+
+		if( effect ) {
+			this.effects.push( effect );
+		}
+
+		if( this.health <= 0 ) {
+			this.dropItem && this.dropItem();
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {number}          dt 
+	 * @param {js13k.Vector2D?} dir 
+	 */
+	update( dt, dir ) {
+		if( this.health <= 0 || this.owner ) {
+			return;
+		}
+
+		let newState = js13k.STATE_IDLE;
+
+		this._animTimerState += dt;
+		this._updateEffects( dt );
+
+		if( dir ) {
+			newState = this.moveInDir( dir, dt, newState );
+		}
+
+		if( this.state != newState ) {
+			this._animTimerState = 0;
+		}
+
+		this.state = newState;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Crate = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 * @param {object?} data
+	 */
+	constructor( data = {} ) {
+		data.w = js13k.TILE_SIZE;
+		data.h = js13k.TILE_SIZE;
+		super( data );
+
+		this.images = js13k.Renderer.imagesCrate;
+		this.health = this.healthTotal = 55;
+		this.isSolid = true;
+		this.weight = js13k.TILE_SIZE;
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( this.health > 0 ) {
+			ctx.drawImage(
+				this.images,
+				1, this.shouldBlinkFromDamage() ? 18 : 1, 16, 16,
+				this.pos.x, this.pos.y, this.w, this.h
+			);
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		super.update( dt );
+		this.isSolid = this.health > 0;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Gold = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 * @param {object?} data
+	 */
+	constructor( data ) {
+		data.w = js13k.TILE_SIZE - 6;
+		data.h = js13k.TILE_SIZE - 12;
+		super( data );
+
+		this.isSolid = true;
+		this.noFixPos = true;
+		this.weight = js13k.TILE_SIZE * 2;
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		ctx.drawImage(
+			js13k.Renderer.images,
+			16, 50, 15, 14,
+			this.pos.x, this.pos.y, this.w, this.h
+		);
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Character = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {object?} data
+	 */
+	constructor( data = {} ) {
+		data.w = js13k.TILE_SIZE;
+		data.h = js13k.TILE_SIZE;
+		super( data );
+
+		this._walkAnimSpeed = 42 / js13k.TARGET_FPS;
+
+		// Action to perform, NPCs only
+		// this.action = null;
+
+		// this.attackTimer = null;
+		// this.isAttacking = false;
+
+		this.images = js13k.Renderer.imagesPlayer;
+
+		this.health = this.healthTotal = 100;
+		this.healthColor = '#f00';
+		this.drawnHealth = Infinity;
+		this.isSolid = true;
+
+		this.item = data.item;
+		this.perception = js13k.TILE_SIZE * 8;
+		this.speed.set( 12, 12 );
+
+		if( this.item ) {
+			this.item.owner = this;
+		}
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number}                   scaleX
+	 */
+	_applyMirroring( ctx, scaleX ) {
+		js13k.Renderer.scaleCenter( ctx, scaleX, 1, this.getOffsetCenter() );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_applyWalking( ctx ) {
+		js13k.Renderer.rotateCenter(
+			ctx,
+			0.1 * Math.sin( this._animTimerState * this._walkAnimSpeed ),
+			this.getOffsetCenter()
+		);
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawHealth( ctx ) {
+		if( this.drawnHealth >= this.healthTotal || this.isDodging ) {
+			return;
+		}
+
+		let percent = this.drawnHealth / this.healthTotal;
+		let x = this.pos.x + 16;
+		let y = this.pos.y - 24;
+		let w = this.w - 32;
+
+		// Bar background
+		ctx.fillStyle = '#000';
+		ctx.fillRect( x, y, w, 8 );
+
+		// Fill level
+		ctx.fillStyle = this.healthColor;
+		ctx.fillRect( x, y, w * percent, 8 );
+		ctx.fillStyle = '#0001';
+		ctx.fillRect( x, y + 4, w * percent, 4 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawItem( ctx ) {
+		const mirror = this.facingX < 0;
+
+		if( mirror ) {
+			this._applyMirroring( ctx, -1 );
+		}
+
+		this.item?.draw( ctx );
+
+		if( mirror ) {
+			this._applyMirroring( ctx, -1 );
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawShadow( ctx ) {
+		ctx.drawImage(
+			js13k.Renderer.imageShadow,
+			this.pos.x, this.pos.y + this.h - 12,
+			this.w, 24
+		);
+	}
+
+
+	/**
+	 * Start an attack with the current weapon.
+	 * @return {boolean}
+	 */
+	attack() {
+		if( this.isAttacking || this.isDodging || !this.item || this.afflicted?.stun ) {
+			return false;
+		}
+
+		js13k.Audio.play( js13k.Audio.ATTACK );
+
+		this.attackTimer = this.attackTimer || new js13k.Timer( this.level );
+		this.attackTimer.set( this.item.animDuration );
+
+		this.isAttacking = true;
+
+		return true;
+	}
+
+
+	/**
+	 *
+	 */
+	dodge() {
+		if( this.isDodging || this.afflicted?.stun ) {
+			return false;
+		}
+
+		js13k.Audio.play( js13k.Audio.DODGE );
+
+		this.dodgeTimer = this.dodgeTimer || new js13k.Timer( this.level );
+		this.dodgeTimer.set( 0.5 );
+		this.posBeforeDodge = this.pos.clone();
+
+		this.isDodging = true;
+
+		return true;
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		let sx = this.facingX < 0 ? 18 : 1;
+		let sy = 1;
+
+		if( this.state == js13k.STATE_DEAD ) {
+			if( this.vanishTimer.elapsed() ) {
+				return;
+			}
+
+			const progress = this.vanishTimer.progress();
+			const oc = this.getOffsetCenter();
+			oc.y += this.h / 2;
+
+			js13k.Renderer.rotateCenter( ctx, this.facingX * progress * Math.PI / 2, oc );
+
+			ctx.globalAlpha = 1 - progress;
+			ctx.drawImage(
+				this.images,
+				sx, sy, 16, 16,
+				this.pos.x, this.pos.y, js13k.TILE_SIZE, js13k.TILE_SIZE
+			);
+			ctx.globalAlpha = 1;
+		}
+		else {
+			this._drawShadow( ctx );
+
+			if( this.isDodging ) {
+				let rotate = this.dodgeTimer.progress() * 6 * Math.PI;
+
+				if( this.facingX < 0 ) {
+					rotate = -rotate;
+				}
+
+				js13k.Renderer.rotateCenter( ctx, rotate, this.getOffsetCenter() );
+			}
+			else {
+				if( this.shouldBlinkFromDamage() ) {
+					sy = 18;
+				}
+
+				if( this.state == js13k.STATE_WALKING ) {
+					this._applyWalking( ctx );
+				}
+			}
+
+			if( this.item ) {
+				this._drawItem( ctx, this.images );
+			}
+
+			this._drawHealth( ctx );
+
+			ctx.drawImage(
+				this.images,
+				sx, sy, 16, 16,
+				this.pos.x, this.pos.y, js13k.TILE_SIZE, js13k.TILE_SIZE
+			);
+		}
+
+		js13k.Renderer.resetTransform();
+	}
+
+
+	/**
+	 * Drop the currently hold item (if it can be dropped).
+	 */
+	dropItem() {
+		this.item?.drop();
+
+		// Default to fists if character is still alive.
+		if( this.health > 0 ) {
+			this.item = new js13k.WeaponFist();
+			this.item.owner = this;
+		}
+		else {
+			this.item = null;
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {object}
+	 */
+	getInteractHitbox() {
+		const hb = {
+			x: this.pos.x + 16,
+			y: this.pos.y + this.h,
+			w: this.w - 32,
+			h: js13k.TILE_SIZE_HALF / 2
+		};
+
+		hb.y -= hb.h;
+
+		return hb;
+	}
+
+
+	/**
+	 *
+	 * @param {js13k.LevelObject} item
+	 */
+	takeItem( item ) {
+		// Item already has an owner
+		if( item.owner ) {
+			return;
+		}
+
+		// Drop the currently hold item
+		this.item?.drop();
+
+		this.item = item;
+		item.highlight = false;
+		item.owner = this;
+		this.level.removeItem( item );
+	}
+
+
+	/**
+	 * 
+	 * @override
+	 * @param {number}         dt 
+	 * @param {js13k.Vector2D} dir 
+	 */
+	update( dt, dir ) {
+		if( this.drawnHealth > this.healthTotal ) {
+			this.drawnHealth = this.health;
+		}
+
+		if( this.drawnHealth > this.health ) {
+			this.drawnHealth = Math.max( this.health, this.drawnHealth - dt * 1.5 );
+		}
+
+		if( this.health <= 0 ) {
+			if( this.state != js13k.STATE_DEAD ) {
+				this.vanishTimer = new js13k.Timer( this.level, 0.7 );
+			}
+
+			this.state = js13k.STATE_DEAD;
+
+			return;
+		}
+
+		let newState = js13k.STATE_IDLE;
+
+		this._animTimerState += dt;
+		this._updateEffects( dt );
+
+		if( this.isDodging ) {
+			if( this.dodgeTimer.elapsed() ) {
+				this.isDodging = false;
+				this.fixPosition( this.posBeforeDodge, true );
+			}
+			else {
+				dir = new js13k.Vector2D( this.facingX < 0 ? -1 : 1, 0 );
+				this.moveInDir( dir, dt, newState );
+			}
+		}
+		else if( dir ) {
+			newState = this.moveInDir( dir, dt, newState );
+		}
+
+		if( this.action ) {
+			newState = this.action( dt ) || newState;
+		}
+
+		if( this.state != newState ) {
+			this._animTimerState = 0;
+		}
+
+		if( this.isAttacking && this.attackTimer.elapsed() ) {
+			this.isAttacking = false;
+		}
+
+		this.state = newState;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Puppeteer = {
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {js13k.Character} char
+	 * @param  {js13k.Character} p1
+	 * @return {boolean}
+	 */
+	_checkForAttackAction( char, p1 ) {
+		if( !char.item || !char.item.checkHit( p1 ) ) {
+			return false;
+		}
+
+		// Cooldown after last attack. But also do not look for any other action.
+		if( char.coolDownAttack && !char.coolDownAttack.elapsed() ) {
+			return true;
+		}
+
+		const timer = new js13k.Timer( char.level, 0.3 );
+
+		char.action = () => {
+			if( !timer.elapsed() ) {
+				return;
+			}
+
+			if( char.isAttacking && char.attackTimer && char.attackTimer.elapsed() ) {
+				char.action = null;
+				return;
+			}
+
+			if( !char.isAttacking ) {
+				char.attack();
+				p1.takeDamage( char.item );
+
+				char.coolDownAttack = char.coolDownAttack || new js13k.Timer( char.level );
+				char.coolDownAttack.set( 0.8 );
+			}
+		};
+
+		return true;
+	},
+
+
+	/**
+	 *
+	 * @override
+	 * @param  {js13k.Character} char 
+	 * @param  {js13k.Player}    p1 
+	 * @return {boolean}
+	 */
+	_checkForDodgeAction( char, p1 ) {
+		if(
+			!( char instanceof js13k.Knight ) || Math.random() < 0.7 ||
+			// Cooldown after last dodge
+			( char.coolDownDodge && !char.coolDownDodge.elapsed() )
+		) {
+			return false;
+		}
+
+		const c1 = char.getOffsetCenter();
+		const c2 = p1.getOffsetCenter();
+		const dir = new js13k.Vector2D(
+			c2.x - c1.x,
+			c2.y - c1.y
+		);
+
+		if(
+			Math.abs( dir.y ) > js13k.TILE_SIZE_HALF ||
+			dir.length() > js13k.TILE_SIZE * 2
+		) {
+			return false;
+		}
+
+		char.facingX = dir.x < 0 ? -1 : 1;
+		char.speed.set( 11, 11 );
+		char.dodge();
+
+		char.coolDownDodge = char.coolDownDodge || new js13k.Timer( char.level );
+		char.coolDownDodge.set( 1.5 );
+
+		char.action = () => {
+			if( !char.isDodging ) {
+				char.speed.set( 3, 3 );
+				char.action = null;
+			}
+		};
+
+		return true;
+	},
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {js13k.Character} char
+	 * @return {boolean}
+	 */
+	_checkForPickUpAction( char ) {
+		if( char.item && !( char.item instanceof js13k.WeaponFist ) ) {
+			return false;
+		}
+
+		let closestDist = Infinity;
+		let closestDistVec = null;
+		let closestItem = null;
+
+		const c = char.getOffsetCenter();
+		const charBox = char.getInteractHitbox();
+		const distVec = new js13k.Vector2D();
+		const items = char.level.items;
+
+		for( let i = 0; i < items.length; i++ ) {
+			const item = items[i];
+
+			if( item instanceof js13k.Weapon ) {
+				const box = item.getInteractHitbox();
+
+				// If can be picked up, do that directly
+				if( js13k.overlap( box, charBox ) ) {
+					const timer = new js13k.Timer( char.level, 0.5 );
+
+					char.action = () => {
+						if( timer.elapsed() ) {
+							char.takeItem( item );
+							char.action = null;
+						}
+					};
+
+					return true;
+				}
+
+				distVec.set(
+					box.x + box.w / 2 - c.x,
+					box.y + box.h / 2 - c.y
+				);
+				const dist = distVec.length();
+
+				if( dist < js13k.TILE_SIZE * 3 && closestDist > dist ) {
+					closestDist = dist;
+					closestDistVec = distVec.clone();
+					closestItem = item;
+				}
+			}
+		}
+
+		if( !closestItem ) {
+			return false;
+		}
+
+		const timer = new js13k.Timer( char.level, 0.5 );
+		closestDistVec.normalize().mul( 0.5 );
+
+		// Walk in direction of weapon
+		char.action = dt => {
+			if( timer.elapsed() ) {
+				char.action = null;
+				return;
+			}
+
+			// Can currently not move
+			if( char.afflicted.stun ) {
+				return;
+			}
+
+			// Walk towards weapon to pick-up
+			return char.moveInDir( closestDistVec, dt, 0 );
+		};
+
+		return true;
+	},
+
+
+	/**
+	 *
+	 * @private
+	 * @param  {js13k.Character} char
+	 * @param  {js13k.Character} p1
+	 * @return {boolean}
+	 */
+	_checkForWalkAction( char, p1 ) {
+		const c1 = char.getOffsetCenter();
+		const c2 = p1.getOffsetCenter();
+		const dir = new js13k.Vector2D(
+			c2.x - c1.x,
+			c2.y - c1.y
+		);
+
+		if( dir.length() > char.perception ) {
+			return false;
+		}
+
+		const timer = new js13k.Timer( char.level, 1 );
+		dir.normalize();
+
+		char.action = dt => {
+			if( timer.elapsed() ) {
+				char.action = null;
+				return;
+			}
+
+			// Can currently not move
+			if( char.afflicted.stun ) {
+				return;
+			}
+
+			// Walk towards player
+			return char.moveInDir( dir, dt, 0 );
+		};
+
+		return true;
+	},
+
+
+	/**
+	 * Decide the next action for the given character.
+	 * Assumes the character does not already have an action.
+	 * @param {js13k.Character} char - Non-player character to decide on action for.
+	 * @param {js13k.Character} p1   - Player character
+	 */
+	decideAction( char, p1 ) {
+		if(
+			!p1 ||
+			char instanceof js13k.Dummy ||
+			!( char instanceof js13k.Character ) ||
+			char.afflicted.stun ||
+			char.isAttacking ||
+			char.isDodging ||
+			p1.health <= 0
+		) {
+			return;
+		}
+
+		if(
+			this._checkForPickUpAction( char ) ||
+			this._checkForDodgeAction( char, p1 ) ||
+			this._checkForAttackAction( char, p1 )
+		) {
+			return;
+		}
+
+		// Default action: Walk towards player
+		this._checkForWalkAction( char, p1 );
+	},
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Weapon = class extends js13k.LevelObject {
+
+
+	/**
+	 * 
+	 * @constructor
+	 * @param {object} data 
+	 */
+	constructor( data ) {
+		super( data );
+
+		// this.owner = null;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_drawHighlight() {
+		/** @type {js13k.Renderer} */
+		const R = js13k.Renderer;
+		const hb = this.getInteractHitbox();
+		const translateX = R.translateX / R.scale;
+		const translateY = R.translateY / R.scale;
+
+		const progress = Math.sin( R.level.timer / 25 );
+		let x = hb.x + hb.w / 2 + translateX - 15;
+		let y = hb.y - js13k.TILE_SIZE_HALF * 1.5 + translateY;
+
+		R.ctxUI.drawImage(
+			R.imageArrow,
+			x, y + progress * 8,
+			30, 18
+		);
+
+		R.ctxUI.fillStyle = '#fff';
+
+		let offset = progress * 2;
+		x = hb.x - 6 + translateX - offset;
+		y = hb.y + hb.h + translateY + offset;
+
+		R.ctxUI.fillRect( x, y, 6, 12 );
+		R.ctxUI.fillRect( x, y + 6, 12, 6 );
+
+		x = hb.x + hb.w + translateX + offset;
+		y = hb.y - 6 + translateY - offset;
+
+		R.ctxUI.fillRect( x - 6, y, 12, 6 );
+		R.ctxUI.fillRect( x, y, 6, 12 );
+	}
+
+
+	/**
+	 * Set the position where to drop the item.
+	 * @private
+	 */
+	_setDropPos() {
+		if( !this.owner ) {
+			return;
+		}
+
+		this.pos.set(
+			this.owner.pos.x - js13k.TILE_SIZE_HALF,
+			this.owner.pos.y + this.owner.h
+		);
+	}
+
+
+	/**
+	 * Drop the item.
+	 */
+	drop() {
+		if( this.canInteract ) {
+			this._setDropPos();
+			this.owner?.level.addItems( this );
+		}
+
+		this.owner = null;
+	}
+
+
+	/**
+	 *
+	 * @return {function?}
+	 */
+	getHitEffect() {}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {number}
+	 */
+	prio() {
+		return this.pos.y;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Enemy = class extends js13k.Character {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @override
+	 * @param {object?} data
+	 */
+	constructor( data = {} ) {
+		data.item = data.item || new js13k.WeaponFist();
+		super( data );
+
+		this.images = js13k.Renderer.imagesKnight;
+		this._walkAnimSpeed = 32 / js13k.TARGET_FPS;
+
+		this.speed.set( 3, 3 );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {js13k.Weapon} fromItem 
+	 */
+	takeDamage( fromItem ) {
+		if( this.health <= 0 ) {
+			return;
+		}
+
+		super.takeDamage( fromItem );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Knight = class extends js13k.Enemy {
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	static drawFace( ctx ) {
+		let y = 8;
+
+		// Looking right
+		let x = 7;
+		ctx.fillRect( x, y, 6, 1 );
+		ctx.fillRect( x + 2, y, 3, 2 );
+
+		// Looking left
+		x = 22;
+		ctx.fillRect( x, y, 6, 1 );
+		ctx.fillRect( x + 1, y, 3, 2 );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Boss = class extends js13k.Knight {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 * @param {object} data
+	 */
+	constructor( data ) {
+		super( data );
+
+		this.health = this.healthTotal = 300;
+		this.images = js13k.Renderer.imagesBoss;
+		this.perception = js13k.TILE_SIZE * 14;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	static drawFace( ctx ) {
+		let y = 7;
+
+		// Looking right
+		let x = 8;
+		ctx.fillRect( x, y, 3, 1 );
+		ctx.fillRect( x + 1, y, 2, 2 );
+		ctx.fillRect( x + 2, y, 1, 3 );
+		ctx.fillRect( x + 4, y, 1, 3 );
+		ctx.fillRect( x + 4, y, 2, 2 );
+
+		// Looking left
+		x = 22;
+		ctx.fillRect( x, y, 2, 2 );
+		ctx.fillRect( x + 1, y, 1, 3 );
+		ctx.fillRect( x + 3, y, 1, 3 );
+		ctx.fillRect( x + 3, y, 2, 2 );
+		ctx.fillRect( x + 3, y, 3, 1 );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @private
+	 */
+	_drawHealth() {}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Pirate = class extends js13k.Enemy {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @override
+	 * @param {object?} data
+	 */
+	constructor( data = {} ) {
+		super( data );
+
+		this.images = js13k.Renderer.imagesPirate;
+		this.speed.set( 4, 4 );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Dummy = class extends js13k.Enemy {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @override
+	 * @param {object?} data
+	 */
+	constructor( data ) {
+		super( data );
+
+		this.images = js13k.Renderer.imagesDummy;
+		this.health = this.healthTotal = 300;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Player = class extends js13k.Character {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 * @param {object?} data
+	 */
+	constructor( data = {} ) {
+		data.item = data.item || new js13k.WeaponFist();
+		super( data );
+		this.health = this.healthTotal = 200;
+		this.healthColor = '#fe0';
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {boolean}
+	 */
+	attack() {
+		if( this.coolDownAttack && !this.coolDownAttack.elapsed() || !super.attack() ) {
+			return false;
+		}
+
+		this.coolDownAttack = this.coolDownAttack || new js13k.Timer( this.level );
+		this.coolDownAttack.set( 0.65 );
+
+		return true;
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {boolean}
+	 */
+	dodge() {
+		if( this.coolDownDodge && !this.coolDownDodge.elapsed() || !super.dodge() ) {
+			return false;
+		}
+
+		this.coolDownDodge = this.coolDownDodge || new js13k.Timer( this.level );
+		this.coolDownDodge.set( 0.8 );
+
+		return true;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	static drawFace( ctx ) {
+		let y = 7;
+
+		// Looking right
+		let x = 12;
+		ctx.fillRect( x, y, 1, 4 );
+		ctx.fillRect( x - 2, y, 1, 4 );
+		ctx.fillRect( x - 4, y, 1, 4 );
+
+		// Looking left
+		x = 23;
+		ctx.fillRect( x, y, 1, 4 );
+		ctx.fillRect( x + 2, y, 1, 4 );
+		ctx.fillRect( x + 4, y, 1, 4 );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.WeaponFist = class extends js13k.Weapon {
+
+
+	/**
+	 * 
+	 * @constructor
+	 * @param {object} data 
+	 */
+	constructor( data = {} ) {
+		super( data );
+
+		this.animDuration = 0.2;
+		this.damage = 15;
+	}
+
+
+	/**
+	 * Check if an attack with this weapon would hit the given LevelObject right now.
+	 * @param  {js13k.LevelObject} o
+	 * @return {boolean} True if hit, false otherwise
+	 */
+	checkHit( o ) {
+		if( !this.owner ) {
+			return false;
+		}
+
+		const wpAABB = {
+			x: this.owner.pos.x + this.owner.w,
+			y: this.owner.pos.y + js13k.TILE_SIZE_HALF / 2,
+			w: js13k.TILE_SIZE_HALF,
+			h: js13k.TILE_SIZE_HALF,
+		};
+
+		// Adjust for facing the other direction
+		if( this.owner.facingX < 0 ) {
+			wpAABB.x -= this.owner.w + wpAABB.w;
+		}
+
+		const aabb = {
+			x: o.pos.x,
+			y: o.pos.y,
+			w: o.w,
+			h: o.h,
+		};
+
+		return js13k.overlap( aabb, wpAABB );
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( !this.owner?.isAttacking ) {
+			return;
+		}
+
+		let dx = this.owner.pos.x + this.owner.w - 32;
+		let dy = this.owner.pos.y + this.owner.h / 2 - 16;
+
+		let progress = this.owner.attackTimer.progress();
+		dx += Math.sin( progress * Math.PI ) * js13k.TILE_SIZE_HALF * 1.5;
+
+		ctx.drawImage(
+			js13k.Renderer.imageWeaponFist,
+			1, 1, 7, 6,
+			dx, dy, js13k.TILE_SIZE_HALF, js13k.TILE_SIZE_HALF
+		);
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param  {js13k.LevelObject} target
+	 * @return {function?}
+	 */
+	getHitEffect( target ) {
+		if( !( target instanceof js13k.Character ) ) {
+			return;
+		}
+
+		const timer = new js13k.Timer( this.owner.level, 0.4 );
+		target.afflicted.stun = true;
+		target.dropItem();
+
+		return () => {
+			if( timer.elapsed() ) {
+				target.afflicted.stun = false;
+				return true;
+			}
+
+			return false;
+		};
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.WeaponSword = class extends js13k.Weapon {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {object} data
+	 */
+	constructor( data = {} ) {
+		data.w = data.w || js13k.TILE_SIZE_HALF;
+		data.h = data.h || ( js13k.TILE_SIZE * 2 );
+		super( data );
+
+		this.animDuration = 0.25;
+		this.canInteract = true;
+		this.damage = 30;
+		this.hitMoveDistance = js13k.TILE_SIZE * 1.35;
+	}
+
+
+	/**
+	 * Set the position where to drop the item.
+	 * @private
+	 * @override
+	 */
+	_setDropPos() {
+		if( !this.owner ) {
+			return;
+		}
+
+		this.pos.x = this.owner.pos.x - js13k.TILE_SIZE_HALF;
+		this.pos.y = this.owner.pos.y - this.owner.h + this.h / 2;
+
+		if( this.owner.facingX > 0 ) {
+			this.pos.x += js13k.TILE_SIZE_HALF * 1.5 + this.owner.w;
+		}
+	}
+
+
+	/**
+	 * Check if an attack with this weapon would hit the given LevelObject right now.
+	 * @param  {js13k.LevelObject} o
+	 * @return {boolean} True if hit, false otherwise
+	 */
+	checkHit( o ) {
+		if( !this.owner ) {
+			return false;
+		}
+
+		const wpAABB = [
+			// more width than height
+			{
+				x: this.owner.pos.x + this.owner.w,
+				y: this.owner.pos.y,
+				w: js13k.TILE_SIZE * 1.7,
+				h: js13k.TILE_SIZE,
+			},
+			// more height than width
+			{
+				x: this.owner.pos.x + this.owner.w,
+				y: this.owner.pos.y - js13k.TILE_SIZE * 0.7,
+				w: js13k.TILE_SIZE,
+				h: js13k.TILE_SIZE * 2.4,
+			}
+		];
+
+		// Adjust for facing the other direction
+		if( this.owner.facingX < 0 ) {
+			wpAABB[0].x -= this.owner.w + wpAABB[0].w;
+			wpAABB[1].x -= this.owner.w + wpAABB[1].w;
+		}
+
+		const aabb = {
+			x: o.pos.x,
+			y: o.pos.y,
+			w: o.w,
+			h: o.h,
+		};
+
+		for( let i = 0; i < wpAABB.length; i++ ) {
+			if( js13k.overlap( aabb, wpAABB[i] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		let dx = this.pos.x;
+		let dy = this.pos.y;
+
+		if( this.owner ) {
+			dx = this.owner.pos.x + js13k.TILE_SIZE_HALF;
+			dy = this.owner.pos.y - js13k.TILE_SIZE - 16;
+		}
+
+		let rotate = 0;
+		let oc = {
+			x: dx + this.w / 2,
+			y: dy + this.h / 2,
+		};
+
+		if( !this.owner ) {
+			rotate = 80 * Math.PI / 180;
+		}
+		else if( this.owner?.isAttacking ) {
+			oc.x = dx + this.w / 2;
+			oc.y = dy + this.h;
+
+			let progress = this.owner.attackTimer.progress();
+			const hitAngle = Math.PI;
+
+			// Swing down
+			if( progress <= 0.4 ) {
+				progress = progress / 0.4;
+				rotate = progress * hitAngle;
+			}
+			// Impact, hold position
+			else if( progress <= 0.8 ) {
+				rotate = hitAngle;
+			}
+			// Back to origin
+			else {
+				rotate = 0;
+			}
+		}
+
+		if( rotate ) {
+			js13k.Renderer.rotateCenter( ctx, rotate, oc );
+		}
+
+		ctx.drawImage(
+			js13k.Renderer.imageWeaponSword,
+			1, 1, 8, 32,
+			dx, dy, this.w, this.h
+		);
+
+		if( rotate && this.owner?.isAttacking ) {
+			js13k.Renderer.rotateCenter( ctx, -rotate, oc );
+		}
+
+		if( !this.owner ) {
+			js13k.Renderer.resetTransform();
+
+			if( this.highlight ) {
+				this._drawHighlight( ctx );
+			}
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param  {js13k.LevelObject} target
+	 * @return {function?}
+	 */
+	getHitEffect( target ) {
+		if( !target.isSolid ) {
+			return;
+		}
+
+		const startPos = target.pos.clone();
+		const c1 = this.owner.getOffsetCenter();
+		const c2 = target.getOffsetCenter();
+
+		const dir = new js13k.Vector2D(
+			c2.x - c1.x,
+			c2.y - c1.y
+		);
+		dir.normalize();
+
+		const timer = new js13k.Timer( this.owner.level, 0.5 );
+		const distance = Math.max( 0, this.hitMoveDistance - target.weight );
+
+		target.afflicted.stun = true;
+
+		return () => {
+			if( timer.elapsed() ) {
+				target.afflicted.stun = false;
+				return true;
+			}
+
+			const progress = timer.progress();
+			const oldPos = target.pos.clone();
+
+			target.pos.set(
+				startPos.x + dir.x * distance * progress,
+				startPos.y + dir.y * distance * progress
+			);
+			target.fixPosition( oldPos );
+
+			return false;
+		};
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {object}
+	 */
+	getInteractHitbox() {
+		return {
+			x: this.pos.x - this.w * 1.5,
+			y: this.pos.y + this.w * 1.5,
+			w: this.h,
+			h: this.w
+		};
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.WeaponSaber = class extends js13k.WeaponSword {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {object} data
+	 */
+	constructor( data = {} ) {
+		data.w = 30;
+		data.h = 70;
+		super( data );
+
+		this.animDuration = 0.2;
+		this.damage = 25;
+		this.hitMoveDistance = js13k.TILE_SIZE * 0.8;
+	}
+
+
+	/**
+	 * Set the position where to drop the item.
+	 * @private
+	 * @override
+	 */
+	_setDropPos() {
+		if( !this.owner ) {
+			return;
+		}
+
+		this.pos.x = this.owner.pos.x - this.w / 2;
+		this.pos.y = this.owner.pos.y + this.owner.h - this.h / 2;
+
+		if( this.owner.facingX > 0 ) {
+			this.pos.x += this.owner.w + this.w / 2 - 16;
+		}
+	}
+
+
+	/**
+	 * Check if an attack with this weapon would hit the given LevelObject right now.
+	 * @param  {js13k.LevelObject} o
+	 * @return {boolean} True if hit, false otherwise
+	 */
+	checkHit( o ) {
+		if( !this.owner ) {
+			return false;
+		}
+
+		const wpAABB = {
+			x: this.owner.pos.x + this.owner.w - 24,
+			y: this.owner.pos.y - 16,
+			w: js13k.TILE_SIZE * 0.7 + 24,
+			h: js13k.TILE_SIZE * 0.7 + 16
+		};
+
+		// Adjust for facing the other direction
+		if( this.owner.facingX < 0 ) {
+			wpAABB.x -= this.owner.w + wpAABB.w - 48;
+		}
+
+		const aabb = {
+			x: o.pos.x,
+			y: o.pos.y,
+			w: o.w,
+			h: o.h,
+		};
+
+		return js13k.overlap( aabb, wpAABB );
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		let dx = this.pos.x;
+		let dy = this.pos.y;
+
+		if( this.owner ) {
+			dx = this.owner.pos.x + this.owner.w - 26;
+			dy = this.owner.pos.y - 8;
+		}
+
+		let rotate = 0;
+		let oc = {
+			x: dx + this.w / 2,
+			y: dy + this.h / 2,
+		};
+
+		if( !this.owner ) {
+			rotate = 55 * Math.PI / 180;
+		}
+		else if( this.owner?.isAttacking ) {
+			oc.x = dx + this.w / 2;
+			oc.y = dy + this.h;
+
+			let progress = this.owner.attackTimer.progress();
+			const hitAngle = 75 * Math.PI / 180;
+
+			// Swing down
+			if( progress <= 0.4 ) {
+				progress = progress / 0.4;
+				rotate = progress * hitAngle;
+			}
+			// Impact, hold position
+			else if( progress <= 0.8 ) {
+				rotate = hitAngle;
+			}
+			// Back to origin
+			else {
+				rotate = 0;
+			}
+		}
+
+		if( rotate ) {
+			js13k.Renderer.rotateCenter( ctx, rotate, oc );
+		}
+
+		ctx.drawImage(
+			js13k.Renderer.imageWeaponSaber,
+			1, 1, 6, 14,
+			dx, dy, this.w, this.h
+		);
+
+		if( rotate && this.owner?.isAttacking ) {
+			js13k.Renderer.rotateCenter( ctx, -rotate, oc );
+		}
+
+		if( !this.owner ) {
+			js13k.Renderer.resetTransform();
+
+			if( this.highlight ) {
+				this._drawHighlight( ctx );
+			}
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @return {object}
+	 */
+	getInteractHitbox() {
+		return {
+			x: this.pos.x - 36,
+			y: this.pos.y,
+			w: this.w + 56,
+			h: this.h
+		};
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Start = class extends js13k.Level {
+
+
+	/**
+     *
+	 * @override
+     * @constructor
+     */
+	constructor() {
+		super();
+
+		// 0: New Game
+		// 1: Continue
+		this.selectedButton = 0;
+		this.numButtons = 1;
+
+		this._hasGameData = !!js13k.loadGame();
+
+		if( this._hasGameData ) {
+			this.selectedButton = 1;
+			this.numButtons = 2;
+		}
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {string}                   text
+	 * @param {number}                   x
+	 * @param {number}                   y
+	 * @param {boolean}                  isSelected
+	 */
+	_drawButton( ctx, text, x, y, isSelected ) {
+		if( isSelected ) {
+			let dw = js13k.TILE_SIZE_HALF / 2;
+			let dh = js13k.TILE_SIZE;
+			let dx = x - 96;
+			let dy = y - dh / 2;
+			let c = {
+				x: dx + dw / 2,
+				y: dy + dh / 2
+			};
+
+			js13k.Renderer.rotateCenter( ctx, Math.PI / 2, c );
+			js13k.Renderer.scaleCenter( ctx, Math.sin( this.timer * 0.08 ), 1, c );
+
+			ctx.drawImage(
+				js13k.Renderer.images,
+				32, 16, 8, 32,
+				dx, dy, dw, dh
+			);
+
+			js13k.Renderer.resetTransform();
+		}
+
+		ctx.fillStyle = isSelected ? '#fa0' : '#777';
+		ctx.textBaseline = 'middle';
+		ctx.fillText( text, x, y );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 */
+	draw() {
+		/** @type {CanvasRenderingContext2D} */
+		const ctx = js13k.Renderer.ctx;
+
+		let x = Math.max( js13k.TILE_SIZE * 2, js13k.Renderer.center.x - 500 );
+		let y = Math.max( js13k.TILE_SIZE * 2, js13k.Renderer.center.y - 128 );
+
+		ctx.fillStyle = '#0d161e';
+		js13k.Renderer.fillBackground();
+
+		ctx.font = '600 64px ' + js13k.FONT_MONO;
+		ctx.textAlign = 'left';
+		ctx.fillStyle = '#fa0';
+		ctx.fillText( 'THE TREASURE OF THE NIBELUNGS', x, y + 3 );
+		ctx.fillStyle = '#777';
+		ctx.fillText( 'THE TREASURE OF THE NIBELUNGS', x, y );
+
+		ctx.font = '600 42px ' + js13k.FONT_MONO;
+		x += 138;
+		y += 96;
+		this._drawButton( ctx, 'New Game', x, y, this.selectedButton == 0 );
+
+		if( !this._hasGameData ) {
+			ctx.globalAlpha = 0.5;
+		}
+
+		y += 72;
+		this._drawButton( ctx, 'Continue', x, y, this.selectedButton == 1 );
+		ctx.globalAlpha = 1;
+	}
+
+
+	/**
+	 *
+	 */
+	loadGame() {
+		const data = js13k.loadGame();
+
+		if( !data ) {
+			return;
+		}
+
+		js13k.Renderer.changeLevel( data.level );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		this.timer += dt;
+
+		if( js13k.Input.isPressed( js13k.Input.ACTION.UP, true ) ) {
+			this.selectedButton--;
+		}
+		else if( js13k.Input.isPressed( js13k.Input.ACTION.DOWN, true ) ) {
+			this.selectedButton++;
+		}
+		else if( js13k.Input.isPressed( js13k.Input.ACTION.DO, true ) ) {
+			js13k.Audio.play( js13k.Audio.SELECT );
+
+			// New Game
+			if( this.selectedButton == 0 ) {
+				js13k.Renderer.changeLevel( js13k.Level.Intro.id );
+			}
+			// Continue
+			else if( this.selectedButton == 1 ) {
+				this.loadGame();
+			}
+		}
+
+		// Loop around in button selection
+		if( this.selectedButton < 0 ) {
+			this.selectedButton = this.numButtons - 1;
+		}
+		else if( this.selectedButton >= this.numButtons ) {
+			this.selectedButton = 0;
+		}
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Intro = class extends js13k.Level {
+
+
+	/**
+     *
+	 * @override
+     * @constructor
+     */
+	constructor() {
+		super();
+
+		this.textTreasureOldGerman = [
+			'Ez enwas niht anders',
+			'wan gestéinẹ unde golt.',
+			'unt ob man al die werlde',
+			'het dâ von versolt,',
+			'sîn wǽré niht mínner',
+			'einer marke wert.',
+		];
+		this.textSunkenOldGerman = [
+			'Ê daz der künee rîche',
+			'wider wære komen,',
+			'die wîle hete Hagene',
+			'den schaz vil gar genomen.',
+			'',
+			'er sanctẹ in dâ ze Lôche',
+			'allen in den Rîn.',
+			'er wandẹ er soldẹ in niezen:',
+			'des enkunde niht gesîn.',
+		];
+
+		this.textSummaryEngl = [
+			'The legendary treasure of the Nibelungs:',
+			'Gems and gold more than one could ever hope to spent.',
+			'',
+			'While the king and his men where away, Hagen stole it',
+			'all and sunk the treasure in the Rhine at Lochheim.',
+			'But he was killed before being able to retrieve the riches.',
+			'',
+			'Betting on its existance, many',
+			'set off to look for the treasure.',
+		];
+
+		this.timerFadeIn = new js13k.Timer( this, 2 );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 */
+	draw() {
+		/** @type {CanvasRenderingContext2D} */
+		const ctx = js13k.Renderer.ctx;
+
+		ctx.fillStyle = '#0d161e';
+		js13k.Renderer.fillBackground();
+
+		// Background scroll
+		let x = js13k.TILE_SIZE * 2;
+		let y = x;
+		let width = 500 + js13k.TILE_SIZE;
+		let height = ( this.textTreasureOldGerman.length + this.textSunkenOldGerman.length ) * 49 + js13k.TILE_SIZE * 2 + 16;
+
+		let bgX = x - js13k.TILE_SIZE_HALF;
+		let bgY = y - js13k.TILE_SIZE;
+
+		ctx.fillStyle = '#e5c382';
+		ctx.fillRect( bgX, bgY, width, height );
+
+		ctx.fillStyle = js13k.Renderer.createLinearGradient(
+			bgX, bgY,
+			bgX, bgY + height / 2,
+			'#0002', '#0000'
+		);
+		ctx.fillRect( bgX, bgY, width, height / 2 );
+
+		ctx.fillStyle = js13k.Renderer.createLinearGradient(
+			bgX, bgY + height / 2,
+			bgX, bgY + height,
+			'#0000', '#0002'
+		);
+		ctx.fillRect( bgX, bgY + height / 2, width, height / 2 );
+
+		ctx.fillStyle = '#e5c382';
+		ctx.fillRect( bgX - 36, bgY - 72, width + 72, js13k.TILE_SIZE * 1.5 );
+		ctx.fillRect( bgX - 36, bgY + height - 72, width + 72, js13k.TILE_SIZE * 1.5 );
+
+		let gradient = ctx.createLinearGradient(
+			bgX - 36, bgY - 72,
+			bgX - 36, bgY - 72 + js13k.TILE_SIZE * 1.5
+		);
+		gradient.addColorStop( 0, '#0000' );
+		gradient.addColorStop( 1, '#0003' );
+		ctx.fillStyle = gradient;
+		ctx.fillRect( bgX - 36, bgY - 72, width + 72, js13k.TILE_SIZE * 1.5 );
+
+		gradient = ctx.createLinearGradient(
+			bgX - 36, bgY + height - 72,
+			bgX - 36, bgY + height - 72 + js13k.TILE_SIZE * 1.5
+		);
+		gradient.addColorStop( 0, '#0003' );
+		gradient.addColorStop( 1, '#0000' );
+		ctx.fillStyle = gradient;
+		ctx.fillRect( bgX - 36, bgY + height - 72, width + 72, js13k.TILE_SIZE * 1.5 );
+
+		ctx.font = 'italic 38px ' + js13k.FONT_SERIF;
+		ctx.textAlign = 'center';
+		ctx.fillStyle = '#000';
+		const lh = 47;
+
+		x += 500 / 2;
+		y += 36;
+
+		// First part
+		this.textTreasureOldGerman.forEach( text => {
+			ctx.fillText( text, x, y );
+			y += lh;
+		} );
+
+		// Second part
+		y += lh;
+
+		this.textSunkenOldGerman.forEach( text => {
+			ctx.fillText( text, x, y );
+			y += lh;
+		} );
+
+		// English summary
+		const progress = this.timerFadeIn.progress();
+		x = width + 264;
+		y = 312 + ( 1 - progress ) * js13k.TILE_SIZE;
+
+		ctx.font = '32px ' + js13k.FONT_SANS;
+		ctx.textAlign = 'left';
+		ctx.fillStyle = '#ffffff' + Math.round( progress * 255 ).toString( 16 ).padStart( 2, '0' );
+
+		this.textSummaryEngl.forEach( text => {
+			ctx.fillText( text, x, y );
+			y += 49;
+		} );
+
+		// Continue button
+		if( this.timerFadeIn.elapsed() ) {
+			y += 49;
+			let dw = js13k.TILE_SIZE_HALF / 2;
+			let dh = js13k.TILE_SIZE;
+			let dx = x + dh / 2;
+			let dy = y - dh / 2;
+			let c = {
+				x: dx + dw / 2,
+				y: dy + dh / 2
+			};
+
+			js13k.Renderer.rotateCenter( ctx, Math.PI / 2, c );
+			js13k.Renderer.scaleCenter( ctx, Math.sin( this.timer * 0.08 ), 1, c );
+
+			ctx.drawImage(
+				js13k.Renderer.images,
+				32, 16, 8, 32,
+				dx, dy, dw, dh
+			);
+
+			js13k.Renderer.resetTransform();
+	
+			ctx.font = '32px ' + js13k.FONT_SANS;
+			ctx.fillStyle = '#fa0';
+			ctx.textBaseline = 'middle';
+			ctx.fillText( 'Continue', x + dh + 32, y );
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		this.timer += dt;
+
+		if( js13k.Input.isPressed( js13k.Input.ACTION.DO, true ) ) {
+			if( !this.timerFadeIn.elapsed() ) {
+				this.timerFadeIn.set( 0 );
+			}
+			else {
+				js13k.Audio.play( js13k.Audio.SELECT );
+				js13k.Renderer.changeLevel( js13k.Level.Tutorial.id );
+			}
+		}
+	}
+
+
+};
+
+js13k.Level.Intro.id = 1;
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Tutorial = class extends js13k.Level {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 */
+	constructor() {
+		super();
+
+		this.limits = {
+			w: js13k.Renderer.center.x * 2,
+			h: js13k.TILE_SIZE * 8,
+		};
+
+		const fighter1 = new js13k.Player( {
+			x: js13k.TILE_SIZE * 6,
+			y: js13k.TILE_SIZE * 3,
+			item: new js13k.WeaponFist()
+		} );
+
+		const enem1 = new js13k.Dummy( {
+			x: js13k.TILE_SIZE * 13,
+			y: js13k.TILE_SIZE * 3,
+			item: new js13k.WeaponSword()
+		} );
+
+		this.addCharacters( fighter1, enem1 );
+		this.player = fighter1;
+		this.tutorialEnemy = enem1;
+
+		this.locked = true;
+		this.tutStep = -1;
+		this.introTimer = new js13k.Timer( this, 5 );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 */
+	draw() {
+		super.draw();
+
+		/** @type {CanvasRenderingContext2D} */
+		const ctx = js13k.Renderer.ctx;
+
+		ctx.font = '600 23px ' + js13k.FONT_MONO;
+		ctx.fillStyle = '#fffc';
+		ctx.textAlign = 'center';
+
+		const p1 = this.player;
+		const oc = p1.getOffsetCenter();
+		const enemOC = this.tutorialEnemy.getOffsetCenter();
+
+		// Walking
+		if( this.tutStep == 0 ) {
+			ctx.fillText( 'Move with [W][A][S][D] or arrow keys', oc.x, oc.y - p1.h );
+		}
+		// Disarm
+		else if( this.tutStep == 1 ) {
+			ctx.fillText( 'Attack with [ENTER] or [SPACE]', enemOC.x, enemOC.y - this.tutorialEnemy.h * 2 );
+		}
+		// Pick up weapon
+		else if( this.tutStep == 2 ) {
+			const lo = this.items[0];
+
+			if( lo ) {
+				const hb = lo.getInteractHitbox();
+				ctx.fillText( 'Pick up with [E]', hb.x + hb.w / 2, hb.y - hb.h - js13k.TILE_SIZE_HALF - 8 );
+			}
+		}
+		// Attack
+		else if( this.tutStep == 3 ) {
+			ctx.fillText( 'Attack with the sword', enemOC.x, enemOC.y - this.tutorialEnemy.h );
+		}
+		// Dodge
+		else if( this.tutStep == 4 ) {
+			ctx.fillText( 'You can dodge roll with [SHIFT]', oc.x, oc.y - p1.h - js13k.TILE_SIZE );
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawBackground( ctx ) {
+		const p1 = this.player;
+		const te = this.tutorialEnemy;
+		const item = this.items[0];
+
+		ctx.fillStyle = '#222';
+		ctx.fillRect(
+			p1.pos.x - js13k.TILE_SIZE_HALF,
+			p1.pos.y + p1.h - js13k.TILE_SIZE_HALF,
+			js13k.TILE_SIZE * 2, js13k.TILE_SIZE
+		);
+
+		if( te.health > 0 ) {
+			ctx.fillRect(
+				te.pos.x - js13k.TILE_SIZE_HALF,
+				te.pos.y + te.h - js13k.TILE_SIZE_HALF,
+				js13k.TILE_SIZE * 2, js13k.TILE_SIZE
+			);
+		}
+
+		if( item ) {
+			const hb = item.getInteractHitbox();
+
+			ctx.fillRect(
+				hb.x - js13k.TILE_SIZE_HALF,
+				hb.y + hb.h - js13k.TILE_SIZE_HALF * 1.5,
+				js13k.TILE_SIZE * 3, js13k.TILE_SIZE * 1.25
+			);
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawForeground( ctx ) {
+		/** @type {js13k.Renderer} */
+		const R = js13k.Renderer;
+
+		if( this.tutStep < 0 ) {
+			R.drawMonologueBox(
+				this.player,
+				[
+					'Before heading out, let’s',
+					'think back on my training.',
+					'How did it go again?',
+				]
+			);
+		}
+
+		if( this.tutStep !== 5 ) {
+			return;
+		}
+
+		R.drawMonologueBox(
+			this.player,
+			[
+				'Right, that’s how it goes!',
+				'Now I am prepared!',
+			]
+		);
+
+		const progress = Math.sin( this.timer / 25 );
+		let x = this.limits.w - js13k.TILE_SIZE + progress * 8;
+		let y = this.limits.h / 2 + 9;
+		const center = { x: x, y: y };
+
+		ctx.fillStyle = '#fff';
+		ctx.textAlign = 'right';
+		ctx.fillText( 'Continue', x - 22, y - 8 );
+
+		let rot = -Math.PI / 2;
+
+		R.rotateCenter( ctx, rot, center );
+		ctx.drawImage(
+			R.imageArrow,
+			x, y,
+			5 * 6, 3 * 6
+		);
+		R.rotateCenter( ctx, -rot, center );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		const p1 = this.player;
+		const Input = js13k.Input;
+
+		if( this.tutStep == -1 ) {
+			js13k.Renderer.centerOn( p1 );
+
+			if( Input.isPressed( Input.ACTION.DO, true ) ) {
+				this.introTimer.set( 0 );
+			}
+
+			if( this.introTimer.elapsed() ) {
+				this.locked = false;
+				this.tutStep = 0;
+			}
+		}
+		// Check for walking
+		else if( this.tutStep == 0 ) {
+			// Ignore further attack inputs by querying and
+			// forgetting it to avoid a sequence break.
+			Input.isPressed( Input.ACTION.ATTACK, true );
+
+			if( this.tutStepTimer0 ) {
+				if( this.tutStepTimer0.elapsed() ) {
+					this.tutStep = 1;
+				}
+			}
+			else if(
+				Input.isPressed( Input.ACTION.UP ) ||
+				Input.isPressed( Input.ACTION.RIGHT ) ||
+				Input.isPressed( Input.ACTION.DOWN ) ||
+				Input.isPressed( Input.ACTION.LEFT )
+			) {
+				this.tutStepTimer0 = new js13k.Timer( this, 2 );
+			}
+		}
+		// Check if enemy has been disarmed
+		else if( this.tutStep == 1 ) {
+			if( !( this.tutorialEnemy.item instanceof js13k.WeaponSword ) ) {
+				const weapon = this.items[0];
+				weapon.pos.x = this.tutorialEnemy.pos.x + js13k.TILE_SIZE * 2;
+				weapon.pos.y += js13k.TILE_SIZE_HALF;
+
+				this.tutStep = 2;
+			}
+		}
+		// Check if weapon has been picked up
+		else if( this.tutStep == 2 ) {
+			if( p1.item instanceof js13k.WeaponSword ) {
+				this.tutStep = 3;
+			}
+		}
+		// Check if enemy has taken damage
+		else if( this.tutStep == 3 ) {
+			if( this.tutorialEnemy.health < this.tutorialEnemy.healthTotal - p1.item.damage ) {
+				this.tutStep = 4;
+			}
+		}
+		// Check for dodge roll execution
+		else if( this.tutStep == 4 ) {
+			if( Input.isPressed( Input.ACTION.DODGE ) ) {
+				this.tutStep = 5;
+			}
+		}
+		// Check if level end has been reached
+		else if( this.tutStep == 5 ) {
+			const oc = p1.getOffsetCenter();
+
+			if( oc.x >= this.limits.w - js13k.TILE_SIZE_HALF ) {
+				js13k.Renderer.changeLevel( js13k.Level.Port.id );
+				return;
+			}
+		}
+
+		super.update( dt );
+	}
+
+
+};
+
+js13k.Level.Tutorial.id = 2;
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Port = class extends js13k.Level {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 */
+	constructor() {
+		super();
+
+		this.numTilesX = 36;
+		this.numTilesY = 2;
+
+		this.limits = {
+			w: js13k.TILE_SIZE * this.numTilesX,
+			h: js13k.TILE_SIZE * this.numTilesY
+		};
+
+		const fighter1 = new js13k.Player( {
+			x: js13k.TILE_SIZE
+		} );
+
+		this.addCharacters(
+			fighter1,
+			new js13k.Pirate( {
+				x: js13k.TILE_SIZE * 11,
+				y: js13k.TILE_SIZE - 8,
+				facingX: -1,
+				item: new js13k.WeaponSaber()
+			} ),
+			new js13k.Pirate( {
+				x: js13k.TILE_SIZE * 20,
+				y: js13k.TILE_SIZE - 8,
+				facingX: -1
+			} ),
+			new js13k.Pirate( {
+				x: js13k.TILE_SIZE * 31,
+				facingX: -1,
+				item: new js13k.WeaponSword()
+			} ),
+			new js13k.Pirate( {
+				x: js13k.TILE_SIZE * 31,
+				y: js13k.TILE_SIZE - 8,
+				facingX: -1
+			} ),
+		);
+
+		this.addItems(
+			new js13k.Crate( { x: js13k.TILE_SIZE * 11 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 22, y: js13k.TILE_SIZE + 8 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 32 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 32, y: js13k.TILE_SIZE + 8 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 33, y: js13k.TILE_SIZE / 2 } ),
+		);
+
+		this.player = fighter1;
+		this.introTimer = new js13k.Timer( this, 14 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number}                   x
+	 * @param {number}                   y
+	 * @param {number}                   w
+	 * @param {number}                   h
+	 */
+	_drawPillar( ctx, x, y, w, h ) {
+		const color = ctx.fillStyle;
+		ctx.fillRect( x, y, w, h );
+		ctx.fillStyle = '#0001';
+		ctx.fillRect( x, y, 12, h );
+		ctx.fillStyle = '#fff1';
+		ctx.fillRect( x + w - 12, y, 12, h );
+		ctx.fillStyle = color;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawBackground( ctx ) {
+		/** @type {js13k.Renderer} */
+		const R = js13k.Renderer;
+
+		const waterMovement = Math.sin( this.timer / 50 ) * 12;
+		this.drawWater( ctx, waterMovement );
+
+		if( this._cnvPier ) {
+			ctx.drawImage( this._cnvPier, 0, -js13k.TILE_SIZE_HALF / 2 );
+		}
+		else {
+			const [cnvPier, ctxPier] = R.getOffscreenCanvas( this.limits.w, this.limits.h + js13k.TILE_SIZE * 4 );
+			const offsetY = js13k.TILE_SIZE_HALF;
+
+			ctxPier.fillStyle = '#0003';
+			ctxPier.fillRect( 0, offsetY + js13k.TILE_SIZE * 1.25, this.limits.w, this.limits.h );
+
+			ctxPier.fillStyle = '#544';
+
+			for( let x = 0; x < this.numTilesX; x += 4 ) {
+				this._drawPillar(
+					ctxPier,
+					x * js13k.TILE_SIZE, 4,
+					js13k.TILE_SIZE_HALF, js13k.TILE_SIZE * 2
+				);
+			}
+
+			for( let x = 0; x < this.numTilesX; x++ ) {
+				for( let y = 0; y < this.numTilesY; y++ ) {
+					let dx = x * js13k.TILE_SIZE;
+					let dy = y * js13k.TILE_SIZE + offsetY;
+
+					ctxPier.drawImage(
+						R.images,
+						0, 0, 16, 16,
+						dx, dy, js13k.TILE_SIZE, js13k.TILE_SIZE
+					);
+				}
+			}
+
+			ctxPier.fillStyle = R.createLinearGradient( 0, offsetY, 0, this.limits.h, '#0001' );
+			ctxPier.fillRect( 0, offsetY, this.limits.w, this.limits.h );
+
+			ctxPier.fillStyle = '#544';
+			ctxPier.fillRect( 0, this.limits.h - 6 + offsetY, this.limits.w, 24 );
+
+			this._cnvPier = cnvPier;
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawForeground( ctx ) {
+		if( !this.introTimer.elapsed() ) {
+			js13k.Renderer.drawMonologueBox(
+				this.player,
+				[
+					'My crew is already waiting. I just',
+					'have to make it to the ship. But',
+					'there are pirates in the harbor.'
+				]
+			);
+		}
+
+		ctx.fillStyle = '#544';
+
+		let y = this.numTilesY * js13k.TILE_SIZE - js13k.TILE_SIZE_HALF / 2;
+		let h = js13k.TILE_SIZE * 2;
+
+		for( let x = 0; x < this.numTilesX; x += 4 ) {
+			this._drawPillar(
+				ctx,
+				x * js13k.TILE_SIZE, y,
+				js13k.TILE_SIZE_HALF, h
+			);
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		super.update( dt );
+
+		const oc = this.player.getOffsetCenter();
+
+		if( oc.x >= this.limits.w - js13k.TILE_SIZE_HALF ) {
+			js13k.Renderer.changeLevel( js13k.Level.Ship.id );
+		}
+	}
+
+
+};
+
+js13k.Level.Port.id = 3;
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Ship = class extends js13k.Level {
+
+
+	/**
+     *
+	 * @override
+     * @constructor
+     */
+	constructor() {
+		super();
+
+		this.numTilesX = 24;
+		this.numTilesY = 6;
+
+		this.limits = {
+			w: js13k.TILE_SIZE * this.numTilesX,
+			h: js13k.TILE_SIZE * this.numTilesY,
+		};
+
+		this.player = new js13k.Player( {
+			x: this.limits.w / 2 - js13k.TILE_SIZE * 2,
+			y: this.limits.h / 2 - js13k.TILE_SIZE
+		} );
+
+		this.addCharacters( this.player );
+
+		const yBottom = this.limits.h - js13k.TILE_SIZE;
+
+		this.addItems(
+			this._buildMast(),
+			new js13k.WeaponSaber( {
+				x: js13k.TILE_SIZE * 4,
+				y: js13k.TILE_SIZE * 4.5
+			} ),
+			new js13k.Crate( { x: this.limits.w / 2 - js13k.TILE_SIZE_HALF, y: this.limits.h / 2 - js13k.TILE_SIZE } ),
+			new js13k.Crate( { y: yBottom } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 4 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 2, y: js13k.TILE_SIZE } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 2, y: js13k.TILE_SIZE } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 18 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 19 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 18.5, y: js13k.TILE_SIZE } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 8.5, y: yBottom } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 9.5, y: yBottom } ),
+			new js13k.Crate( { x: this.limits.w - js13k.TILE_SIZE * 2, y: yBottom } ),
+		);
+
+		this.introTimer = new js13k.Timer( this, 10 );
+		this.waveTimer = new js13k.Timer( this );
+		this.nextWaveTimer = new js13k.Timer( this, 4 );
+		this.waveCounter = 0;
+		this.numWaves = 3;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @return {js13k.LevelObject}
+	 */
+	_buildMast() {
+		const mast = new js13k.LevelObject( {
+			x: this.limits.w / 2 + js13k.TILE_SIZE_HALF + 8,
+			y: this.limits.h / 2 - 60,
+			w: js13k.TILE_SIZE - 16,
+			h: 60
+		} );
+
+		mast.isSolid = true;
+
+		mast.canTakeDamage = () => false;
+
+		mast.draw = function( ctx ) {
+			const y = this.pos.y - js13k.TILE_SIZE * 8;
+			const h = this.h + js13k.TILE_SIZE * 8;
+			const lw = this.w / 3;
+
+			ctx.fillStyle = '#5a3c2e';
+			ctx.fillRect( this.pos.x, y, this.w, h );
+			ctx.fillStyle = '#0002';
+			ctx.fillRect( this.pos.x, y, lw, h );
+			ctx.fillStyle = '#fff1';
+			ctx.fillRect( this.pos.x + this.w - lw, y, lw, h );
+		};
+
+		return mast;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_startWave() {
+		this.waveCounter++;
+		this.waveTimer.set( 2 );
+		this.waveEnemies = [];
+
+		if( this.waveCounter == 1 ) {
+			this.waveEnemies.push(
+				new js13k.Pirate( {
+					x: -js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 1.5,
+					item: new js13k.WeaponSaber()
+				} ),
+				new js13k.Pirate( {
+					x: -js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 3
+				} ),
+				new js13k.Pirate( {
+					x: this.limits.w,
+					y: js13k.TILE_SIZE * 2.5,
+					facingX: -1
+				} ),
+			);
+		}
+		else if( this.waveCounter == 2 ) {
+			this.waveEnemies.push(
+				new js13k.Pirate( {
+					x: this.limits.w,
+					y: js13k.TILE_SIZE * 1.5,
+					facingX: -1
+				} ),
+				new js13k.Pirate( {
+					x: this.limits.w,
+					y: js13k.TILE_SIZE * 3,
+					facingX: -1
+				} ),
+				new js13k.Pirate( {
+					x: -js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 2.5
+				} ),
+			);
+		}
+		else if( this.waveCounter == 3 ) {
+			this.waveEnemies.push(
+				new js13k.Pirate( {
+					x: this.limits.w + js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 1.5,
+					facingX: -1
+				} ),
+				new js13k.Knight( {
+					x: this.limits.w + js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 3,
+					facingX: -1,
+					item: new js13k.WeaponSword()
+				} ),
+				new js13k.Knight( {
+					x: -js13k.TILE_SIZE * 2,
+					y: js13k.TILE_SIZE * 2.5,
+					item: new js13k.WeaponSword()
+				} ),
+			);
+		}
+
+		this.waveEnemies.forEach( enemy => {
+			enemy.noFixPos = true;
+			const dir = new js13k.Vector2D( enemy.facingX / 2 );
+
+			enemy.action = dt => {
+				if( this.waveTimer.elapsed() ) {
+					enemy.action = null;
+					delete enemy.noFixPos;
+
+					return;
+				}
+
+				return enemy.moveInDir( dir, dt, js13k.STATE_WALKING );
+			};
+		} );
+
+		this.addCharacters( ...this.waveEnemies );
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawBackground( ctx ) {
+		const R = js13k.Renderer;
+
+		this.drawWater( ctx, this.waterMovement );
+
+		// Railing in top area
+		if( this._cnvRailing ) {
+			ctx.drawImage( this._cnvRailing, -6, -js13k.TILE_SIZE );
+		}
+
+		if( this._cnvShip ) {
+			ctx.drawImage( this._cnvShip, 0, 0 );
+		}
+		else {
+			const lineWidth = 6;
+			const [cnvShip, ctxShip] = js13k.Renderer.getOffscreenCanvas(
+				this.limits.w + lineWidth * 1.5,
+				this.limits.h + lineWidth * 0.5 + js13k.TILE_SIZE * 2
+			);
+
+			// Ship outline
+			ctxShip.lineWidth = lineWidth;
+			const offset = 3;
+
+			ctxShip.strokeStyle = '#8f563b';
+			ctxShip.strokeRect(
+				0, offset,
+				this.limits.w + ctxShip.lineWidth + offset, this.limits.h + offset
+			);
+
+			// Ship tiles
+			for( let x = 0; x < this.numTilesX; x++ ) {
+				for( let y = 0; y < this.numTilesY; y++ ) {
+					let dx = x * js13k.TILE_SIZE;
+					let dy = lineWidth + y * js13k.TILE_SIZE;
+
+					ctxShip.drawImage(
+						R.images,
+						0, 0, 16, 16,
+						dx, dy, js13k.TILE_SIZE, js13k.TILE_SIZE
+					);
+				}
+			}
+
+			// Ship bottom area
+			ctxShip.fillStyle = '#5a3c2e';
+			ctxShip.fillRect(
+				offset - ctxShip.lineWidth, this.limits.h,
+				this.limits.w + ctxShip.lineWidth * 2, js13k.TILE_SIZE * 2
+			);
+
+			ctxShip.fillStyle = js13k.Renderer.createLinearGradient(
+				0, this.limits.h, 0, this.limits.h + js13k.TILE_SIZE * 2,
+				'#0003', '#4b73ac30'
+			);
+			ctxShip.fillRect(
+				offset - ctxShip.lineWidth, this.limits.h,
+				this.limits.w + ctxShip.lineWidth * 2, js13k.TILE_SIZE * 2
+			);
+
+			// Dark to light gradient on tiles for depth
+			ctxShip.fillStyle = js13k.Renderer.createLinearGradient( 0, 0, 0, this.limits.h );
+			ctxShip.fillRect( 0, 0, this.limits.w + offset, this.limits.h );
+
+			this._cnvShip = cnvShip;
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawForeground( ctx ) {
+		if( this.waveCounter <= this.numWaves ) {
+			/** @type {CanvasRenderingContext2D} */
+			const ctxUI = js13k.Renderer.ctxUI;
+			ctxUI.fillStyle = '#fff';
+			ctxUI.font = '600 23px ' + js13k.FONT_MONO;
+			ctxUI.textAlign = 'left';
+			ctxUI.fillText(
+				`Wave ${this.waveCounter}/${this.numWaves}`,
+				js13k.TILE_SIZE_HALF, js13k.TILE_SIZE_HALF
+			);
+		}
+
+		const lineWidth = 6;
+
+		// Waves against the ship
+		if( this._cnvWaves ) {
+			ctx.drawImage(
+				this._cnvWaves,
+				-this.waterMovement, this.limits.h + js13k.TILE_SIZE,
+				js13k.TILE_SIZE * ( this.numTilesX + 1 ), js13k.TILE_SIZE
+			);
+		}
+		else {
+			const [cnvWaves, ctxWaves] = js13k.Renderer.getOffscreenCanvas(
+				js13k.TILE_SIZE * ( this.numTilesX + 1 ), js13k.TILE_SIZE
+			);
+
+			for( let i = 0; i <= this.numTilesX; i++ ) {
+				ctxWaves.drawImage(
+					js13k.Renderer.images,
+					32, 0, 16, 16,
+					i * js13k.TILE_SIZE, 0,
+					js13k.TILE_SIZE, js13k.TILE_SIZE
+				);
+			}
+
+			this._cnvWaves = cnvWaves;
+		}
+
+		// Railing in lower area
+		if( this._cnvRailing ) {
+			ctx.drawImage(
+				this._cnvRailing,
+				-lineWidth, this.limits.h - js13k.TILE_SIZE
+			);
+		}
+		else {
+			const width = lineWidth * 2 + this.limits.w;
+			const height = js13k.TILE_SIZE;
+
+			const [canvasFg, ctxFg] = js13k.Renderer.getOffscreenCanvas( width, height );
+			ctxFg.lineWidth = lineWidth;
+
+			// Railing top
+			ctxFg.fillStyle = '#5a3c2e';
+			ctxFg.fillRect(
+				0, 0,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth * 3
+			);
+
+			ctxFg.fillStyle = '#0002';
+			ctxFg.fillRect(
+				0, 12,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth
+			);
+
+			ctxFg.fillStyle = '#fff1';
+			ctxFg.fillRect(
+				0, 0,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth
+			);
+
+			// Railing bars
+			const num = this.limits.w / js13k.TILE_SIZE + 1;
+
+			for( let i = 0; i <= num; i++ ) {
+				let x = i * js13k.TILE_SIZE;
+				let y = lineWidth * 3;
+				let h = js13k.TILE_SIZE + 1;
+
+				ctxFg.fillStyle = '#5a3c2e';
+				ctxFg.fillRect(
+					x, y,
+					lineWidth * 3, h
+				);
+
+				ctxFg.fillStyle = '#0002';
+				ctxFg.fillRect(
+					x, y,
+					lineWidth, h
+				);
+
+				ctxFg.fillStyle = '#fff1';
+				ctxFg.fillRect(
+					x + 12, y,
+					6, h
+				);
+			}
+
+			this._cnvRailing = canvasFg;
+		}
+
+		if( !this.introTimer.elapsed() ) {
+			js13k.Renderer.drawMonologueBox(
+				this.player,
+				[
+					'The Rhine has become a',
+					'battlefield! I have to',
+					'to defend the ship!',
+				]
+			);
+		}
+
+		if( this.endingTimer && !this.endingTimer.elapsed() ) {
+			js13k.Renderer.drawMonologueBox(
+				this.player,
+				[
+					'A tough battle, but finally...',
+					'Wait, do I see a golden',
+					'shimmer below the water?'
+				]
+			);
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		super.update( dt );
+		this.waterMovement = ( this.timer % 20 ) / 20 * js13k.TILE_SIZE;
+
+		// More waves to come and wait for next one is over
+		if( this.waveCounter < this.numWaves && this.nextWaveTimer.elapsed() ) {
+			this._startWave();
+			this.nextWaveTimer.set( 16 );
+		}
+
+		// No more waves coming and all enemies are defeated
+		if( this.waveCounter >= this.numWaves && this.numEnemiesAlive() == 0 ) {
+			if( !this.endingTimer ) {
+				this.endingTimer = new js13k.Timer( this, 5 );
+			}
+			else if( this.endingTimer?.elapsed() ) {
+				js13k.Renderer.changeLevel( js13k.Level.Finale.id );
+			}
+		}
+	}
+
+
+};
+
+js13k.Level.Ship.id = 4;
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Finale = class extends js13k.Level {
+
+
+	/**
+     *
+	 * @override
+     * @constructor
+     */
+	constructor() {
+		super();
+
+		this.numTilesX = 24;
+		this.numTilesY = 6;
+
+		this.limits = {
+			w: js13k.Renderer.center.x * 2,
+			h: js13k.TILE_SIZE * this.numTilesY,
+		};
+
+		this.player = new js13k.Player( {
+			x: js13k.TILE_SIZE * 4,
+			y: this.limits.h / 2 - js13k.TILE_SIZE,
+			item: new js13k.WeaponSaber()
+		} );
+
+		this.boss = new js13k.Boss( {
+			x: this.limits.w - js13k.TILE_SIZE * 5,
+			y: this.player.pos.y,
+			facingX: -1,
+			item: new js13k.WeaponSword()
+		} );
+
+		this.addCharacters( this.player, this.boss );
+
+		let x = this.limits.w - js13k.TILE_SIZE + 6;
+
+		const items = [
+			new js13k.Crate( { x: js13k.TILE_SIZE * 4, y: 0 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 5, y: 0 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 12, y: 0 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 16, y: this.limits.h - js13k.TILE_SIZE } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 17, y: this.limits.h - js13k.TILE_SIZE * 2 } ),
+			new js13k.Crate( { x: js13k.TILE_SIZE * 18, y: this.limits.h - js13k.TILE_SIZE * 2 } ),
+			new js13k.Gold( { x: js13k.TILE_SIZE - 18, y: -10 } ),
+			new js13k.Gold( { x: js13k.TILE_SIZE - 18, y: js13k.TILE_SIZE * 6 - 130 } ),
+			new js13k.Gold( { x: x - js13k.TILE_SIZE + 18, y: -10 } ),
+			new js13k.Gold( { x: x - js13k.TILE_SIZE + 18, y: js13k.TILE_SIZE * 6 - 130 } ),
+		];
+
+		for( let i = 0; i < 8; i++ ) {
+			if( i == 3 || i == 4 ) {
+				continue;
+			}
+
+			let y = ( js13k.TILE_SIZE - 20 ) * i - 46;
+			items.push( new js13k.Gold( { y: y } ) );
+			items.push( new js13k.Gold( { x: x, y: y } ) );
+		}
+
+		this.addItems( ...items );
+
+		this.introTimer = new js13k.Timer( this, 8 );
+		this.locked = true;
+		this.stage = 1;
+		this.waveTimer = new js13k.Timer( this );
+		this.drawnHealth = this.boss.health;
+
+		js13k.Renderer.centerOn( this.player );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_drawBossHealth() {
+		if( this.drawnHealth <= 0 ) {
+			return;
+		}
+
+		const percent = Math.max( 0, this.drawnHealth / this.boss.healthTotal );
+		const R = js13k.Renderer;
+
+		/** @type {CanvasRenderingContext2D} */
+		const ctxUI = R.ctxUI;
+
+		let x = js13k.TILE_SIZE * 3;
+		let y = R.cnvUI.height / R.scale - js13k.TILE_SIZE * 2;
+		let w = R.cnvUI.width / R.scale - js13k.TILE_SIZE * 6;
+		let h = 24;
+
+		ctxUI.fillStyle = '#000a';
+		ctxUI.fillRect( x, y, w, h );
+
+		ctxUI.fillStyle = '#f00';
+		ctxUI.fillRect( x, y, w * percent, h );
+
+		ctxUI.fillStyle = '#fff2';
+		ctxUI.fillRect( x, y, w * percent, h / 2 );
+
+		ctxUI.fillStyle = '#fffa';
+		ctxUI.fillRect( x, y, 2, h );
+		ctxUI.fillRect( x + w / 3, y, 2, h );
+		ctxUI.fillRect( x + w * 2 / 3, y, 2, h );
+		ctxUI.fillRect( x + w, y, 2, h );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_nextEnemies() {
+		this.waveTimer.set( 2 );
+		this.waveEnemies = [];
+
+		if( this.stage == 2 ) {
+			this.waveEnemies.push(
+				new js13k.Pirate( {
+					x: -js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 1.5,
+					item: new js13k.WeaponSaber()
+				} ),
+				new js13k.Pirate( {
+					x: this.limits.w,
+					y: js13k.TILE_SIZE * 2.5,
+					facingX: -1
+				} ),
+			);
+		}
+		else if( this.stage == 3 ) {
+			this.waveEnemies.push(
+				new js13k.Pirate( {
+					x: this.limits.w,
+					y: js13k.TILE_SIZE * 1.5,
+					facingX: -1
+				} ),
+				new js13k.Knight( {
+					x: -js13k.TILE_SIZE,
+					y: js13k.TILE_SIZE * 2.5,
+					item: new js13k.WeaponSword()
+				} ),
+			);
+		}
+
+		this.waveEnemies.forEach( enemy => {
+			enemy.noFixPos = true;
+			const dir = new js13k.Vector2D( enemy.facingX / 2 );
+
+			enemy.action = dt => {
+				if( this.waveTimer.elapsed() ) {
+					enemy.action = null;
+					delete enemy.noFixPos;
+
+					return;
+				}
+
+				return enemy.moveInDir( dir, dt, js13k.STATE_WALKING );
+			};
+		} );
+
+		this.addCharacters( ...this.waveEnemies );
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawBackground( ctx ) {
+		const R = js13k.Renderer;
+
+		this.drawWater( ctx, this.waterMovement );
+
+		// Railing in top area
+		if( this._cnvRailing ) {
+			ctx.drawImage( this._cnvRailing, -6, -js13k.TILE_SIZE );
+		}
+
+		if( this._cnvShip ) {
+			ctx.drawImage( this._cnvShip, 0, 0 );
+		}
+		else {
+			const lineWidth = 6;
+			const [cnvShip, ctxShip] = js13k.Renderer.getOffscreenCanvas(
+				this.limits.w + lineWidth * 1.5,
+				this.limits.h + lineWidth * 0.5 + js13k.TILE_SIZE * 2
+			);
+
+			// Ship outline
+			ctxShip.lineWidth = lineWidth;
+			let offset = lineWidth / 2;
+
+			ctxShip.strokeStyle = '#8f563b';
+			ctxShip.strokeRect(
+				0, offset,
+				this.limits.w + ctxShip.lineWidth + offset, this.limits.h + offset
+			);
+
+			// Ship tiles
+			for( let x = 0; x < this.numTilesX; x++ ) {
+				for( let y = 0; y < this.numTilesY; y++ ) {
+					let dx = x * js13k.TILE_SIZE;
+					let dy = lineWidth + y * js13k.TILE_SIZE;
+
+					ctxShip.drawImage(
+						R.images,
+						0, 0, 16, 16,
+						dx, dy, js13k.TILE_SIZE, js13k.TILE_SIZE
+					);
+				}
+			}
+
+			// Ship bottom area
+			ctxShip.fillStyle = '#5a3c2e';
+			ctxShip.fillRect(
+				offset - ctxShip.lineWidth, this.limits.h,
+				this.limits.w + ctxShip.lineWidth * 2, js13k.TILE_SIZE * 2
+			);
+
+			ctxShip.fillStyle = js13k.Renderer.createLinearGradient(
+				0, this.limits.h, 0, this.limits.h + js13k.TILE_SIZE * 2,
+				'#0003', '#4b73ac30'
+			);
+			ctxShip.fillRect(
+				offset - ctxShip.lineWidth, this.limits.h,
+				this.limits.w + ctxShip.lineWidth * 2, js13k.TILE_SIZE * 2
+			);
+
+			// Dark to light gradient on tiles for depth
+			ctxShip.fillStyle = js13k.Renderer.createLinearGradient( 0, 0, 0, this.limits.h );
+			ctxShip.fillRect( 0, 0, this.limits.w + offset, this.limits.h );
+
+			this._cnvShip = cnvShip;
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	drawForeground( ctx ) {
+		const R = js13k.Renderer;
+		const lineWidth = 6;
+
+		// Waves against the ship
+		if( this._cnvWaves ) {
+			ctx.drawImage(
+				this._cnvWaves,
+				-this.waterMovement, this.limits.h + js13k.TILE_SIZE + 0.5,
+				js13k.TILE_SIZE * ( this.numTilesX + 1 ), js13k.TILE_SIZE
+			);
+		}
+		else {
+			const [cnvWaves, ctxWaves] = R.getOffscreenCanvas(
+				js13k.TILE_SIZE *  ( this.numTilesX + 1 ), js13k.TILE_SIZE
+			);
+
+			for( let i = 0; i <= this.numTilesX; i++ ) {
+				ctxWaves.drawImage(
+					R.images,
+					32, 0, 16, 16,
+					i * js13k.TILE_SIZE, 0,
+					js13k.TILE_SIZE, js13k.TILE_SIZE
+				);
+			}
+
+			this._cnvWaves = cnvWaves;
+		}
+
+		// Railing in lower area
+		if( this._cnvRailing ) {
+			ctx.drawImage(
+				this._cnvRailing,
+				-lineWidth, this.limits.h - js13k.TILE_SIZE
+			);
+		}
+		else {
+			const width = 2 * lineWidth + this.limits.w;
+			const height = js13k.TILE_SIZE;
+
+			const [canvasFg, ctxFg] = R.getOffscreenCanvas( width, height );
+			ctxFg.lineWidth = lineWidth;
+
+			// Railing top
+			ctxFg.fillStyle = '#5a3c2e';
+			ctxFg.fillRect(
+				0, 0,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth * 3
+			);
+
+			ctxFg.fillStyle = '#0002';
+			ctxFg.fillRect(
+				0, 12,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth
+			);
+
+			ctxFg.fillStyle = '#fff1';
+			ctxFg.fillRect(
+				0, 0,
+				this.limits.w + ctxFg.lineWidth * 2, lineWidth
+			);
+
+			// Railing bars
+			const num = this.limits.w / js13k.TILE_SIZE + 1;
+
+			for( let i = 0; i <= num; i++ ) {
+				let x = i * js13k.TILE_SIZE;
+				let y = lineWidth * 3;
+				let h = js13k.TILE_SIZE + 1;
+
+				ctxFg.fillStyle = '#5a3c2e';
+				ctxFg.fillRect(
+					x, y,
+					lineWidth * 3, h
+				);
+
+				ctxFg.fillStyle = '#0002';
+				ctxFg.fillRect(
+					x, y,
+					lineWidth, h
+				);
+
+				ctxFg.fillStyle = '#fff1';
+				ctxFg.fillRect(
+					x + 12, y,
+					6, h
+				);
+			}
+
+			this._cnvRailing = canvasFg;
+		}
+
+		this._drawBossHealth();
+
+		if( !this.introTimer.elapsed() ) {
+			R.drawMonologueBox(
+				this.player,
+				[
+					'So much gold! What a treasure!',
+					'There is only one other group left',
+					'opposing us. Let’s finish this!'
+				]
+			);
+		}
+
+		if( this.endingTimer && !this.endingTimer.elapsed() ) {
+			R.drawMonologueBox(
+				this.player,
+				[
+					'Cast off, crew!',
+					'Before even more arrive!'
+				]
+			);
+		}
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		if( this.introTimer.progress() > 0.3 ) {
+			this.locked = false;
+		}
+
+		super.update( dt );
+		this.waterMovement = Math.sin( this.timer / 50 ) * 12;
+
+		if( this.drawnHealth > this.boss.health ) {
+			this.drawnHealth = Math.max( this.boss.health, this.drawnHealth - dt );
+		}
+
+		const percent = Math.max( 0, this.drawnHealth / this.boss.healthTotal );
+
+		if( this.stage == 1 ) {
+			if( percent < 0.67 ) {
+				this.stage = 2;
+				this._nextEnemies();
+			}
+		}
+		else if( this.stage == 2 ) {
+			if( percent < 0.34 ) {
+				this.stage = 3;
+				this._nextEnemies();
+			}
+		}
+		else if( percent == 0 && this.numEnemiesAlive() == 0 ) {
+			if( !this.endingTimer ) {
+				this.endingTimer = new js13k.Timer( this, 5 );
+			}
+			else if( this.endingTimer?.elapsed() ) {
+				js13k.Renderer.changeLevel( js13k.Level.Ending.id );
+			}
+		}
+	}
+
+
+};
+
+js13k.Level.Finale.id = 5;
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Level.Ending = class extends js13k.Level {
+
+
+	/**
+	 *
+	 * @override
+	 * @constructor
+	 */
+	constructor() {
+		super();
+
+		const cx = js13k.Renderer.center.x;
+		const cy = js13k.Renderer.center.y;
+
+		this.player = new js13k.Player( {
+			x: cx - js13k.TILE_SIZE_HALF,
+			y: cy - js13k.TILE_SIZE_HALF,
+			facingX: -1,
+			item: new js13k.WeaponSword()
+		} );
+		this.player.noFixPos = true;
+
+		this.addCharacters( this.player );
+
+		const gw = js13k.TILE_SIZE - 6;
+		const gh = js13k.TILE_SIZE - 30;
+
+		this.gold = [];
+
+		let numRowItems = 1;
+		const stepX = gw / 2;
+		const yStart = this.player.pos.y + gh;
+
+		for( let row = -1; row < 8; row++ ) {
+			const xStart = this.player.pos.x - Math.floor( numRowItems / 2 ) * stepX;
+
+			for( let i = 0; i < numRowItems; i++ ) {
+				this.gold.push( new js13k.Gold( {
+					x: xStart + i * stepX,
+					y: yStart + row * gh
+				} ) );
+			}
+
+			numRowItems += 2;
+		}
+
+		this.showText = 0;
+		this.textTimer = new js13k.Timer( this, 5 );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 */
+	draw() {
+		const ctx = js13k.Renderer.ctxUI;
+		this.gold.forEach( gold => gold.draw( ctx ) );
+
+		const cx = js13k.Renderer.center.x;
+		let y = js13k.TILE_SIZE * 2.5;
+
+		ctx.fillStyle = '#ff0';
+		ctx.font = '600 72px ' + js13k.FONT_MONO;
+		ctx.textAlign = 'center';
+		ctx.fillText( 'YOU CLAIMED THE TREASURE!', cx, y );
+
+		ctx.fillStyle = '#fffa';
+		ctx.font = '600 18px ' + js13k.FONT_MONO;
+
+		if( this.showText > 0 ) {
+			y += 32;
+			ctx.fillText( 'That makes you the richest person far and wide.', cx, y );
+		}
+		if( this.showText > 1 ) {
+			y += 25;
+			ctx.fillText( 'Make sure to properly pay your crew.', cx, y );
+		}
+		if( this.showText > 2 ) {
+			y += 25;
+			ctx.fillText( 'Where will you even store all that?', cx, y );
+		}
+
+		this.player.draw( ctx );
+	}
+
+
+	/**
+	 *
+	 * @override
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		this.timer += dt;
+
+		if( this.textTimer.elapsed() ) {
+			this.showText++;
+			this.textTimer.set( 4 );
+		}
+	}
+
+
+};
+
+js13k.Level.Ending.id = 6;
+
+</script>
+<canvas id="ui"></canvas><canvas id="c"></canvas><script>
+window.addEventListener("pointerdown",function(){window.focus();try{window.zzfxX&&zzfxX.state!=="running"&&zzfxX.resume()}catch(e){}},true);
+window.addEventListener("keydown",function(){try{window.zzfxX&&zzfxX.state!=="running"&&zzfxX.resume()}catch(e){}},true);
+
+</script>

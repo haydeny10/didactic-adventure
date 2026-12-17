@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Galactic Backfire by Rene Hangstrup Møller (rhmoller), js13k 2015 — MIT licence (built from source); jsfxr (Apache 2.0)
+-->
+
+    <title>Galactic Backfire by @rhmoller</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      #game { width: 100%; height: auto; }
+      canvas { }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <script>
+/**
+ * SfxrParams
+ *
+ * Copyright 2010 Thomas Vian
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @author Thomas Vian
+ */
+/** @constructor */
+function SfxrParams() {
+  //--------------------------------------------------------------------------
+  //
+  //  Settings String Methods
+  //
+  //--------------------------------------------------------------------------
+
+  /**
+   * Parses a settings array into the parameters
+   * @param array Array of the settings values, where elements 0 - 23 are
+   *                a: waveType
+   *                b: attackTime
+   *                c: sustainTime
+   *                d: sustainPunch
+   *                e: decayTime
+   *                f: startFrequency
+   *                g: minFrequency
+   *                h: slide
+   *                i: deltaSlide
+   *                j: vibratoDepth
+   *                k: vibratoSpeed
+   *                l: changeAmount
+   *                m: changeSpeed
+   *                n: squareDuty
+   *                o: dutySweep
+   *                p: repeatSpeed
+   *                q: phaserOffset
+   *                r: phaserSweep
+   *                s: lpFilterCutoff
+   *                t: lpFilterCutoffSweep
+   *                u: lpFilterResonance
+   *                v: hpFilterCutoff
+   *                w: hpFilterCutoffSweep
+   *                x: masterVolume
+   * @return If the string successfully parsed
+   */
+  this.setSettings = function(values)
+  {
+    for ( var i = 0; i < 24; i++ )
+    {
+      this[String.fromCharCode( 97 + i )] = values[i] || 0;
+    }
+
+    // I moved this here from the reset(true) function
+    if (this['c'] < .01) {
+      this['c'] = .01;
+    }
+
+    var totalTime = this['b'] + this['c'] + this['e'];
+    if (totalTime < .18) {
+      var multiplier = .18 / totalTime;
+      this['b']  *= multiplier;
+      this['c'] *= multiplier;
+      this['e']   *= multiplier;
+    }
+  }
+}
+
+/**
+ * SfxrSynth
+ *
+ * Copyright 2010 Thomas Vian
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @author Thomas Vian
+ */
+/** @constructor */
+function SfxrSynth() {
+  // All variables are kept alive through function closures
+
+  //--------------------------------------------------------------------------
+  //
+  //  Sound Parameters
+  //
+  //--------------------------------------------------------------------------
+
+  this._params = new SfxrParams();  // Params instance
+
+  //--------------------------------------------------------------------------
+  //
+  //  Synth Variables
+  //
+  //--------------------------------------------------------------------------
+
+  var _envelopeLength0, // Length of the attack stage
+      _envelopeLength1, // Length of the sustain stage
+      _envelopeLength2, // Length of the decay stage
+
+      _period,          // Period of the wave
+      _maxPeriod,       // Maximum period before sound stops (from minFrequency)
+
+      _slide,           // Note slide
+      _deltaSlide,      // Change in slide
+
+      _changeAmount,    // Amount to change the note by
+      _changeTime,      // Counter for the note change
+      _changeLimit,     // Once the time reaches this limit, the note changes
+
+      _squareDuty,      // Offset of center switching point in the square wave
+      _dutySweep;       // Amount to change the duty by
+
+  //--------------------------------------------------------------------------
+  //
+  //  Synth Methods
+  //
+  //--------------------------------------------------------------------------
+
+  /**
+   * Resets the runing variables from the params
+   * Used once at the start (total reset) and for the repeat effect (partial reset)
+   */
+  this.reset = function() {
+    // Shorter reference
+    var p = this._params;
+
+    _period       = 100 / (p['f'] * p['f'] + .001);
+    _maxPeriod    = 100 / (p['g']   * p['g']   + .001);
+
+    _slide        = 1 - p['h'] * p['h'] * p['h'] * .01;
+    _deltaSlide   = -p['i'] * p['i'] * p['i'] * .000001;
+
+    if (!p['a']) {
+      _squareDuty = .5 - p['n'] / 2;
+      _dutySweep  = -p['o'] * .00005;
+    }
+
+    _changeAmount =  1 + p['l'] * p['l'] * (p['l'] > 0 ? -.9 : 10);
+    _changeTime   = 0;
+    _changeLimit  = p['m'] == 1 ? 0 : (1 - p['m']) * (1 - p['m']) * 20000 + 32;
+  }
+
+  // I split the reset() function into two functions for better readability
+  this.totalReset = function() {
+    this.reset();
+
+    // Shorter reference
+    var p = this._params;
+
+    // Calculating the length is all that remained here, everything else moved somewhere
+    _envelopeLength0 = p['b']  * p['b']  * 100000;
+    _envelopeLength1 = p['c'] * p['c'] * 100000;
+    _envelopeLength2 = p['e']   * p['e']   * 100000 + 12;
+    // Full length of the volume envelop (and therefore sound)
+    // Make sure the length can be divided by 3 so we will not need the padding "==" after base64 encode
+    return ((_envelopeLength0 + _envelopeLength1 + _envelopeLength2) / 3 | 0) * 3;
+  }
+
+  /**
+   * Writes the wave to the supplied buffer ByteArray
+   * @param buffer A ByteArray to write the wave to
+   * @return If the wave is finished
+   */
+  this.synthWave = function(buffer, length) {
+    // Shorter reference
+    var p = this._params;
+
+    // If the filters are active
+    var _filters = p['s'] != 1 || p['v'],
+        // Cutoff multiplier which adjusts the amount the wave position can move
+        _hpFilterCutoff = p['v'] * p['v'] * .1,
+        // Speed of the high-pass cutoff multiplier
+        _hpFilterDeltaCutoff = 1 + p['w'] * .0003,
+        // Cutoff multiplier which adjusts the amount the wave position can move
+        _lpFilterCutoff = p['s'] * p['s'] * p['s'] * .1,
+        // Speed of the low-pass cutoff multiplier
+        _lpFilterDeltaCutoff = 1 + p['t'] * .0001,
+        // If the low pass filter is active
+        _lpFilterOn = p['s'] != 1,
+        // masterVolume * masterVolume (for quick calculations)
+        _masterVolume = p['x'] * p['x'],
+        // Minimum frequency before stopping
+        _minFreqency = p['g'],
+        // If the phaser is active
+        _phaser = p['q'] || p['r'],
+        // Change in phase offset
+        _phaserDeltaOffset = p['r'] * p['r'] * p['r'] * .2,
+        // Phase offset for phaser effect
+        _phaserOffset = p['q'] * p['q'] * (p['q'] < 0 ? -1020 : 1020),
+        // Once the time reaches this limit, some of the    iables are reset
+        _repeatLimit = p['p'] ? ((1 - p['p']) * (1 - p['p']) * 20000 | 0) + 32 : 0,
+        // The punch factor (louder at begining of sustain)
+        _sustainPunch = p['d'],
+        // Amount to change the period of the wave by at the peak of the vibrato wave
+        _vibratoAmplitude = p['j'] / 2,
+        // Speed at which the vibrato phase moves
+        _vibratoSpeed = p['k'] * p['k'] * .01,
+        // The type of wave to generate
+        _waveType = p['a'];
+
+    var _envelopeLength      = _envelopeLength0,     // Length of the current envelope stage
+        _envelopeOverLength0 = 1 / _envelopeLength0, // (for quick calculations)
+        _envelopeOverLength1 = 1 / _envelopeLength1, // (for quick calculations)
+        _envelopeOverLength2 = 1 / _envelopeLength2; // (for quick calculations)
+
+    // Damping muliplier which restricts how fast the wave position can move
+    var _lpFilterDamping = 5 / (1 + p['u'] * p['u'] * 20) * (.01 + _lpFilterCutoff);
+    if (_lpFilterDamping > .8) {
+      _lpFilterDamping = .8;
+    }
+    _lpFilterDamping = 1 - _lpFilterDamping;
+
+    var _finished = false,     // If the sound has finished
+        _envelopeStage    = 0, // Current stage of the envelope (attack, sustain, decay, end)
+        _envelopeTime     = 0, // Current time through current enelope stage
+        _envelopeVolume   = 0, // Current volume of the envelope
+        _hpFilterPos      = 0, // Adjusted wave position after high-pass filter
+        _lpFilterDeltaPos = 0, // Change in low-pass wave position, as allowed by the cutoff and damping
+        _lpFilterOldPos,       // Previous low-pass wave position
+        _lpFilterPos      = 0, // Adjusted wave position after low-pass filter
+        _periodTemp,           // Period modified by vibrato
+        _phase            = 0, // Phase through the wave
+        _phaserInt,            // Integer phaser offset, for bit maths
+        _phaserPos        = 0, // Position through the phaser buffer
+        _pos,                  // Phase expresed as a Number from 0-1, used for fast sin approx
+        _repeatTime       = 0, // Counter for the repeats
+        _sample,               // Sub-sample calculated 8 times per actual sample, averaged out to get the super sample
+        _superSample,          // Actual sample writen to the wave
+        _vibratoPhase     = 0; // Phase through the vibrato sine wave
+
+    // Buffer of wave values used to create the out of phase second wave
+    var _phaserBuffer = new Array(1024),
+        // Buffer of random values used to generate noise
+        _noiseBuffer  = new Array(32);
+    for (var i = _phaserBuffer.length; i--; ) {
+      _phaserBuffer[i] = 0;
+    }
+    for (var i = _noiseBuffer.length; i--; ) {
+      _noiseBuffer[i] = Math.random() * 2 - 1;
+    }
+
+    for (var i = 0; i < length; i++) {
+      if (_finished) {
+        return i;
+      }
+
+      // Repeats every _repeatLimit times, partially resetting the sound parameters
+      if (_repeatLimit) {
+        if (++_repeatTime >= _repeatLimit) {
+          _repeatTime = 0;
+          this.reset();
+        }
+      }
+
+      // If _changeLimit is reached, shifts the pitch
+      if (_changeLimit) {
+        if (++_changeTime >= _changeLimit) {
+          _changeLimit = 0;
+          _period *= _changeAmount;
+        }
+      }
+
+      // Acccelerate and apply slide
+      _slide += _deltaSlide;
+      _period *= _slide;
+
+      // Checks for frequency getting too low, and stops the sound if a minFrequency was set
+      if (_period > _maxPeriod) {
+        _period = _maxPeriod;
+        if (_minFreqency > 0) {
+          _finished = true;
+        }
+      }
+
+      _periodTemp = _period;
+
+      // Applies the vibrato effect
+      if (_vibratoAmplitude > 0) {
+        _vibratoPhase += _vibratoSpeed;
+        _periodTemp *= 1 + Math.sin(_vibratoPhase) * _vibratoAmplitude;
+      }
+
+      _periodTemp |= 0;
+      if (_periodTemp < 8) {
+        _periodTemp = 8;
+      }
+
+      // Sweeps the square duty
+      if (!_waveType) {
+        _squareDuty += _dutySweep;
+        if (_squareDuty < 0) {
+          _squareDuty = 0;
+        } else if (_squareDuty > .5) {
+          _squareDuty = .5;
+        }
+      }
+
+      // Moves through the different stages of the volume envelope
+      if (++_envelopeTime > _envelopeLength) {
+        _envelopeTime = 0;
+
+        switch (++_envelopeStage)  {
+          case 1:
+            _envelopeLength = _envelopeLength1;
+            break;
+          case 2:
+            _envelopeLength = _envelopeLength2;
+        }
+      }
+
+      // Sets the volume based on the position in the envelope
+      switch (_envelopeStage) {
+        case 0:
+          _envelopeVolume = _envelopeTime * _envelopeOverLength0;
+          break;
+        case 1:
+          _envelopeVolume = 1 + (1 - _envelopeTime * _envelopeOverLength1) * 2 * _sustainPunch;
+          break;
+        case 2:
+          _envelopeVolume = 1 - _envelopeTime * _envelopeOverLength2;
+          break;
+        case 3:
+          _envelopeVolume = 0;
+          _finished = true;
+      }
+
+      // Moves the phaser offset
+      if (_phaser) {
+        _phaserOffset += _phaserDeltaOffset;
+        _phaserInt = _phaserOffset | 0;
+        if (_phaserInt < 0) {
+          _phaserInt = -_phaserInt;
+        } else if (_phaserInt > 1023) {
+          _phaserInt = 1023;
+        }
+      }
+
+      // Moves the high-pass filter cutoff
+      if (_filters && _hpFilterDeltaCutoff) {
+        _hpFilterCutoff *= _hpFilterDeltaCutoff;
+        if (_hpFilterCutoff < .00001) {
+          _hpFilterCutoff = .00001;
+        } else if (_hpFilterCutoff > .1) {
+          _hpFilterCutoff = .1;
+        }
+      }
+
+      _superSample = 0;
+      for (var j = 8; j--; ) {
+        // Cycles through the period
+        _phase++;
+        if (_phase >= _periodTemp) {
+          _phase %= _periodTemp;
+
+          // Generates new random noise for this period
+          if (_waveType == 3) {
+            for (var n = _noiseBuffer.length; n--; ) {
+              _noiseBuffer[n] = Math.random() * 2 - 1;
+            }
+          }
+        }
+
+        // Gets the sample from the oscillator
+        switch (_waveType) {
+          case 0: // Square wave
+            _sample = ((_phase / _periodTemp) < _squareDuty) ? .5 : -.5;
+            break;
+          case 1: // Saw wave
+            _sample = 1 - _phase / _periodTemp * 2;
+            break;
+          case 2: // Sine wave (fast and accurate approx)
+            _pos = _phase / _periodTemp;
+            _pos = (_pos > .5 ? _pos - 1 : _pos) * 6.28318531;
+            _sample = 1.27323954 * _pos + .405284735 * _pos * _pos * (_pos < 0 ? 1 : -1);
+            _sample = .225 * ((_sample < 0 ? -1 : 1) * _sample * _sample  - _sample) + _sample;
+            break;
+          case 3: // Noise
+            _sample = _noiseBuffer[Math.abs(_phase * 32 / _periodTemp | 0)];
+        }
+
+        // Applies the low and high pass filters
+        if (_filters) {
+          _lpFilterOldPos = _lpFilterPos;
+          _lpFilterCutoff *= _lpFilterDeltaCutoff;
+          if (_lpFilterCutoff < 0) {
+            _lpFilterCutoff = 0;
+          } else if (_lpFilterCutoff > .1) {
+            _lpFilterCutoff = .1;
+          }
+
+          if (_lpFilterOn) {
+            _lpFilterDeltaPos += (_sample - _lpFilterPos) * _lpFilterCutoff;
+            _lpFilterDeltaPos *= _lpFilterDamping;
+          } else {
+            _lpFilterPos = _sample;
+            _lpFilterDeltaPos = 0;
+          }
+
+          _lpFilterPos += _lpFilterDeltaPos;
+
+          _hpFilterPos += _lpFilterPos - _lpFilterOldPos;
+          _hpFilterPos *= 1 - _hpFilterCutoff;
+          _sample = _hpFilterPos;
+        }
+
+        // Applies the phaser effect
+        if (_phaser) {
+          _phaserBuffer[_phaserPos % 1024] = _sample;
+          _sample += _phaserBuffer[(_phaserPos - _phaserInt + 1024) % 1024];
+          _phaserPos++;
+        }
+
+        _superSample += _sample;
+      }
+
+      // Averages out the super samples and applies volumes
+      _superSample *= .125 * _envelopeVolume * _masterVolume;
+
+      // Clipping if too loud
+      buffer[i] = _superSample >= 1 ? 32767 : _superSample <= -1 ? -32768 : _superSample * 32767 | 0;
+    }
+
+    return length;
+  }
+}
+
+// Adapted from http://codebase.es/riffwave/
+var synth = new SfxrSynth();
+// Export for the Closure Compiler
+window['jsfxr'] = function(settings) {
+  // Initialize SfxrParams
+  synth._params.setSettings(settings);
+  // Synthesize Wave
+  var envelopeFullLength = synth.totalReset();
+  var data = new Uint8Array(((envelopeFullLength + 1) / 2 | 0) * 4 + 44);
+  var used = synth.synthWave(new Uint16Array(data.buffer, 44), envelopeFullLength) * 2;
+  var dv = new Uint32Array(data.buffer, 0, 44);
+  // Initialize header
+  dv[0] = 0x46464952; // "RIFF"
+  dv[1] = used + 36;  // put total size here
+  dv[2] = 0x45564157; // "WAVE"
+  dv[3] = 0x20746D66; // "fmt "
+  dv[4] = 0x00000010; // size of the following
+  dv[5] = 0x00010001; // Mono: 1 channel, PCM format
+  dv[6] = 0x0000AC44; // 44,100 samples per second
+  dv[7] = 0x00015888; // byte rate: two bytes per sample
+  dv[8] = 0x00100002; // 16 bits per sample, aligned on every two bytes
+  dv[9] = 0x61746164; // "data"
+  dv[10] = used;      // put number of samples here
+
+  // Base64 encoding written by me, @maettig
+  used += 44;
+  var i = 0,
+      base64Characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+      output = 'data:audio/wav;base64,';
+  for (; i < used; i += 3)
+  {
+    var a = data[i] << 16 | data[i + 1] << 8 | data[i + 2];
+    output += base64Characters[a >> 18] + base64Characters[a >> 12 & 63] + base64Characters[a >> 6 & 63] + base64Characters[a & 63];
+  }
+  return output;
+}
+
+</script>
+    <script>
+(() => {
+  // bu/gbsrc/GameState.js
+  var GameState = class {
+    constructor(engine) {
+      this.engine = engine;
+      this.lastTime = this.engine.timestamp;
+    }
+    init() {
+    }
+    update(timestamp) {
+    }
+  };
+
+  // bu/gbsrc/ShipGenerator.js
+  var ShipGenerator = class {
+    constructor() {
+      let canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 500;
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      document.body.appendChild(canvas);
+      this.ctx.fillStyle = "#000";
+      this.ctx.fillRect(0, 0, 800, 500);
+      this.shipx = -50;
+      this.shipy = 0;
+    }
+    paintShips() {
+      let ctx = this.ctx;
+      this.shipx += 50;
+      if (this.shipx >= 800) {
+        this.shipx = 0;
+        this.shipy += 50;
+        if (this.shipy >= 500) {
+          this.shipy = 0;
+        }
+      }
+      ctx.save();
+      ctx.translate(this.shipx, this.shipy);
+      ctx.scale(0.25, 0.25);
+      let subCanvas = document.createElement("canvas");
+      subCanvas.width = 200;
+      subCanvas.height = 200;
+      let subCtx = subCanvas.getContext("2d");
+      subCtx.fillStyle = "#000";
+      subCtx.fillRect(0, 0, 100, 100);
+      subCtx.translate(100, 100);
+      this.paintShip(subCtx);
+      ctx.drawImage(subCanvas, 0, 0);
+      ctx.restore();
+    }
+    paintShip(ctx) {
+      ctx.beginPath();
+      let h = Math.random() * 320 | 0;
+      let s = Math.random() * 50 | 0 + 50;
+      let v = Math.random() * 50 | 0 + 50;
+      ctx.fillStyle = `hsl(${h},${s}%,${v}%)`;
+      ctx.strokeStyle = `hsl(${h},${90}%,${90}%)`;
+      let px = 0;
+      let py = 0;
+      ctx.moveTo(px, py);
+      let points = [];
+      let steps = 1 + Math.random() * 3;
+      for (let i = 0; i < steps; i++) {
+        px += 80 / steps;
+        py += 20 - Math.random() * 40;
+        ctx.lineTo(px, py);
+        points.push({ "x": px, "y": py });
+      }
+      steps = 1 + Math.random() * 3;
+      for (let i = 0; i < steps; i++) {
+        px += Math.random() * 5 - 12;
+        py += 10 + Math.random() * 5;
+        ctx.lineTo(px, py);
+        points.push({ "x": px, "y": py });
+      }
+      steps = 1 + Math.random() * 2;
+      let d = 50 - py;
+      for (let i = 0; i < steps; i++) {
+        px -= 10;
+        py += d / steps;
+        ;
+        ctx.lineTo(px, py);
+        points.push({ "x": px, "y": py });
+      }
+      ctx.lineTo(0, 100);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      points.forEach((p) => {
+        ctx.lineTo(-p.x, p.y);
+      });
+      ctx.lineTo(0, 100);
+      ctx.fill();
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.scale(1, 1 + Math.random());
+      ctx.arc(0, 5 + Math.random() * 10, 20, 0, Math.PI);
+      ctx.fill();
+    }
+    run() {
+      let paint = this.paintShips.bind(this);
+      setInterval(paint, 100);
+    }
+  };
+
+  // bu/gbsrc/TitleState.js
+  var TitleState = class extends GameState {
+    constructor(engine) {
+      super(engine);
+      this.selected = 0;
+      this.uiTime = this.engine.timestamp;
+      let generator = new ShipGenerator();
+      let foeSprites = [];
+      for (let i = 0; i < 50; i++) {
+        let sub2Canvas = document.createElement("canvas");
+        sub2Canvas.width = 40;
+        sub2Canvas.height = 40;
+        let sub2Ctx = sub2Canvas.getContext("2d");
+        sub2Ctx.translate(20, 20);
+        sub2Ctx.rotate(-0.5 * Math.PI);
+        sub2Ctx.scale(0.2, 0.2);
+        generator.paintShip(sub2Ctx);
+        foeSprites.push(sub2Canvas);
+      }
+      this.foeSprites = foeSprites;
+    }
+    update(timestamp) {
+      if (this.engine.gamepad.fire && timestamp - this.uiTime > 200) {
+        switch (this.selected) {
+          case 0:
+            this.engine.setState("levelState");
+            break;
+          case 1:
+            this.engine.setState("controlsState");
+            break;
+          case 2:
+            this.engine.setState("aboutState");
+            break;
+        }
+      }
+      if (this.engine.gamepad.up && timestamp - this.uiTime > 200) {
+        this.selected = (this.selected + 2) % 3;
+        this.uiTime = timestamp;
+      }
+      if (this.engine.gamepad.down && timestamp - this.uiTime > 200) {
+        this.selected = (this.selected + 1) % 3;
+        this.uiTime = timestamp;
+      }
+      let ctx = this.engine.ctx;
+      ctx.fillStyle = "#002";
+      ctx.fillRect(0, 0, this.engine.width, this.engine.height);
+      ctx.strokeStyle = "#013";
+      ctx.save();
+      ctx.translate(0.5 * this.engine.width - Math.cos(6e-4 * timestamp) * 100, 0.5 * this.engine.height + -Math.sin(1e-3 * timestamp) * 100);
+      ctx.rotate(2 * Math.cos(1e-4 * timestamp));
+      let levelx = timestamp * 0.2;
+      ctx.beginPath();
+      for (let x = -700; x < 700; x += 50) {
+        ctx.moveTo(x, -700);
+        ctx.lineTo(x, 700);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let y = -700; y < 700; y += 50) {
+        ctx.moveTo(-700, y);
+        ctx.lineTo(700, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 0.2;
+      let rot = this.engine.timestamp * 5e-4;
+      for (let i = 0; i < 50; i++) {
+        let a = Math.PI / 25;
+        let x = 0.5 * this.engine.width + Math.cos(a * i + rot) * (this.engine.width - 50) * 0.5;
+        let y = 0.5 * this.engine.height + Math.sin(a * i + rot) * (this.engine.height - 50) * 0.5;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(a * i + rot + Math.PI * 0.5);
+        ctx.drawImage(this.foeSprites[i], 0, 0);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = `rgba(128,255,255,${0.15 + 0.05 * Math.cos(timestamp * 5e-3)})`;
+      ctx.fillRect(0, 340 + this.selected * 40, this.engine.width, 40);
+      ctx.fillStyle = "#fff";
+      ctx.font = "100px sans-serif";
+      this.engine.centerText("Galactic Backfire", 250);
+      ctx.font = "20px sans-serif";
+      this.engine.centerText("A space shooter in reverse", 280);
+      ctx.font = "32px sans-serif";
+      this.engine.centerText("New Game", 370);
+      this.engine.centerText("Controls", 410);
+      this.engine.centerText("About", 450);
+    }
+  };
+
+  // bu/gbsrc/Body.js
+  var Body = class {
+    constructor(width, height) {
+      this.x = 0;
+      this.y = 0;
+      this.w = width;
+      this.h = height;
+      this.vx = 0;
+      this.vy = 0;
+    }
+    setPosition(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+    setVelocity(vx, vy) {
+      this.vx = vx;
+      this.vy = vy;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+    }
+  };
+
+  // bu/gbsrc/Foe.js
+  var Foe = class {
+    constructor(seq, controller, sprite) {
+      this.seq = seq;
+      this.controller = controller;
+      this.x = 0;
+      this.y = 0;
+      this.vx = 0;
+      this.vy = 0;
+      this.lastX = 0;
+      this.lastY = 0;
+      this.sprite = sprite;
+    }
+    setPosition(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+    setVelocity(vx, vy) {
+      this.vx = vx;
+      this.vy = vy;
+    }
+    update(timestamp) {
+      this.controller.update(this, timestamp);
+      this.a = Math.PI + Math.atan2(this.y - this.lastY, this.x - this.lastX);
+      this.lastX = this.x;
+      this.lastY = this.y;
+    }
+  };
+
+  // bu/gbsrc/SineWaveController.js
+  var SineWaveController = class {
+    constructor(engine) {
+      this.vx = 2 + Math.random();
+      this.p = 1e-3 + Math.random() * 1e-3;
+      this.engine = engine;
+    }
+    init(foe, timestamp) {
+      foe.setPosition(-50, Math.sin(timestamp * 2e-4 * Math.random) * this.engine.height * 0.5 + 0.5 * this.engine.height);
+      foe.setVelocity(2, 0);
+      foe.lastX = foe.x - foe.vx;
+      foe.lastY = foe.y - foe.vy;
+    }
+    update(foe, timestamp) {
+      foe.x += foe.vx * 1.5;
+      foe.y = Math.sin(-0.6 * foe.seq + timestamp * this.p) * this.engine.height * 0.4 + 0.5 * this.engine.height;
+    }
+  };
+
+  // bu/gbsrc/Bezier.js
+  var Bezier = class {
+    constructor(controlPoints) {
+      this.controlPoints = controlPoints;
+    }
+    getPoint(pt) {
+      let pti = pt | 0;
+      let pt1 = pti * 2;
+      let pt2 = Math.min(pt1 + 1, this.controlPoints.length);
+      let pt3 = Math.min(pt1 + 2, this.controlPoints.length);
+      let t = pt - pti;
+      let t2 = t * t;
+      let omt = 1 - t;
+      let omt2 = omt * omt;
+      let x1 = this.controlPoints[pt1].x;
+      let y1 = this.controlPoints[pt1].y;
+      let x2 = this.controlPoints[pt2].x;
+      let y2 = this.controlPoints[pt2].y;
+      let x3 = this.controlPoints[pt3].x;
+      let y3 = this.controlPoints[pt3].y;
+      let x = omt2 * x1 + 2 * omt * t * x2 + t2 * x3;
+      let y = omt2 * y1 + 2 * omt * t * y2 + t2 * y3;
+      return { "x": x, "y": y };
+    }
+  };
+
+  // bu/gbsrc/BezierCurveController.js
+  var BezierCurveController = class {
+    constructor(bezier) {
+      this.bezier = bezier;
+      this.segments = (bezier.controlPoints.length - 1) / 2;
+    }
+    init(foe, timestamp) {
+      foe.bezierTime = 0;
+    }
+    update(foe, timestamp) {
+      foe.bezierTime += 8e-3;
+      if (foe.bezierTime > this.segments) {
+        foe.bezierTime = 0;
+      }
+      let bezPt = this.bezier.getPoint(foe.bezierTime);
+      foe.setPosition(bezPt.x, bezPt.y);
+    }
+  };
+
+  // bu/gbsrc/CurvyController.js
+  var CurvyController = class {
+    constructor(settings) {
+      this.x1 = settings.x1;
+      this.y1 = settings.y1;
+      this.x2 = settings.x2;
+      this.y2 = settings.y2;
+      this.xm1 = settings.xm1;
+      this.ym1 = settings.ym1;
+      this.xm2 = settings.xm2;
+      this.ym2 = settings.ym2;
+      this.xs1 = settings.xs1;
+      this.ys1 = settings.ys1;
+      this.xs2 = settings.xs2;
+      this.ys2 = settings.ys2;
+      this.t = 0;
+      this.tm = settings.tm;
+    }
+    init(foe, timestamp) {
+    }
+    update(foe, timestamp) {
+      this.t += 2e-3;
+      let rt = Math.min(this.t, 1);
+      let x = rt * this.x2 + (1 - rt) * this.x1;
+      let y = rt * this.y2 + (1 - rt) * this.y1;
+      let t2 = this.t + this.tm;
+      x += Math.cos(0.01 * this.tm + t2 * this.xs1) * this.xm1 - 150;
+      y += Math.sin(0.02 * this.tm + t2 * this.ys2) * this.ym1 * 0.4;
+      x += Math.cos(0.03 * this.tm + t2 * this.xs1) * this.xm2;
+      y += Math.sin(0.04 * this.tm + t2 * this.ys2) * this.ym2;
+      foe.setPosition(x, y);
+    }
+  };
+
+  // bu/gbsrc/FoeFactory.js
+  var FoeFactory = class {
+    constructor(level) {
+      this.level = level;
+      this.engine = level.engine;
+      this.foeSeq = 0;
+      this.foeTime = level.engine.timestamp;
+      this.hardness = 1;
+      this.wave = 0;
+      this.bezier = new Bezier(this.buildBezierPoints());
+      this.curve = this.makeCurve();
+      this.sprite = 0;
+      this.spawnUntil = level.engine.timestamp + 2500;
+      this.waitUntil = level.engine.timestamp + 2e3;
+      this.spawnType = 0;
+      this.prepareNextWave();
+    }
+    spawn(timestamp, controller, sprite) {
+      let foe = new Foe(this.foeSeq++, controller, sprite);
+      controller.init(foe, timestamp);
+      return foe;
+    }
+    spawnTo(foes, timestamp) {
+      if (timestamp < this.waitUntil) {
+        return;
+      }
+      if (timestamp - this.foeTime > this.spawnRate) {
+        let controller = null;
+        switch (this.spawnType) {
+          case 0:
+            controller = new BezierCurveController(this.bezier);
+            break;
+          case 1:
+            controller = new CurvyController(this.curve);
+            break;
+          default:
+            controller = new SineWaveController(this.engine);
+        }
+        let foe = this.spawn(timestamp, controller, this.sprite);
+        foes.add(foe);
+        this.foeTime = timestamp;
+      }
+      if (timestamp > this.spawnUntil) {
+        this.prepareNextWave();
+      }
+    }
+    prepareNextWave() {
+      this.waitUntil = this.spawnUntil + 2500 + 500 * Math.random();
+      if (this.hardness % 10 == 0) {
+        this.waitUntil += 5e3;
+      }
+      this.spawnUntil = this.waitUntil + 1e3 + 500 * this.hardness + 100 * Math.random();
+      this.spawnRate = 500 + 100 * Math.random();
+      this.sprite++;
+      if (this.sprite >= 50) {
+        this.sprite = 1;
+      }
+      this.spawnType = (this.spawnType + 1) % 3;
+      if (this.spawnType == 0) {
+        this.bezier = new Bezier(this.buildBezierPoints());
+      } else if (this.spawnType == 1) {
+        this.curve = this.makeCurve();
+      }
+      this.hardness += 0.2;
+      this.wave++;
+    }
+    makeCurve() {
+      let curve = {};
+      curve.x1 = -150;
+      curve.x2 = this.engine.width + 150;
+      curve.y1 = 100 + (this.engine.height - 200) * Math.random();
+      curve.y2 = 100 + (this.engine.height - 200) * Math.random();
+      curve.xm1 = 10 + 50 * Math.min(0.1 * this.hardness, 5) * Math.random();
+      curve.ym1 = 200 + 100 * Math.min(10, 0.2 * this.hardness) * Math.random();
+      curve.xm2 = 10 + 10 * Math.random();
+      curve.ym2 = 50 + 20 * Math.random();
+      curve.xs1 = 20 + Math.random() * 10;
+      curve.ys1 = 5 + Math.random() * 2;
+      curve.xs2 = 25 + Math.random() * 10;
+      curve.ys2 = 2 + Math.random() * 5;
+      curve.tm = Math.random();
+      return curve;
+    }
+    buildBezierPoints() {
+      let pts = [];
+      let top = Math.random() > 0.5;
+      let cursor = { x: Math.random() * this.engine.width * 0.5, y: top ? -50 : this.engine.height + 50 };
+      pts.push({ x: cursor.x, y: cursor.y });
+      let dx = 50;
+      for (let i = 0; i < 3; i++) {
+        cursor.x += dx;
+        cursor.y = top ? 0 : this.engine.height;
+        pts.push({ x: cursor.x, y: cursor.y });
+        let fwd = Math.min(100, Math.max(50, (this.engine.width - cursor.x) * Math.random()));
+        let bwd = Math.min(50, Math.max(25, cursor.x * Math.random()));
+        dx = Math.random() > 0.5 && cursor.x > 100 ? -bwd : fwd;
+        cursor.x += dx;
+        cursor.y = 0.5 * this.engine.height;
+        pts.push({ x: cursor.x, y: cursor.y });
+        top = !top;
+        cursor.x += dx;
+        cursor.y = top ? 0 : this.engine.height;
+        pts.push({ x: cursor.x, y: cursor.y });
+        cursor.x += dx;
+        cursor.y = top ? 0 : this.engine.height;
+        pts.push({ x: cursor.x, y: cursor.y });
+      }
+      cursor.x += dx;
+      cursor.y = top ? 0 : this.engine.height;
+      pts.push({ x: cursor.x, y: cursor.y });
+      pts.push({ x: this.engine.width + 100, y: Math.random() * this.engine.height });
+      return pts;
+    }
+  };
+
+  // bu/gbsrc/Scratch.js
+  var Scratch = class {
+    constructor() {
+    }
+    update(ctx, timestamp) {
+    }
+  };
+
+  // bu/gbsrc/LevelState.js
+  var POWERUP_BULLET_DELAY = 1e4;
+  var POWERUP_SHIELD_DELAY = 15e3;
+  var POWERUP_LIFE_DELAY = 2e4;
+  var WAVES_PER_SECTOR = 10;
+  var LevelState = class extends GameState {
+    constructor(engine) {
+      super(engine);
+      let block = new Body(16, 16);
+      block.x = 0.5 * this.engine.width;
+      block.y = 0.5 * this.engine.height;
+      block.setVelocity(0, 0);
+      block.a = 0;
+      this.block = block;
+      this.block.shield = 1;
+      this.bullets = /* @__PURE__ */ new Set();
+      this.bulletTime = 0;
+      this.foes = /* @__PURE__ */ new Set();
+      this.foeBullets = /* @__PURE__ */ new Set();
+      this.foeTime = 0;
+      this.foeSeq = 0;
+      this.explosions = /* @__PURE__ */ new Set();
+      this.lastTime = 0;
+      this.smoke = /* @__PURE__ */ new Set();
+      this.lastSmoke = 0;
+      this.soundURL = jsfxr([0, , 0.1142, , 0.206, 0.7893, 0.2, -0.3076, , , , , , 0.197, 0.1255, , 0.1282, -75e-4, 1, , , , , 0.5]);
+      this.soundPool = [];
+      this.soundIdx = 0;
+      this.explodeUrl = jsfxr([3, , 0.3503, 0.4872, 0.2499, 0.0754, , 0.2127, , , , , , , , 0.6977, , , 1, , , , , 0.5]);
+      this.explodePool = [];
+      this.explodeIdx = 0;
+      this.explode2Url = jsfxr([3, , 0.3569, 0.3891, 0.63, 0.0483, , , , , , , , , , , 0.5952, -0.1039, 1, , , , , 0.5]);
+      this.explode2Pool = [];
+      this.explode2Idx = 0;
+      this.powerUpUrl = jsfxr([0, , 0.1414, , 0.497, 0.3508, , 0.4704, , , , , , 0.1086, , 0.4007, , , 1, , , , , 0.5]);
+      this.powerUpSndPool = [];
+      this.powerUpSndIdx = 0;
+      this.nextShieldPowerUp = 0;
+      this.nextBulletPowerUp = 0;
+      this.nextLifePowerUp = 0;
+      this.firePower = 1;
+      this.flash = 0;
+      this.sector = 1;
+      this.sectorAnnounce = 1;
+      for (let i = 0; i < 10; i++) {
+        var player = new Audio();
+        player.src = this.soundURL;
+        this.soundPool.push(player);
+        var player2 = new Audio();
+        player2.src = this.explodeUrl;
+        this.explodePool.push(player2);
+        var player3 = new Audio();
+        player3.src = this.explode2Url;
+        this.explode2Pool.push(player3);
+        var player4 = new Audio();
+        player4.src = this.powerUpUrl;
+        this.powerUpSndPool.push(player4);
+      }
+      let generator = new ShipGenerator();
+      let subCanvas = document.createElement("canvas");
+      subCanvas.width = 40;
+      subCanvas.height = 40;
+      let subCtx = subCanvas.getContext("2d");
+      subCtx.translate(20, 20);
+      subCtx.rotate(-0.5 * Math.PI);
+      subCtx.scale(0.2, 0.2);
+      generator.paintShip(subCtx);
+      this.subCanvas = subCanvas;
+      let foeSprites = [];
+      for (let i = 0; i < 50; i++) {
+        let sub2Canvas = document.createElement("canvas");
+        sub2Canvas.width = 40;
+        sub2Canvas.height = 40;
+        let sub2Ctx = sub2Canvas.getContext("2d");
+        sub2Ctx.translate(20, 20);
+        sub2Ctx.rotate(-0.5 * Math.PI);
+        sub2Ctx.scale(0.2, 0.2);
+        generator.paintShip(sub2Ctx);
+        foeSprites.push(sub2Canvas);
+      }
+      this.foeSprites = foeSprites;
+      this.foeFactory = new FoeFactory(this);
+      this.init();
+      this.shieldPowerUp = null;
+      this.bulletPowerUp = null;
+      this.lifePowerUp = null;
+    }
+    init() {
+      this.score = 0;
+      this.lives = 3;
+      this.foes.clear();
+      this.foeBullets.clear();
+      this.bullets.clear();
+      this.explosions.clear();
+      this.smoke.clear();
+      this.block.shield = 1;
+      this.block.x = 0.5 * this.engine.width;
+      this.block.y = 0.5 * this.engine.height;
+      this.block.setVelocity(0, 0);
+      this.block.a = 0;
+      this.scratch = new Scratch();
+      this.foeFactory.hardness = 1;
+      this.foeFactory.wave = 0;
+      this.nextShieldPowerUp = this.engine.timestamp + POWERUP_SHIELD_DELAY;
+      this.nextBulletPowerUp = this.engine.timestamp + POWERUP_BULLET_DELAY;
+      this.nextLifePowerUp = this.engine.timestamp + POWERUP_LIFE_DELAY;
+      this.firePower = 2;
+      this.flash = 0;
+      this.sector = 1;
+      this.sectorAnnounce = 1;
+      this.dead = false;
+      this.deathTime = 0;
+      this.deathPos = null;
+    }
+    update(timestamp) {
+      let dt = timestamp - this.lastTime;
+      let ctx = this.engine.ctx;
+      let block = this.block;
+      let gamePad = this.engine.gamepad;
+      if (gamePad.esc) {
+        this.engine.setState("titleState");
+      }
+      if (!this.dead) {
+        if (gamePad.touchId) {
+          let a = Math.atan2(gamePad.touchDy, gamePad.touchDx);
+          block.vx = Math.cos(a) * 4;
+          block.vy = Math.cos(a) * 4;
+        } else {
+          if (gamePad.left) {
+            block.vx = -4;
+          } else if (gamePad.right) {
+            block.vx = 4;
+          } else {
+            block.vx = 0;
+          }
+          if (gamePad.up) {
+            block.vy = -4;
+          } else if (gamePad.down) {
+            block.vy = 4;
+          } else {
+            block.vy = 0;
+          }
+        }
+      } else {
+        this.block.vx = 1;
+        this.block.vy = 2;
+      }
+      if (!this.dead) {
+        let targetA = Math.atan2(block.vy, 12);
+        let da = targetA - block.a;
+        block.a += 0.2 * da;
+      } else {
+        block.a += 0.1;
+        if (this.lastSmoke + 100 < timestamp) {
+          this.smoke.add({
+            "x": this.block.x,
+            "y": this.block.y,
+            "vx": Math.random() * 0.5 - 1,
+            "vy": -1,
+            "t": timestamp,
+            "a": 1
+          });
+          this.smoke.add({
+            "x": this.block.x,
+            "y": this.block.y,
+            "vx": Math.random() * 0.5 - 1,
+            "vy": -1.5,
+            "t": timestamp,
+            "a": 1
+          });
+          this.lastSmoke = timestamp;
+        }
+      }
+      block.update();
+      if (block.y < 20) {
+        block.y = 20;
+      } else if (block.y > this.engine.height - 20 && !block.dead) {
+        block.y = this.engine.height - 20;
+      }
+      if (block.x < 20) {
+        block.x = 20;
+      } else if (block.x > this.engine.width - 20) {
+        block.x = this.engine.width - 20;
+      }
+      this.foeFactory.spawnTo(this.foes, timestamp);
+      if (!this.dead && gamePad.fire && timestamp - this.bulletTime > 150) {
+        switch (this.firePower) {
+          case 1:
+            this.bullets.add({ x: this.engine.width, y: block.y, vx: -6, vy: 0 });
+            break;
+          case 2:
+            this.bullets.add({ x: this.engine.width, y: block.y - 10, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width, y: block.y + 10, vx: -6, vy: 0 });
+            break;
+          case 3:
+            this.bullets.add({ x: this.engine.width, y: block.y + 20, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 5, y: block.y, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width, y: block.y - 20, vx: -6, vy: 0 });
+            break;
+          case 4:
+            this.bullets.add({ x: this.engine.width, y: block.y - 10, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 5, y: block.y + 10, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 5, y: block.y - 30, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width, y: block.y + 30, vx: -6, vy: 0 });
+            break;
+          case 5:
+            this.bullets.add({ x: this.engine.width, y: block.y + 40, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 5, y: block.y + 20, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 10, y: block.y, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width + 5, y: block.y - 20, vx: -6, vy: 0 });
+            this.bullets.add({ x: this.engine.width, y: block.y - 40, vx: -6, vy: 0 });
+            break;
+        }
+        this.bulletTime = timestamp;
+        this.soundIdx = (this.soundIdx + 1) % 10;
+        let sound = this.soundPool[this.soundIdx];
+        sound.play();
+      }
+      if (this.shieldPowerUp == null && this.nextShieldPowerUp < timestamp) {
+        this.shieldPowerUp = {
+          x: this.engine.width + 10,
+          y: Math.cos(timestamp * 1e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height
+        };
+      }
+      if (this.shieldPowerUp) {
+        this.shieldPowerUp.x -= 1;
+        this.shieldPowerUp.y = Math.cos(timestamp * 1e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height;
+        let dx = this.shieldPowerUp.x - block.x;
+        let dy = this.shieldPowerUp.y - block.y;
+        let d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 30) {
+          this.shieldPowerUp = null;
+          this.nextShieldPowerUp = timestamp + POWERUP_SHIELD_DELAY;
+          this.block.shield = 1;
+          this.powerUpSndIdx = (this.powerUpSndIdx + 1) % 10;
+          let sound = this.powerUpSndPool[this.powerUpSndIdx];
+          sound.play();
+        } else if (this.shieldPowerUp.x < 0) {
+          this.shieldPowerUp = null;
+          this.nextShieldPowerUp = timestamp + POWERUP_SHIELD_DELAY;
+        }
+      }
+      if (this.bulletPowerUp == null && this.nextBulletPowerUp < timestamp && this.firePower < 5) {
+        this.bulletPowerUp = {
+          x: this.engine.width + 10,
+          y: Math.cos(timestamp * 1e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height
+        };
+      }
+      if (this.bulletPowerUp) {
+        this.bulletPowerUp.x -= 1;
+        this.bulletPowerUp.y = Math.cos(timestamp * 2e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height;
+        let dx = this.bulletPowerUp.x - block.x;
+        let dy = this.bulletPowerUp.y - block.y;
+        let d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 30) {
+          this.bulletPowerUp = null;
+          this.nextBulletPowerUp = timestamp + POWERUP_BULLET_DELAY;
+          this.firePower++;
+          this.powerUpSndIdx = (this.powerUpSndIdx + 1) % 10;
+          let sound = this.powerUpSndPool[this.powerUpSndIdx];
+          sound.play();
+        } else if (this.bulletPowerUp.x < 0) {
+          this.bulletPowerUp = null;
+          this.nextBulletPowerUp = timestamp + POWERUP_BULLET_DELAY;
+        }
+      }
+      if (this.lifePowerUp == null && this.nextLifePowerUp < timestamp && this.lives < 5) {
+        this.lifePowerUp = {
+          x: this.engine.width + 10,
+          y: Math.cos(timestamp * 1e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height
+        };
+      }
+      if (this.lifePowerUp) {
+        this.lifePowerUp.x -= 1;
+        this.lifePowerUp.y = Math.cos(timestamp * 3e-4) * this.engine.height * 0.4 + 0.5 * this.engine.height;
+        let dx = this.lifePowerUp.x - block.x;
+        let dy = this.lifePowerUp.y - block.y;
+        let d = Math.sqrt(dx * dx + dy * dy);
+        if (d < 30) {
+          this.lifePowerUp = null;
+          this.nextLifePowerUp = timestamp + POWERUP_LIFE_DELAY;
+          this.lives++;
+          this.powerUpSndIdx = (this.powerUpSndIdx + 1) % 10;
+          let sound = this.powerUpSndPool[this.powerUpSndIdx];
+          sound.play();
+        } else if (this.lifePowerUp.x < 0) {
+          this.lifePowerUp = null;
+          this.nextLifePowerUp = timestamp + POWERUP_LIFE_DELAY;
+        }
+      }
+      this.smoke.forEach((sm) => {
+        sm.x += sm.vx;
+        sm.y += sm.vy;
+        sm.a -= 0.01;
+        if (sm.a < 0) sm.a = 0;
+        if (sm.t < this.timestamp - 2e3) {
+          this.smoke.delete(sm);
+        }
+      });
+      this.foes.forEach((foe) => {
+        foe.update(timestamp);
+        if (foe.x > 0.01 * this.engine.width && Math.random() < 5e-3) {
+          this.foeBullets.add({ x: 0, y: foe.y, vx: 4, vy: 0, owner: foe });
+        }
+        let b2px = block.x - foe.x;
+        let b2py = block.y - foe.y;
+        let d = Math.sqrt(b2px * b2px + b2py * b2py);
+        if (foe.x > this.engine.width + 32) {
+          this.foes.delete(foe);
+        } else if (d < 32 && block.shield <= 0) {
+          this.foes.delete(foe);
+          for (let i = 0; i < 5; i++) {
+            this.explosions.add({ x: block.x + 5 * Math.random() - 10, y: block.y + 5 * Math.random() - 10, energy: 10, vx: Math.random() - 0.5, vy: Math.random() - 0.5 });
+          }
+          this.lives--;
+          this.block.shield = 1;
+          this.firePower = Math.max(1, this.firePower - 1);
+          this.flash = 1;
+          this.explode2Idx = (this.explode2Idx + 1) % 10;
+          this.explode2Pool[this.explode2Idx].play();
+          this.explodeIdx = (this.explodeIdx + 1) % 10;
+          this.explodePool[this.explodeIdx].play();
+        }
+      });
+      this.bullets.forEach((bullet) => {
+        let b2px = block.x - bullet.x;
+        let b2py = block.y - bullet.y;
+        let d = Math.sqrt(b2px * b2px + b2py * b2py);
+        let a = Math.atan2(b2py, b2px);
+        let ax = Math.cos(a);
+        let ay = Math.sin(a);
+        bullet.vx = ax * 8;
+        bullet.vy = ay * 8;
+        bullet.x += bullet.vx;
+        bullet.y += bullet.vy;
+        if (bullet.x < block.x - 70 || bullet.x < 0 || bullet.y > this.engine.height + 100 || bullet.y < -100 || d < 20) {
+          this.bullets.delete(bullet);
+        }
+      });
+      this.foeBullets.forEach((bullet) => {
+        let b2px = bullet.owner.x - bullet.x;
+        let b2py = bullet.owner.y - bullet.y;
+        let d = Math.sqrt(b2px * b2px + b2py * b2py);
+        let a = Math.atan2(b2py, b2px);
+        let ax = Math.cos(a);
+        let ay = Math.sin(a);
+        bullet.vx = ax * 8;
+        bullet.vy = ay * 8;
+        bullet.x += bullet.vx;
+        bullet.y += bullet.vy;
+        if (d < 20 || bullet.x > this.engine.width) {
+          this.foeBullets.delete(bullet);
+        }
+        let bx = block.x - bullet.x;
+        let by = block.y - bullet.y;
+        let d2 = Math.sqrt(bx * bx + by * by);
+        if (d2 < 20 && block.shield <= 0) {
+          this.foeBullets.delete(bullet);
+          for (let i = 0; i < 5; i++) {
+            this.explosions.add({ x: block.x + 5 * Math.random() - 10, y: block.y + 5 * Math.random() - 10, energy: 10, vx: Math.random() - 0.5, vy: Math.random() - 0.5 });
+          }
+          this.block.shield = 1;
+          this.lives--;
+          this.firePower = Math.max(1, this.firePower - 1);
+          this.flash = 1;
+          this.explode2Idx = (this.explode2Idx + 1) % 10;
+          this.explode2Pool[this.explode2Idx].play();
+        }
+      });
+      this.block.shield -= 5e-3;
+      this.bullets.forEach((bullet) => {
+        this.foes.forEach((foe) => {
+          let b2px = foe.x - bullet.x;
+          let b2py = foe.y - bullet.y;
+          let d = Math.sqrt(b2px * b2px + b2py * b2py);
+          if (d < 20) {
+            for (let i = 0; i < 5; i++) {
+              this.explosions.add({ x: foe.x + 5 * Math.random() - 10, y: foe.y + 5 * Math.random() - 10, energy: 10, vx: Math.random() - 0.5, vy: Math.random() - 0.5 });
+            }
+            this.foes.delete(foe);
+            this.bullets.delete(bullet);
+            this.score += 100;
+            this.explodeIdx = (this.explodeIdx + 1) % 10;
+            this.explodePool[this.explodeIdx].play();
+          }
+        });
+      });
+      this.explosions.forEach((e) => {
+        e.energy -= 0.2;
+        if (e.energy < 0) {
+          this.explosions.delete(e);
+        }
+      });
+      if (this.lives < 1 && !this.dead) {
+        this.dead = true;
+        this.deathTime = timestamp;
+        this.deathPos = { x: block.x, y: block.y };
+      }
+      if (this.dead && timestamp - this.deathTime > 3e3) {
+        this.engine.setState("gameOverState");
+      }
+      this.flash -= 0.05;
+      if (this.flash > 0) {
+        let r = 255 * this.flash | 0;
+        ctx.fillStyle = `rgb(${r}, 0, 16)`;
+        ctx.strokeStyle = `rgb(${r}, 16, 33)`;
+      } else {
+        ctx.fillStyle = "#001";
+        ctx.strokeStyle = "#012";
+      }
+      ctx.fillRect(0, 0, this.engine.width, this.engine.height);
+      let levelx = timestamp * 0.2 % 50;
+      for (let x = 0; x < this.engine.width; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(this.engine.width - (x + 50 - levelx) % this.engine.width, 0);
+        ctx.lineTo(this.engine.width - (x + 50 - levelx) % this.engine.width, this.engine.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < this.engine.height; y += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(this.engine.width, y);
+        ctx.stroke();
+      }
+      if (this.foeFactory.wave / WAVES_PER_SECTOR > this.sector) {
+        this.sector++;
+        this.sectorAnnounce = 1;
+      }
+      this.sectorAnnounce -= 5e-3;
+      if (this.sectorAnnounce > 0) {
+        ctx.font = "30px sans-serif";
+        ctx.fillStyle = `rgba(255,255,255,${this.sectorAnnounce})`;
+        this.engine.centerText(`Approaching sector ${this.sector}`, this.engine.height - 50);
+      }
+      ctx.save();
+      ctx.translate(block.x, block.y);
+      if (block.shield > 0) {
+        ctx.lineWidth = 2;
+        let alpha = 0.5 * block.shield * (0.75 + 0.25 * Math.sin(timestamp * 0.02));
+        ctx.strokeStyle = `rgba(100,255,255,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 30, 0, Math.PI * 2, false);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(0,100,255,${0.25 * alpha})`;
+        ctx.fill();
+      }
+      ctx.rotate(block.a);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = `rgba(255,150,10,${0.75 + 0.25 * Math.cos(timestamp * 0.05)})`;
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        ctx.moveTo(0, 7 * Math.random() - 2);
+        ctx.lineTo(0, -7 * Math.random() + 2);
+        ctx.lineTo(-2 * block.vx + 10 * Math.random() - 20, 5 * Math.random() - 2.5);
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(this.subCanvas, -20, -20);
+      ctx.restore();
+      if (this.shieldPowerUp) {
+        let alpha = 0.5 + 0.3 * Math.cos(0.01 * timestamp);
+        ctx.fillStyle = `rgba(255,255,0,${alpha * 0.1})`;
+        ctx.beginPath();
+        ctx.arc(this.shieldPowerUp.x, this.shieldPowerUp.y, 16, 0, Math.PI * 2, false);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255,255,0,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.shieldPowerUp.x, this.shieldPowerUp.y, 8, 0, Math.PI * 2, false);
+        ctx.fill();
+      }
+      if (this.bulletPowerUp) {
+        let alpha = 0.5 + 0.3 * Math.cos(0.01 * timestamp);
+        ctx.fillStyle = `rgba(0,255,255,${alpha * 0.1})`;
+        ctx.beginPath();
+        ctx.arc(this.bulletPowerUp.x, this.bulletPowerUp.y, 16, 0, Math.PI * 2, false);
+        ctx.fill();
+        ctx.fillStyle = `rgba(0,255,255,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.bulletPowerUp.x, this.bulletPowerUp.y, 8, 0, Math.PI * 2, false);
+        ctx.fill();
+      }
+      if (this.lifePowerUp) {
+        let alpha = 0.5 + 0.3 * Math.cos(0.01 * timestamp);
+        ctx.fillStyle = `rgba(255,0,0,${alpha * 0.1})`;
+        ctx.beginPath();
+        ctx.arc(this.lifePowerUp.x, this.lifePowerUp.y, 16, 0, Math.PI * 2, false);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255,0,0,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.lifePowerUp.x, this.lifePowerUp.y, 8, 0, Math.PI * 2, false);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#0ff";
+      this.bullets.forEach((bullet) => {
+        ctx.fillRect(bullet.x - 6, bullet.y - 2, 12, 4);
+      });
+      ctx.fillStyle = "#f0f";
+      this.foeBullets.forEach((bullet) => {
+        ctx.fillRect(bullet.x - 6, bullet.y - 2, 12, 4);
+      });
+      this.smoke.forEach((sm) => {
+        let c = sm.a * 100 | 0;
+        ctx.fillStyle = `rgba(${c},${c},${c},${sm.a})`;
+        ctx.beginPath();
+        let r = 4 + (timestamp - sm.t) / 50;
+        ctx.arc(sm.x, sm.y, r, 0, 2 * Math.PI, false);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#00f";
+      ctx.strokeStyle = "#0ff";
+      this.foes.forEach((foe) => {
+        ctx.save();
+        ctx.translate(foe.x, foe.y);
+        ctx.rotate(foe.a);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = `rgba(255,150,10,${0.75 + 0.25 * Math.cos(timestamp * 0.05)})`;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          ctx.moveTo(0, 7 * Math.random() - 2);
+          ctx.lineTo(0, -7 * Math.random() + 2);
+          ctx.lineTo(10 * Math.random() - 20, 5 * Math.random() - 2.5);
+        }
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(this.foeSprites[foe.sprite], -20, -20);
+        ctx.restore();
+      });
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineWidth = 1;
+      this.explosions.forEach((e) => {
+        let sz = 100 - 100 * e.energy * e.energy * 0.01;
+        let a = 1 - sz / 100;
+        let r = 255;
+        let g = 255 - 200 * (1 - a) | 0;
+        let b = 0;
+        let c = `rgba(${r}, ${g}, ${b}, ${a})`;
+        ctx.strokeStyle = `rgba(255, 0, 0, ${a})`;
+        ctx.fillStyle = c;
+        if (e.vx) {
+          e.x += e.vx;
+          e.y += e.vy;
+        }
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 0.5 * sz, 0, 2 * Math.PI, false);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#fff";
+      ctx.font = "20px sans-serif";
+      let livesText = `${this.lives} lives`;
+      ctx.fillText(livesText, this.engine.width - (20 + ctx.measureText(livesText).width), 20);
+      ctx.fillText(`Score: ${this.score}`, 20, 20);
+      this.scratch.update(ctx, timestamp);
+      this.lastTime = timestamp;
+    }
+  };
+
+  // bu/gbsrc/GameOverState.js
+  var GameOverState = class extends GameState {
+    constructor(engine) {
+      super(engine);
+    }
+    init() {
+      this.uiTime = this.engine.timestamp;
+      this.engine.gamepad.fire = false;
+    }
+    update(timestamp) {
+      if ((this.engine.gamepad.fire || this.engine.gamepad.esc) && timestamp - this.uiTime > 200) {
+        this.engine.setState("titleState");
+        this.engine.gamepad.fire = false;
+      }
+      let ctx = this.engine.ctx;
+      ctx.fillStyle = "#300";
+      ctx.fillRect(0, 0, this.engine.width, this.engine.height);
+      ctx.strokeStyle = "#512";
+      ctx.save();
+      ctx.translate(0.5 * this.engine.width - Math.cos(6e-4 * timestamp) * 100, 0.5 * this.engine.height + -Math.sin(1e-3 * timestamp) * 100);
+      ctx.rotate(2e-4 * timestamp);
+      let levelx = timestamp * 0.2;
+      ctx.beginPath();
+      for (let x = -700; x < 700; x += 50) {
+        ctx.moveTo(x, -700);
+        ctx.lineTo(x, 700);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let y = -700; y < 700; y += 50) {
+        ctx.moveTo(-700, y);
+        ctx.lineTo(700, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = "112px sans-serif";
+      ctx.fillStyle = "#fff";
+      this.engine.centerText("Game Over", 200);
+      ctx.font = "32px sans-serif";
+      this.engine.centerText(`Sector: ${this.engine.gameStates.levelState.sector}`, 350);
+      this.engine.centerText(`Score: ${this.engine.gameStates.levelState.score}`, 400);
+    }
+  };
+
+  // bu/gbsrc/ControlsState.js
+  var ControlState = class extends GameState {
+    constructor(engine) {
+      super(engine);
+    }
+    init() {
+      this.uiTime = this.engine.timestamp;
+      this.engine.gamepad.fire = false;
+    }
+    update(timestamp) {
+      if ((this.engine.gamepad.fire || this.engine.gamepad.esc) && timestamp - this.uiTime > 200) {
+        this.engine.setState("titleState");
+        this.engine.gamepad.fire = false;
+      }
+      let ctx = this.engine.ctx;
+      ctx.fillStyle = "#303 ";
+      ctx.fillRect(0, 0, this.engine.width, this.engine.height);
+      ctx.strokeStyle = "#414";
+      ctx.save();
+      ctx.translate(0.5 * this.engine.width - Math.cos(6e-4 * timestamp) * 100, 0.5 * this.engine.height + -Math.sin(1e-3 * timestamp) * 100);
+      ctx.rotate(2 * Math.cos(1e-4 * timestamp));
+      let levelx = timestamp * 0.2;
+      ctx.beginPath();
+      for (let x = -700; x < 700; x += 50) {
+        ctx.moveTo(x, -700);
+        ctx.lineTo(x, 700);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let y = -700; y < 700; y += 50) {
+        ctx.moveTo(-700, y);
+        ctx.lineTo(700, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = "112px sans-serif";
+      ctx.fillStyle = "#fff";
+      this.engine.centerText("Controls", 150);
+      ctx.font = "24px sans-serif";
+      this.engine.centerText("Move your space ship with", 250);
+      this.engine.centerText("WASD or arrow keys", 280);
+      this.engine.centerText("Shoot with", 340);
+      this.engine.centerText("Space or enter", 370);
+      this.engine.centerText("Press ESC to exit to menu", 430);
+    }
+  };
+
+  // bu/gbsrc/AboutState.js
+  var AboutState = class extends GameState {
+    constructor(engine) {
+      super(engine);
+    }
+    init() {
+      this.uiTime = this.engine.timestamp;
+      this.engine.gamepad.fire = false;
+    }
+    update(timestamp) {
+      if ((this.engine.gamepad.fire || this.engine.gamepad.esc) && timestamp - this.uiTime > 200) {
+        this.engine.setState("titleState");
+        this.engine.gamepad.fire = false;
+      }
+      let ctx = this.engine.ctx;
+      ctx.fillStyle = "#030";
+      ctx.fillRect(0, 0, this.engine.width, this.engine.height);
+      ctx.strokeStyle = "#140";
+      ctx.save();
+      ctx.translate(0.5 * this.engine.width - Math.cos(6e-4 * timestamp) * 100, 0.5 * this.engine.height + -Math.sin(1e-3 * timestamp) * 100);
+      ctx.rotate(2 * Math.cos(1e-4 * timestamp));
+      let levelx = timestamp * 0.2;
+      ctx.beginPath();
+      for (let x = -700; x < 700; x += 50) {
+        ctx.moveTo(x, -700);
+        ctx.lineTo(x, 700);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let y = -700; y < 700; y += 50) {
+        ctx.moveTo(-700, y);
+        ctx.lineTo(700, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.font = "112px sans-serif";
+      ctx.fillStyle = "#fff";
+      this.engine.centerText("About", 150);
+      ctx.font = "24px sans-serif";
+      this.engine.centerText("Galactic Backfire is a classic space shooter ...", 250);
+      this.engine.centerText("... but it is running in reverse!", 280);
+      this.engine.centerText("You must get behind the enemy", 340);
+      this.engine.centerText("and pull bullets into them.", 370);
+      this.engine.centerText("Written by Rene Hangstrup M\xF8ller", 430);
+      this.engine.centerText("For the JS13K Competition 2015.", 460);
+      this.engine.centerText("Press ESC to exit to menu", 520);
+    }
+  };
+
+  // bu/gbsrc/GamePad.js
+  var GamePad = class {
+    constructor(canvas) {
+      this.left = false;
+      this.up = false;
+      this.right = false;
+      this.down = false;
+      this.fire = false;
+      this.esc = false;
+      this.touchId = null;
+      this.touchStartX = 0;
+      this.touchStartY = 0;
+      this.touchDx = 0;
+      this.touchDy = 0;
+      this.canvas = canvas;
+      window.addEventListener("keydown", (e) => {
+        let passThrough = e.ctrlKey || e.metaKey;
+        switch (e.keyCode) {
+          case 37:
+            this.left = true;
+            break;
+          case 38:
+            this.up = true;
+            break;
+          case 39:
+            this.right = true;
+            break;
+          case 40:
+            this.down = true;
+            break;
+          case 32:
+            this.fire = true;
+            break;
+          case 13:
+            this.fire = true;
+            break;
+          case 27:
+            this.esc = true;
+            break;
+          case 65:
+            this.left = true;
+            break;
+          case 87:
+            this.up = true;
+            break;
+          case 68:
+            this.right = true;
+            break;
+          case 83:
+            this.down = true;
+            break;
+          default:
+            passThrough = true;
+        }
+        if (!passThrough) {
+          e.preventDefault();
+        }
+      }, false);
+      window.addEventListener("keyup", (e) => {
+        switch (e.keyCode) {
+          case 37:
+            this.left = false;
+            break;
+          case 38:
+            this.up = false;
+            break;
+          case 39:
+            this.right = false;
+            break;
+          case 40:
+            this.down = false;
+            break;
+          case 32:
+            this.fire = false;
+            break;
+          case 13:
+            this.fire = false;
+            break;
+          case 27:
+            this.esc = false;
+            break;
+          case 65:
+            this.left = false;
+            break;
+          case 87:
+            this.up = false;
+            break;
+          case 68:
+            this.right = false;
+            break;
+          case 83:
+            this.down = false;
+            break;
+        }
+        e.preventDefault();
+      }, false);
+      canvas.addEventListener("touchstart", (e) => {
+        this.fire = true;
+        if (!this.touchId) {
+          let touches = e.changedTouches;
+          this.touchId = touches[0].identifier;
+          this.touchStartX = touches[0].pageX - this.canvas.offsetLeft;
+          this.touchStartY = touches[0].pageY - this.canvas.offsetTop;
+        }
+      }, false);
+      canvas.addEventListener("touchend", (e) => {
+        this.fire = false;
+        this.touchId = null;
+        this.left = false;
+        this.right = false;
+        this.up = false;
+        this.down = false;
+      }, false);
+      canvas.addEventListener("touchcancel", (e) => {
+        this.fire = false;
+        this.touchId = null;
+        this.left = false;
+        this.right = false;
+        this.up = false;
+        this.down = false;
+      }, false);
+      canvas.addEventListener("touchmove", (e) => {
+        let touches = e.changedTouches;
+        for (let i = 0; i < touches.length; i++) {
+          if (touches[i].identifier == this.touchId) {
+            let dx = touches[i].pageX - this.touchStartX - this.canvas.offsetLeft;
+            let dy = touches[i].pageY - this.touchStartY - this.canvas.offsetTop;
+            this.touchDx = dx;
+            this.touchDy = dy;
+            if (Math.abs(dx) > 20) {
+              this.left = dx < 0;
+              this.right = dx > 0;
+            } else {
+              this.left = false;
+              this.right = false;
+            }
+            if (Math.abs(dy) > 20) {
+              this.up = dy < 0;
+              this.down = dy > 0;
+            } else {
+              this.up = false;
+              this.down = false;
+            }
+          }
+        }
+        e.preventDefault();
+      }, false);
+    }
+  };
+
+  // bu/gbsrc/Engine.js
+  var Engine = class {
+    constructor(width, height, timestamp) {
+      this.width = width;
+      this.height = height;
+      this.timestamp = timestamp;
+      this.lastTime = timestamp;
+      let canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      this.gamepad = new GamePad(canvas);
+      let ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+      let stage = document.getElementById("game");
+      stage.appendChild(canvas);
+      document.body.style.backgroundColor = "#000";
+      document.body.style.align = "center";
+      canvas.style.marginLeft = "auto";
+      canvas.style.marginRight = "auto";
+      canvas.style.display = "block";
+      let resizer = function() {
+        let scaleX = window.innerWidth / width;
+        let scaleY = window.innerHeight / height;
+        let scale = Math.min(scaleX, scaleY);
+        if (scale < 1) {
+          canvas.style.width = width * scale + "px";
+          canvas.style.height = height * scale + "px";
+        } else {
+          canvas.style.width = width + "px";
+          canvas.style.height = height + "px";
+        }
+        document.body.scrollLeft = 0;
+        document.body.scrollTop = 0;
+      };
+      resizer();
+      window.addEventListener("resize", resizer, false);
+      window.addEventListener("orientationChange", resizer, false);
+      this.canvas = canvas;
+      this.ctx = ctx;
+      this.updater = this.update.bind(this);
+    }
+    update(timestamp) {
+      requestAnimationFrame(this.updater);
+      this.timestamp = timestamp;
+      this.state.update(timestamp);
+      this.lastTime = timestamp;
+    }
+    start() {
+      requestAnimationFrame(this.updater);
+    }
+    setState(stateId) {
+      this.state = this.gameStates[stateId];
+      this.state.init();
+    }
+    centerText(text, y) {
+      let textSize = this.ctx.measureText(text);
+      this.ctx.fillText(text, 0.5 * (this.width - textSize.width), y);
+    }
+  };
+
+  // bu/gbsrc/main.js
+  requestAnimationFrame(function(timestamp) {
+    window.scrollTo(0, 1);
+    let engine = new Engine(960, 640, timestamp);
+    let gameStates = {};
+    gameStates.titleState = new TitleState(engine);
+    gameStates.levelState = new LevelState(engine);
+    gameStates.gameOverState = new GameOverState(engine);
+    gameStates.controlsState = new ControlState(engine);
+    gameStates.aboutState = new AboutState(engine);
+    engine.gameStates = gameStates;
+    engine.setState("titleState");
+    engine.start();
+  });
+})();
+
+</script>
+  <script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<title>Roulette - js13k 2015</title>
+
+<meta charset="UTF-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Roulette by razh, js13k 2015 — MIT licence (built from source); simplex noise after Jonas Wagner (MIT)
+-->
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<style>
+  body {
+    margin: 0;
+    background: #023;
+    color: #fff;
+    overflow: hidden;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Center children */
+  .c {
+    display: -webkit-flex;
+    display: flex;
+
+    -webkit-align-items: center;
+    align-items: center;
+
+    -webkit-justify-content: center;
+    justify-content: center;
+  }
+
+  /* Menu */
+  #m {
+    position: absolute;
+    z-index: 1;
+
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  /* Hidden class */
+  .h {
+    display: none;
+  }
+
+  button {
+    padding: 0.3em 1.8em;
+    outline: 0;
+    border: 3px solid #fff;
+    border-radius: 5em;
+
+    background: none;
+    color: #fff;
+    font: 32px Trebuchet MS, Verdana, Geneva, sans-serif;
+
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  button:active,
+  button:focus {
+    background: #fff;
+    color: #023;
+  }
+
+  /* Hearts */
+  .hts {
+    position: fixed;
+    z-index: 1;
+
+    top: 0.5em;
+    left: 1em;
+
+    -webkit-transform: scale(1, 0.8);
+    transform: scale(1, 0.8);
+
+    pointer-events: none;
+  }
+
+  .ht {
+    display: inline-block;
+    font-size: 2em;
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Score */
+  #s,
+  #hs {
+    position: absolute;
+    left: 1em;
+    bottom: 1em;
+    font: 32px Trebuchet MS, Verdana, Geneva, sans-serif;
+    text-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  #s {
+    bottom: 2.5em;
+  }
+</style>
+
+<body ontouchstart="">
+  <div id="g"></div>
+  <script>
+"use strict";
+(() => {
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __commonJS = (cb, mod) => function __require() {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  };
+
+  // bu/r15src/js/utils.js
+  var require_utils = __commonJS({
+    "bu/r15src/js/utils.js"(exports) {
+      "use strict";
+      exports.lerp = function(a, b, t) {
+        return a + t * (b - a);
+      };
+      exports.inverseLerp = function(a, b, x) {
+        return (x - a) / (b - a);
+      };
+      exports.clamp = function(x, min, max) {
+        return x < min ? min : x > max ? max : x;
+      };
+      exports.smoothstep = function(x, min, max) {
+        if (x <= min) return 0;
+        if (x >= max) return 1;
+        x = (x - min) / (max - min);
+        return x * x * (3 - 2 * x);
+      };
+      exports.smootherstep = function(x, min, max) {
+        if (x <= min) return 0;
+        if (x >= max) return 1;
+        x = (x - min) / (max - min);
+        return x * x * x * (x * (x * 6 - 15) + 10);
+      };
+      exports.randInt = function(low, high) {
+        return low + Math.floor(Math.random() * (high - low + 1));
+      };
+      exports.randFloat = function(low, high) {
+        return low + Math.random() * (high - low);
+      };
+      exports.randFloatSpread = function(range) {
+        return range * (0.5 - Math.random());
+      };
+      exports.randSign = function() {
+        return Math.random() < 0.5 ? -1 : 1;
+      };
+      exports.sample = function(array) {
+        return array[array.length * Math.random() | 0];
+      };
+      exports.inherits = function(child, parent) {
+        child.prototype = Object.create(parent.prototype);
+        child.prototype.constructor = child;
+      };
+      exports.assign = function(target, source) {
+        Object.keys(source).map(function(key) {
+          target[key] = source[key];
+        });
+        return target;
+      };
+    }
+  });
+
+  // bu/r15src/js/math/color.js
+  var require_color = __commonJS({
+    "bu/r15src/js/math/color.js"(exports, module) {
+      "use strict";
+      var lerp = require_utils().lerp;
+      function Color2(r, g, b) {
+        this.r = r || 0;
+        this.g = g || 0;
+        this.b = b || 0;
+      }
+      Color2.prototype.setRGB = function(r, g, b) {
+        this.r = r;
+        this.g = g;
+        this.b = b;
+        return this;
+      };
+      Color2.prototype.toString = function() {
+        return "rgb(" + (this.r * 255 | 0) + ", " + (this.g * 255 | 0) + ", " + (this.b * 255 | 0) + ")";
+      };
+      Color2.prototype.add = function(color) {
+        this.r += color.r;
+        this.g += color.g;
+        this.b += color.b;
+        return this;
+      };
+      Color2.prototype.multiply = function(color) {
+        this.r *= color.r;
+        this.g *= color.g;
+        this.b *= color.b;
+        return this;
+      };
+      Color2.prototype.multiplyScalar = function(s) {
+        this.r *= s;
+        this.g *= s;
+        this.b *= s;
+        return this;
+      };
+      Color2.prototype.lerp = function(color, alpha) {
+        this.r = lerp(this.r, color.r, alpha);
+        this.g = lerp(this.g, color.g, alpha);
+        this.b = lerp(this.b, color.b, alpha);
+        return this;
+      };
+      Color2.prototype.copy = function(color) {
+        this.r = color.r;
+        this.g = color.g;
+        this.b = color.b;
+        return this;
+      };
+      Color2.prototype.fromArray = function(array) {
+        this.r = array[0];
+        this.g = array[1];
+        this.b = array[2];
+        return this;
+      };
+      Color2.prototype.equals = function(color) {
+        return this.r === color.r && this.g === color.g && this.b === color.b;
+      };
+      module.exports = Color2;
+    }
+  });
+
+  // bu/r15src/js/math/vector3.js
+  var require_vector3 = __commonJS({
+    "bu/r15src/js/math/vector3.js"(exports, module) {
+      "use strict";
+      function Vector32(x, y, z) {
+        this.x = x || 0;
+        this.y = y || 0;
+        this.z = z || 0;
+      }
+      Vector32.prototype.set = function(x, y, z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        return this;
+      };
+      Vector32.prototype.add = function(v) {
+        this.x += v.x;
+        this.y += v.y;
+        this.z += v.z;
+        return this;
+      };
+      Vector32.prototype.subVectors = function(a, b) {
+        this.x = a.x - b.x;
+        this.y = a.y - b.y;
+        this.z = a.z - b.z;
+        return this;
+      };
+      Vector32.prototype.addScalar = function(scalar) {
+        this.x += scalar;
+        this.y += scalar;
+        this.z += scalar;
+        return this;
+      };
+      Vector32.prototype.multiplyScalar = function(scalar) {
+        this.x *= scalar;
+        this.y *= scalar;
+        this.z *= scalar;
+        return this;
+      };
+      Vector32.prototype.min = function(v) {
+        if (this.x > v.x) {
+          this.x = v.x;
+        }
+        if (this.y > v.y) {
+          this.y = v.y;
+        }
+        if (this.z > v.z) {
+          this.z = v.z;
+        }
+        return this;
+      };
+      Vector32.prototype.max = function(v) {
+        if (this.x < v.x) {
+          this.x = v.x;
+        }
+        if (this.y < v.y) {
+          this.y = v.y;
+        }
+        if (this.z < v.z) {
+          this.z = v.z;
+        }
+        return this;
+      };
+      Vector32.prototype.negate = function() {
+        this.x = -this.x;
+        this.y = -this.y;
+        this.z = -this.z;
+        return this;
+      };
+      Vector32.prototype.copy = function(v) {
+        this.x = v.x;
+        this.y = v.y;
+        this.z = v.z;
+        return this;
+      };
+      Vector32.prototype.cross = function(v) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        this.x = y * v.z - z * v.y;
+        this.y = z * v.x - x * v.z;
+        this.z = x * v.y - y * v.x;
+        return this;
+      };
+      Vector32.prototype.crossVectors = function(a, b) {
+        var ax = a.x, ay = a.y, az = a.z;
+        var bx = b.x, by = b.y, bz = b.z;
+        this.x = ay * bz - az * by;
+        this.y = az * bx - ax * bz;
+        this.z = ax * by - ay * bx;
+        return this;
+      };
+      Vector32.prototype.dot = function(v) {
+        return this.x * v.x + this.y * v.y + this.z * v.z;
+      };
+      Vector32.prototype.lengthSq = function() {
+        return this.x * this.x + this.y * this.y + this.z * this.z;
+      };
+      Vector32.prototype.length = function() {
+        return Math.sqrt(this.lengthSq());
+      };
+      Vector32.prototype.distanceToSquared = function(v) {
+        var dx = this.x - v.x;
+        var dy = this.y - v.y;
+        var dz = this.z - v.z;
+        return dx * dx + dy * dy + dz * dz;
+      };
+      Vector32.prototype.distanceTo = function(v) {
+        return Math.sqrt(this.distanceToSquared(v));
+      };
+      Vector32.prototype.normalize = function() {
+        var length = this.length();
+        return this.multiplyScalar(length ? 1 / length : 0);
+      };
+      Vector32.prototype.lerp = function(v, alpha) {
+        this.x += (v.x - this.x) * alpha;
+        this.y += (v.y - this.y) * alpha;
+        this.z += (v.z - this.z) * alpha;
+        return this;
+      };
+      Vector32.prototype.applyMatrix3 = function(m) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var e = m.elements;
+        this.x = e[0] * x + e[3] * y + e[6] * z;
+        this.y = e[1] * x + e[4] * y + e[7] * z;
+        this.z = e[2] * x + e[5] * y + e[8] * z;
+        return this;
+      };
+      Vector32.prototype.applyMatrix4 = function(m) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var e = m.elements;
+        this.x = e[0] * x + e[4] * y + e[8] * z + e[12];
+        this.y = e[1] * x + e[5] * y + e[9] * z + e[13];
+        this.z = e[2] * x + e[6] * y + e[10] * z + e[14];
+        return this;
+      };
+      Vector32.prototype.applyProjection = function(m) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var e = m.elements;
+        var d = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        this.x = (e[0] * x + e[4] * y + e[8] * z + e[12]) * d;
+        this.y = (e[1] * x + e[5] * y + e[9] * z + e[13]) * d;
+        this.z = (e[2] * x + e[6] * y + e[10] * z + e[14]) * d;
+        return this;
+      };
+      Vector32.prototype.setFromMatrixPosition = function(m) {
+        var e = m.elements;
+        this.x = e[12];
+        this.y = e[13];
+        this.z = e[14];
+        return this;
+      };
+      Vector32.prototype.applyQuaternion = function(q) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var qx = q.x;
+        var qy = q.y;
+        var qz = q.z;
+        var qw = q.w;
+        var ix = qw * x + qy * z - qz * y;
+        var iy = qw * y + qz * x - qx * z;
+        var iz = qw * z + qx * y - qy * x;
+        var iw = -qx * x - qy * y - qz * z;
+        this.x = ix * qw + iw * -qx + iy * -qz - iz * -qy;
+        this.y = iy * qw + iw * -qy + iz * -qx - ix * -qz;
+        this.z = iz * qw + iw * -qz + ix * -qy - iy * -qx;
+        return this;
+      };
+      Vector32.X = new Vector32(1, 0, 0);
+      Vector32.Y = new Vector32(0, 1, 0);
+      Vector32.Z = new Vector32(0, 0, 1);
+      module.exports = Vector32;
+    }
+  });
+
+  // bu/r15src/js/math/matrix4.js
+  var require_matrix4 = __commonJS({
+    "bu/r15src/js/math/matrix4.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      function Matrix4() {
+        this.elements = new Float32Array([
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]);
+      }
+      Matrix4.prototype.set = function(n11, n12, n13, n14, n21, n22, n23, n24, n31, n32, n33, n34, n41, n42, n43, n44) {
+        var te = this.elements;
+        te[0] = n11;
+        te[4] = n12;
+        te[8] = n13;
+        te[12] = n14;
+        te[1] = n21;
+        te[5] = n22;
+        te[9] = n23;
+        te[13] = n24;
+        te[2] = n31;
+        te[6] = n32;
+        te[10] = n33;
+        te[14] = n34;
+        te[3] = n41;
+        te[7] = n42;
+        te[11] = n43;
+        te[15] = n44;
+        return this;
+      };
+      Matrix4.prototype.copy = function(m) {
+        this.elements.set(m.elements);
+        return this;
+      };
+      Matrix4.prototype.identity = function() {
+        this.set(
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1
+        );
+        return this;
+      };
+      Matrix4.prototype.setPosition = function(v) {
+        var te = this.elements;
+        te[12] = v.x;
+        te[13] = v.y;
+        te[14] = v.z;
+        return this;
+      };
+      Matrix4.prototype.multiplyScalar = function(s) {
+        var te = this.elements;
+        te[0] *= s;
+        te[4] *= s;
+        te[8] *= s;
+        te[12] *= s;
+        te[1] *= s;
+        te[5] *= s;
+        te[9] *= s;
+        te[13] *= s;
+        te[2] *= s;
+        te[6] *= s;
+        te[10] *= s;
+        te[14] *= s;
+        te[3] *= s;
+        te[7] *= s;
+        te[11] *= s;
+        te[15] *= s;
+        return this;
+      };
+      Matrix4.prototype.getInverse = function(m) {
+        var te = this.elements;
+        var me = m.elements;
+        var n11 = me[0], n12 = me[4], n13 = me[8], n14 = me[12];
+        var n21 = me[1], n22 = me[5], n23 = me[9], n24 = me[13];
+        var n31 = me[2], n32 = me[6], n33 = me[10], n34 = me[14];
+        var n41 = me[3], n42 = me[7], n43 = me[11], n44 = me[15];
+        te[0] = n23 * n34 * n42 - n24 * n33 * n42 + n24 * n32 * n43 - n22 * n34 * n43 - n23 * n32 * n44 + n22 * n33 * n44;
+        te[4] = n14 * n33 * n42 - n13 * n34 * n42 - n14 * n32 * n43 + n12 * n34 * n43 + n13 * n32 * n44 - n12 * n33 * n44;
+        te[8] = n13 * n24 * n42 - n14 * n23 * n42 + n14 * n22 * n43 - n12 * n24 * n43 - n13 * n22 * n44 + n12 * n23 * n44;
+        te[12] = n14 * n23 * n32 - n13 * n24 * n32 - n14 * n22 * n33 + n12 * n24 * n33 + n13 * n22 * n34 - n12 * n23 * n34;
+        te[1] = n24 * n33 * n41 - n23 * n34 * n41 - n24 * n31 * n43 + n21 * n34 * n43 + n23 * n31 * n44 - n21 * n33 * n44;
+        te[5] = n13 * n34 * n41 - n14 * n33 * n41 + n14 * n31 * n43 - n11 * n34 * n43 - n13 * n31 * n44 + n11 * n33 * n44;
+        te[9] = n14 * n23 * n41 - n13 * n24 * n41 - n14 * n21 * n43 + n11 * n24 * n43 + n13 * n21 * n44 - n11 * n23 * n44;
+        te[13] = n13 * n24 * n31 - n14 * n23 * n31 + n14 * n21 * n33 - n11 * n24 * n33 - n13 * n21 * n34 + n11 * n23 * n34;
+        te[2] = n22 * n34 * n41 - n24 * n32 * n41 + n24 * n31 * n42 - n21 * n34 * n42 - n22 * n31 * n44 + n21 * n32 * n44;
+        te[6] = n14 * n32 * n41 - n12 * n34 * n41 - n14 * n31 * n42 + n11 * n34 * n42 + n12 * n31 * n44 - n11 * n32 * n44;
+        te[10] = n12 * n24 * n41 - n14 * n22 * n41 + n14 * n21 * n42 - n11 * n24 * n42 - n12 * n21 * n44 + n11 * n22 * n44;
+        te[14] = n14 * n22 * n31 - n12 * n24 * n31 - n14 * n21 * n32 + n11 * n24 * n32 + n12 * n21 * n34 - n11 * n22 * n34;
+        te[3] = n23 * n32 * n41 - n22 * n33 * n41 - n23 * n31 * n42 + n21 * n33 * n42 + n22 * n31 * n43 - n21 * n32 * n43;
+        te[7] = n12 * n33 * n41 - n13 * n32 * n41 + n13 * n31 * n42 - n11 * n33 * n42 - n12 * n31 * n43 + n11 * n32 * n43;
+        te[11] = n13 * n22 * n41 - n12 * n23 * n41 - n13 * n21 * n42 + n11 * n23 * n42 + n12 * n21 * n43 - n11 * n22 * n43;
+        te[15] = n12 * n23 * n31 - n13 * n22 * n31 + n13 * n21 * n32 - n11 * n23 * n32 - n12 * n21 * n33 + n11 * n22 * n33;
+        var det = n11 * te[0] + n21 * te[4] + n31 * te[8] + n41 * te[12];
+        if (!det) {
+          this.identity();
+          return this;
+        }
+        this.multiplyScalar(1 / det);
+        return this;
+      };
+      Matrix4.prototype.multiplyMatrices = function(a, b) {
+        var ae = a.elements;
+        var be = b.elements;
+        var te = this.elements;
+        var a11 = ae[0], a12 = ae[4], a13 = ae[8], a14 = ae[12];
+        var a21 = ae[1], a22 = ae[5], a23 = ae[9], a24 = ae[13];
+        var a31 = ae[2], a32 = ae[6], a33 = ae[10], a34 = ae[14];
+        var a41 = ae[3], a42 = ae[7], a43 = ae[11], a44 = ae[15];
+        var b11 = be[0], b12 = be[4], b13 = be[8], b14 = be[12];
+        var b21 = be[1], b22 = be[5], b23 = be[9], b24 = be[13];
+        var b31 = be[2], b32 = be[6], b33 = be[10], b34 = be[14];
+        var b41 = be[3], b42 = be[7], b43 = be[11], b44 = be[15];
+        te[0] = a11 * b11 + a12 * b21 + a13 * b31 + a14 * b41;
+        te[4] = a11 * b12 + a12 * b22 + a13 * b32 + a14 * b42;
+        te[8] = a11 * b13 + a12 * b23 + a13 * b33 + a14 * b43;
+        te[12] = a11 * b14 + a12 * b24 + a13 * b34 + a14 * b44;
+        te[1] = a21 * b11 + a22 * b21 + a23 * b31 + a24 * b41;
+        te[5] = a21 * b12 + a22 * b22 + a23 * b32 + a24 * b42;
+        te[9] = a21 * b13 + a22 * b23 + a23 * b33 + a24 * b43;
+        te[13] = a21 * b14 + a22 * b24 + a23 * b34 + a24 * b44;
+        te[2] = a31 * b11 + a32 * b21 + a33 * b31 + a34 * b41;
+        te[6] = a31 * b12 + a32 * b22 + a33 * b32 + a34 * b42;
+        te[10] = a31 * b13 + a32 * b23 + a33 * b33 + a34 * b43;
+        te[14] = a31 * b14 + a32 * b24 + a33 * b34 + a34 * b44;
+        te[3] = a41 * b11 + a42 * b21 + a43 * b31 + a44 * b41;
+        te[7] = a41 * b12 + a42 * b22 + a43 * b32 + a44 * b42;
+        te[11] = a41 * b13 + a42 * b23 + a43 * b33 + a44 * b43;
+        te[15] = a41 * b14 + a42 * b24 + a43 * b34 + a44 * b44;
+        return this;
+      };
+      Matrix4.prototype.makeRotationFromQuaternion = function(q) {
+        var te = this.elements;
+        var x = q.x, y = q.y, z = q.z, w = q.w;
+        var x2 = x + x, y2 = y + y, z2 = z + z;
+        var xx = x * x2, xy = x * y2, xz = x * z2;
+        var yy = y * y2, yz = y * z2, zz = z * z2;
+        var wx = w * x2, wy = w * y2, wz = w * z2;
+        te[0] = 1 - (yy + zz);
+        te[4] = xy - wz;
+        te[8] = xz + wy;
+        te[1] = xy + wz;
+        te[5] = 1 - (xx + zz);
+        te[9] = yz - wx;
+        te[2] = xz - wy;
+        te[6] = yz + wx;
+        te[10] = 1 - (xx + yy);
+        te[3] = 0;
+        te[7] = 0;
+        te[11] = 0;
+        te[12] = 0;
+        te[13] = 0;
+        te[14] = 0;
+        te[15] = 1;
+        return this;
+      };
+      Matrix4.prototype.lookAt = function() {
+        var x = new Vector32();
+        var y = new Vector32();
+        var z = new Vector32();
+        return function(eye, target, up) {
+          var te = this.elements;
+          z.subVectors(eye, target).normalize();
+          if (!z.length()) {
+            z.z = 1;
+          }
+          x.crossVectors(up, z).normalize();
+          if (!x.length()) {
+            z.x += 1e-4;
+            x.crossVectors(up, z).normalize();
+          }
+          y.crossVectors(z, x);
+          te[0] = x.x;
+          te[4] = y.x;
+          te[8] = z.x;
+          te[1] = x.y;
+          te[5] = y.y;
+          te[9] = z.y;
+          te[2] = x.z;
+          te[6] = y.z;
+          te[10] = z.z;
+          return this;
+        };
+      }();
+      Matrix4.prototype.scale = function(v) {
+        var te = this.elements;
+        var x = v.x;
+        var y = v.y;
+        var z = v.z;
+        te[0] *= x;
+        te[1] *= x;
+        te[2] *= x;
+        te[3] *= x;
+        te[4] *= y;
+        te[5] *= y;
+        te[6] *= y;
+        te[7] *= y;
+        te[8] *= z;
+        te[9] *= z;
+        te[10] *= z;
+        te[11] *= z;
+        return this;
+      };
+      module.exports = Matrix4;
+    }
+  });
+
+  // bu/r15src/js/math/euler.js
+  var require_euler = __commonJS({
+    "bu/r15src/js/math/euler.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      function Euler(x, y, z) {
+        this.x = x || 0;
+        this.y = y || 0;
+        this.z = z || 0;
+      }
+      Euler.prototype.setFromQuaternion = function(q) {
+        var sqx = q.x * q.x;
+        var sqy = q.y * q.y;
+        var sqz = q.z * q.z;
+        var sqw = q.w * q.w;
+        this.x = Math.atan2(2 * (q.x * q.w - q.y * q.z), sqw - sqx - sqy + sqz);
+        this.y = Math.asin(_2.clamp(2 * (q.x * q.z + q.y * q.w), -1, 1));
+        this.z = Math.atan2(2 * (q.z * q.w - q.x * q.y), sqw + sqx - sqy - sqz);
+        return this;
+      };
+      module.exports = Euler;
+    }
+  });
+
+  // bu/r15src/js/math/quaternion.js
+  var require_quaternion = __commonJS({
+    "bu/r15src/js/math/quaternion.js"(exports, module) {
+      "use strict";
+      function Quaternion(x, y, z, w) {
+        this.x = x || 0;
+        this.y = y || 0;
+        this.z = z || 0;
+        this.w = w !== void 0 ? w : 1;
+      }
+      Quaternion.prototype.setFromAxisAngle = function(axis, angle) {
+        var halfAngle = angle / 2;
+        var s = Math.sin(halfAngle);
+        this.x = axis.x * s;
+        this.y = axis.y * s;
+        this.z = axis.z * s;
+        this.w = Math.cos(halfAngle);
+        return this;
+      };
+      Quaternion.prototype.multiply = function(q) {
+        return this.multiplyQuaternions(this, q);
+      };
+      Quaternion.prototype.multiplyQuaternions = function(a, b) {
+        var qax = a.x, qay = a.y, qaz = a.z, qaw = a.w;
+        var qbx = b.x, qby = b.y, qbz = b.z, qbw = b.w;
+        this.x = qax * qbw + qaw * qbx + qay * qbz - qaz * qby;
+        this.y = qay * qbw + qaw * qby + qaz * qbx - qax * qbz;
+        this.z = qaz * qbw + qaw * qbz + qax * qby - qay * qbx;
+        this.w = qaw * qbw - qax * qbx - qay * qby - qaz * qbz;
+        return this;
+      };
+      Quaternion.prototype.setFromRotationMatrix = function(m) {
+        var e = m.elements;
+        var m11 = e[0], m12 = e[4], m13 = e[8];
+        var m21 = e[1], m22 = e[5], m23 = e[9];
+        var m31 = e[2], m32 = e[6], m33 = e[10];
+        var trace = m11 + m22 + m33;
+        var s;
+        if (trace > 0) {
+          s = 0.5 / Math.sqrt(trace + 1);
+          this.w = 0.25 / s;
+          this.x = (m32 - m23) * s;
+          this.y = (m13 - m31) * s;
+          this.z = (m21 - m12) * s;
+        } else if (m11 > m22 && m11 > m33) {
+          s = 2 * Math.sqrt(1 + m11 - m22 - m33);
+          this.w = (m32 - m23) / s;
+          this.x = 0.25 * s;
+          this.y = (m12 + m21) / s;
+          this.z = (m13 + m31) / s;
+        } else if (m22 > m33) {
+          s = 2 * Math.sqrt(1 + m22 - m11 - m33);
+          this.w = (m13 - m31) / s;
+          this.x = (m12 + m21) / s;
+          this.y = 0.25 * s;
+          this.z = (m23 + m32) / s;
+        } else {
+          s = 2 * Math.sqrt(1 + m33 - m11 - m22);
+          this.w = (m21 - m12) / s;
+          this.x = (m13 + m31) / s;
+          this.y = (m23 + m32) / s;
+          this.z = 0.25 * s;
+        }
+        return this;
+      };
+      Quaternion.prototype.setFromEuler = function(euler) {
+        var c1 = Math.cos(euler.x / 2);
+        var c2 = Math.cos(euler.y / 2);
+        var c3 = Math.cos(euler.z / 2);
+        var s1 = Math.sin(euler.x / 2);
+        var s2 = Math.sin(euler.y / 2);
+        var s3 = Math.sin(euler.z / 2);
+        this.x = s1 * c2 * c3 + c1 * s2 * s3;
+        this.y = c1 * s2 * c3 - s1 * c2 * s3;
+        this.z = c1 * c2 * s3 + s1 * s2 * c3;
+        this.w = c1 * c2 * c3 - s1 * s2 * s3;
+        return this;
+      };
+      module.exports = Quaternion;
+    }
+  });
+
+  // bu/r15src/js/object3d.js
+  var require_object3d = __commonJS({
+    "bu/r15src/js/object3d.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      var Matrix4 = require_matrix4();
+      var Euler = require_euler();
+      var Quaternion = require_quaternion();
+      var vt = new Vector32();
+      var qt = new Quaternion();
+      var mt = new Matrix4();
+      function Object3D2() {
+        this.children = [];
+        this.position = new Vector32();
+        this.rotation = new Euler();
+        this.quaternion = new Quaternion();
+        this.scale = new Vector32(1, 1, 1);
+        this.matrix = new Matrix4();
+        this.matrixWorld = new Matrix4();
+        this.visible = true;
+      }
+      Object3D2.prototype.add = function(object) {
+        this.children.push(object);
+        return this;
+      };
+      Object3D2.prototype.remove = function(object) {
+        var index = this.children.indexOf(object);
+        if (index > -1) {
+          this.children.splice(index, 1);
+        }
+        return this;
+      };
+      Object3D2.prototype.update = function() {
+      };
+      Object3D2.prototype.updateMatrix = function() {
+        this.matrix.makeRotationFromQuaternion(this.quaternion);
+        this.matrix.scale(this.scale);
+        this.matrix.setPosition(this.position);
+        this.matrixWorld.copy(this.matrix);
+        return this;
+      };
+      Object3D2.prototype.updateQuaternion = function() {
+        this.quaternion.setFromEuler(this.rotation);
+      };
+      Object3D2.prototype.updateRotation = function() {
+        this.rotation.setFromQuaternion(this.quaternion);
+      };
+      Object3D2.prototype.rotateOnAxis = function(axis, angle) {
+        qt.setFromAxisAngle(axis, angle);
+        this.quaternion.multiply(qt);
+        return this;
+      };
+      Object3D2.prototype.rotateX = function(angle) {
+        return this.rotateOnAxis(Vector32.X, angle);
+      };
+      Object3D2.prototype.rotateY = function(angle) {
+        return this.rotateOnAxis(Vector32.Y, angle);
+      };
+      Object3D2.prototype.rotateZ = function(angle) {
+        return this.rotateOnAxis(Vector32.Z, angle);
+      };
+      Object3D2.prototype.translateOnAxis = function(axis, distance) {
+        vt.copy(axis).applyQuaternion(this.quaternion);
+        this.position.add(vt.multiplyScalar(distance));
+        return this;
+      };
+      Object3D2.prototype.translateX = function(distance) {
+        return this.translateOnAxis(Vector32.X, distance);
+      };
+      Object3D2.prototype.translateY = function(distance) {
+        return this.translateOnAxis(Vector32.Y, distance);
+      };
+      Object3D2.prototype.translateZ = function(distance) {
+        return this.translateOnAxis(Vector32.Z, distance);
+      };
+      Object3D2.prototype.lookAt = function(vector) {
+        mt.lookAt(vector, this.position, Vector32.Y);
+        this.quaternion.setFromRotationMatrix(mt);
+      };
+      module.exports = Object3D2;
+    }
+  });
+
+  // bu/r15src/js/camera.js
+  var require_camera = __commonJS({
+    "bu/r15src/js/camera.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Object3D2 = require_object3d();
+      var Vector32 = require_vector3();
+      var Matrix4 = require_matrix4();
+      var DEG_TO_RAD = Math.PI / 180;
+      var mt = new Matrix4();
+      function Camera(fov, aspect, near, far) {
+        Object3D2.call(this);
+        this.fov = fov || 60;
+        this.aspect = aspect || 1;
+        this.near = near || 0.1;
+        this.far = far || 1e3;
+        this.up = new Vector32().copy(Vector32.Y);
+        this.matrixWorldInverse = new Matrix4();
+        this.projectionMatrix = new Matrix4();
+        this.updateProjectionMatrix();
+      }
+      _2.inherits(Camera, Object3D2);
+      Camera.prototype.lookAt = function(vector) {
+        mt.lookAt(this.position, vector, this.up);
+        this.quaternion.setFromRotationMatrix(mt);
+      };
+      Camera.prototype.updateProjectionMatrix = function() {
+        var near = this.near;
+        var far = this.far;
+        var top = near * Math.tan(this.fov * 0.5 * DEG_TO_RAD);
+        var bottom = -top;
+        var left = bottom * this.aspect;
+        var right = top * this.aspect;
+        var x = 2 * near / (right - left);
+        var y = 2 * near / (top - bottom);
+        var a = (right + left) / (right - left);
+        var b = (top + bottom) / (top - bottom);
+        var c = -(far + near) / (far - near);
+        var d = -2 * far * near / (far - near);
+        var m = this.projectionMatrix.elements;
+        m[0] = x;
+        m[1] = 0;
+        m[2] = 0;
+        m[3] = 0;
+        m[4] = 0;
+        m[5] = y;
+        m[6] = 0;
+        m[7] = 0;
+        m[8] = a;
+        m[9] = b;
+        m[10] = c;
+        m[11] = -1;
+        m[12] = 0;
+        m[13] = 0;
+        m[14] = d;
+        m[15] = 0;
+        return this;
+      };
+      module.exports = Camera;
+    }
+  });
+
+  // bu/r15src/js/math/vector4.js
+  var require_vector4 = __commonJS({
+    "bu/r15src/js/math/vector4.js"(exports, module) {
+      "use strict";
+      function Vector4(x, y, z, w) {
+        this.x = x || 0;
+        this.y = y || 0;
+        this.z = z || 0;
+        this.w = w !== void 0 ? w : 1;
+      }
+      Vector4.prototype.set = function(x, y, z, w) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.w = w;
+        return this;
+      };
+      Vector4.prototype.copy = function(v) {
+        this.x = v.x;
+        this.y = v.y;
+        this.z = v.z;
+        this.w = v.w !== void 0 ? v.w : 1;
+        return this;
+      };
+      Vector4.prototype.applyMatrix4 = function(m) {
+        var x = this.x;
+        var y = this.y;
+        var z = this.z;
+        var w = this.w;
+        var e = m.elements;
+        this.x = e[0] * x + e[4] * y + e[8] * z + e[12] * w;
+        this.y = e[1] * x + e[5] * y + e[9] * z + e[13] * w;
+        this.z = e[2] * x + e[6] * y + e[10] * z + e[14] * w;
+        this.w = e[3] * x + e[7] * y + e[11] * z + e[15] * w;
+        return this;
+      };
+      module.exports = Vector4;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderable-vertex.js
+  var require_renderable_vertex = __commonJS({
+    "bu/r15src/js/renderer/renderable-vertex.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      var Vector4 = require_vector4();
+      function RenderableVertex() {
+        this.position = new Vector32();
+        this.positionWorld = new Vector32();
+        this.positionScreen = new Vector4();
+        this.visible = true;
+      }
+      RenderableVertex.prototype.copy = function(vertex) {
+        this.positionWorld.copy(vertex.positionWorld);
+        this.positionScreen.copy(vertex.positionScreen);
+      };
+      module.exports = RenderableVertex;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderable-face.js
+  var require_renderable_face = __commonJS({
+    "bu/r15src/js/renderer/renderable-face.js"(exports, module) {
+      "use strict";
+      var Color2 = require_color();
+      var Vector32 = require_vector3();
+      var RenderableVertex = require_renderable_vertex();
+      function RenderableFace() {
+        this.v0 = new RenderableVertex();
+        this.v1 = new RenderableVertex();
+        this.v2 = new RenderableVertex();
+        this.normalModel = new Vector32();
+        this.color = new Color2();
+        this.material = null;
+        this.z = 0;
+      }
+      module.exports = RenderableFace;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderable-quad.js
+  var require_renderable_quad = __commonJS({
+    "bu/r15src/js/renderer/renderable-quad.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var RenderableVertex = require_renderable_vertex();
+      var RenderableFace = require_renderable_face();
+      function RenderableQuad() {
+        RenderableFace.call(this);
+        this.v3 = new RenderableVertex();
+      }
+      _2.inherits(RenderableQuad, RenderableFace);
+      module.exports = RenderableQuad;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderable-sprite.js
+  var require_renderable_sprite = __commonJS({
+    "bu/r15src/js/renderer/renderable-sprite.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      function RenderableSprite() {
+        this.object = null;
+        this.x = 0;
+        this.y = 0;
+        this.z = 0;
+        this.rotation = 0;
+        this.scale = new Vector32();
+        this.material = null;
+      }
+      module.exports = RenderableSprite;
+    }
+  });
+
+  // bu/r15src/js/math/matrix3.js
+  var require_matrix3 = __commonJS({
+    "bu/r15src/js/math/matrix3.js"(exports, module) {
+      "use strict";
+      function Matrix3() {
+        this.elements = new Float32Array([
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]);
+      }
+      Matrix3.prototype.set = function(n11, n12, n13, n21, n22, n23, n31, n32, n33) {
+        var te = this.elements;
+        te[0] = n11;
+        te[3] = n12;
+        te[6] = n13;
+        te[1] = n21;
+        te[4] = n22;
+        te[7] = n23;
+        te[2] = n31;
+        te[5] = n32;
+        te[8] = n33;
+        return this;
+      };
+      Matrix3.prototype.identity = function() {
+        this.set(
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        );
+        return this;
+      };
+      Matrix3.prototype.multiplyScalar = function(s) {
+        var te = this.elements;
+        te[0] *= s;
+        te[3] *= s;
+        te[6] *= s;
+        te[1] *= s;
+        te[4] *= s;
+        te[7] *= s;
+        te[2] *= s;
+        te[5] *= s;
+        te[8] *= s;
+        return this;
+      };
+      Matrix3.prototype.getInverse = function(matrix) {
+        var me = matrix.elements;
+        var te = this.elements;
+        te[0] = me[10] * me[5] - me[6] * me[9];
+        te[1] = -me[10] * me[1] + me[2] * me[9];
+        te[2] = me[6] * me[1] - me[2] * me[5];
+        te[3] = -me[10] * me[4] + me[6] * me[8];
+        te[4] = me[10] * me[0] - me[2] * me[8];
+        te[5] = -me[6] * me[0] + me[2] * me[4];
+        te[6] = me[9] * me[4] - me[5] * me[8];
+        te[7] = -me[9] * me[0] + me[1] * me[8];
+        te[8] = me[5] * me[0] - me[1] * me[4];
+        var det = me[0] * te[0] + me[1] * te[3] + me[2] * te[6];
+        if (!det) {
+          this.identity();
+          return this;
+        }
+        this.multiplyScalar(1 / det);
+        return this;
+      };
+      Matrix3.prototype.transpose = function() {
+        var tmp, m = this.elements;
+        tmp = m[1];
+        m[1] = m[3];
+        m[3] = tmp;
+        tmp = m[2];
+        m[2] = m[6];
+        m[6] = tmp;
+        tmp = m[5];
+        m[5] = m[7];
+        m[7] = tmp;
+        return this;
+      };
+      Matrix3.prototype.getNormalMatrix = function(m) {
+        this.getInverse(m).transpose();
+        return this;
+      };
+      module.exports = Matrix3;
+    }
+  });
+
+  // bu/r15src/js/math/box3.js
+  var require_box3 = __commonJS({
+    "bu/r15src/js/math/box3.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      var vt = new Vector32();
+      function Box3(min, max) {
+        this.min = min || new Vector32(Infinity, Infinity, Infinity);
+        this.max = max || new Vector32(-Infinity, -Infinity, -Infinity);
+      }
+      Box3.prototype.contains = function(point) {
+        return !(this.min.x > point.x || point.x > this.max.x || this.min.y > point.y || point.y > this.max.y || this.min.z > point.z || point.z > this.max.z);
+      };
+      Box3.prototype.isIntersectionBox = function(box) {
+        return !(box.max.x < this.min.x || this.max.x < box.min.x || box.max.y < this.min.y || this.max.y < box.min.y || box.max.z < this.min.z || this.max.z < box.min.z);
+      };
+      Box3.prototype.expandByPoint = function(point) {
+        this.min.min(point);
+        this.max.max(point);
+        return this;
+      };
+      Box3.prototype.expandByScalar = function(scalar) {
+        this.min.addScalar(-scalar);
+        this.max.addScalar(scalar);
+        return this;
+      };
+      Box3.prototype.makeEmpty = function() {
+        this.min.x = this.min.y = this.min.z = Infinity;
+        this.max.x = this.max.y = this.max.z = -Infinity;
+        return this;
+      };
+      Box3.prototype.setFromPoints = function(points) {
+        this.makeEmpty();
+        for (var i = 0; i < points.length; i++) {
+          this.expandByPoint(points[i]);
+        }
+        return this;
+      };
+      Box3.prototype.setFromObject = function(object) {
+        this.makeEmpty();
+        var vertices = object.geometry.vertices;
+        for (var i = 0; i < vertices.length; i++) {
+          vt.copy(vertices[i]).applyMatrix4(object.matrixWorld);
+          this.expandByPoint(vt);
+        }
+        return this;
+      };
+      module.exports = Box3;
+    }
+  });
+
+  // bu/r15src/js/geometry/quad.js
+  var require_quad = __commonJS({
+    "bu/r15src/js/geometry/quad.js"(exports, module) {
+      "use strict";
+      var Color2 = require_color();
+      var Vector32 = require_vector3();
+      function Quad(a, b, c, d) {
+        this.a = a;
+        this.b = b;
+        this.c = c;
+        this.d = d;
+        this.normal = new Vector32();
+        this.color = new Color2();
+      }
+      module.exports = Quad;
+    }
+  });
+
+  // bu/r15src/js/math/filter.js
+  var require_filter = __commonJS({
+    "bu/r15src/js/math/filter.js"(exports, module) {
+      "use strict";
+      function Filter() {
+        this.categoryBits = 1;
+        this.maskBits = 65535;
+        this.groupIndex = 0;
+      }
+      Filter.prototype.collides = function(filter) {
+        if (this.groupIndex && this.groupIndex === filter.groupIndex) {
+          return this.groupIndex > 0;
+        }
+        return this.maskBits & filter.categoryBits && this.categoryBits & filter.maskBits;
+      };
+      module.exports = Filter;
+    }
+  });
+
+  // bu/r15src/js/lights/directional-light.js
+  var require_directional_light = __commonJS({
+    "bu/r15src/js/lights/directional-light.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Object3D2 = require_object3d();
+      var Filter = require_filter();
+      function DirectionalLight2(color, intensity) {
+        Object3D2.call(this);
+        this.color = color;
+        this.intensity = intensity !== void 0 ? intensity : 1;
+        this.filter = new Filter();
+      }
+      _2.inherits(DirectionalLight2, Object3D2);
+      module.exports = DirectionalLight2;
+    }
+  });
+
+  // bu/r15src/js/materials/material.js
+  var require_material = __commonJS({
+    "bu/r15src/js/materials/material.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Color2 = require_color();
+      var FrontSide = 0;
+      var BackSide = 1;
+      var DoubleSide = 2;
+      function Material(options) {
+        options = options || {};
+        this.side = options.side || FrontSide;
+        this.color = options.color || new Color2();
+        this.strokeColor = options.strokeColor;
+        this.opacity = options.opacity !== void 0 ? options.opacity : 1;
+        this.lineWidth = options.lineWidth || 0;
+        this.fill = options.fill !== void 0 ? options.fill : true;
+        this.wireframe = options.wireframe || false;
+        this.shadowColor = options.shadowColor || new Color2();
+        this.shadowBlur = options.shadowBlur || 0;
+        this.blending = options.blending || "source-over";
+        this.overdraw = options.overdraw || 0;
+      }
+      Material.prototype.set = function(ctx) {
+        var color = this.color.toString();
+        var strokeColor = this.strokeColor && this.color !== this.strokeColor ? this.strokeColor.toString() : color;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = strokeColor;
+        ctx.globalAlpha = this.opacity;
+        ctx.lineWidth = this.lineWidth;
+        ctx.shadowColor = this.shadowColor.toString();
+        ctx.shadowBlur = this.shadowBlur;
+        ctx.globalCompositeOperation = this.blending;
+      };
+      Material.prototype.draw = function(ctx, alpha) {
+        if (alpha !== void 0) {
+          ctx.globalAlpha = _2.clamp(this.opacity * alpha, 0, 1);
+        }
+        if (this.fill) {
+          ctx.fill();
+        }
+        if (this.wireframe) {
+          ctx.stroke();
+        }
+      };
+      Material.FrontSide = FrontSide;
+      Material.BackSide = BackSide;
+      Material.DoubleSide = DoubleSide;
+      module.exports = Material;
+    }
+  });
+
+  // bu/r15src/js/objects/mesh.js
+  var require_mesh = __commonJS({
+    "bu/r15src/js/objects/mesh.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Object3D2 = require_object3d();
+      var Filter = require_filter();
+      function Mesh2(geometry, material2) {
+        Object3D2.call(this);
+        this.geometry = geometry;
+        this.material = material2;
+        this.filter = new Filter();
+      }
+      _2.inherits(Mesh2, Object3D2);
+      module.exports = Mesh2;
+    }
+  });
+
+  // bu/r15src/js/geometry/face3.js
+  var require_face3 = __commonJS({
+    "bu/r15src/js/geometry/face3.js"(exports, module) {
+      "use strict";
+      var Color2 = require_color();
+      var Vector32 = require_vector3();
+      function Face3(a, b, c) {
+        this.a = a;
+        this.b = b;
+        this.c = c;
+        this.normal = new Vector32();
+        this.color = new Color2();
+      }
+      module.exports = Face3;
+    }
+  });
+
+  // bu/r15src/js/geometry/geometry.js
+  var require_geometry = __commonJS({
+    "bu/r15src/js/geometry/geometry.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      var Face3 = require_face3();
+      var Quad = require_quad();
+      var cb = new Vector32();
+      var ab = new Vector32();
+      function Geometry2() {
+        this.vertices = [];
+        this.faces = [];
+      }
+      Geometry2.prototype.push = function(vertices, faces) {
+        var offset = this.vertices.length;
+        var i;
+        for (i = 0; i < vertices.length; i += 3) {
+          this.vertices.push(
+            new Vector32(
+              vertices[i],
+              vertices[i + 1],
+              vertices[i + 2]
+            )
+          );
+        }
+        var indices;
+        var face;
+        for (i = 0; i < faces.length; i++) {
+          indices = faces[i];
+          if (indices.length === 3) {
+            face = new Face3(
+              offset + indices[0],
+              offset + indices[1],
+              offset + indices[2]
+            );
+          } else if (indices.length === 4) {
+            face = new Quad(
+              offset + indices[0],
+              offset + indices[1],
+              offset + indices[2],
+              offset + indices[3]
+            );
+          } else {
+            continue;
+          }
+          this.faces.push(face);
+        }
+        return this;
+      };
+      Geometry2.prototype.computeFaceNormals = function() {
+        var face;
+        var vA, vB, vC;
+        for (var f = 0; f < this.faces.length; f++) {
+          face = this.faces[f];
+          vA = this.vertices[face.a];
+          vB = this.vertices[face.b];
+          vC = this.vertices[face.c];
+          cb.subVectors(vC, vB);
+          ab.subVectors(vA, vB);
+          cb.cross(ab).normalize();
+          face.normal.copy(cb);
+        }
+      };
+      module.exports = Geometry2;
+    }
+  });
+
+  // bu/r15src/js/objects/sprite.js
+  var require_sprite = __commonJS({
+    "bu/r15src/js/objects/sprite.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Object3D2 = require_object3d();
+      var Geometry2 = require_geometry();
+      var geometry = new Geometry2().push([
+        -0.5,
+        -0.5,
+        0,
+        0.5,
+        -0.5,
+        0,
+        0.5,
+        0.5,
+        0
+      ], []);
+      function Sprite(material2) {
+        Object3D2.call(this);
+        this.geometry = geometry;
+        this.material = material2;
+      }
+      _2.inherits(Sprite, Object3D2);
+      module.exports = Sprite;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderable-object.js
+  var require_renderable_object = __commonJS({
+    "bu/r15src/js/renderer/renderable-object.js"(exports, module) {
+      "use strict";
+      function RenderableObject() {
+        this.object = null;
+        this.z = 0;
+      }
+      module.exports = RenderableObject;
+    }
+  });
+
+  // bu/r15src/js/renderer/projector.js
+  var require_projector = __commonJS({
+    "bu/r15src/js/renderer/projector.js"(exports, module) {
+      "use strict";
+      var Vector32 = require_vector3();
+      var Vector4 = require_vector4();
+      var Matrix3 = require_matrix3();
+      var Matrix4 = require_matrix4();
+      var Box3 = require_box3();
+      var Quad = require_quad();
+      var DirectionalLight2 = require_directional_light();
+      var Material = require_material();
+      var Mesh2 = require_mesh();
+      var Sprite = require_sprite();
+      var RenderableObject = require_renderable_object();
+      var RenderableVertex = require_renderable_vertex();
+      var RenderableFace = require_renderable_face();
+      var RenderableQuad = require_renderable_quad();
+      var RenderableSprite = require_renderable_sprite();
+      function Projector() {
+        var _object, _objectCount, _objectPool = [];
+        var _vertex, _vertexCount = 0, _vertexPool = [];
+        var _face, _faceCount = 0, _facePool = [];
+        var _quadCount = 0, _quadPool = [];
+        var _sprite, _spriteCount, _spritePool = [];
+        var _renderData = { objects: [], lights: [], elements: [] };
+        var _vector3 = new Vector32();
+        var _vector4 = new Vector4();
+        var _clipBox = new Box3(
+          new Vector32(-1, -1, -1),
+          new Vector32(1, 1, 1)
+        );
+        var _boundingBox = new Box3();
+        var _points = [];
+        var _viewMatrix = new Matrix4();
+        var _viewProjectionMatrix = new Matrix4();
+        var _modelMatrix;
+        var _normalMatrix = new Matrix3();
+        function RenderList() {
+          function projectVertex(vertex) {
+            var position = vertex.position;
+            var positionWorld = vertex.positionWorld;
+            var positionScreen = vertex.positionScreen;
+            positionWorld.copy(position).applyMatrix4(_modelMatrix);
+            positionScreen.copy(positionWorld).applyMatrix4(_viewProjectionMatrix);
+            var invW = 1 / positionScreen.w;
+            positionScreen.x *= invW;
+            positionScreen.y *= invW;
+            positionScreen.z *= invW;
+            vertex.visible = -1 <= positionScreen.x && positionScreen.x <= 1 && -1 <= positionScreen.y && positionScreen.y <= 1 && -1 <= positionScreen.z && positionScreen.z <= 1;
+          }
+          function pushVertex(x, y, z) {
+            _vertex = getNextVertexInPool();
+            _vertex.position.set(x, y, z);
+            projectVertex(_vertex);
+          }
+          function checkTriangleVisibility(v0, v1, v2, v3) {
+            if (v0.visible || v1.visible || v2.visible || v3 && v3.visible) {
+              return true;
+            }
+            _points.length = 0;
+            _points[0] = v0.positionScreen;
+            _points[1] = v1.positionScreen;
+            _points[2] = v2.positionScreen;
+            if (v3) {
+              _points[3] = v3.positionScreen;
+            }
+            return _clipBox.isIntersectionBox(
+              _boundingBox.setFromPoints(_points)
+            );
+          }
+          function checkBackfaceCulling(v0, v1, v2) {
+            return (v2.positionScreen.x - v0.positionScreen.x) * (v1.positionScreen.y - v0.positionScreen.y) - (v2.positionScreen.y - v0.positionScreen.y) * (v1.positionScreen.x - v0.positionScreen.x) < 0;
+          }
+          return {
+            pushVertex,
+            checkTriangleVisibility,
+            checkBackfaceCulling
+          };
+        }
+        var renderList = new RenderList();
+        this.projectScene = function(scene2, camera) {
+          _faceCount = 0;
+          _quadCount = 0;
+          _spriteCount = 0;
+          _objectCount = 0;
+          camera.updateMatrix();
+          _viewMatrix.copy(camera.matrixWorldInverse.getInverse(camera.matrixWorld));
+          _viewProjectionMatrix.multiplyMatrices(camera.projectionMatrix, _viewMatrix);
+          _renderData.objects.length = 0;
+          _renderData.elements.length = 0;
+          _renderData.lights.length = 0;
+          var object;
+          var i;
+          for (i = 0; i < scene2.children.length; i++) {
+            object = scene2.children[i];
+            if (!object.visible) {
+              continue;
+            }
+            object.updateMatrix();
+            if (object instanceof DirectionalLight2) {
+              _renderData.lights.push(object);
+              continue;
+            }
+            _object = getNextObjectInPool();
+            _object.object = object;
+            _vector3.setFromMatrixPosition(object.matrixWorld);
+            _vector3.applyProjection(_viewProjectionMatrix);
+            _object.z = _vector3.z;
+            _renderData.objects.push(_object);
+          }
+          _renderData.objects.sort(painterSort);
+          var geometry, material2, side;
+          var vertices, faces;
+          var v;
+          var vertex;
+          var f;
+          var face;
+          var isQuad;
+          var visible;
+          var v0, v1, v2, v3;
+          for (i = 0; i < _renderData.objects.length; i++) {
+            object = _renderData.objects[i].object;
+            geometry = object.geometry;
+            material2 = object.material;
+            if (!geometry || !material2) {
+              continue;
+            }
+            _modelMatrix = object.matrixWorld;
+            _vertexCount = 0;
+            if (object instanceof Mesh2) {
+              vertices = geometry.vertices;
+              faces = geometry.faces;
+              _normalMatrix.getNormalMatrix(_modelMatrix);
+              side = material2.side;
+              for (v = 0; v < vertices.length; v++) {
+                vertex = vertices[v];
+                renderList.pushVertex(vertex.x, vertex.y, vertex.z);
+              }
+              for (f = 0; f < faces.length; f++) {
+                face = faces[f];
+                isQuad = face instanceof Quad;
+                v0 = _vertexPool[face.a];
+                v1 = _vertexPool[face.b];
+                v2 = _vertexPool[face.c];
+                if (isQuad) {
+                  v3 = _vertexPool[face.d];
+                }
+                if (!isQuad && !renderList.checkTriangleVisibility(v0, v1, v2) || isQuad && !renderList.checkTriangleVisibility(v0, v1, v2, v3)) {
+                  continue;
+                }
+                visible = renderList.checkBackfaceCulling(v0, v1, v2);
+                if (side !== Material.DoubleSide) {
+                  if (side === Material.FrontSide && !visible) continue;
+                  if (side === Material.BackSide && visible) continue;
+                }
+                _face = isQuad ? getNextQuadInPool() : getNextFaceInPool();
+                _face.v0.copy(v0);
+                _face.v1.copy(v1);
+                _face.v2.copy(v2);
+                if (isQuad) {
+                  _face.v3.copy(v3);
+                }
+                _face.normalModel.copy(face.normal);
+                if (!visible && (side === Material.BackSide || side === Material.DoubleSide)) {
+                  _face.normalModel.negate();
+                }
+                _face.normalModel.applyMatrix3(_normalMatrix).normalize();
+                _face.color = face.color;
+                _face.material = material2;
+                if (isQuad) {
+                  _face.z = (v0.positionScreen.z + v1.positionScreen.z + v2.positionScreen.z + v3.positionScreen.z) / 4;
+                } else {
+                  _face.z = (v0.positionScreen.z + v1.positionScreen.z + v2.positionScreen.z) / 3;
+                }
+                _renderData.elements.push(_face);
+              }
+            } else if (object instanceof Sprite) {
+              _vector4.set(
+                _modelMatrix.elements[12],
+                _modelMatrix.elements[13],
+                _modelMatrix.elements[14],
+                1
+              ).applyMatrix4(_viewProjectionMatrix);
+              var invW = 1 / _vector4.w;
+              _vector4.z *= invW;
+              if (-1 <= _vector4.z && _vector4.z <= 1) {
+                _sprite = getNextSpriteInPool();
+                _sprite.x = _vector4.x * invW;
+                _sprite.y = _vector4.y * invW;
+                _sprite.z = _vector4.z;
+                _sprite.object = object;
+                _sprite.rotation = object.rotation;
+                _sprite.scale.x = object.scale.x * Math.abs(
+                  _sprite.x - (_vector4.x + camera.projectionMatrix.elements[0]) / (_vector4.w + camera.projectionMatrix.elements[12])
+                );
+                _sprite.scale.y = object.scale.y * Math.abs(
+                  _sprite.y - (_vector4.y + camera.projectionMatrix.elements[5]) / (_vector4.w + camera.projectionMatrix.elements[13])
+                );
+                _sprite.material = object.material;
+                _renderData.elements.push(_sprite);
+              }
+            }
+          }
+          _renderData.elements.sort(painterSort);
+          return _renderData;
+        };
+        function getNextObjectInPool() {
+          if (_objectCount === _objectPool.length) {
+            var object = new RenderableObject();
+            _objectPool.push(object);
+            _objectCount++;
+            return object;
+          }
+          return _objectPool[_objectCount++];
+        }
+        function getNextVertexInPool() {
+          if (_vertexCount === _vertexPool.length) {
+            var vertex = new RenderableVertex();
+            _vertexPool.push(vertex);
+            _vertexCount++;
+            return vertex;
+          }
+          return _vertexPool[_vertexCount++];
+        }
+        function getNextFaceInPool() {
+          if (_faceCount === _facePool.length) {
+            var face = new RenderableFace();
+            _facePool.push(face);
+            _faceCount++;
+            return face;
+          }
+          return _facePool[_faceCount++];
+        }
+        function getNextQuadInPool() {
+          if (_quadCount === _quadPool.length) {
+            var quad = new RenderableQuad();
+            _quadPool.push(quad);
+            _quadCount++;
+            return quad;
+          }
+          return _quadPool[_quadCount++];
+        }
+        function getNextSpriteInPool() {
+          if (_spriteCount === _spritePool.length) {
+            var sprite = new RenderableSprite();
+            _spritePool.push(sprite);
+            _spriteCount++;
+            return sprite;
+          }
+          return _spritePool[_spriteCount++];
+        }
+        function painterSort(a, b) {
+          return b.z - a.z;
+        }
+      }
+      module.exports = Projector;
+    }
+  });
+
+  // bu/r15src/js/materials/lambert-material.js
+  var require_lambert_material = __commonJS({
+    "bu/r15src/js/materials/lambert-material.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Color2 = require_color();
+      var Material = require_material();
+      function LambertMaterial2(options) {
+        Material.call(this, options);
+        options = options || {};
+        this.emissive = options.emissive || new Color2();
+      }
+      _2.inherits(LambertMaterial2, Material);
+      LambertMaterial2.prototype.draw = function(ctx, color, alpha) {
+        ctx.fillStyle = color.toString();
+        Material.prototype.draw.call(this, ctx, alpha);
+      };
+      module.exports = LambertMaterial2;
+    }
+  });
+
+  // bu/r15src/js/renderer/renderer.js
+  var require_renderer = __commonJS({
+    "bu/r15src/js/renderer/renderer.js"(exports, module) {
+      "use strict";
+      var Color2 = require_color();
+      var Vector32 = require_vector3();
+      var _2 = require_utils();
+      var RenderableFace = require_renderable_face();
+      var RenderableQuad = require_renderable_quad();
+      var RenderableSprite = require_renderable_sprite();
+      var Projector = require_projector();
+      var LambertMaterial2 = require_lambert_material();
+      function Renderer(options) {
+        options = options || {};
+        var _this = this;
+        var _renderData, _elements, _lights;
+        var _projector = new Projector();
+        var _ctx = options.ctx;
+        var _canvasWidth;
+        var _canvasHeight;
+        var _canvasWidthHalf;
+        var _canvasHeightHalf;
+        var _v0, _v1, _v2, _v3;
+        var _v0x, _v0y;
+        var _v1x, _v1y;
+        var _v2x, _v2y;
+        var _v3x, _v3y;
+        var _color2 = new Color2();
+        var _diffuseColor = new Color2();
+        var _emissiveColor = new Color2();
+        var _lightColor = new Color2();
+        var _ambientLight = options.ambient || new Color2();
+        var _intensity = 0;
+        var _fogDensity;
+        var _vector3 = new Vector32();
+        if (!_ctx) {
+          return;
+        }
+        if (true) {
+          this.info = {
+            render: {
+              vertices: 0,
+              faces: 0,
+              quads: 0
+            }
+          };
+        }
+        this.clear = function(width, height) {
+          _ctx.clearRect(0, 0, width, height);
+        };
+        this.render = function(scene2, camera) {
+          if (true) {
+            _this.info.render.vertices = 0;
+            _this.info.render.faces = 0;
+            _this.info.render.quads = 0;
+          }
+          _canvasWidth = _ctx.canvas.width;
+          _canvasHeight = _ctx.canvas.height;
+          _canvasWidthHalf = _canvasWidth / 2;
+          _canvasHeightHalf = _canvasHeight / 2;
+          this.clear(_canvasWidth, _canvasHeight);
+          _ctx.save();
+          var round = "round";
+          _ctx.lineCap = round;
+          _ctx.lineJoin = round;
+          _ctx.setTransform(1, 0, 0, -1, 0, _canvasHeight);
+          _ctx.translate(_canvasWidthHalf, _canvasHeightHalf);
+          _renderData = _projector.projectScene(scene2, camera);
+          _elements = _renderData.elements;
+          _lights = _renderData.lights;
+          _fogDensity = scene2.fogDensity;
+          var element, material2, overdraw;
+          var isQuad;
+          for (var e = 0; e < _elements.length; e++) {
+            element = _elements[e];
+            material2 = element.material;
+            if (!material2 || !material2.opacity) {
+              continue;
+            }
+            if (element instanceof RenderableSprite) {
+              element.x *= _canvasWidthHalf;
+              element.y *= _canvasHeightHalf;
+              renderSprite(element, material2);
+            } else if (element instanceof RenderableFace) {
+              isQuad = element instanceof RenderableQuad;
+              _v0 = element.v0;
+              _v1 = element.v1;
+              _v2 = element.v2;
+              if (isQuad) {
+                _v3 = element.v3;
+              }
+              if (-1 > _v0.positionScreen.z || _v0.positionScreen.z > 1) {
+                continue;
+              }
+              if (-1 > _v1.positionScreen.z || _v1.positionScreen.z > 1) {
+                continue;
+              }
+              if (-1 > _v2.positionScreen.z || _v2.positionScreen.z > 1) {
+                continue;
+              }
+              if (isQuad && (-1 > _v3.positionScreen.z || _v3.positionScreen.z > 1)) {
+                continue;
+              }
+              _v0.positionScreen.x *= _canvasWidthHalf;
+              _v0.positionScreen.y *= _canvasHeightHalf;
+              _v1.positionScreen.x *= _canvasWidthHalf;
+              _v1.positionScreen.y *= _canvasHeightHalf;
+              _v2.positionScreen.x *= _canvasWidthHalf;
+              _v2.positionScreen.y *= _canvasHeightHalf;
+              overdraw = material2.overdraw;
+              if (overdraw) {
+                expand(_v0.positionScreen, _v1.positionScreen, overdraw);
+                expand(_v1.positionScreen, _v2.positionScreen, overdraw);
+                expand(_v2.positionScreen, _v0.positionScreen, overdraw);
+              }
+              if (isQuad) {
+                _v3.positionScreen.x *= _canvasWidthHalf;
+                _v3.positionScreen.y *= _canvasHeightHalf;
+                renderFace(element, material2, isQuad, _v0, _v1, _v2, _v3);
+              } else {
+                renderFace(element, material2, isQuad, _v0, _v1, _v2);
+              }
+            }
+          }
+          _ctx.restore();
+        };
+        function calculateLight(element, material2, color) {
+          var normal = element.normalModel;
+          var intensity = 0;
+          var light;
+          var amount;
+          for (var l = 0; l < _lights.length; l++) {
+            light = _lights[l];
+            _lightColor.copy(light.color);
+            _vector3.setFromMatrixPosition(light.matrixWorld).normalize();
+            amount = normal.dot(_vector3);
+            if (amount <= 0) {
+              continue;
+            }
+            amount *= light.intensity;
+            if (!material2.filter || material2.filter.collides(light.filter)) {
+              intensity += amount;
+            }
+            color.add(_lightColor.multiplyScalar(amount));
+          }
+          return intensity;
+        }
+        function renderSprite(element, material2) {
+          material2.set(_ctx);
+          _ctx.beginPath();
+          var scaleX = element.scale.x * _canvasWidthHalf;
+          var scaleY = element.scale.y * _canvasHeightHalf;
+          _ctx.save();
+          _ctx.translate(element.x, element.y);
+          if (material2.rotation) {
+            _ctx.rotate(material2.rotation);
+          }
+          _ctx.scale(scaleX, scaleY);
+          material2.draw(_ctx);
+          _ctx.restore();
+        }
+        function renderFace(element, material2, isQuad, v0, v1, v2, v3) {
+          material2.set(_ctx);
+          _ctx.beginPath();
+          _v0x = v0.positionScreen.x;
+          _v0y = v0.positionScreen.y;
+          _v1x = v1.positionScreen.x;
+          _v1y = v1.positionScreen.y;
+          _v2x = v2.positionScreen.x;
+          _v2y = v2.positionScreen.y;
+          var fogAlpha = 1;
+          if (_fogDensity) {
+            var w = v0.positionScreen.w + v1.positionScreen.w + v2.positionScreen.w;
+            w = isQuad ? (w + v3.positionScreen.w) / 4 : w / 3;
+            var depth = element.z * w;
+            fogAlpha = _2.clamp(
+              Math.pow(2, -_fogDensity * _fogDensity * depth * depth / Math.LN2),
+              0,
+              1
+            );
+            if (!fogAlpha) {
+              return;
+            }
+          }
+          if (isQuad) {
+            _v3x = v3.positionScreen.x;
+            _v3y = v3.positionScreen.y;
+            drawQuad(_v0x, _v0y, _v1x, _v1y, _v2x, _v2y, _v3x, _v3y);
+          } else {
+            drawTriangle(_v0x, _v0y, _v1x, _v1y, _v2x, _v2y);
+          }
+          if (true) {
+            _this.info.render.vertices += isQuad ? 4 : 3;
+            if (isQuad) {
+              _this.info.render.quads++;
+            } else {
+              _this.info.render.faces++;
+            }
+          }
+          if (material2 instanceof LambertMaterial2) {
+            _diffuseColor.copy(material2.color);
+            _emissiveColor.copy(material2.emissive);
+            _color2.copy(_ambientLight);
+            _intensity = calculateLight(element, material2, _color2);
+            _color2.multiply(_diffuseColor).add(_emissiveColor);
+            material2.draw(_ctx, _color2, fogAlpha, _intensity);
+          } else {
+            material2.draw(_ctx, fogAlpha);
+          }
+        }
+        function drawTriangle(x0, y0, x1, y1, x2, y2) {
+          _ctx.moveTo(x0, y0);
+          _ctx.lineTo(x1, y1);
+          _ctx.lineTo(x2, y2);
+          _ctx.lineTo(x0, y0);
+        }
+        function drawQuad(x0, y0, x1, y1, x2, y2, x3, y3) {
+          _ctx.moveTo(x0, y0);
+          _ctx.lineTo(x1, y1);
+          _ctx.lineTo(x2, y2);
+          _ctx.lineTo(x3, y3);
+          _ctx.lineTo(x0, y0);
+        }
+        function expand(v0, v1, pixels) {
+          var x = v1.x - v0.x;
+          var y = v1.y - v0.y;
+          var det = x * x + y * y;
+          var idet;
+          if (!det) {
+            return;
+          }
+          idet = pixels / Math.sqrt(det);
+          x *= idet;
+          y *= idet;
+          v0.x -= x;
+          v0.y -= y;
+          v1.x += x;
+          v1.y += y;
+        }
+      }
+      module.exports = Renderer;
+    }
+  });
+
+  // bu/r15src/js/game.js
+  var require_game = __commonJS({
+    "bu/r15src/js/game.js"(exports, module) {
+      "use strict";
+      var Color2 = require_color();
+      var Object3D2 = require_object3d();
+      var Camera = require_camera();
+      var Renderer = require_renderer();
+      var dt = 1 / 60;
+      function Game2() {
+        this.canvas = document.createElement("canvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.running = false;
+        this.pt = 0;
+        this.t = 0;
+        this.at = 0;
+        this.camera = new Camera();
+        this.scene = new Object3D2();
+        this.ambient = new Color2();
+        this.renderer = new Renderer({
+          ctx: this.ctx,
+          ambient: this.ambient
+        });
+        this.tick = this.tick.bind(this);
+        this.onUpdate = null;
+      }
+      Game2.prototype.tick = function() {
+        if (!this.running) {
+          return;
+        }
+        this.update();
+        this.draw();
+        requestAnimationFrame(this.tick);
+      };
+      Game2.prototype.update = function() {
+        this.t = Date.now();
+        var frameTime = (this.t - this.pt) * 1e-3;
+        this.pt = this.t;
+        if (frameTime > 0.25) {
+          frameTime = 0.25;
+        }
+        this.at += frameTime;
+        while (this.at >= dt) {
+          if (this.onUpdate) {
+            this.onUpdate(dt);
+          }
+          this.scene.children.map(function(object) {
+            object.update(dt);
+          });
+          this.at -= dt;
+        }
+      };
+      Game2.prototype.draw = function() {
+        this.renderer.render(this.scene, this.camera);
+      };
+      Game2.prototype.play = function() {
+        this.running = true;
+        this.pt = Date.now();
+        requestAnimationFrame(this.tick);
+      };
+      Game2.prototype.pause = function() {
+        this.running = false;
+      };
+      Game2.prototype.setSize = function(width, height) {
+        this.canvas.width = width;
+        this.canvas.height = height;
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+      };
+      module.exports = Game2;
+    }
+  });
+
+  // bu/r15src/js/geometry/diamond-geometry.js
+  var require_diamond_geometry = __commonJS({
+    "bu/r15src/js/geometry/diamond-geometry.js"(exports, module) {
+      "use strict";
+      module.exports = function addDiamondGeometry2(geometry, radius, top, bottom, sides) {
+        sides = sides || 4;
+        var vertices = [
+          0,
+          top,
+          0,
+          0,
+          -bottom,
+          0
+        ];
+        var faces = [];
+        var angle = -2 * Math.PI / sides;
+        var offset = 2;
+        var curr, next;
+        for (var i = 0; i < sides; i++) {
+          vertices.push(radius * Math.cos(i * angle));
+          vertices.push(0);
+          vertices.push(radius * Math.sin(i * angle));
+          curr = offset + i;
+          next = offset + (i + 1) % sides;
+          faces.push([0, curr, next]);
+          faces.push([1, next, curr]);
+        }
+        geometry.push(vertices, faces).computeFaceNormals();
+        return geometry;
+      };
+    }
+  });
+
+  // bu/r15src/js/gameplay/colors.js
+  var require_colors = __commonJS({
+    "bu/r15src/js/gameplay/colors.js"(exports, module) {
+      "use strict";
+      module.exports = [
+        // Red.
+        [0.7, 0.3, 0.3],
+        // Blue.
+        [0.5, 0.7, 0.8],
+        // Yellow.
+        [0.9, 0.7, 0.5],
+        // Green.
+        [0.7, 0.8, 0.5]
+      ];
+    }
+  });
+
+  // bu/r15src/js/geometry/box-geometry.js
+  var require_box_geometry = __commonJS({
+    "bu/r15src/js/geometry/box-geometry.js"(exports, module) {
+      "use strict";
+      module.exports = function addBoxGeometry(geometry, width, height, depth, dx, dy, dz) {
+        dx = dx || 0;
+        dy = dy || 0;
+        dz = dz || 0;
+        var halfWidth = width / 2;
+        var halfHeight = height / 2;
+        var halfDepth = depth / 2;
+        var vertices = [
+          // Counterclockwise from far left.
+          // Bottom.
+          -halfWidth,
+          -halfHeight,
+          -halfDepth,
+          -halfWidth,
+          -halfHeight,
+          halfDepth,
+          halfWidth,
+          -halfHeight,
+          halfDepth,
+          halfWidth,
+          -halfHeight,
+          -halfDepth,
+          // Top.
+          -halfWidth,
+          halfHeight,
+          -halfDepth,
+          -halfWidth,
+          halfHeight,
+          halfDepth,
+          halfWidth,
+          halfHeight,
+          halfDepth,
+          halfWidth,
+          halfHeight,
+          -halfDepth
+        ];
+        for (var i = 0; i < vertices.length; i += 3) {
+          vertices[i] += dx;
+          vertices[i + 1] += dy;
+          vertices[i + 2] += dz;
+        }
+        var faces = [
+          // Sides.
+          [0, 1, 5, 4],
+          [1, 2, 6, 5],
+          [2, 3, 7, 6],
+          [3, 0, 4, 7],
+          // Top.
+          [4, 5, 6, 7],
+          // Bottom.
+          [0, 3, 2, 1]
+        ];
+        geometry.push(vertices, faces).computeFaceNormals();
+        return geometry;
+      };
+    }
+  });
+
+  // bu/r15src/js/levels/block.js
+  var require_block = __commonJS({
+    "bu/r15src/js/levels/block.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var colors2 = require_colors();
+      var Color2 = require_color();
+      var Geometry2 = require_geometry();
+      var Mesh2 = require_mesh();
+      var LambertMaterial2 = require_lambert_material();
+      var addBoxGeometry = require_box_geometry();
+      var HEIGHT = 1 / 8;
+      var color = new Color2();
+      function Block(width, depth) {
+        Mesh2.call(this, new Geometry2(), new LambertMaterial2({
+          color: new Color2().fromArray(_2.sample(colors2)),
+          wireframe: true,
+          lineWidth: 0.5
+        }));
+        this.width = width;
+        this.height = HEIGHT;
+        this.depth = depth;
+        this.theta = 0;
+        this.angularDistance = 0;
+        addBoxGeometry(this.geometry, width, HEIGHT, depth, 0 - HEIGHT / 2, 0);
+      }
+      _2.inherits(Block, Mesh2);
+      Block.prototype.colorIndex = function() {
+        for (var i = 0; i < colors2.length; i++) {
+          if (this.material.color.equals(color.fromArray(colors2[i]))) {
+            return i;
+          }
+        }
+        return -1;
+      };
+      module.exports = Block;
+    }
+  });
+
+  // bu/r15src/js/math/noise2d.js
+  var require_noise2d = __commonJS({
+    "bu/r15src/js/math/noise2d.js"(exports, module) {
+      "use strict";
+      var F2 = 0.5 * (Math.sqrt(3) - 1);
+      var G2 = (3 - Math.sqrt(3)) / 6;
+      var perm = new Uint8Array(512);
+      var permMod12 = new Uint8Array(512);
+      for (i = 0; i < 512; i++) {
+        p = Math.random() * 512;
+        perm[i] = p[i & 255];
+        permMod12[i] = perm[i] % 12;
+      }
+      var p;
+      var i;
+      var grad3 = new Float32Array([
+        1,
+        1,
+        0,
+        -1,
+        1,
+        0,
+        1,
+        -1,
+        0,
+        -1,
+        -1,
+        0,
+        1,
+        0,
+        1,
+        -1,
+        0,
+        1,
+        1,
+        0,
+        -1,
+        -1,
+        0,
+        -1,
+        0,
+        1,
+        1,
+        0,
+        -1,
+        1,
+        0,
+        1,
+        -1,
+        0,
+        -1,
+        -1
+      ]);
+      module.exports = function noise2d(xin, yin) {
+        var n0 = 0, n1 = 0, n2 = 0;
+        var s = (xin + yin) * F2;
+        var i2 = Math.floor(xin + s);
+        var j = Math.floor(yin + s);
+        var t = (i2 + j) * G2;
+        var X0 = i2 - t;
+        var Y0 = j - t;
+        var x0 = xin - X0;
+        var y0 = yin - Y0;
+        var i1, j1;
+        if (x0 > y0) {
+          i1 = 1;
+          j1 = 0;
+        } else {
+          i1 = 0;
+          j1 = 1;
+        }
+        var x1 = x0 - i1 + G2;
+        var y1 = y0 - j1 + G2;
+        var x2 = x0 - 1 + 2 * G2;
+        var y2 = y0 - 1 + 2 * G2;
+        var ii = i2 & 255;
+        var jj = j & 255;
+        var t0 = 0.5 - x0 * x0 - y0 * y0;
+        if (t0 >= 0) {
+          var gi0 = permMod12[ii + perm[jj]] * 3;
+          t0 *= t0;
+          n0 = t0 * t0 * (grad3[gi0] * x0 + grad3[gi0 + 1] * y0);
+        }
+        var t1 = 0.5 - x1 * x1 - y1 * y1;
+        if (t1 >= 0) {
+          var gi1 = permMod12[ii + i1 + perm[jj + j1]] * 3;
+          t1 *= t1;
+          n1 = t1 * t1 * (grad3[gi1] * x1 + grad3[gi1 + 1] * y1);
+        }
+        var t2 = 0.5 - x2 * x2 - y2 * y2;
+        if (t2 >= 0) {
+          var gi2 = permMod12[ii + 1 + perm[jj + 1]] * 3;
+          t2 *= t2;
+          n2 = t2 * t2 * (grad3[gi2] * x2 + grad3[gi2 + 1] * y2);
+        }
+        return 70 * (n0 + n1 + n2);
+      };
+    }
+  });
+
+  // bu/r15src/js/math/fbm.js
+  var require_fbm = __commonJS({
+    "bu/r15src/js/math/fbm.js"(exports, module) {
+      "use strict";
+      var noise2d = require_noise2d();
+      var octaves = 8;
+      var period = 16;
+      var lacunarity = 2;
+      var gain = 0.5;
+      module.exports = function fbm2(x, y) {
+        var frequency = 1 / period;
+        var amplitude = gain;
+        var sum = 0;
+        for (var i = 0; i < octaves; i++) {
+          sum += amplitude * noise2d(x * frequency, y * frequency);
+          frequency *= lacunarity;
+          amplitude *= gain;
+        }
+        return sum;
+      };
+    }
+  });
+
+  // bu/r15src/js/levels/level.js
+  var require_level = __commonJS({
+    "bu/r15src/js/levels/level.js"(exports, module) {
+      "use strict";
+      var Block = require_block();
+      var fbm2 = require_fbm();
+      module.exports = function(scene2, radius, radialSegments) {
+        radialSegments = radialSegments || 1;
+        var blocks2 = [];
+        for (var i = 0; i < radialSegments; i++) {
+          var theta = 2 * Math.PI * (i / radialSegments);
+          var x = radius * Math.sin(theta);
+          var z = radius * Math.cos(theta);
+          var block = new Block(1.4, 1);
+          var y = 2 * fbm2(x, z);
+          block.position.set(x, y, z);
+          block.y = y;
+          block.rotation.y = theta;
+          block.theta = theta;
+          block.updateQuaternion();
+          scene2.add(block);
+          blocks2.push(block);
+        }
+        return blocks2;
+      };
+    }
+  });
+
+  // bu/r15src/js/math/spring.js
+  var require_spring = __commonJS({
+    "bu/r15src/js/math/spring.js"(exports, module) {
+      "use strict";
+      var EPSILON = 1e-4;
+      function update(dt, x, v, to, k, b) {
+        var a = k * (to - x) - b * v;
+        var vf = v + a * dt;
+        var xf = x + vf * dt;
+        if (Math.abs(vf - v) < EPSILON && Math.abs(xf - x) < EPSILON) {
+          return [to, 0];
+        }
+        return [xf, vf];
+      }
+      function Spring(k, b) {
+        this.k = k;
+        this.b = b;
+        this.state = {};
+        this.to = {};
+      }
+      Spring.prototype.update = function(dt) {
+        Object.keys(this.state).map(function(key) {
+          if (this.to[key] !== void 0) {
+            this.state[key] = update(
+              dt,
+              this.state[key][0],
+              this.state[key][1],
+              this.to[key],
+              this.k,
+              this.b
+            );
+          }
+        }, this);
+      };
+      Spring.prototype.set = function(source) {
+        this.state = Object.keys(source).reduce(function(object, key) {
+          var value = source[key];
+          if (isFinite(value)) {
+            object[key] = [value, 0];
+          }
+          return object;
+        }, {});
+        return this;
+      };
+      Spring.prototype.getValues = function() {
+        var state = this.state;
+        return Object.keys(this.to).reduce(function(object, key) {
+          if (state[key]) {
+            object[key] = state[key][0];
+          }
+          return object;
+        }, {});
+      };
+      module.exports = Spring;
+    }
+  });
+
+  // bu/r15src/js/gameplay/player.js
+  var require_player = __commonJS({
+    "bu/r15src/js/gameplay/player.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var colors2 = require_colors();
+      var addBoxGeometry = require_box_geometry();
+      var Color2 = require_color();
+      var Geometry2 = require_geometry();
+      var LambertMaterial2 = require_lambert_material();
+      var Mesh2 = require_mesh();
+      var Spring = require_spring();
+      var Vector32 = require_vector3();
+      var WIDTH = 0.25;
+      var HEIGHT = 0.7;
+      function Player2() {
+        var geometry = addBoxGeometry(
+          new Geometry2(),
+          WIDTH,
+          HEIGHT,
+          WIDTH,
+          0,
+          HEIGHT / 2,
+          0
+        );
+        this.mesh = new Mesh2(geometry, new LambertMaterial2({
+          color: new Color2().fromArray(_2.sample(colors2)),
+          wireframe: true,
+          lineWidth: 2
+        }));
+        this.spring = new Spring(480, 12);
+        this.spring.set(this.mesh.position);
+        this.target = new Vector32();
+        this.velocity = 0;
+      }
+      Player2.prototype.update = function(dt) {
+        this.target.copy(this.mesh.position);
+        this.target.y += HEIGHT;
+        this.spring.to = this.target;
+        this.spring.update(dt);
+        var y = (this.spring.getValues().y - this.mesh.position.y) / HEIGHT;
+        var x = Math.sqrt(WIDTH * WIDTH * HEIGHT / y) / WIDTH;
+        this.mesh.scale.set(x, y, x);
+      };
+      Player2.prototype.color = function(index) {
+        this.mesh.material.color.fromArray(
+          index !== void 0 ? colors2[index] : _2.sample(colors2)
+        );
+      };
+      module.exports = Player2;
+    }
+  });
+
+  // bu/r15src/js/materials/sprite-canvas-material.js
+  var require_sprite_canvas_material = __commonJS({
+    "bu/r15src/js/materials/sprite-canvas-material.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Material = require_material();
+      function SpriteCanvasMaterial(options) {
+        Material.call(this, options);
+        this.program = function() {
+        };
+      }
+      _2.inherits(SpriteCanvasMaterial, Material);
+      SpriteCanvasMaterial.prototype.draw = function(ctx) {
+        this.program.call(this, ctx);
+      };
+      module.exports = SpriteCanvasMaterial;
+    }
+  });
+
+  // bu/r15src/js/gameplay/skybox.js
+  var require_skybox = __commonJS({
+    "bu/r15src/js/gameplay/skybox.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      var Sprite = require_sprite();
+      var SpriteCanvasMaterial = require_sprite_canvas_material();
+      var radius = 32;
+      var material2 = new SpriteCanvasMaterial();
+      material2.program = function program(ctx) {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, 1, 1);
+      };
+      function createSprite() {
+        var sprite = new Sprite(material2);
+        var theta = 2 * Math.PI * Math.random();
+        var u = 2 * Math.random() - 1;
+        var v = Math.sqrt(1 - u * u);
+        sprite.position.set(
+          radius * v * Math.cos(theta),
+          radius * v * Math.sin(theta),
+          (radius + _2.randFloatSpread(4)) * u
+        );
+        sprite.scale.set(0.2, 0.2, 0.2);
+        return sprite;
+      }
+      module.exports = function createSkybox2(scene2) {
+        var sprites = [];
+        for (var i = 0; i < 96; i++) {
+          var sprite = createSprite();
+          sprites.push(sprite);
+          scene2.add(sprite);
+        }
+        return sprites;
+      };
+    }
+  });
+
+  // bu/r15src/js/gameplay/animate.js
+  var require_animate = __commonJS({
+    "bu/r15src/js/gameplay/animate.js"(exports, module) {
+      "use strict";
+      var _2 = require_utils();
+      function numericSort(a, b) {
+        return a - b;
+      }
+      function removeIndices(array, indices) {
+        indices.sort(numericSort);
+        var i = indices.length;
+        while (i--) {
+          array.splice(indices[i], 1);
+        }
+      }
+      var animations = [];
+      function animate2(fn, duration, done) {
+        animations.push([fn, duration || 0, 0, done]);
+        return animate2;
+      }
+      function update(dt) {
+        var removedIndices = [];
+        var animation;
+        var doneCallbacks = [];
+        var fn, duration, time, done;
+        var i, il;
+        for (i = 0, il = animations.length; i < il; i++) {
+          animation = animations[i];
+          fn = animation[0];
+          duration = animation[1];
+          time = animation[2] += dt;
+          if (time >= duration) {
+            removedIndices.push(i);
+            done = animation[3];
+            if (done) {
+              doneCallbacks.push(done);
+            }
+          }
+          fn(_2.clamp(time / duration, 0, 1));
+        }
+        removeIndices(animations, removedIndices);
+        for (i = 0, il = doneCallbacks.length; i < il; i++) {
+          doneCallbacks[i]();
+        }
+      }
+      function reset2() {
+        animations = [];
+      }
+      animate2.update = update;
+      animate2.reset = reset2;
+      module.exports = animate2;
+    }
+  });
+
+  // bu/r15src/js/audio/audio.js
+  var require_audio = __commonJS({
+    "bu/r15src/js/audio/audio.js"(exports) {
+      "use strict";
+      var AudioContext = window.AudioContext || window.webkitAudioContext;
+      var audioContext = new AudioContext();
+      var sampleRate = audioContext.sampleRate;
+      try {
+        audioContext.createBuffer(1, 1, sampleRate / 14);
+        sampleRate /= 14;
+      } catch (error) {
+        sampleRate = 22050;
+      }
+      function toFreq(note) {
+        return Math.pow(2, (note - 69) / 12) * 440;
+      }
+      function playSound(sound, delay) {
+        var source = audioContext.createBufferSource();
+        source.buffer = sound;
+        source.connect(audioContext.destination);
+        source.start(delay ? audioContext.currentTime + delay : 0);
+      }
+      function generateAudioBuffer(freq, fn, duration, volume) {
+        var length = duration * sampleRate;
+        var buffer = audioContext.createBuffer(1, length, sampleRate);
+        var channel = buffer.getChannelData(0);
+        for (var i = 0; i < length; i++) {
+          channel[i] = fn(freq * i / sampleRate, i / length) * volume;
+        }
+        return buffer;
+      }
+      var BPM = 90;
+      var NOTE = 2 * 60 / BPM * 1e3;
+      var N = 1e-3 * NOTE;
+      var N2 = N / 2;
+      var N4 = N2 / 2;
+      var N8 = N4 / 2;
+      var B1 = N8;
+      var B2 = N4;
+      var B3 = N4 + N8;
+      var B4 = N2;
+      var B5 = N2 + N8;
+      var B6 = N2 + N4;
+      var B7 = N2 + N4 + N8;
+      function sine(sample) {
+        return Math.sin(sample * 2 * Math.PI);
+      }
+      function bass(sample, time2) {
+        var wave = 0.5 * (sine(sample) + sine(0.5 * sample));
+        var env = Math.exp(-time2 * 8);
+        return wave * env;
+      }
+      var noteNames = ["c", "cs", "d", "ds", "e", "f", "fs", "g", "gs", "a", "as", "b"];
+      function toNoteString(note) {
+        var name = noteNames[note % 12];
+        var octave = Math.floor(note / 12) - 1;
+        return name + octave;
+      }
+      function generateNotes(fn, duration, volume) {
+        var notes = {};
+        function createNoteProperty(note) {
+          var sound;
+          var descriptor = {
+            get: function() {
+              if (!sound) {
+                sound = generateAudioBuffer(toFreq(note), fn, duration, volume);
+              }
+              return sound;
+            }
+          };
+          Object.defineProperty(notes, note, descriptor);
+          Object.defineProperty(notes, toNoteString(note), descriptor);
+        }
+        for (var i = 21; i <= 105; i++) {
+          createNoteProperty(i);
+        }
+        return notes;
+      }
+      var synths = generateNotes(bass, N, 0.1);
+      function playNotes(sounds, bars, barDuration) {
+        bars(sounds).map(function(bar2, barIndex) {
+          var barDelay = barIndex * barDuration;
+          for (var i = 0; i < bar2.length; i += 2) {
+            var note = bar2[i];
+            var delay = bar2[i + 1];
+            playSound(note, barDelay + delay);
+          }
+        });
+      }
+      function playMaj7(_2, note) {
+        var octave = note + 24;
+        return [
+          _2[note],
+          0,
+          _2[note + 4],
+          B1,
+          _2[note + 7],
+          B2,
+          _2[note + 11],
+          B3,
+          _2[note + 12],
+          B4,
+          _2[note + 11],
+          B5,
+          _2[note + 7],
+          B6,
+          _2[note + 4],
+          B7,
+          _2[octave],
+          0,
+          // _[ octave +  4 ], B1,
+          _2[octave + 7],
+          B2,
+          // _[ octave + 11 ], B3,
+          _2[octave + 12],
+          B4,
+          // _[ octave + 11 ], B5,
+          _2[octave + 7],
+          B6
+          // _[ octave +  4 ], B7
+        ];
+      }
+      function playMin7(_2, note) {
+        var octave = note + 24;
+        return [
+          _2[note],
+          0,
+          _2[note + 3],
+          B1,
+          _2[note + 7],
+          B2,
+          _2[note + 10],
+          B3,
+          _2[note + 12],
+          B4,
+          _2[note + 10],
+          B5,
+          _2[note + 7],
+          B6,
+          _2[note + 3],
+          B7,
+          _2[octave],
+          0,
+          // _[ octave +  3 ], B1,
+          _2[octave + 7],
+          B2,
+          // _[ octave + 10 ], B3,
+          _2[octave + 12],
+          B4,
+          // _[ octave + 10 ], B5,
+          _2[octave + 7],
+          B6
+          // _[ octave +  3 ], B7
+        ];
+      }
+      function playMaj(_2, note) {
+        var octave = note + 24;
+        return [
+          _2[note],
+          0,
+          _2[note + 4],
+          B1,
+          _2[note + 7],
+          B2,
+          _2[note + 12],
+          B3,
+          _2[note + 16],
+          B4,
+          _2[note + 12],
+          B5,
+          _2[note + 12],
+          B6,
+          _2[note + 7],
+          B7,
+          _2[octave],
+          0,
+          // _[ octave +  4 ], B1,
+          _2[octave + 7],
+          B2,
+          // _[ octave + 12 ], B3,
+          _2[octave + 16],
+          B4,
+          // _[ octave + 12 ], B5,
+          _2[octave + 7],
+          B6
+          // _[ octave +  4 ], B7
+        ];
+      }
+      var bar = 0;
+      function playAll() {
+        playNotes(synths, function(_2) {
+          return [
+            [
+              // C4.
+              playMaj7(_2, 60),
+              playMaj7(_2, 60),
+              // A3.
+              playMin7(_2, 57),
+              playMin7(_2, 57),
+              // F3.
+              playMaj7(_2, 53),
+              playMaj7(_2, 53),
+              // D4.
+              playMin7(_2, 62),
+              playMin7(_2, 62),
+              // C4.
+              playMaj7(_2, 60),
+              playMaj7(_2, 60),
+              // F3.
+              playMaj7(_2, 53),
+              playMaj7(_2, 53),
+              // D4.
+              playMin7(_2, 62),
+              playMin7(_2, 62),
+              // G3.
+              playMaj(_2, 55),
+              playMaj(_2, 55)
+            ][bar]
+          ];
+        }, N);
+      }
+      var time = 0;
+      playAll();
+      exports.update = function(dt) {
+        time += dt * 1e3;
+        if (time >= NOTE) {
+          bar = (bar + 1) % 16;
+          playAll();
+          time = 0;
+        }
+      };
+      exports.reset = function() {
+        bar = 0;
+        time = 0;
+      };
+      exports.playError = function() {
+        playNotes(synths, function(_2) {
+          return [
+            playMin7(_2, 33)
+          ];
+        }, N);
+      };
+    }
+  });
+
+  // bu/r15src/js/index.js
+  var _ = require_utils();
+  var Game = require_game();
+  var Object3D = require_object3d();
+  var Geometry = require_geometry();
+  var Mesh = require_mesh();
+  var Color = require_color();
+  var Vector3 = require_vector3();
+  var DirectionalLight = require_directional_light();
+  var LambertMaterial = require_lambert_material();
+  var addDiamondGeometry = require_diamond_geometry();
+  var createLevel = require_level();
+  var Player = require_player();
+  var fbm = require_fbm();
+  var colors = require_colors();
+  var createSkybox = require_skybox();
+  var animate = require_animate();
+  var Audio = require_audio();
+  var TWO_PI = 2 * Math.PI;
+  var $ = document.querySelector.bind(document);
+  var _vector = new Vector3();
+  var _color = new Color();
+  function on(el, type, listener) {
+    el.addEventListener(type, listener);
+  }
+  function off(el, type, listener) {
+    el.removeEventListener(type, listener);
+  }
+  function append(parent, el) {
+    parent.appendChild(el);
+  }
+  function prepend(parent, el) {
+    parent.insertBefore(el, parent.firstChild);
+  }
+  function create(type) {
+    return document.createElement(type || "div");
+  }
+  function innerHTML(el, html) {
+    el.innerHTML = html;
+  }
+  function textContent(el, text) {
+    el.textContent = text;
+  }
+  function addClass(el, className) {
+    el.classList.add(className);
+  }
+  function removeClass(el, className) {
+    el.classList.remove(className);
+  }
+  function modulo(n, d) {
+    return (n % d + d) % d;
+  }
+  function angularDistance(a, b) {
+    return Math.abs(modulo(b - a + Math.PI, TWO_PI) - Math.PI);
+  }
+  var keys = [];
+  var game = new Game();
+  game.setSize(window.innerWidth, window.innerHeight);
+  var container = $("#g");
+  append(container, game.canvas);
+  var blocks;
+  var levelRotation = 0;
+  var levelRadius = 8;
+  var blockCount = 32;
+  var cameraStartFOV = 10;
+  var cameraEndFOV = 60;
+  var cameraStartZ = 32;
+  var cameraEndZ = 12;
+  var cameraTarget = new Vector3().copy(Vector3.Y);
+  var rotationSpeed = Math.PI / 2;
+  var touchRotationSpeed = 48 * rotationSpeed;
+  var levelAngularVelocity = 0;
+  var levelAngularDamping = 3 * Math.PI;
+  var lives;
+  var isFirstPlay = true;
+  var isCheckingCollisions = false;
+  var shouldUpdateColor = false;
+  var score;
+  var highScore = 0;
+  function createControls() {
+    var down = false;
+    var px;
+    function getX(event2) {
+      return event2.touches && event2.touches.length ? event2.touches[0].clientX : event2.clientX;
+    }
+    function start2(event2) {
+      if (isPlaying()) {
+        event2.preventDefault();
+      }
+      px = getX(event2);
+      down = true;
+    }
+    function move(event2) {
+      if (!down) {
+        return;
+      }
+      event2.preventDefault();
+      if (!isCheckingCollisions) {
+        return;
+      }
+      var x = getX(event2);
+      var dx = x - px;
+      px = x;
+      levelAngularVelocity = dx / window.innerWidth * touchRotationSpeed;
+    }
+    function end2() {
+      if (isPlaying()) {
+        event.preventDefault();
+      }
+      down = false;
+    }
+    on(document, "touchstart", start2);
+    on(document, "touchmove", move);
+    on(document, "touchend", end2);
+    on(document, "mousedown", start2);
+    on(document, "mousemove", move);
+    on(document, "mouseup", end2);
+  }
+  function getClosestBlockAtAngle(angle) {
+    angle = angle || 0;
+    var minAngle = Infinity;
+    var min;
+    blocks.map(function(block) {
+      var theta = (block.theta + levelRotation) % TWO_PI;
+      block.position.x = levelRadius * Math.sin(theta);
+      block.position.z = levelRadius * Math.cos(theta);
+      block.rotation.y = theta;
+      block.updateQuaternion();
+      block.material.emissive.setRGB(0, 0, 0);
+      var angle2 = angularDistance(theta, 0);
+      block.angularDistance = angle2;
+      if (angle2 < minAngle) {
+        minAngle = angle2;
+        min = block;
+      }
+    });
+    return min;
+  }
+  function updateBlocks() {
+    var min = getClosestBlockAtAngle();
+    if (min) {
+      min.material.emissive.setRGB(0.3, 0.3, 0.3);
+    }
+  }
+  var material = new LambertMaterial({
+    color: new Color(0.8, 0.8, 0.8),
+    overdraw: 0.5
+  });
+  function createDiamond(scene2, x, y, z, radius, top, bottom, rotation) {
+    var mesh = new Mesh(
+      addDiamondGeometry(new Geometry(), radius, top, bottom, 4),
+      material
+    );
+    mesh.position.set(x, y, z);
+    mesh.rotation.y = rotation;
+    mesh.updateQuaternion();
+    scene2.add(mesh);
+    return mesh;
+  }
+  var renderLives = function() {
+    var hearts = create();
+    addClass(hearts, "hts");
+    append(document.body, hearts);
+    return function(count) {
+      innerHTML(hearts, "");
+      for (var i = 0; i < count; i++) {
+        var heart = create();
+        addClass(heart, "ht");
+        textContent(heart, "\u2665");
+        append(hearts, heart);
+      }
+    };
+  }();
+  var scene;
+  var player;
+  createControls();
+  function reset() {
+    lives = 5;
+    score = 0;
+    isCheckingCollisions = !isFirstPlay;
+    animate.reset();
+    scene = game.scene = new Object3D();
+    scene.fogDensity = 5e-3;
+    blocks = createLevel(scene, levelRadius, blockCount);
+    levelRotation = 0;
+    var light = new DirectionalLight(new Color(1, 0.8, 0.8));
+    light.position.set(-4, 4, 5);
+    scene.add(light);
+    game.ambient.setRGB(0.1, 0.3, 0.4);
+    var camera = game.camera;
+    camera.fov = isFirstPlay ? cameraStartFOV : cameraEndFOV;
+    camera.position.set(0, 1, isFirstPlay ? cameraStartZ : cameraEndZ);
+    camera.up.x = 0.05;
+    cameraTarget.copy(Vector3.Y);
+    camera.lookAt(cameraTarget);
+    camera.updateProjectionMatrix();
+    var diamondCenterY = -2;
+    var diamondLeftY = -1.8;
+    var diamondRightY = -2.4;
+    var diamondCenter = createDiamond(scene, 0, diamondCenterY, 0.5, 1.8, 5, 6, 0.2);
+    var diamondLeft = createDiamond(scene, -2.7, diamondLeftY, -2, 1.5, 2.8, 4, 0.3);
+    var diamondRight = createDiamond(scene, 2.3, diamondRightY, -2.5, 1.7, 4.3, 5, 0.1);
+    createSkybox(scene);
+    player = new Player();
+    player.t = 0;
+    player.mesh.position.y = 2 * fbm(0, 8) + 0.01;
+    player.mesh.position.z = 8.1;
+    scene.add(player);
+    scene.add(player.mesh);
+    var closestBlock = getClosestBlockAtAngle();
+    if (closestBlock) {
+      player.color(closestBlock.colorIndex());
+    }
+    game.onUpdate = function(dt) {
+      animate.update(dt);
+      if (isCheckingCollisions) {
+        if (keys[37] || keys[65]) {
+          levelAngularVelocity = rotationSpeed;
+        } else if (keys[39] || keys[68]) {
+          levelAngularVelocity = -rotationSpeed;
+        }
+      }
+      levelRotation += levelAngularVelocity * dt;
+      levelAngularVelocity *= 1 - levelAngularDamping * dt;
+      _vector.copy(cameraTarget);
+      _vector.x = -levelAngularVelocity;
+      cameraTarget.lerp(_vector, dt);
+      camera.lookAt(cameraTarget);
+      updateBlocks();
+      var closestBlock2 = getClosestBlockAtAngle();
+      player.mesh.position.y += player.velocity * dt;
+      player.velocity -= 4 * dt;
+      player.mesh.position.y = Math.max(
+        player.mesh.position.y,
+        closestBlock2.y + 0.01
+      );
+      var isColliding = player.mesh.position.y - 0.02 <= closestBlock2.y;
+      if (isColliding) {
+        player.velocity = 4;
+      }
+      if (isCheckingCollisions) {
+        if (isColliding) {
+          shouldUpdateColor = true;
+          if (!player.mesh.material.color.equals(closestBlock2.material.color)) {
+            Audio.playError();
+            lives--;
+          } else {
+            var newColorIndex;
+            do {
+              newColorIndex = _.randInt(0, colors.length - 1);
+            } while (_color.fromArray(colors[newColorIndex]).equals(closestBlock2.material.color));
+            score++;
+            if (score > highScore) {
+              highScore = score;
+            }
+          }
+        }
+        if (shouldUpdateColor && player.velocity < 0) {
+          player.color(newColorIndex);
+          shouldUpdateColor = false;
+        }
+      }
+      var diamondTime = game.t / 1e3;
+      diamondCenter.position.y = diamondCenterY + 0.2 * Math.cos(diamondTime);
+      diamondLeft.position.y = diamondLeftY + 0.1 * Math.cos(0.8 * diamondTime + 1);
+      diamondRight.position.y = diamondRightY + 0.2 * Math.cos(0.4 * diamondTime);
+      Audio.update(dt);
+      renderScore();
+      renderLives(lives);
+      if (lives <= 0) {
+        end();
+      }
+    };
+  }
+  function createButton(el, id, text, action) {
+    var button = create("button");
+    button.id = id;
+    textContent(button, text);
+    on(button, "click", action);
+    prepend(el, button);
+    return button;
+  }
+  var menu = create();
+  menu.id = "m";
+  addClass(menu, "c");
+  append(document.body, menu);
+  var scoreEl = create();
+  scoreEl.id = "s";
+  append(container, scoreEl);
+  var highScoreEl = create();
+  highScoreEl.id = "hs";
+  append(container, highScoreEl);
+  function renderScore() {
+    textContent(scoreEl, "Score: " + score);
+    textContent(highScoreEl, "High Score: " + highScore);
+  }
+  function start() {
+    play();
+    if (!isFirstPlay) {
+      reset();
+      animate(function(t) {
+        var emissive = Math.floor(t * 16) % 2 < 1 ? 0 : 0.5;
+        player.mesh.material.emissive.setRGB(emissive, emissive, emissive);
+        player.mesh.material.opacity = Math.max(emissive + 0.5, 0.8);
+      }, 3, function startCollisions() {
+        isCheckingCollisions = true;
+        shouldUpdateColor = true;
+      });
+      return;
+    }
+    animate(function(t) {
+      t = _.smootherstep(t, 0, 1);
+      var camera = game.camera;
+      camera.fov = _.lerp(cameraStartFOV, cameraEndFOV, t * t * t);
+      camera.position.z = _.lerp(cameraStartZ, cameraEndZ, t);
+      camera.updateProjectionMatrix();
+    }, 1, function() {
+      isFirstPlay = false;
+      isCheckingCollisions = true;
+      shouldUpdateColor = true;
+    });
+  }
+  function isPlaying() {
+    return isCheckingCollisions && game.running;
+  }
+  function play() {
+    game.play();
+    addClass(menu, "h");
+  }
+  function pause() {
+    if (game.running) {
+      game.pause();
+      removeClass(menu, "h");
+      if (!isFirstPlay) {
+        textContent(playButton, "Continue");
+        off(playButton, "click", start);
+        on(playButton, "click", play);
+      }
+    }
+  }
+  function end() {
+    game.pause();
+    textContent(playButton, "Restart");
+    off(playButton, "click", play);
+    on(playButton, "click", start);
+    removeClass(menu, "h");
+    isCheckingCollisions = false;
+  }
+  var playButton = createButton(menu, "p", "Play", start);
+  reset();
+  game.play();
+  on(window, "blur", pause);
+  on(window, "resize", function() {
+    game.setSize(window.innerWidth, window.innerHeight);
+    game.draw();
+  });
+  on(document, "keydown", function(event2) {
+    keys[event2.keyCode] = true;
+  });
+  on(document, "keyup", function(event2) {
+    keys[event2.keyCode] = false;
+    if (event2.keyCode === 32 && !isPlaying()) {
+      if (isFirstPlay || !lives) {
+        start();
+      } else {
+        isCheckingCollisions = true;
+        play();
+      }
+    }
+  });
+})();
+
+</script>
+<script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
