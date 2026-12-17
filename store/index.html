@@ -67,6 +67,16 @@ main{margin-left:var(--sidew);padding:calc(var(--top) + 18px) 22px 40px;min-heig
 .strip .tile{scroll-snap-align:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .vh{font-size:28px;margin-bottom:14px}
+.row h2 .day{font:700 14px Nunito,sans-serif;color:var(--soft)}
+.catstrip{display:grid;grid-auto-flow:column;grid-auto-columns:132px;gap:12px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity}
+.cat{scroll-snap-align:start;border:0;border-radius:18px;padding:16px 8px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink);box-shadow:0 4px 0 rgba(38,50,74,.1);transition:transform .12s}
+.cat:hover,.cat:focus-visible{transform:translateY(-3px)}
+.cat .big{font-size:40px;line-height:1}
+.cat b{font:600 16px Fredoka,sans-serif}
+.cat small{font-size:12px;font-weight:700;color:var(--soft)}
+.about{margin:34px 0 6px;padding:22px 24px;background:var(--panel);border:1px solid var(--line);border-radius:20px;max-width:900px}
+.about h2{font-size:22px;margin-bottom:8px}
+.about p{color:var(--soft);line-height:1.6;margin-bottom:8px}
 .empty{color:var(--soft);padding:30px 0}
 
 /* game page */
@@ -222,7 +232,15 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     <div class="hero" id="hero"></div>
     <div class="tagrow" id="home-tags" aria-label="Popular tags"></div>
     <div id="mine-rows"></div>
+    <section class="row" id="daily"><h2>🌞 Today's games <span class="day" id="daily-date"></span></h2><div class="strip"></div></section>
+    <section class="row"><h2>Browse by category<button type="button" data-cat="tags">All tags</button></h2><div class="catstrip" id="catstrip"></div></section>
     <div id="rows"></div>
+    <section class="about">
+      <h2>Free online games</h2>
+      <p>Pixel Pocket is a bright, cosy home for free online games. Every game plays straight away in your web browser: no downloads, no sign-ups, no ads and no pop-ups. Games work on computers, laptops and Chromebooks, and the ones marked phone friendly work on phones and tablets too.</p>
+      <p>We play every game before it goes on the shelf. You'll find pixel-art adventures, quick arcade games, brain teasers and logic puzzles, classic board and card games, and games to play with a friend on one screen. A new set of Today's games is picked every day, so there's always something to try.</p>
+      <p>Made a game yourself? <button class="linkbtn" type="button" data-submit>Send it to us</button>. Every game on Pixel Pocket stays its creator's, with full credit.</p>
+    </section>
   </section>
 
   <section class="view" id="v-list" hidden>
@@ -1338,6 +1356,23 @@ dialog select,dialog textarea{background:var(--bg);color:var(--ink);border:1px s
     const c = CATS.find(x => x.id === id);
     return strip(title, id === 'new' ? sorted(GAMES.filter(c.test), 'new') : sorted(GAMES.filter(c.test), 'best', c), id);
   }).join('');
+
+  /* Today's games: a fresh set each day, the same for everyone, picked from the staff picks */
+  (() => {
+    const d = new Date(), seed0 = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+    let seed = seed0;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let i = 0; i < 5; i++) rnd();
+    const pool = PICKS.map(byId).filter(Boolean);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    $('daily').querySelector('.strip').innerHTML = pool.slice(0, 8).map(g => tile(g)).join('');
+    $('daily-date').textContent = d.toLocaleDateString(undefined, {weekday:'long', day:'numeric', month:'long'});
+  })();
+
+  /* category cards */
+  const CAT_BG = ['#FFE3DF','#FFF0C7','#D9F5EA','#DDEEFF'];
+  $('catstrip').innerHTML = CATS.filter(c => !c.sep && c.test && !['new','all','phone'].includes(c.id)).map((c, i) =>
+    `<button class="cat" type="button" data-cat="${c.id}" style="background:${CAT_BG[i % 4]}"><span class="big" aria-hidden="true">${c.ic}</span><b>${esc(c.label)}</b><small>${count(c)} games</small></button>`).join('');
 
   /* credits */
   $('credit-list').innerHTML = GAMES.map(g => `
