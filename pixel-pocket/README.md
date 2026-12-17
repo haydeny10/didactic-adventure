@@ -7,7 +7,7 @@ It has 163 games, all free, with no ads and no sign-up.
 
 | Folder | What it holds |
 | --- | --- |
-| `site/` | The whole website, exactly as it goes online. Zip this folder and upload it to Cloudflare Pages. |
+| `site/` | The whole website, exactly as it goes online. Cloudflare publishes it from GitHub (see `wrangler.jsonc` at the repo root). |
 | `site/index.html` | The store itself: the game list (`GAMES`), tags, categories, rankings and the New list. |
 | `site/games/<id>/` | One folder per game: the game (`index.html`), its cover (`cover.png`) and its licence (`LICENSE.txt`) where it has one. |
 | `site/<id>/` | A page for each game that search engines can find (made by `tools/build_pages.py`). |
@@ -31,7 +31,7 @@ It has 163 games, all free, with no ads and no sign-up.
    python3 pixel-pocket/tools/build_thumbs.py
    python3 pixel-pocket/tools/build_pages.py
    ```
-4. Zip the `site` folder and upload it in Cloudflare: Workers & Pages → pixel-pocket → Create deployment.
+4. Commit and merge into the main branch. Cloudflare publishes the site by itself a minute or two later.
 5. Resubmit `sitemap.xml` in Google Search Console when new games are added.
 
 The tools need Python 3 with Pillow, and Node.js.
