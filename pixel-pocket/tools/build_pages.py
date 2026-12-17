@@ -94,6 +94,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 # ---------- search keywords ----------
 # What people would type to find each game. Without an entry here the kind of game comes from its tags.
 KW = {
+    'biralo': 'Pixel Cat Platformer', 'pawfect-stack-chaos': 'Cat Stacking Puzzle', 'pawfect-stack-order': 'Witch Stacking Puzzle', 'midnight-paws': 'Mouse Stealth', 'witches-cauldron': 'Cat Tower Defense', 'rin-the-cat-sorceress': 'Bullet Hell', 'go-home': 'Cat Isometric Puzzle', 'mor-chess-2': 'Abstract Chess', 'plunder-survivors': 'Pirate Survivors', 'super-benji': 'Space Wave Shooter', 'khan': 'Deck Building Adventure', 'magik-404': 'Card Magic Duel', 'dusk': 'Card Drafting', 'superstitious-story': 'Card Swipe Story', 'petty-kingdoms': 'Map Conquest Strategy', 'dioretsa': 'Local Multiplayer Space Shooter', 'go-forth-and-conquer': 'Pixel Knight Platformer', 'medieval-merchant': 'Medieval Trading', 'entangolf': 'Puzzle Golf', 'putt-till-you-die': 'Mini Golf', '404-rally': '3D Droid Racing', '13th-guy': '3D Obstacle Race',
     'huecorn': 'Unicorn Platformer', 'tower-blocks': 'Tower Stacking', 'ball-sort': 'Ball Sort Puzzle', 'sky-jumper': 'Jumping',
     'moon-lander': 'Lunar Lander', '2048': '2048 Number Puzzle', 'spider-solitaire': 'Spider Solitaire Card', 'tripeaks': 'TriPeaks Solitaire',
     'box-pusher': 'Sokoban Box Puzzle', 'radius-raid': 'Space Shooter', 'gem-cascade': 'Match 3', 'minesweeper': 'Minesweeper',
