@@ -14,7 +14,7 @@ read and scanned by hand before it goes in the store.
 import base64, json, re, subprocess, sys, time, datetime, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STORE = ROOT / 'store' / 'index.html'
+STORE = ROOT / 'site' / 'index.html'
 REJECTED = ROOT / 'docs' / 'rejected-games.txt'
 OUT = ROOT / 'docs' / 'game-finds.md'
 

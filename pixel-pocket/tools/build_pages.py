@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Build one web page per game for pixelpocketgames.com, plus small thumbnails and the sitemap.
 
-Reads the game list from store/index.html, so the pages always match the store.
+Reads the game list from site/index.html, so the pages always match the store.
 Run from anywhere:  python3 tools/build_pages.py
-Writes store/<game id>/index.html, store/thumbs/g/<game id>.jpg and store/sitemap.xml.
+Writes site/<game id>/index.html, site/thumbs/g/<game id>.jpg and site/sitemap.xml.
 These pages are for the website only; they are not part of the Claude artifact.
 """
 import html, json, pathlib, re, subprocess, datetime
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STORE = ROOT / 'store'
+STORE = ROOT / 'site'
 SITE = 'https://pixelpocketgames.com'
 
 js = r"""

@@ -1,0 +1,22 @@
+"""Rebuild the thumbnail sheets (site/thumbs/s0.jpg, s1.jpg ...) from every game's cover.png.
+
+Run after adding or changing games:  python3 pixel-pocket/tools/build_thumbs.py
+Needs node and Pillow. 16 covers per sheet, in the order of the GAMES list in site/index.html.
+"""
+import json, pathlib, subprocess
+from PIL import Image
+SITE = pathlib.Path(__file__).resolve().parent.parent / 'site'
+js = subprocess.check_output(['node', '-e', r"""
+const s=require('fs').readFileSync(process.argv[1],'utf8');
+const a=s.indexOf('const GAMES = ['), b=s.indexOf('\n  ];',a);
+eval(s.slice(a,b+5).replace('const GAMES','var GAMES'));
+console.log(JSON.stringify(GAMES.map(g=>g.dir||g.id)));""", str(SITE / 'index.html')])
+dirs = json.loads(js)
+n = (len(dirs) + 15) // 16
+for p in range(n):
+    sh = Image.new('RGB', (1920, 1440), (20, 20, 28))
+    for k, d in enumerate(dirs[p*16:p*16+16]):
+        im = Image.open(SITE / 'games' / d / 'cover.png').convert('RGB').resize((480, 360), Image.LANCZOS)
+        sh.paste(im, ((k % 4) * 480, (k // 4) * 360))
+    sh.save(SITE / 'thumbs' / f's{p}.jpg', quality=80, optimize=True)
+print(len(dirs), 'games,', n, 'sheets')

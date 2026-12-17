@@ -1,5 +1,7 @@
 # Habit Pet 🐣
 
+> Also in this repo: **[Pixel Pocket](pixel-pocket/)**, the free game site at pixelpocketgames.com. See [pixel-pocket/README.md](pixel-pocket/README.md).
+>
 > Also in this repo: **[Pace Pocket](run/)**, a running timer with km laps, average pace and workout programs. See [run/README.md](run/README.md).
 
 A habit tracker where your habits keep a little pet alive.
