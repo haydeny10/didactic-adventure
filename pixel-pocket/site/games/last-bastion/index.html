@@ -1,0 +1,523 @@
+<!doctype html>
+<!-- Last Bastion, made by the store owner. Bug fixes added in the Game Store:
+     card clicks only count inside a card, the boss fires visible shots on its own
+     timer, and touching enemies now costs the player a heart. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Last Bastion</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #101820;
+      color: #edf5f5;
+      font: 16px system-ui, sans-serif;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let W = innerWidth, H = innerHeight;
+canvas.width = W;
+canvas.height = H;
+
+const keys = {};
+const mouse = { x: W / 2, y: H / 2, down: false };
+
+let state = "title";
+let wave = 0;
+let base, player, enemies, bullets, enemyBullets;
+let spawnLeft = 0, spawnTimer = 0;
+let turretTimer = 0, scrap = 0;
+let upgrades = {};
+let choices = [];
+let notice = "";
+let noticeTimer = 0;
+
+const upgradePool = [
+  { name: "Heavy Rounds", desc: "Player shots deal 50% more damage.", cost: 25,
+    apply: () => upgrades.damage = (upgrades.damage || 1) * 1.5 },
+  { name: "Rapid Loader", desc: "Fire 30% faster.", cost: 25,
+    apply: () => upgrades.fireRate = (upgrades.fireRate || 1) * 0.7 },
+  { name: "Reinforced Core", desc: "Increase base maximum health by 35 and repair it.",
+    cost: 30, apply: () => { base.max += 35; base.hp = Math.min(base.max, base.hp + 50); } },
+  { name: "Auto-Turret", desc: "Add a turret level that fires at nearby enemies.",
+    cost: 35, apply: () => upgrades.turrets = (upgrades.turrets || 0) + 1 },
+  { name: "Field Repairs", desc: "Restore 45 health to the base.", cost: 20,
+    apply: () => base.hp = Math.min(base.max, base.hp + 45) },
+  { name: "Swift Boots", desc: "Move 20% faster.", cost: 20,
+    apply: () => upgrades.speed = (upgrades.speed || 1) * 1.2 }
+];
+
+function resize() {
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+  if (base) {
+    base.x = W / 2;
+    base.y = H / 2;
+  }
+}
+addEventListener("resize", resize);
+
+addEventListener("keydown", e => {
+  keys[e.key.toLowerCase()] = true;
+  if (state === "upgrade" && ["1", "2", "3"].includes(e.key)) {
+    chooseUpgrade(Number(e.key) - 1);
+  }
+  if ((state === "title" || state === "gameover") && e.key === "Enter") startGame();
+});
+addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+canvas.addEventListener("mousemove", e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - r.left;
+  mouse.y = e.clientY - r.top;
+});
+canvas.addEventListener("mousedown", e => {
+  mouse.down = true;
+  if (state === "title" || state === "gameover") startGame();
+  else if (state === "upgrade") {
+    // Only a click inside a card picks it (same layout as drawUpgradeScreen).
+    const { cardW, cardH, gap, startX, y } = cardLayout();
+    const i = Math.floor((mouse.x - startX) / (cardW + gap));
+    const insideX = mouse.x - startX - i * (cardW + gap) <= cardW;
+    const insideY = mouse.y >= y && mouse.y <= y + cardH;
+    if (i >= 0 && i < choices.length && insideX && insideY) chooseUpgrade(i);
+  }
+});
+
+function cardLayout() {
+  const cardW = 200, cardH = 150, gap = 20;
+  return { cardW, cardH, gap, startX: W / 2 - (cardW * 3 + gap * 2) / 2, y: H / 2 - 70 };
+}
+addEventListener("mouseup", () => mouse.down = false);
+
+function startGame() {
+  base = { x: W / 2, y: H / 2, hp: 120, max: 120 };
+  player = { x: base.x, y: base.y + 115, r: 12, cooldown: 0, hp: 3, invuln: 0, down: 0 };
+  enemies = [];
+  bullets = [];
+  enemyBullets = [];
+  upgrades = { damage: 1, fireRate: 1, speed: 1, turrets: 0 };
+  wave = 0;
+  scrap = 0;
+  startWave();
+}
+
+function startWave() {
+  wave++;
+  spawnLeft = 7 + wave * 2;
+  spawnTimer = 0.8;
+  if (wave % 5 === 0) {
+    spawnLeft += 3;
+    enemies.push({
+      x: Math.random() < 0.5 ? -50 : W + 50,
+      y: Math.random() * H,
+      r: 30,
+      hp: 180 + wave * 35,
+      maxHp: 180 + wave * 35,
+      speed: 32,
+      damage: 12,
+      boss: true,
+      attackTimer: 1.2,
+      shotTimer: 1.2,
+      retreat: false
+    });
+  }
+  state = "playing";
+}
+
+function spawnEnemy() {
+  const side = Math.floor(Math.random() * 4);
+  let x = side === 0 ? -25 : side === 1 ? W + 25 : Math.random() * W;
+  let y = side === 2 ? -25 : side === 3 ? H + 25 : Math.random() * H;
+  const roll = Math.random();
+  let type = "grunt", r = 11, hp = 24 + wave * 3, speed = 62 + wave * 2, damage = 5;
+
+  if (roll > 0.76) {
+    type = "runner"; r = 8; hp = 15 + wave * 2; speed = 105 + wave * 2; damage = 4;
+  } else if (roll > 0.52) {
+    type = "tank"; r = 15; hp = 65 + wave * 7; speed = 38 + wave; damage = 9;
+  }
+
+  enemies.push({ x, y, r, hp, maxHp: hp, speed, damage, type, attackTimer: 0.7 });
+}
+
+function prepareUpgrades() {
+  state = "upgrade";
+  const shuffled = [...upgradePool].sort(() => Math.random() - 0.5);
+  choices = shuffled.slice(0, 3);
+}
+
+function chooseUpgrade(i) {
+  const item = choices[i];
+  if (!item || scrap < item.cost) {
+    notice = "Not enough scrap!";
+    noticeTimer = 1.2;
+    return;
+  }
+  scrap -= item.cost;
+  item.apply();
+  choices = [];
+  startWave();
+}
+
+function update(dt) {
+  if (noticeTimer > 0) noticeTimer -= dt;
+  if (state !== "playing") return;
+
+  // A downed player can't move or shoot until they respawn at the core.
+  player.invuln -= dt;
+  if (player.down > 0) {
+    player.down -= dt;
+    if (player.down <= 0) {
+      player.hp = 3;
+      player.invuln = 1.5;
+      player.x = base.x;
+      player.y = base.y + 60;
+    }
+  }
+
+  const move = player.down > 0 ? 0 : upgrades.speed || 1;
+  let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  const length = Math.hypot(dx, dy) || 1;
+  player.x += dx / length * 220 * move * dt;
+  player.y += dy / length * 220 * move * dt;
+  player.x = Math.max(12, Math.min(W - 12, player.x));
+  player.y = Math.max(12, Math.min(H - 12, player.y));
+
+  player.cooldown -= dt;
+  if (mouse.down && player.cooldown <= 0 && player.down <= 0) {
+    const a = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    const speed = 520;
+    bullets.push({
+      x: player.x, y: player.y,
+      vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+      damage: 18 * upgrades.damage, life: 1.3
+    });
+    player.cooldown = 0.22 * (upgrades.fireRate || 1);
+  }
+
+  spawnTimer -= dt;
+  if (spawnLeft > 0 && spawnTimer <= 0) {
+    spawnEnemy();
+    spawnLeft--;
+    spawnTimer = Math.max(0.24, 0.9 - wave * 0.025);
+  }
+
+  for (const b of bullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+  }
+  bullets = bullets.filter(b => b.life > 0 && b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
+
+  for (const b of enemyBullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (Math.hypot(b.x - base.x, b.y - base.y) < 27) {
+      base.hp -= b.damage;
+      b.life = 0;
+    }
+  }
+  enemyBullets = enemyBullets.filter(b => b.life > 0);
+
+  // Turrets automatically fire at the nearest enemy.
+  turretTimer -= dt;
+  if (upgrades.turrets > 0 && turretTimer <= 0) {
+    const target = enemies.filter(e => !e.retreat)
+      .sort((a, b) =>
+        Math.hypot(a.x - base.x, a.y - base.y) -
+        Math.hypot(b.x - base.x, b.y - base.y))[0];
+    if (target && Math.hypot(target.x - base.x, target.y - base.y) < 330) {
+      const a = Math.atan2(target.y - base.y, target.x - base.x);
+      bullets.push({
+        x: base.x, y: base.y,
+        vx: Math.cos(a) * 380, vy: Math.sin(a) * 380,
+        damage: 9 * upgrades.turrets, life: 1.1
+      });
+      turretTimer = 0.65;
+    }
+  }
+
+  for (const e of enemies) {
+    if (e.retreat) {
+      const a = Math.atan2(e.y - H / 2, e.x - W / 2);
+      e.x += Math.cos(a) * 150 * dt;
+      e.y += Math.sin(a) * 150 * dt;
+      continue;
+    }
+
+    const a = Math.atan2(base.y - e.y, base.x - e.x);
+    const dist = Math.hypot(base.x - e.x, base.y - e.y);
+
+    // The boss fires visible shots at the core, on its own timer
+    // (separate from its melee timer, so it doesn't attack twice as fast).
+    if (e.boss) {
+      e.shotTimer -= dt;
+      if (e.shotTimer <= 0 && dist < 250) {
+        const speed = 230;
+        enemyBullets.push({
+          x: e.x, y: e.y,
+          vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+          damage: 10, life: 2
+        });
+        e.shotTimer = 1.35;
+      }
+    }
+
+    if (dist > 30) {
+      e.x += Math.cos(a) * e.speed * dt;
+      e.y += Math.sin(a) * e.speed * dt;
+    } else {
+      e.attackTimer -= dt;
+      if (e.attackTimer <= 0) {
+        base.hp -= e.damage;
+        e.attackTimer = 0.8;
+      }
+    }
+
+    // Touching an enemy hurts both: the enemy takes contact damage and the
+    // player loses a heart (then is briefly invulnerable and pushed back).
+    if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
+      e.hp -= 12 * dt;
+      if (player.down <= 0 && player.invuln <= 0) {
+        player.hp--;
+        player.invuln = 1.2;
+        const k = Math.atan2(player.y - e.y, player.x - e.x);
+        player.x += Math.cos(k) * 40;
+        player.y += Math.sin(k) * 40;
+        if (player.hp <= 0) {
+          player.down = 3;
+          notice = "You're down! Respawning at the core...";
+          noticeTimer = 2.5;
+        }
+      }
+    }
+  }
+
+  for (const b of bullets) {
+    for (const e of enemies) {
+      if (e.retreat) continue;
+      if (Math.hypot(b.x - e.x, b.y - e.y) < e.r + 4) {
+        e.hp -= b.damage;
+        b.life = 0;
+        if (e.hp <= 0) {
+          if (e.boss) {
+            e.retreat = true;
+            scrap += 60;
+            notice = "Boss defeated! It retreats, leaving a bounty.";
+            noticeTimer = 2.5;
+          } else {
+            scrap += e.type === "tank" ? 8 : 5;
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  enemies = enemies.filter(e =>
+    e.hp > 0 || (e.retreat && e.x > -100 && e.x < W + 100 && e.y > -100 && e.y < H + 100)
+  );
+
+  if (base.hp <= 0) {
+    base.hp = 0;
+    state = "gameover";
+  } else if (spawnLeft === 0 && enemies.length === 0) {
+    scrap += 25;
+    prepareUpgrades();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#101820";
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle ground grid.
+  ctx.strokeStyle = "rgba(160,190,195,0.07)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 48) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 48) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  if (base) {
+    // Base.
+    ctx.fillStyle = "#39b9a5";
+    ctx.beginPath(); ctx.arc(base.x, base.y, 25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a5fff0";
+    ctx.lineWidth = 3; ctx.stroke();
+
+    for (let i = 0; i < (upgrades.turrets || 0); i++) {
+      const a = i * Math.PI * 2 / Math.max(1, upgrades.turrets);
+      ctx.fillStyle = "#f8d568";
+      ctx.beginPath();
+      ctx.arc(base.x + Math.cos(a) * 34, base.y + Math.sin(a) * 34, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Player (faded while down, flashing while invulnerable).
+    ctx.globalAlpha = player.down > 0 ? 0.3 :
+      player.invuln > 0 && Math.floor(player.invuln * 10) % 2 ? 0.4 : 1;
+    ctx.fillStyle = "#e9f3ff";
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
+    const aim = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    ctx.strokeStyle = "#e9f3ff"; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.lineTo(player.x + Math.cos(aim) * 22, player.y + Math.sin(aim) * 22);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    for (const e of enemies) {
+      ctx.fillStyle = e.retreat ? "#a8bbc0" :
+        e.boss ? "#b765e8" :
+        e.type === "tank" ? "#d77854" :
+        e.type === "runner" ? "#f2ce5b" : "#e05252";
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+
+      if (e.boss && !e.retreat) {
+        ctx.fillStyle = "#26202a";
+        ctx.fillRect(e.x - 32, e.y - e.r - 14, 64, 6);
+        ctx.fillStyle = "#ee83ff";
+        ctx.fillRect(e.x - 32, e.y - e.r - 14, 64 * Math.max(0, e.hp / e.maxHp), 6);
+      }
+    }
+
+    ctx.fillStyle = "#ffe78a";
+    for (const b of bullets) {
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = "#ff795e";
+    for (const b of enemyBullets) {
+      ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    drawHUD();
+  }
+
+  if (state === "title") drawOverlay("LAST BASTION", "Defend the core. Survive the waves.", "Click or press Enter to begin");
+  if (state === "upgrade") drawUpgradeScreen();
+  if (state === "gameover") drawOverlay("THE CORE HAS FALLEN", `You reached wave ${wave}.`, "Click or press Enter to try again");
+
+  if (noticeTimer > 0) {
+    ctx.textAlign = "center";
+    ctx.font = "bold 18px system-ui";
+    ctx.fillStyle = "#ffe78a";
+    ctx.fillText(notice, W / 2, 82);
+  }
+}
+
+function drawHUD() {
+  ctx.textAlign = "left";
+  ctx.font = "16px system-ui";
+  ctx.fillStyle = "#edf5f5";
+  ctx.fillText(`Wave ${wave}${wave % 5 === 0 ? " — BOSS" : ""}`, 20, 30);
+  ctx.fillText(`Scrap: ${scrap}`, 20, 56);
+
+  ctx.fillStyle = "#382b30";
+  ctx.fillRect(20, 70, 220, 14);
+  ctx.fillStyle = "#45d1aa";
+  ctx.fillRect(20, 70, 220 * Math.max(0, base.hp / base.max), 14);
+  ctx.strokeStyle = "#d6eeee";
+  ctx.strokeRect(20, 70, 220, 14);
+  ctx.fillStyle = "#edf5f5";
+  ctx.font = "12px system-ui";
+  ctx.fillText(`CORE ${Math.ceil(base.hp)} / ${base.max}`, 26, 82);
+  ctx.font = "16px system-ui";
+  ctx.fillStyle = "#ff7a8a";
+  ctx.fillText("♥".repeat(Math.max(0, player.hp)) + "♡".repeat(3 - Math.max(0, player.hp)), 252, 83);
+  ctx.fillStyle = "#edf5f5";
+  ctx.font = "13px system-ui";
+  ctx.fillText("WASD / arrows: move   •   Mouse: aim   •   Hold click: fire", 20, H - 20);
+}
+
+function drawOverlay(title, subtitle, prompt) {
+  ctx.fillStyle = "rgba(5, 11, 16, 0.78)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#edf5f5";
+  ctx.font = "bold 44px system-ui";
+  ctx.fillText(title, W / 2, H / 2 - 45);
+  ctx.font = "20px system-ui";
+  ctx.fillText(subtitle, W / 2, H / 2);
+  ctx.fillStyle = "#80e3d0";
+  ctx.font = "16px system-ui";
+  ctx.fillText(prompt, W / 2, H / 2 + 42);
+}
+
+function drawUpgradeScreen() {
+  ctx.fillStyle = "rgba(5, 11, 16, 0.86)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#edf5f5";
+  ctx.font = "bold 34px system-ui";
+  ctx.fillText("WAVE CLEARED", W / 2, H / 2 - 150);
+  ctx.font = "18px system-ui";
+  ctx.fillStyle = "#b8d1d2";
+  ctx.fillText(`Scrap: ${scrap} — choose one upgrade`, W / 2, H / 2 - 112);
+
+  const { cardW, cardH, gap, startX, y } = cardLayout();
+  choices.forEach((item, i) => {
+    const x = startX + i * (cardW + gap);
+    const affordable = scrap >= item.cost;
+    ctx.fillStyle = affordable ? "#1d333b" : "#292b30";
+    ctx.fillRect(x, y, cardW, cardH);
+    ctx.strokeStyle = affordable ? "#62d4bf" : "#62666a";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, cardW, cardH);
+
+    ctx.fillStyle = "#80e3d0";
+    ctx.font = "bold 18px system-ui";
+    ctx.fillText(`${i + 1}. ${item.name}`, x + cardW / 2, y + 33);
+    ctx.fillStyle = "#d7e2e3";
+    ctx.font = "14px system-ui";
+    wrapText(item.desc, x + cardW / 2, y + 62, cardW - 24, 19);
+    ctx.fillStyle = affordable ? "#ffe78a" : "#e79090";
+    ctx.font = "bold 14px system-ui";
+    ctx.fillText(`Cost: ${item.cost} scrap`, x + cardW / 2, y + 133);
+  });
+  ctx.fillStyle = "#b8d1d2";
+  ctx.font = "14px system-ui";
+  ctx.fillText("Pick an affordable card to start the next wave.", W / 2, H / 2 + 115);
+}
+
+function wrapText(text, x, y, maxWidth, lineHeight) {
+  const words = text.split(" ");
+  let line = "";
+  for (const word of words) {
+    const test = line + word + " ";
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line.trim(), x, y);
+      line = word + " ";
+      y += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) ctx.fillText(line.trim(), x, y);
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min((now - last) / 1000, 0.04);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

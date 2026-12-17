@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8"/>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+		<title>Cooking for Skully</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, minimal-ui" />
+		<!-- Cooking for Skully by Gabor Heja (gheja), js13kGames 2022. MIT licence, see LICENSE.txt. ZzFXMicro by Frank Force (MIT).
+		     Store copy: TypeScript sources compiled into one page; the online stats server, NEAR crypto tipping and
+		     web-monetization bonuses removed; no fullscreen request; sound starts on the first key or tap. -->
+		<style>
+html
+{
+	font-family: bahnschrift, sans-serif;
+	font-stretch: semi-condensed;
+	font-size: 2.5vh;
+}
+
+body
+{
+	background: #e22;
+	color: #999;
+	overflow: hidden;
+}
+
+*
+{
+	image-rendering: pixelated;
+	cursor: default;
+}
+
+b
+{
+	color: #fff;
+}
+
+/* #bar1, #bar2 */
+#f1,
+#f2
+{
+	position: fixed;
+	left: 0;
+	right: 0;
+	height: 0;
+	background: #000;
+	transition: height 0.5s;
+}
+
+#f1
+{
+	top: 0;
+}
+
+#f2
+{
+	bottom: 0;
+}
+
+#f1.v,
+#f2.v
+{
+	height: 20vh;
+}
+
+#f1.w,
+#f2.w
+{
+	height: 50vh;
+}
+
+/* .speak */
+.s
+{
+	position: fixed;
+	left: 10vw;
+	width: 60vw;
+	font-family: bahnschrift, arial;
+	background: #000e;
+	color: #fff;
+	opacity: 0;
+	border: 0.5rem solid #f0f;
+	font-size: 1rem;
+	transition: opacity 0.15s;
+}
+
+/* .speak-visible */
+.u
+{
+	opacity: 1;
+}
+
+/* .message */
+.m
+{
+	padding: 0.5rem;
+}
+
+/* .name */
+.n
+{
+	font-weight: bold;
+}
+
+#s1
+{
+	top: 5rem;
+	left: 10vw;
+}
+
+#s2
+{
+	bottom: 5rem;
+	left: 30vw;
+}
+
+/* Devil */
+.actor0
+{
+	border-color: #eb2436;
+}
+
+.actor0 .n
+{
+	color: #eb2436;
+}
+
+/* Skully */
+.actor1
+{
+	border-color: #24c;
+}
+
+.actor1 .n
+{
+	color: #24c;
+}
+
+/* phone */
+.actor2
+{
+	border-color: #bbb;
+}
+
+.actor2 .n
+{
+	color: #bbb;
+}
+
+/* Goblin */
+.actor3
+{
+	border-color: #23a800;
+}
+
+.actor3 .n
+{
+	color: #23a800;
+}
+
+#a0,
+#a1,
+#a2,
+#r1, /* recipe */
+#r2, /* description */
+#r3 /* status */
+{
+	position: fixed;
+	background: #1119;
+	color: #bbb;
+	padding: 0.5em;
+	font-size: 1rem;
+}
+
+#r2
+{
+	top: 1rem;
+	left: 25vw;
+	right: 25vw;
+	font-size: 0.75rem;
+}
+
+#a0,
+#a1,
+#a2
+{
+	bottom: 1rem;
+	left: 10vw;
+	width: 20vw;
+	display: block;
+}
+
+#a1
+{
+	left: 40vw;
+}
+
+#a2
+{
+	left: 70vw;
+}
+
+#d
+{
+	position: absolute;
+}
+
+#d,
+#d *
+{
+	transform-style: preserve-3d;
+}
+
+#l0 /* layer 0 - transform base */
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 4000px;
+	height: 2000px;
+	transform: translateY(-820px) rotateX(90deg) translateY(-500px) translateX(-1500px);
+	background: #ff04;
+}
+#l1, /* layer 1 - lava */
+#l2, /* layer 2 - rocks */
+#l3 /* layer 3 - fog */
+{
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+#l1
+{
+	/* lava_optimized.png */
+	background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKAgMAAADwXCcuAAAACVBMVEXcQwv75mL/jgCGM68cAAAAMElEQVQI12NgERRgSNRQYFBwa2AQVFBg6HCawMAi0sAg4eHA0KS4gEHMVYEhScUBAICSBxxSNRNRAAAAAElFTkSuQmCC");
+	background-size: 40px 40px;
+	animation: a1 7s linear infinite;
+}
+
+#l2
+{
+	/* rocks_optimized.png */
+	background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWAgMAAAC52oSoAAAADFBMVEUAAABKFxFhIBGsSh4DteyuAAAAAXRSTlMAQObYZgAAAKVJREFUCNdjWMq2KpM1gSGVNWopbwBDOG/UcuYAhhjmq1MEPjB8TDGdIsrAwJjKHyMawOCY5vBhWQBDcFQoY+YChinXwlmXTmBYalkjtmoCw0pfB1OgXGbyUd6sAIaoKayTbxUwLE2RnGJ6gGFuhFgoPwND8Z2opQEMDAcMV61a4MAgyZiVGRjAECm4NLJwAkO64PRIV6CZknNuhi1gWKI1xT4qAADvZzNerS3tjAAAAABJRU5ErkJggg==");
+	background-size: 88px 88px;
+}
+
+#l3
+{
+	/* fog */
+	background: linear-gradient(0deg, #f004 0%, #c119 30%, #e22 75%);
+}
+
+#l4
+{
+	position: absolute;
+	width: 600px;
+	height: 360px;
+	background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAwAAAAMAgMAAAArG7R0AAAADFBMVEVAODcxKSgiHBs2Ly64bcvJAAAALElEQVQI12Ng4GBgYDAD4qsNDMyhCQy8oREMpqFhDFNDQ0E0iA8SB8mD1AEAxLQJAlfy5rwAAAAASUVORK5CYII=");
+	background-size: 24px 24px;
+	transform: translateY(1500px) translateX(1500px);
+}
+
+.o
+{
+	position: absolute;
+	transition: transform 0.1s;
+}
+
+.o div
+{
+	position: absolute;
+}
+
+.g,
+.h,
+.k
+{
+	font-weight: bold;
+	background: #333;
+	color: #fff;
+	border: 0.2em #333 solid;
+	border-radius: 0.2em;
+	margin-right: 0.2em;
+	display: none;
+}
+
+body.ag .g,
+body.ah .h,
+body.ak .k
+{
+	display: inline;
+}
+
+.g0
+{
+	background: #0c2;
+	border-color: #0c2;
+}
+.g1
+{
+	background: #c00;
+	border-color: #c00;
+}
+.h0
+{
+	color: #9ae;
+}
+.h1
+{
+	color: #f66;
+}
+
+.b, /* box inside description */
+.c /* box inside description, in yellow */
+{
+	background: #fff1;
+	padding: 0.1rem 0.25rem;
+	margin: 0.2rem 0;
+	border-left: 0.2rem solid #fff4;
+}
+
+.c
+{
+	color: #ff0;
+	border-left-color: #ff04;
+}
+
+.c1 /* label for slots */
+{
+	position: relative;
+	top: -25px;
+	left: -35px;
+	width: 100px;
+	font-size: 0.75rem;
+	color: #fff;
+	text-align: center;
+	z-index: 50000;
+}
+
+/* box parts */
+.bl { transform: rotateY(-90deg) translateZ(15px); }
+.bt { transform: rotateX(90deg) translateZ(15px); }
+.br { transform: rotateY(90deg) translateZ(15px); }
+.bf { transform: translateZ(15px); }
+
+#r1
+{
+	top: 1rem;
+	left: 3vw;
+	width: 17vw;
+}
+
+#r3
+{
+	top: 1rem;
+	right: 3vw;
+	width: 17vw;
+}
+
+#o1, /* overlay-bg - behind controls */
+#o2 /* overlay - main overlay */
+{
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	background: #000e;
+	transition: all 0.2s;
+	display: none;
+}
+
+
+#e1,
+#e2,
+#e3,
+#e4
+{
+	text-align: center;
+	margin: 3rem auto;
+}
+
+#e1 b
+{
+	font-size: 2.5rem;
+}
+
+#e2
+{
+	width: 15rem;
+	background: #111c;
+	padding: 0.5rem;
+	color: #888;
+	list-style: none;
+}
+
+#e2 li
+{
+	text-align: left;
+	padding: 0.5rem;
+	transition: color 0.2s, background 0.2s;
+}
+
+#e2 li:hover
+{
+	background: #4448;
+	color: #fff;
+}
+
+#e4
+{
+	display: none;
+}
+
+#e3
+{
+	background: #d512;
+	padding: 0.5rem;
+}
+
+/* .w = on welcome screen */
+body.w #o1
+{
+	background: #000;
+	display: block;
+}
+
+body.w #o2
+{
+	background: #0000;
+	display: block;
+}
+
+body.w #e4
+{
+	display: block;
+}
+
+body.w #e2
+{
+	display: none;
+}
+
+.l /* link */
+{
+	cursor: pointer;
+	text-decoration: underline;
+}
+
+#gp
+{
+	position: fixed;
+	left: 0;
+	bottom: 3rem;
+	opacity: 0.5;
+}
+
+@keyframes a2
+{
+	0% { opacity: 0.2; }
+	30% { opacity: 1; }
+	100% { opacity: 0; }
+}
+
+@keyframes a3
+{
+	0% { opacity: 0; margin-top: -20px; }
+	10% { opacity: 1; margin-top: -30px; }
+	90% { opacity: 1; margin-top: -30px; }
+	100% { opacity: 0; margin-top: -60px; }
+}
+
+@keyframes a1
+{
+	0% { background-position: 0 0; }
+	100% { background-position: 80px 40px; }
+}
+
+		</style>
+		<script>
+// ZzFX - Zuper Zmall Zound Zynth - Micro Edition
+// MIT License - Copyright 2019 Frank Force
+// https://github.com/KilledByAPixel/ZzFX
+
+// This is a tiny build of zzfx with only a zzfx function to play sounds.
+// You can use zzfxV to set volume.
+// Feel free to minify it further for your own needs!
+
+'use strict';let zzfx,zzfxV,zzfxX
+
+// ZzFXMicro - Zuper Zmall Zound Zynth - v1.1.8 ~ 884 bytes minified
+zzfxV=.3    // volume
+zzfx=       // play sound
+(p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=0,B=0)=>{let
+M=Math,R=44100,d=2*M.PI,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,g=0,H=0,a=0,n=1,I=0
+,J=0,f=0,x,h;e=R*e+9;m*=R;r*=R;t*=R;c*=R;y*=500*d/R**3;A*=d/R;v*=d/R;z*=R;l=R*l|0;for(h=e+m+
+r+t+c|0;a<h;k[a++]=f)++J%(100*F|0)||(f=q?1<q?2<q?3<q?M.sin((g%d)**3):M.max(M.min(M.tan(g),1)
+,-1):1-(2*g/d%2+2)%2:1-4*M.abs(M.round(g/d)-g/d):M.sin(g),f=(l?1-B+B*M.sin(d*a/l):1)*(0<f?1:
+-1)*M.abs(f)**D*p*zzfxV*(a<e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)/t*w:0),f=c?f/
+2+(c>a?0:(a<h-c?1:(h-a)/c)*k[a-c|0]/2):f),x=(b+=u+=y)*M.cos(A*H++),g+=x-x*E*(1-1E9*(M.sin(a)
++1)%2),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l||(b=C,u=G,n=n||1);p=zzfxX.createBuffer(1,h,R);p.
+getChannelData(0).set(k);b=zzfxX.createBufferSource();b.buffer=p;b.connect(zzfxX.destination
+);b.start();return b};zzfxX=new (window.AudioContext) // audio context
+		</script>
+		<script>
+function na() {
+  return false;
+}
+const MAX_DROP_DISTANCE = 15;
+const MAX_GRAB_DISTANCE = 15;
+const IS_PROD_BUILD = true;
+const RECIPE_STATUS_NEW = 1;
+const RECIPE_STATUS_ACCEPTED = 2;
+const RECIPE_STATUS_COOKING = 3;
+const RECIPE_STATUS_DONE = 4;
+const FIRST_LEVEL_NUMBER = 1;
+const OBJ_UNDEFINED = 0;
+const OBJ_MEAT = 1;
+const OBJ_SHROOM = 2;
+const OBJ_CARROT = 3;
+const OBJ_PAN = 4;
+const OBJ_POT = 5;
+const OBJ_SEASONING = 6;
+const OBJ_INGREDIENT_FIRST = 1;
+const OBJ_INGREDIENT_LAST = 1;
+const MESSAGE_RECORD = "b";
+const MESSAGE_STATS = "d";
+const STATS_LEVELS_STARTED = 0;
+const STATS_LEVELS_FINISHED = 1;
+const STATS_FIRES_STARTED = 2;
+const STATS_FOODS_SERVED = 3;
+const STATS_FOODS_STARTED = 4;
+const STATS_STARS_COLLECTED = 5;
+const STATS_PATS = 6;
+const STATS_FOODS_PERFECT = 7;
+const LOCALSTORAGE_PREFIX = "hg22:";
+const PERF_MIN_FPS = 30;
+const SOUND_STEP_1 = 0;
+const SOUND_STEP_2 = 1;
+const SOUND_FRYING = 2;
+const SOUND_PICK_UP = 3;
+const SOUND_DROP = 4;
+const SOUND_BLIP = 5;
+const SOUND_SPEAK_1 = 6;
+const SOUND_SPEAK_2 = 7;
+const SOUND_SEASONING = 8;
+const SOUND_PET_1 = 9;
+const SOUND_PET_2 = 10;
+let _sounds = [
+  [0.2, 0, 392, 0.01, , 0.03, 2, 0.8, , , , , , 5, , , , 0.3],
+  // SOUND_STEP_1
+  [0.2, 0, 440, 0.01, , 0.03, 2, 0.8, , , , , , 5, , , , 0.3],
+  // SOUND_STEP_2
+  [0.3, 0, , 0.5, , 2, 4, , , , 550, , , 3.6],
+  // SOUND_FRYING
+  [, , 40, 0.02, 0.02, , , 0.4, 3.2, , , , , 0.8, , , , 0.7, 0.02],
+  // SOUND_PICK_UP
+  [, 0, 170, 0.02, 0.02, , , 0.3, -4, , , , , , , , , 0.7, 0.03],
+  // SOUND_DROP
+  [0.7, 0, 600, 0.01, , 0.07, 1, , , , 300, 0.03, , , , , , 0.9, 0.01],
+  // SOUND_BLIP
+  [, 0, 62, 0.01, 0.03, 0.05, 3, , 0.2, 1.5, , , , , 2, , 0.12, 0.6],
+  // SOUND_SPEAK_1
+  [, 0, 128, 0.01, 0.03, 0.05, 3, , 0.2, 1.5, , , , , 2, , 0.12, 0.6],
+  // SOUND_SPEAK_2
+  [0.3, 0, 2e3, 0.01, , 0.04, 4, , , , , , , 3.6],
+  // SOUND_SEASONING
+  [0.7, 0, 400, 0.01, , 0.07, 1, , , , 300, 0.03, , , , , , 0.9, 0.01],
+  // SOUND_PET_1
+  [0.7, 0, 504, 0.01, , 0.07, 1, , , , 300, 0.03, , , , , , 0.9, 0.01]
+  // SOUND_PET_2
+];
+const GFX_SPRITES = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAABQCAMAAAByFOZhAAAATlBMVEUAAAAAAABpICkYFBNmAAAiHBuSAADr6+vrJDbrsjbJNhYAAADh4eH+8qP5eD+Hwy1FyS6GhoYSWAAjqADLy8v75mI9AABiBwQ2MT//uwAyWWE3AAAAAnRSTlMAgJsrThgAAAI6SURBVFjD7dbRctowEIVhVxKQokoQHBx4/xftntWuhISM68x0kgv/Nul2mm9WOEzb4UfmHL9eZpovSge3d3TT8MIG035hC0w5TCsxdu457H+BgzGBncT4Dnzf45f7C/zGmcdpmkiW3DQN1AV3i7GtwWqnSTRsuNDd4vhGd4UdC+eA0ww8Uglba3vHDgmjwQE6jvFtHG+MbQgh6xAgWBtMUqJp5s2Hw1hhNTqZbPXwGBI+jOMBGLpYqrNZMY4vi2W1PR6PtvOe4YtlnTGODQwr2lhYazDB2oKJy+c7PS+ytxrrscvUYD569aOyp9PJlqcEolOLyQq+XBTbjK2hu0wthk3nvtBdsGjczQTMia0/25aura2tra31+bXgFyWjMWal9RR0wSa3bEWXYxsr1ThWQ2wwVs7jGOIQIoZr4N8tYnwTXiDXSC9MNMRwncNGrAG5Cok80ASNsfvAqv80Rm4oUx7Lj+rn9Bs10wnxdEY8HRFPDqlAPHm6MJ1SbD1dZ9iUWmgljJFgTxdjJNjT1WKk2GOqNnv0tNk7P489Ud9iGjqbfefYXo8N+4S9Z/z1p/0fes8dtI9FZLlh+KOtwFYCpq1dfH5SMVa4v1mfXmvlISqef8/0jT28vBmWerKowu997BSbFM+fn8vvWRaLtEhwpYd5rJ8q1rJZV2sFf+Rgh1w69UI7yu6QzT3+ee9fm9DBO6nGgSuY/67+Z4y9glXHtZt72dwcxt4ZvNNmMfoyxlv+ls1SF9vnHvBf+fUz0p/8oHsAAAAASUVORK5CYII=";
+function dist2d(a, b2) {
+  return Math.sqrt((a.x - b2.x) ** 2 + (a.y - b2.y) ** 2);
+}
+function getAngle2D(a, b2) {
+  return (Math.atan2(b2.y - a.y, b2.x - a.x) / (Math.PI * 2) + 1) % 1;
+}
+function arrayPick(a) {
+  return a[Math.floor(Math.random() * a.length)];
+}
+function round2(x) {
+  return Math.abs(x) < 0.3 ? 0 : x;
+}
+function clamp(min, max, x) {
+  return Math.min(Math.max(x, min), max);
+}
+function randFloat() {
+  return Math.random();
+}
+function randPlusMinus(x) {
+  return (randFloat() - 0.5) * x * 2;
+}
+function getNoteFrequency(n) {
+  return Math.pow(1.059463094, n - 128) * 440;
+}
+function arrayShuffle(a) {
+  var j, x, i;
+  for (i = a.length; i; i--) {
+    j = Math.floor(Math.random() * i);
+    x = a[i - 1];
+    a[i - 1] = a[j];
+    a[j] = x;
+  }
+}
+function st(n) {
+  if (n == 1) {
+    return "1st";
+  } else if (n == 2) {
+    return "2nd";
+  } else if (n == 3) {
+    return "3rd";
+  } else {
+    return n + "th";
+  }
+}
+function addClass(obj, className) {
+  obj.classList.add(className);
+}
+function removeClass(obj, className) {
+  obj.classList.remove(className);
+}
+function newDomElement(parentNode, tagName, className) {
+  let a = document.createElement(tagName);
+  a.className = className;
+  parentNode.appendChild(a);
+  return a;
+}
+function getDomElement(name) {
+  return document.getElementById(name);
+}
+function removeDomElement(obj) {
+  obj.parentNode.removeChild(obj);
+}
+function lerp(a, b2, ratio) {
+  return a + (b2 - a) * ratio;
+}
+let _spriteCache = [];
+function getSprite(x, y, width, height) {
+  let a = [x, y, width, height].join(",");
+  if (!_spriteCache[a]) {
+    let canvas = document.createElement("canvas");
+    canvas.width = _z(width);
+    canvas.height = _z(height);
+    let ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(_sprites, x, y, width, height, 0, 0, _z(width), _z(height));
+    _spriteCache[a] = canvas.toDataURL();
+  }
+  return _spriteCache[a];
+}
+function replaceSpriteDomObject(obj, x, y, width, height, doNotResize = false) {
+  obj.style.background = "url(" + getSprite(x, y, width, height) + ")";
+  if (!doNotResize) {
+    obj.style.width = _z(width) + "px";
+    obj.style.height = _z(height) + "px";
+  }
+}
+function newSpriteDomObject(parentNode, x, y, width, height) {
+  let obj = document.createElement("div");
+  parentNode.appendChild(obj);
+  replaceSpriteDomObject(obj, x, y, width, height);
+  return obj;
+}
+function _z(a) {
+  return a * _zoom;
+}
+function _x(x) {
+  return (x + _padX) * _zoom;
+}
+function _y(y) {
+  return (y + _padY) * _zoom;
+}
+function _assert(condition) {
+  if (!IS_PROD_BUILD) {
+    if (!condition) {
+      document.body.style.background = "#f00";
+      document.title = "*** Assert failed, check console! ***";
+      throw new Error("Assert failed!");
+    }
+  }
+}
+function _exception(message) {
+  if (!IS_PROD_BUILD) {
+    throw new Error(message);
+  }
+}
+function pointInBox(p1, p2, width1, height1, width2, height2) {
+  if (p1.x > p2.x - width1 && p1.x < p2.x + width2 && p1.y > p2.y - height1 && p1.y < p2.y + height2) {
+    return true;
+  }
+  return false;
+}
+function _ticksToSeconds(ticks) {
+  return (ticks / 60).toFixed(1);
+}
+function setInnerHTML(name, s) {
+  let obj = getDomElement(name);
+  if (obj.dataset["a"] != s) {
+    obj.innerHTML = s;
+    obj.dataset["a"] = s;
+    obj.style.display = s ? "" : "none";
+  }
+}
+function playSound(n) {
+  zzfx(..._sounds[n]);
+}
+class Vec2D {
+  constructor(x = 0, y = 0) {
+    this.x = x;
+    this.y = y;
+  }
+  copyFrom(source) {
+    this.x = source.x;
+    this.y = source.y;
+  }
+  add(source) {
+    this.x += source.x;
+    this.y += source.y;
+  }
+  subtract(source) {
+    this.x -= source.x;
+    this.y -= source.y;
+  }
+  zero() {
+    this.x = 0;
+    this.y = 0;
+  }
+  normalize() {
+    let a;
+    a = Math.abs(this.x) + Math.abs(this.y);
+    if (a == 0) {
+      this.x = 1;
+      this.y = 0;
+    } else {
+      this.x /= a;
+      this.y /= a;
+    }
+  }
+}
+class Input {
+  constructor() {
+    this.keysPressed = Array();
+    this.keysJustPressed = Array();
+    this.keyboardUsedTick = 0;
+    this.psGamepadUsedTick = 0;
+    this.xboxGamepadUsedTick = 0;
+    this.gamepadButtonPressed = Array();
+    this.gamepadButtonJustPressed = Array();
+    this.actions = [null, null, null];
+    this.validKeys = ["w", "a", "s", "d", "z", "q", " ", "x", "arrowup", "arrowleft", "arrowdown", "arrowright", "escape"];
+  }
+  registerAction(index, text, callback) {
+    this.actions[index] = callback;
+    getDomElement("a" + index.toString()).style.display = "block";
+    getDomElement("b" + index.toString()).innerHTML = text;
+  }
+  deregisterAction(index) {
+    this.actions[index] = null;
+    getDomElement("a" + index.toString()).style.display = "none";
+  }
+  onKeyEvent(event) {
+    let a = event.key.toLowerCase();
+    if (this.validKeys.indexOf(a) === -1 || event.type != "keydown" && event.type != "keyup" || event.repeat) {
+      return;
+    }
+    this.keysPressed[a] = event.type == "keydown";
+    if (event.type == "keydown") {
+      this.keysJustPressed[a] = true;
+    }
+    this.keyboardUsedTick = _game.ticks;
+    event.preventDefault();
+  }
+  clearPressedKeys() {
+    this.validKeys.forEach((element) => {
+      this.keysJustPressed[element] = false;
+    });
+    this.gamepadButtonJustPressed[0] = false;
+    this.gamepadButtonJustPressed[1] = false;
+    this.gamepadButtonJustPressed[9] = false;
+  }
+  getSpeedAndDirection() {
+    let y = 0;
+    let x = 0;
+    let speed;
+    let direction;
+    x += this.keysPressed["arrowleft"] || this.keysPressed["a"] || this.keysPressed["q"] ? -1 : 0;
+    x += this.keysPressed["arrowright"] || this.keysPressed["d"] ? 1 : 0;
+    y += this.keysPressed["arrowup"] || this.keysPressed["w"] || this.keysPressed["z"] ? -1 : 0;
+    y += this.keysPressed["arrowdown"] || this.keysPressed["s"] ? 1 : 0;
+    if (_gpDown) {
+      x += (_gpPos.x - _gpDownPos.x) * 3 / _gpCanvas.height;
+      y += (_gpPos.y - _gpDownPos.y) * 3 / _gpCanvas.height;
+    }
+    let gamepads = navigator.getGamepads();
+    if (gamepads.length > 0 && gamepads[0]) {
+      if (round2(gamepads[0].axes[0]) || round2(gamepads[0].axes[1]) || gamepads[0].buttons[0].pressed || gamepads[0].buttons[1].pressed || gamepads[0].buttons[9].pressed) {
+        if (gamepads[0].id.match(/xbox|x-box|xinput|45e/i)) {
+          this.xboxGamepadUsedTick = _game.ticks;
+        } else {
+          this.psGamepadUsedTick = _game.ticks;
+        }
+        x += gamepads[0].axes[0];
+        y += gamepads[0].axes[1];
+      }
+      for (let i = 0; i < 10; i++) {
+        if (gamepads[0].buttons[i].pressed) {
+          if (!this.gamepadButtonPressed[i]) {
+            this.gamepadButtonJustPressed[i] = true;
+          }
+          this.gamepadButtonPressed[i] = true;
+        } else {
+          this.gamepadButtonPressed[i] = false;
+        }
+      }
+    }
+    x = clamp(-1, 1, x);
+    y = clamp(-1, 1, y);
+    if (round2(x) == 0 && round2(y) == 0) {
+      x = 0;
+      y = 0;
+    }
+    speed = clamp(0, 1, Math.abs(x) + Math.abs(y));
+    direction = Math.atan2(y, x);
+    return { "speed": speed, "direction": direction };
+  }
+  handleActions() {
+    if ((this.gamepadButtonJustPressed[0] || this.keysJustPressed[" "]) && this.actions[0]) {
+      this.actions[0].call();
+    }
+    if ((this.gamepadButtonJustPressed[1] || this.keysJustPressed["x"]) && this.actions[1]) {
+      this.actions[1].call();
+    }
+    if ((this.gamepadButtonJustPressed[9] || this.keysJustPressed["escape"]) && this.actions[2]) {
+      this.actions[2].call();
+    }
+  }
+  start() {
+    this.validKeys.forEach((element) => {
+      this.keysPressed[element] = false;
+    });
+    this.clearPressedKeys();
+    window.addEventListener("keydown", this.onKeyEvent.bind(this));
+    window.addEventListener("keyup", this.onKeyEvent.bind(this));
+  }
+}
+let _names = ["Devil", "Skully", "phone", "Goblin"];
+let _dialog;
+let _dialogIndex;
+let _dialogTimeout;
+function dialogShowLine(obj, line) {
+  let name = obj.getElementsByClassName("n")[0];
+  let text = obj.getElementsByClassName("t")[0];
+  removeClass(obj, "actor0");
+  removeClass(obj, "actor1");
+  removeClass(obj, "actor2");
+  removeClass(obj, "actor3");
+  addClass(obj, "u");
+  addClass(obj, "actor" + line[0]);
+  name.innerHTML = _names[line[0]];
+  text.innerHTML = line[2];
+  if (line[1] == 1) {
+    playSound(SOUND_SPEAK_1);
+  } else {
+    playSound(SOUND_SPEAK_2);
+  }
+  _input.registerAction(0, "Continue", dialogStep.bind(null));
+}
+function dialogEnd() {
+  if (_dialogTimeout) {
+    window.clearTimeout(_dialogTimeout);
+  }
+  removeClass(getDomElement("s1"), "u");
+  removeClass(getDomElement("s2"), "u");
+  removeClass(getDomElement("f1"), "v");
+  removeClass(getDomElement("f2"), "v");
+  _input.deregisterAction(0);
+  _input.deregisterAction(1);
+  _input.registerAction(2, "Pause", _game.onPauseClick.bind(_game));
+  _game.setPause(false);
+  if (_game.onDialogEnd) {
+    _game.onDialogEnd.call();
+  }
+}
+function dialogStep() {
+  _input.deregisterAction(0);
+  if (_dialogIndex >= _dialog.length) {
+    dialogEnd();
+    return;
+  }
+  let line = _dialog[_dialogIndex];
+  let obj = getDomElement("s" + line[1]);
+  let delay = line[3];
+  removeClass(obj, "u");
+  _dialogTimeout = window.setTimeout(dialogShowLine.bind(this, obj, line), delay ? 1200 : 200);
+  _dialogIndex++;
+}
+function dialogStart(dialog) {
+  _dialog = dialog;
+  _dialogIndex = 0;
+  _game.setPause(true, false);
+  _input.deregisterAction(2);
+  addClass(getDomElement("f1"), "v");
+  addClass(getDomElement("f2"), "v");
+  dialogStep();
+}
+function destroyThis() {
+  removeDomElement(this);
+}
+function emitParticle(x, y, spriteX, spriteY, width, height, animation, duration) {
+  let a;
+  a = newSpriteDomObject(_divLayer, spriteX, spriteY, width, height);
+  a.style.transform = "translateX(" + _z(x) + "px) translateY(" + _z(_floorHeight / 2 - height) + "px) translateZ(" + _z(y) + "px) ";
+  a.style.animation = animation + " " + duration + "ms forwards";
+  window.setTimeout(destroyThis.bind(a), duration);
+}
+let _stats;
+let _statsGlobal;
+let _statsIo;
+function statsReset() {
+  _stats = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+}
+function statsSend() {
+  _statsIo.emit(MESSAGE_RECORD, _stats);
+  statsReset();
+}
+function onStatsReceived(a) {
+  _statsGlobal = a;
+}
+function statsIncrease(n, count) {
+  _stats[n] += count;
+}
+function statsLine(s, n) {
+  return s + ": <b>" + (_stats[n] + _statsGlobal[n]) + "</b><br/>";
+}
+function statsInit() {
+  _statsGlobal = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  statsReset();
+  try {
+    throw 0;
+  } catch (e) {
+    _statsIo = { emit: function() {
+    }, on: function() {
+    }, connected: false };
+  }
+  _statsIo.on(MESSAGE_STATS, onStatsReceived);
+  _statsIo.on("connect", statsSend);
+}
+function saveLevelNumber(n) {
+  localStorage.setItem(LOCALSTORAGE_PREFIX + "l", n.toString());
+}
+function loadLevelNumber() {
+  let n = localStorage.getItem(LOCALSTORAGE_PREFIX + "l");
+  return n ? parseInt(n) : FIRST_LEVEL_NUMBER;
+}
+class GameObject {
+  constructor(position, width, height, name, description, objectType = OBJ_UNDEFINED) {
+    this.interactable = false;
+    this.domTransformExtra = "";
+    this.highlighted = false;
+    this.childObjects = [];
+    this.destroyed = false;
+    this.collidable = false;
+    this.stackHeight = 0;
+    this.padZ = 0;
+    this.cookedForTicks = 0;
+    this.cookedForTarget = 0;
+    this.canCatch = false;
+    this.domObject = newDomElement(_divLayer, "div", "o");
+    this.domObject.style.width = width + "px";
+    this.domObject.style.height = height + "px";
+    this.position = new Vec2D();
+    this.position.copyFrom(position);
+    this.velocity = new Vec2D();
+    this.name = name;
+    this.description = description;
+    this.objectType = objectType;
+    this.width = width;
+    this.height = height;
+  }
+  catch(obj) {
+    if (this.childObjects.length != 0 && this.childObjects[0] instanceof GameObjectContainer) {
+      this.childObjects[0].catch(obj);
+    } else {
+      obj.parentObject = this;
+      this.childObjects.push(obj);
+      obj.position.copyFrom(this.position);
+    }
+    return true;
+  }
+  giveToPlayer() {
+    _game.grabbedObject = this.childObjects[0];
+    this.childObjects[0].parentObject = null;
+    this.childObjects[0].onGrabbed();
+    this.childObjects.pop();
+  }
+  cook() {
+    this.childObjects.forEach((element) => {
+      element.cook();
+    });
+    if (this.cookedForTarget != 0) {
+      this.onCook();
+    }
+  }
+  onCook() {
+    if (na() && this.cookedForTicks == this.cookedForTarget) {
+      return;
+    }
+    this.cookedForTicks++;
+    if (this.cookedForTicks == Math.floor(this.cookedForTarget * 0.1)) {
+      emitParticle(this.position.x, this.position.y, 0, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.cookedForTicks == Math.floor(this.cookedForTarget * 0.7)) {
+      emitParticle(this.position.x, this.position.y, 10, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.cookedForTicks == Math.floor(this.cookedForTarget * 0.9)) {
+      emitParticle(this.position.x, this.position.y, 20, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.cookedForTicks == this.cookedForTarget) {
+      emitParticle(this.position.x, this.position.y, 30, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.cookedForTicks == Math.floor(this.cookedForTarget * 1.1)) {
+      emitParticle(this.position.x, this.position.y, 40, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.cookedForTicks == Math.floor(this.cookedForTarget * 1.2)) {
+      emitParticle(this.position.x, this.position.y, 50, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    }
+  }
+  onGrabbed() {
+  }
+  onDestroy() {
+  }
+  getDescription() {
+    let s = "<b>" + this.name + "</b><br/>" + this.description;
+    if (this.childObjects.length != 0) {
+      s += '<div class="b">Contains:<br/>';
+      this.childObjects.forEach((element) => {
+        s += "&nbsp;- " + element.name;
+        if (element.cookedForTarget != 0) {
+          s += " (cooked to " + Math.round(element.cookedForTicks / element.cookedForTarget * 100) + "%, " + (element.cookedForTarget >= element.cookedForTicks ? _ticksToSeconds(element.cookedForTarget - element.cookedForTicks) + "s left" : "overcooked") + ")";
+        }
+        s += "<br/>";
+      });
+      s += "</div>";
+    }
+    return s + this.getDescriptionExtra();
+  }
+  getDescriptionExtra() {
+    return "";
+  }
+  getIsGrabbed() {
+    if (this == _game.grabbedObject) {
+      return true;
+    }
+    if (this.parentObject) {
+      return this.parentObject.getIsGrabbed();
+    }
+    return false;
+  }
+  calculateCollision() {
+  }
+  moveAndSlide(delta) {
+    if (!(this instanceof GameObjectPlayer)) {
+      return;
+    }
+    let canMove = true;
+    let targetPosition = new Vec2D(0, 0);
+    targetPosition.x = this.position.x + this.velocity.x * (delta / 1e3);
+    targetPosition.y = this.position.y + this.velocity.y * (delta / 1e3);
+    _game.objects.forEach((element) => {
+      if (element.collidable) {
+        if (pointInBox(targetPosition, element.position, 10, 10, element.repeatWidth * 10, 10)) {
+          canMove = false;
+        }
+      }
+    });
+    if (targetPosition.x < -94 || targetPosition.x > 240 || targetPosition.y < -600 || targetPosition.y > 137) {
+      canMove = false;
+    }
+    if (canMove) {
+      this.position.copyFrom(targetPosition);
+    } else {
+      let a = new Vec2D(0, 0);
+      a.copyFrom(targetPosition);
+      a.subtract(this.position);
+      a.normalize();
+      this.position.x -= a.x * 0.1;
+      this.position.y -= a.y * 0.1;
+      this.velocity.zero();
+    }
+  }
+  updateChildObjectsPosition() {
+    this.childObjects.forEach((element) => {
+      element.position.copyFrom(this.position);
+      element.updateChildObjectsPosition();
+    });
+  }
+  updateSprite() {
+  }
+  updateHighlight() {
+    if (_game.ticks % 20 < 10) {
+      if (this.highlighted) {
+        this.domObject.style.opacity = "0.5";
+      }
+    } else {
+      this.domObject.style.opacity = "1";
+    }
+  }
+  getParentStackHeights() {
+    if (this.parentObject) {
+      return this.parentObject.stackHeight + this.parentObject.getParentStackHeights();
+    }
+    return 0;
+  }
+  update() {
+    let grabbed2 = 0;
+    if (_game.grabbedObject == this) {
+      this.position.copyFrom(_game.playerObject.position);
+      this.position.y += 0.2;
+      grabbed2 = 5;
+    } else {
+      grabbed2 += this.getParentStackHeights() + this.padZ;
+    }
+    this.updateSprite();
+    this.updateHighlight();
+    this.domObject.style.transform = "translateX(" + _z(this.position.x) + "px) translateY(" + _z(_floorHeight / 2 - this.height - grabbed2) + "px) translateZ(" + _z(this.position.y) + "px) " + this.domTransformExtra;
+  }
+}
+class GameObjectPlayer extends GameObject {
+  // speed: number;
+  // direction: number;
+  constructor(position) {
+    super(position, 10, 18, "", "");
+    this.domObject.style.width = _z(10) + "px";
+    this.domObject.style.height = _z(18) + "px";
+    this.domObjectBodyFront = newSpriteDomObject(this.domObject, 0, 2, 10, 18);
+    this.domObjectBodyBack = newSpriteDomObject(this.domObject, 10, 2, 10, 18);
+    this.domObjectShadow = newSpriteDomObject(this.domObject, 40, 40, 10, 10);
+    this.domObjectShadow.style.transform = "translateY(" + _z(12) + "px) rotateX(90deg)";
+    this.domObjectShadow.style.opacity = "0.5";
+  }
+  updateSprite() {
+    let moving;
+    moving = Math.abs(this.velocity.x) + Math.abs(this.velocity.y) > 2;
+    if (this.velocity.y < -2 && moving) {
+      this.domObjectBodyFront.style.display = "none";
+      this.domObjectBodyBack.style.display = "";
+    } else {
+      this.domObjectBodyFront.style.display = "";
+      this.domObjectBodyBack.style.display = "none";
+    }
+    if (_game.ticks % 20 == 0) {
+      if (moving) {
+        this.domTransformExtra = "rotate(-10deg)";
+        emitParticle(this.position.x + 5.5, this.position.y, 20, 70, 3, 3, "a2", 300);
+        playSound(SOUND_STEP_1);
+      } else {
+        this.domTransformExtra = "rotate(0deg)";
+      }
+    } else if (_game.ticks % 20 == 10) {
+      if (moving) {
+        this.domTransformExtra = "rotate(10deg)";
+        emitParticle(this.position.x + 1.5, this.position.y, 20, 70, 3, 3, "a2", 300);
+        playSound(SOUND_STEP_2);
+      } else {
+        this.domTransformExtra = "rotate(0deg)";
+      }
+    }
+  }
+}
+class GameObjectDeputy extends GameObject {
+  constructor(position) {
+    super(position, 10, 18, "Goblin", "The guy who runs the kitchen when you're not around");
+    this.domObject.style.width = _z(10) + "px";
+    this.domObject.style.height = _z(18) + "px";
+    this.domObjectBodyFront = newSpriteDomObject(this.domObject, 40, 2, 10, 18);
+  }
+}
+class GameObjectContainer extends GameObject {
+  constructor(position, width, height, name, description, spriteX, spriteY, objectType) {
+    super(position, width, height, name, description, objectType);
+    this.isOnFire = false;
+    this.seasoning = [0, 0];
+    this.domObject2 = newSpriteDomObject(this.domObject, spriteX, spriteY, width, height);
+    this.domObjectFire = newSpriteDomObject(this.domObject, 0, 0, 10, 40);
+    this.animationFrame = Math.floor(Math.random() * 5e3);
+    this.stackHeight = 2;
+    this.reset();
+  }
+  reset() {
+    this.childObjects = [];
+  }
+  getDescriptionExtra() {
+    let s = "";
+    if (this.seasoning[0]) {
+      s += "<br/>+ <b>" + this.seasoning[0] + " grams</b> of Chili";
+    }
+    if (this.seasoning[1]) {
+      s += "<br/>+ <b>" + this.seasoning[1] + " grams</b> of Pepper";
+    }
+    if (this.recipe) {
+      s += "<br/>Cooking <b>" + this.recipe.name + "</b>";
+    }
+    return s;
+  }
+  onGrabbed() {
+    if (_game.recipeToCook && _game.recipeToCook.status == RECIPE_STATUS_ACCEPTED) {
+      this.recipe = _game.recipeToCook;
+      _game.recipeToCook.status = RECIPE_STATUS_COOKING;
+      _game.recipeToCook = null;
+    }
+    this.isOnFire = false;
+  }
+  onDestroy() {
+    if (this.recipe && this.recipe.status == RECIPE_STATUS_COOKING) {
+      this.recipe.status = RECIPE_STATUS_NEW;
+    }
+  }
+  evaluate() {
+    _assert(this.recipe);
+    let stars = 5;
+    let i;
+    let j;
+    let n;
+    let alreadyDone = false;
+    let emptyDish = false;
+    let wrongContainer = 0;
+    let countMissing = 0;
+    let countExtra = 0;
+    let countRaw = 0;
+    let countUndercooked = 0;
+    let countOvercooked = 0;
+    let countPerfect = 0;
+    let seasoningOff = 0;
+    alreadyDone = false;
+    emptyDish = this.childObjects.length == 0;
+    wrongContainer = this.recipe.containerType != this.objectType ? 1 : 0;
+    for (j = OBJ_INGREDIENT_FIRST; j < OBJ_INGREDIENT_LAST + 1; j++) {
+      n = 0;
+      for (i = 0; i < this.childObjects.length; i++) {
+        if (this.childObjects[i].objectType == j) {
+          n++;
+        }
+      }
+      if (this.recipe.ingredients[j] > n) {
+        countMissing++;
+      }
+      if (this.recipe.ingredients[j] < n) {
+        countExtra++;
+      }
+    }
+    let cookPercent;
+    for (j = 0; i < this.childObjects.length; i++) {
+      _assert(this.childObjects[i].cookedForTarget != 0);
+      cookPercent = this.childObjects[i].cookedForTicks / this.childObjects[i].cookedForTarget;
+      if (cookPercent < 0.5) {
+        countRaw++;
+      } else if (cookPercent > 0.98 && cookPercent < 1.02) {
+        countPerfect++;
+      } else if (cookPercent < 0.8) {
+        countUndercooked++;
+      } else if (cookPercent > 1.2) {
+        countOvercooked++;
+      }
+    }
+    ;
+    if (this.seasoning[0] != this.recipe.seasoning[0] || this.seasoning[1] != this.recipe.seasoning[1]) {
+      seasoningOff = 1;
+    }
+    if (emptyDish) {
+      stars = 1;
+    } else {
+      stars = 5 - countMissing * 2 - countExtra * 1 - countRaw * 2 - countUndercooked * 0.5 - countOvercooked * 0.5 + countPerfect * 1 - seasoningOff * 0.5 - wrongContainer * 2;
+    }
+    stars = clamp(1, 5, stars);
+    let s = "";
+    let s1;
+    let problems = [];
+    if (stars == 1) {
+      s1 = "I won't comment this one";
+    } else {
+      if (wrongContainer) {
+        problems.push("cooked in the wrong cookware");
+      }
+      if (countRaw > 0) {
+        problems.push("something was raw");
+      }
+      if (countMissing > 0) {
+        problems.push("something was missing");
+      }
+      if (countExtra > 0) {
+        problems.push("I got more of something");
+      }
+      if (countUndercooked > 0) {
+        problems.push("something was a bit underdone");
+      }
+      if (countOvercooked > 0) {
+        problems.push("something was overdone");
+      }
+      if (seasoningOff) {
+        problems.push("the seasoning was off");
+      }
+      if (alreadyDone) {
+        problems.push("I got this earlier");
+      }
+      if (stars >= 4.5) {
+        s1 = "I loved it";
+        if (problems.length == 0 && countPerfect > 0) {
+          s1 = "It was perfect";
+        }
+      } else if (stars >= 3) {
+        s1 = "It was nice";
+      } else {
+        s1 = "Thanks";
+      }
+    }
+    s = s1;
+    if (problems.length > 0) {
+      s += ", although ";
+      s += problems.join(" and ");
+    }
+    s += ". " + stars + "/5 stars";
+    this.recipe.stars = stars;
+    statsIncrease(STATS_STARS_COLLECTED, stars);
+    dialogStart([[1, 1, s]]);
+  }
+  updateSprite() {
+    this.domObjectFire.style.display = this.isOnFire ? "" : "none";
+    if (this.isOnFire) {
+      this.cook();
+    }
+    if (_game.ticks % 8 == 0) {
+      this.animationFrame++;
+      let a = [10, 20, 10, 30, 20, 10, 30];
+      replaceSpriteDomObject(this.domObjectFire, a[this.animationFrame % 7], 40, 10, 10);
+    }
+  }
+}
+class GameObjectContainerPan extends GameObjectContainer {
+  constructor(position) {
+    super(position, 10, 10, "Pan", "A frying pan to cook something delicious", 50, 60, OBJ_PAN);
+  }
+}
+class GameObjectContainerPot extends GameObjectContainer {
+  constructor(position) {
+    super(position, 10, 10, "Small pot", "Foor soups? I guess", 0, 40, OBJ_POT);
+  }
+}
+class GameObjectSlot extends GameObject {
+  constructor(position) {
+    super(position, 10, 10, "Slot", "Place stuff here");
+    this.spawnPoint = false;
+    this.domObject2 = newSpriteDomObject(this.domObject, 10, 60, 10, 10);
+    this.domObject2.style.transform = "translateY(" + _z(10) + "px) rotateX(90deg)";
+    this.domObjectLabel = newDomElement(this.domObject, "div", "c1");
+    this.canCatch = true;
+    this.stackHeight = 10;
+    this.padZ = 15.1;
+  }
+  updateSprite() {
+    if (this.spawnPoint) {
+      if (this.spawnCount > 0) {
+        if (this.childObjects.length != 0 && this.childObjects[0] == this.spawnLast || _game.grabbedObject && _game.grabbedObject == this.spawnLast) {
+        } else {
+          let a;
+          if (this.spawnObjectType == OBJ_MEAT) {
+            a = new GameObjectMeat(new Vec2D(0, 0));
+          } else if (this.spawnObjectType == OBJ_SHROOM) {
+            a = new GameObjectShroom(new Vec2D(0, 0));
+          } else if (this.spawnObjectType == OBJ_CARROT) {
+            a = new GameObjectCarrot(new Vec2D(0, 0));
+          } else if (this.spawnObjectType == OBJ_PAN) {
+            a = new GameObjectContainerPan(new Vec2D(0, 0));
+          } else if (this.spawnObjectType == OBJ_POT) {
+            a = new GameObjectContainerPot(new Vec2D(0, 0));
+          } else {
+            _exception("Invalid spawnObjectType.");
+          }
+          _game.objects.push(a);
+          this.catch(a);
+          this.spawnCount--;
+          if (_coilActive) {
+            this.spawnCount = 9001;
+          }
+          this.spawnLast = a;
+          this.domObjectLabel.innerHTML = this.spawnCount != 0 ? "+" + (this.spawnCount > 9e3 ? "&#8734;" : this.spawnCount.toString()) : "";
+        }
+      }
+    }
+  }
+  setSpawn(objectType, count) {
+    this.spawnPoint = true;
+    this.spawnObjectType = objectType;
+    this.spawnCount = count;
+  }
+}
+class GameObjectSlotTrash extends GameObjectSlot {
+  constructor(position) {
+    super(position);
+    replaceSpriteDomObject(this.domObject, 20, 0, 20, 20);
+    this.name = "Cerberos";
+    this.description = "A sweet pup with three heads and a few endless stomachs";
+    removeDomElement(this.domObject2);
+    this.width = 20;
+    this.height = 20;
+    this.domObject.style.width = _z(this.width) + "px";
+    this.domObject.style.height = _z(this.height) + "px";
+    this.padZ = 0;
+  }
+  catch(obj) {
+    _game.destroyObjectRecursively(obj);
+    return true;
+  }
+}
+class GameObjectSlotChute extends GameObjectSlot {
+  constructor(position) {
+    super(position);
+    this.name = "Chute";
+    this.description = "Place the finished food here";
+    this.domObjectLabel.innerHTML = "Ready!";
+  }
+  catch(obj) {
+    if (!_game.evaluate()) {
+      return false;
+    }
+    if (obj instanceof GameObjectContainer && obj.recipe) {
+      obj.recipe.status = RECIPE_STATUS_DONE;
+    }
+    _game.destroyObjectRecursively(obj);
+    return true;
+  }
+}
+class GameObjectIngredient extends GameObject {
+  // so we can use a simple "typeof" call
+}
+class GameObjectWall extends GameObject {
+  // repeatHeight: number;
+  constructor(position, width = 1, height = 1, zHeight = 1) {
+    super(position, 10, 10, "", "");
+    this.collidable = true;
+    this.domObjectTop = newSpriteDomObject(this.domObject, 40, 70, 10, 10);
+    this.domObjectLeft = newSpriteDomObject(this.domObject, 30, 70, 10, 10);
+    this.domObjectRight = newSpriteDomObject(this.domObject, 30, 70, 10, 10);
+    this.domObjectFront = newSpriteDomObject(this.domObject, 30, 70, 10, 10);
+    this.domObjectTop.className = "bt";
+    this.domObjectLeft.className = "bl";
+    this.domObjectRight.className = "br";
+    this.domObjectFront.className = "bf";
+    this.repeatWidth = width;
+    this.domObjectFront.style.width = this.domObjectTop.style.width = _z(width * 10) + "px";
+    this.domObjectRight.style.left = _z((width - 1) * 10) + "px";
+    this.domObjectTop.style.top = this.domObjectFront.style.top = this.domObjectLeft.style.top = this.domObjectRight.style.top = -_z((zHeight - 1) * 10) + "px";
+    this.domObjectFront.style.height = this.domObjectRight.style.height = this.domObjectLeft.style.height = _z(zHeight * 10) + "px";
+  }
+}
+class GameObjectCountertop extends GameObjectWall {
+  constructor(position, width = 1, height = 1, zHeight = 1) {
+    super(position, width, height, zHeight);
+    replaceSpriteDomObject(this.domObjectTop, 30, 60, 10, 10, true);
+    replaceSpriteDomObject(this.domObjectLeft, 20, 60, 10, 10, true);
+    replaceSpriteDomObject(this.domObjectRight, 20, 60, 10, 10, true);
+    replaceSpriteDomObject(this.domObjectFront, 20, 60, 10, 10, true);
+  }
+}
+class GameObjectRecipe extends GameObject {
+  constructor(position, name, containerType, ingredients, seasoning) {
+    super(position, 10, 10, name, "");
+    this.containerType = containerType;
+    this.ingredients = ingredients;
+    this.seasoning = seasoning;
+    replaceSpriteDomObject(this.domObject, 0, 70, 10, 10);
+    this.status = RECIPE_STATUS_NEW;
+  }
+  getDescriptionExtra() {
+    let s = "";
+    let a;
+    s += "<br/>";
+    s += "- grab a <b>" + (this.containerType == OBJ_PAN ? "Pan" : "Small Pot") + "</b><br/>";
+    if (this.ingredients[OBJ_CARROT]) {
+      s += "- add <b>" + this.ingredients[OBJ_CARROT] + " pcs Carrot</b><br/>";
+      if (this.ingredients[OBJ_MEAT]) {
+        a = 10;
+      } else if (this.ingredients[OBJ_SHROOM]) {
+        a = 23;
+      } else {
+        a = 30;
+      }
+      s += "- cook for <b>" + a + " seconds</b><br/>";
+    }
+    if (this.ingredients[OBJ_MEAT]) {
+      s += "- add <b>" + this.ingredients[OBJ_MEAT] + " pcs Meat</b><br/>";
+      if (this.ingredients[OBJ_SHROOM]) {
+        a = 13;
+      } else {
+        a = 20;
+      }
+      s += "- cook for <b>" + a + " seconds</b><br/>";
+    }
+    if (this.seasoning[0]) {
+      s += "- add <b>" + this.seasoning[0] + " grams of Chili</b><br/>";
+    }
+    if (this.seasoning[1]) {
+      s += "- add <b>" + this.seasoning[1] + " grams of Pepper</b><br/>";
+    }
+    if (this.ingredients[OBJ_SHROOM]) {
+      s += "- add <b>" + this.ingredients[OBJ_SHROOM] + " pcs of Fire shroom</b><br/>";
+      s += "- cook for <b>7 seconds</b><br/>";
+    }
+    s += "- serve hot<br/>";
+    if (this.stars) {
+      s += "<br/>";
+      s += "Got <b>" + this.stars + "/5 stars";
+    }
+    return s;
+  }
+  updateSprite() {
+    this.domObject.style.filter = this.status == RECIPE_STATUS_NEW ? "" : "grayscale(1.0)";
+  }
+}
+class GameObjectMeat extends GameObjectIngredient {
+  constructor(position) {
+    super(position, 10, 18, "Meat", "Tasty but kinda raw", OBJ_MEAT);
+    this.domObject2 = newSpriteDomObject(this.domObject, 50, 2, 10, 18);
+    this.cookedForTarget = 1200;
+  }
+}
+class GameObjectShroom extends GameObjectIngredient {
+  constructor(position) {
+    super(position, 10, 10, "Fire shroom", "Mushroom", OBJ_SHROOM);
+    this.domObject2 = newSpriteDomObject(this.domObject, 0, 60, 10, 10);
+    this.cookedForTarget = 420;
+  }
+}
+class GameObjectCarrot extends GameObjectIngredient {
+  constructor(position) {
+    super(position, 10, 10, "Fresh carrot", "Yummie", OBJ_CARROT);
+    this.domObject2 = newSpriteDomObject(this.domObject, 40, 60, 10, 10);
+    this.cookedForTarget = 1800;
+  }
+}
+class GameObjectSeasoning extends GameObject {
+  constructor(position) {
+    super(position, 10, 10, "Chili and pepper", "For the perfect flavor");
+    this.domObject2 = newSpriteDomObject(this.domObject, 50, 40, 10, 10);
+  }
+}
+class Game {
+  constructor() {
+    this.maxSpeed = 100;
+    this.paused = false;
+    this.dialogOnStart = null;
+    this.onDialogEnd = null;
+    this.welcomePaused = false;
+    this.pats = 0;
+    this.perfLastFrames = 0;
+    this.perfLevel = 3;
+    this.perfCheckFails = 0;
+    this.frames = 0;
+    this.ticks = 0;
+    this.lastFrameTime = performance.now();
+  }
+  loadLevel(n) {
+    let stock = [];
+    let recipes = [];
+    getDomElement("f1").classList.remove("w");
+    getDomElement("f2").classList.remove("w");
+    this.lastLevelNumber = n;
+    if (n > 1) {
+      saveLevelNumber(n);
+    }
+    _divLayer.innerHTML = '<div id="l0">' + (this.perfLevel > 2 ? '<div id="l1"></div>' : "") + (this.perfLevel > 1 ? '<div id="l2"></div>' : "") + '<div id="l3"></div>' + (n > 1 ? '<div id="l4"></div>' : "") + "</div>";
+    this.objects = [];
+    this.grabbedObject = null;
+    this.dialogOnStart = null;
+    this.onDialogEnd = null;
+    this.paused = false;
+    this.levelFinished = false;
+    _input.deregisterAction(0);
+    _input.deregisterAction(1);
+    _input.deregisterAction(2);
+    _input.registerAction(2, "Pause", _game.onPauseClick.bind(_game));
+    this.objects.push(new GameObjectPlayer(new Vec2D(170, 100)));
+    if (n > 1) {
+      this.objects.push(new GameObjectDeputy(new Vec2D(170, 50)));
+      this.objects.push(new GameObjectWall(new Vec2D(0, 0), 14, 1, 2));
+      this.objects.push(new GameObjectWall(new Vec2D(140, 0), 3, 1, 1));
+      this.objects.push(new GameObjectWall(new Vec2D(170, 0), 3, 1, 2));
+      this.objects.push(new GameObjectWall(new Vec2D(0, 120), 20, 1, 1));
+      this.objects.push(new GameObjectWall(new Vec2D(0, 110)));
+      this.objects.push(new GameObjectWall(new Vec2D(190, 110)));
+      this.objects.push(new GameObjectSlot(new Vec2D(90, 80)));
+      this.objects.push(new GameObjectSlot(new Vec2D(110, 80)));
+      this.objects.push(new GameObjectSlot(new Vec2D(130, 80)));
+      this.objects.push(new GameObjectSlot(new Vec2D(110, 100)));
+      this.objects.push(new GameObjectCountertop(new Vec2D(10, 10), 11, 1, 1));
+      this.objects.push(new GameObjectCountertop(new Vec2D(140, 10), 3, 1, 1));
+      this.objects.push(new GameObjectSlotChute(new Vec2D(150, 10)));
+      this.objects.push(new GameObjectCountertop(new Vec2D(80, 80), 7, 1, 1));
+      this.objects.push(new GameObjectCountertop(new Vec2D(110, 90)));
+      this.objects.push(new GameObjectCountertop(new Vec2D(110, 100)));
+      this.objects.push(new GameObjectCountertop(new Vec2D(110, 110)));
+    }
+    if (n > 2) {
+      this.objects.push(new GameObjectSlotTrash(new Vec2D(180, 10)));
+    }
+    if (n > 3) {
+      this.objects.push(new GameObjectSlot(new Vec2D(110, 10)));
+      this.objects.push(new GameObjectSeasoning(new Vec2D(110, 10)));
+      this.objects[this.objects.length - 2].catch(this.objects[this.objects.length - 1]);
+    }
+    this.playerObject = this.objects[0];
+    switch (n) {
+      // a dummy level for the welcome screen
+      case 0:
+        break;
+      case 1:
+        this.dialogOnStart = [
+          [0, 2, "Ahh... what a wonderful day!"],
+          [0, 2, "The temperature is sweet, the weather is just perfect...", 1],
+          [0, 2, "A really wonderful day!", 1],
+          [0, 2, "*sigh* I am bored.", 1],
+          [2, 2, "*ring-ring*", 1],
+          [0, 2, "Hello, Devil speaking!"],
+          [1, 1, "Hey Dev, this is Skully!"],
+          [0, 2, "Death, what a nice surprise! How's it going?"],
+          [1, 1, "Great, great. Listen. By any chance..."],
+          [1, 1, "Is that restaurant of yours still around?"],
+          [0, 2, "Yeah, it is. But--"],
+          [1, 1, "Great! So I'll have a party tonight with friends and we want to have something delicious and thought you could help us out!"],
+          [0, 2, "Sure, but--"],
+          [1, 1, "Thanks, I'll send some meat over, you're the best!"],
+          [2, 1, "*click*"],
+          [0, 2, "I better get going...", 1]
+        ];
+        this.onDialogEnd = this.loadNextLevelDelayed.bind(this);
+        break;
+      case 2:
+        stock = [0, 2, 0, 0, 3];
+        recipes = [
+          ["Fried foe", OBJ_PAN, [0, 1], [0, 0]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "It's been a while. How do you do?"],
+          [0, 2, "Hey Goblin! All fine, thanks. I need to cook for Skully, do we have pans around?"],
+          [3, 1, "Sure we have! Just pick the recipe first."],
+          [3, 1, "And don't worry they still love to be cooked."],
+          [3, 1, "Just don't burn them....", 1]
+        ];
+        break;
+      case 3:
+        stock = [0, 4, 0, 0, 3];
+        recipes = [
+          ["Fried foe", OBJ_PAN, [0, 1], [0, 0]],
+          ["Fried foe", OBJ_PAN, [0, 1], [0, 0]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "Look who came by! Your favorite three-in-one pup, Cerberos!"],
+          [3, 1, "I guess he can help you out with leftovers."],
+          [3, 1, "Also, Skully asked for two more."]
+        ];
+        break;
+      case 4:
+        stock = [0, 4, 0, 0, 3];
+        recipes = [
+          ["Spicy fried friends", OBJ_PAN, [0, 2], [10, 0]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "I just found some spices."]
+        ];
+        break;
+      case 5:
+        stock = [0, 2, 0, 4, 3];
+        recipes = [
+          ["Fred and vegs", OBJ_PAN, [0, 1, 0, 2], [0, 5]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "I found some stuff in the fridge.<br/>Might come handy."]
+        ];
+        break;
+      case 6:
+        stock = [0, 2, 0, 3, 3, 3];
+        recipes = [
+          ["Carrot soup", OBJ_POT, [0, 0, 0, 3], [0, 5]],
+          ["Fried foe", OBJ_PAN, [0, 1], [0, 0]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "Look! Pots!"]
+        ];
+        break;
+      case 7:
+        stock = [0, 1, 3, 3, 3, 3];
+        recipes = [
+          ["Super soupper", OBJ_POT, [0, 0, 2, 2], [5, 15]],
+          ["Fried foe", OBJ_PAN, [0, 1], [0, 0]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "Another dinner for two?"],
+          [3, 1, "Erm... not for us. Of course.", 1]
+        ];
+        break;
+      case 8:
+        stock = [0, 4, 3, 3, 3, 3];
+        recipes = [
+          ["Fred and vegs", OBJ_PAN, [0, 1, 0, 2], [0, 5]],
+          ["Spicy fried friends", OBJ_PAN, [0, 2], [10, 0]],
+          ["All in!", OBJ_POT, [0, 1, 1, 1], [10, 5]]
+        ];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "Skully called and..."]
+        ];
+        break;
+      case 9:
+        stock = [0, 4, 3, 3, 3, 3];
+        this.dialogOnStart = [
+          [3, 1, "Hey Boss!"],
+          [3, 1, "No orders for today, but--"],
+          [0, 2, "Say no more! I take the week off!"]
+        ];
+        this.onDialogEnd = this.finishGame.bind(this);
+        break;
+      default:
+        _exception("invalid level");
+        break;
+    }
+    let i;
+    for (i = 0; i < 6; i++) {
+      if (stock[i]) {
+        this.objects.push(new GameObjectSlot(new Vec2D(10 + (i - 1) * 20, 10)));
+        this.objects[this.objects.length - 1].setSpawn(i, stock[i]);
+      }
+    }
+    for (i = 0; i < recipes.length; i++) {
+      this.objects.push(new GameObjectRecipe(new Vec2D(20, 80 - i * 10), recipes[i][0], recipes[i][1], recipes[i][2], recipes[i][3]));
+    }
+    if (this.dialogOnStart) {
+      window.setTimeout(dialogStart.bind(null, this.dialogOnStart), 1e3);
+    }
+    if (n >= FIRST_LEVEL_NUMBER) {
+      statsIncrease(STATS_LEVELS_STARTED, 1);
+    }
+  }
+  checkAndFixPerformance() {
+    let fps;
+    let b2;
+    fps = this.frames - this.perfLastFrames;
+    if (fps < PERF_MIN_FPS) {
+      this.perfCheckFails++;
+    }
+    if (this.perfCheckFails > 3) {
+      this.perfLevel--;
+      this.perfCheckFails = 0;
+      console.log("Performance is too low (~" + fps + " FPS), trying to remove elements to increase it.");
+      if (this.perfLevel == 2) {
+        b2 = getDomElement("l1");
+        if (b2) {
+          removeDomElement(b2);
+        }
+      }
+      if (this.perfLevel == 1) {
+        b2 = getDomElement("l2");
+        if (b2) {
+          removeDomElement(b2);
+        }
+      }
+    }
+    this.perfLastFrames = this.frames;
+  }
+  finishGame() {
+    getDomElement("f1").classList.add("w");
+    getDomElement("f2").classList.add("w");
+    window.setTimeout(this.setPause.bind(this, true, true), 1500);
+  }
+  loadNextLevel() {
+    getDomElement("f1").classList.add("w");
+    getDomElement("f2").classList.add("w");
+    window.setTimeout(this.loadLevel.bind(this, this.lastLevelNumber + 1), 500);
+  }
+  loadNextLevelDelayed() {
+    window.setTimeout(this.loadNextLevel.bind(this), 300);
+  }
+  handleInput() {
+    let a = _input.getSpeedAndDirection();
+    _input.handleActions();
+    _input.clearPressedKeys();
+    this.playerObject.velocity.x = lerp(this.playerObject.velocity.x, Math.cos(a.direction) * a.speed * this.maxSpeed, 0.3);
+    this.playerObject.velocity.y = lerp(this.playerObject.velocity.y, Math.sin(a.direction) * a.speed * this.maxSpeed, 0.3);
+    if (_input.xboxGamepadUsedTick > _input.keyboardUsedTick && _input.xboxGamepadUsedTick > _input.psGamepadUsedTick) {
+      document.body.classList.remove("ah");
+      document.body.classList.add("ag");
+      document.body.classList.remove("ak");
+    } else if (_input.psGamepadUsedTick > _input.keyboardUsedTick && _input.psGamepadUsedTick > _input.xboxGamepadUsedTick) {
+      document.body.classList.add("ah");
+      document.body.classList.remove("ag");
+      document.body.classList.remove("ak");
+    } else if (_input.keyboardUsedTick > _input.psGamepadUsedTick && _input.keyboardUsedTick > _input.xboxGamepadUsedTick) {
+      document.body.classList.remove("ah");
+      document.body.classList.remove("ag");
+      document.body.classList.add("ak");
+    }
+  }
+  destroyObjectRecursively(obj) {
+    obj.childObjects.forEach((element) => {
+      this.destroyObjectRecursively(element);
+    });
+    obj.onDestroy();
+    obj.destroyed = true;
+  }
+  cleanupDestroyedObjects() {
+    let i;
+    for (i = this.objects.length; i--; i >= 0) {
+      if (this.objects[i].destroyed) {
+        removeDomElement(this.objects[i].domObject);
+        this.objects.splice(i, 1);
+      }
+    }
+  }
+  updateDescription() {
+    let description = "";
+    if (this.grabbedObject) {
+      description += "Carrying:<br/>";
+      description += '<div class="b">';
+      description += this.grabbedObject.getDescription();
+      description += "</div>";
+    }
+    if (this.nearestDropTarget) {
+      description += "Drop target:";
+      description += '<div class="b">';
+      if (this.nearestDropTarget.childObjects.length != 0) {
+        description += this.nearestDropTarget.childObjects[0].getDescription();
+      } else {
+        description += this.nearestDropTarget.getDescription();
+      }
+      description += "</div>";
+    } else if (this.nearestGrabTarget) {
+      description += "In front of you:";
+      description += '<div class="b">';
+      if (this.nearestGrabTarget.childObjects.length != 0) {
+        description += this.nearestGrabTarget.childObjects[0].getDescription();
+      } else {
+        description += this.nearestGrabTarget.getDescription();
+      }
+      description += "</div>";
+    } else if (this.nearestObject) {
+      description += "In front of you:";
+      description += '<div class="b">';
+      description += this.nearestObject.getDescription();
+      description += "</div>";
+    }
+    let a = null;
+    let b2 = "";
+    if (this.grabbedObject instanceof GameObjectContainer && this.grabbedObject.recipe) {
+      a = this.grabbedObject.recipe;
+    } else if (this.nearestGrabTarget && this.nearestGrabTarget.childObjects.length != 0 && this.nearestGrabTarget.childObjects[0] instanceof GameObjectContainer && this.nearestGrabTarget.childObjects[0].recipe) {
+      a = this.nearestGrabTarget.childObjects[0].recipe;
+    } else if (this.nearestDropTarget && this.nearestDropTarget.childObjects.length != 0 && this.nearestDropTarget.childObjects[0] instanceof GameObjectContainer && this.nearestDropTarget.childObjects[0].recipe) {
+      a = this.nearestDropTarget.childObjects[0].recipe;
+    } else if (this.recipeToCook) {
+      a = this.recipeToCook;
+      description += '<div class="c">';
+      description += "Pick up a pan or pot to start the recipe.";
+      description += "</div>";
+    }
+    if (a) {
+      b2 = a.getDescription();
+    }
+    let status = "";
+    let starsMax = 0;
+    let starsLeft;
+    let starsCollected = 0;
+    this.objects.forEach((element) => {
+      if (element instanceof GameObjectRecipe) {
+        status += "<b>" + element.name + "</b><br/>";
+        starsMax += 5;
+        if (element.stars) {
+          starsCollected += element.stars;
+          status += element.stars + "/5<br/>";
+        } else {
+          status += "(new)<br/>";
+        }
+      }
+    });
+    starsLeft = Math.max(starsMax / 5 * 4 - starsCollected, 0);
+    status += "<br/>";
+    status += "<b>" + starsCollected + " stars collected</b> of " + starsMax + ".<br/>";
+    status += "You need " + starsLeft + " more to finish.";
+    if (_statsIo["connected"]) {
+      status += "<br/>";
+      status += "<br/>";
+      status += "<b>Global stats:</b><br/>";
+      status += statsLine("Foods served", STATS_FOODS_SERVED);
+      status += statsLine("Fires started", STATS_FIRES_STARTED);
+      status += statsLine("Stars collected", STATS_STARS_COLLECTED);
+      status += statsLine("Perfect foods", STATS_FOODS_PERFECT);
+      status += statsLine("Total pats", STATS_PATS);
+    }
+    let newLevelFinished = this.lastLevelNumber > 1 && this.lastLevelNumber != 9 && starsLeft <= 0;
+    if (!this.levelFinished && newLevelFinished) {
+      window.setTimeout(dialogStart.bind(null, [[3, 1, (this.lastLevelNumber == 2 ? "Wow! " : "") + "You completed all orders!<br/>Check your action buttons to proceed to the next level."]]), 1e3);
+      statsIncrease(STATS_LEVELS_FINISHED, 1);
+    }
+    this.levelFinished = newLevelFinished;
+    setInnerHTML("r1", b2);
+    setInnerHTML("r2", description);
+    setInnerHTML("r3", status);
+  }
+  updateGrabDropTargets() {
+    let a;
+    let b2;
+    let grabSlot;
+    let grabDistanceMin = 9999;
+    let dropSlot;
+    let dropDistanceMin = 9999;
+    let obj;
+    let objDistanceMin = 9999;
+    let canDropHere;
+    for (a of this.objects) {
+      a.highlighted = false;
+      if (a.canCatch) {
+        b2 = dist2d(a.position, this.playerObject.position);
+        canDropHere = true;
+        if (this.grabbedObject) {
+          if (a.childObjects.length != 0) {
+            canDropHere = false;
+            if (a.childObjects[0] instanceof GameObjectContainer && (this.grabbedObject instanceof GameObjectIngredient || this.grabbedObject && this.grabbedObject instanceof GameObjectSeasoning)) {
+              canDropHere = true;
+            }
+          }
+        }
+        if (a.childObjects.length != 0 && !this.grabbedObject) {
+          if (b2 < grabDistanceMin) {
+            grabDistanceMin = b2;
+            grabSlot = a;
+          }
+        } else {
+          if (canDropHere && b2 < dropDistanceMin) {
+            dropDistanceMin = b2;
+            dropSlot = a;
+          }
+        }
+      } else if (a instanceof GameObject && !(a instanceof GameObjectPlayer || a instanceof GameObjectSlot || a instanceof GameObjectWall)) {
+        b2 = dist2d(a.position, this.playerObject.position);
+        if (b2 < objDistanceMin) {
+          objDistanceMin = b2;
+          obj = a;
+        }
+      }
+    }
+    this.nearestGrabTarget = null;
+    this.nearestDropTarget = null;
+    this.nearestObject = null;
+    if (objDistanceMin <= MAX_GRAB_DISTANCE && !obj.getIsGrabbed()) {
+      this.nearestObject = obj;
+      this.nearestObject.highlighted = true;
+    }
+    if (grabDistanceMin <= MAX_GRAB_DISTANCE) {
+      this.nearestGrabTarget = grabSlot;
+      this.nearestGrabTarget.highlighted = true;
+      if (this.nearestGrabTarget.childObjects.length != 0) {
+        this.nearestGrabTarget.childObjects[0].highlighted = true;
+      }
+    }
+    if (dropDistanceMin <= MAX_DROP_DISTANCE) {
+      this.nearestDropTarget = dropSlot;
+      this.nearestDropTarget.highlighted = true;
+      if (this.nearestDropTarget.childObjects.length != 0) {
+        this.nearestDropTarget.childObjects[0].highlighted = true;
+      }
+    }
+  }
+  onFrame() {
+    let delta = 1e3 / 60;
+    let now = performance.now();
+    this.frames++;
+    this.handleInput();
+    if (!this.paused && !this.welcomePaused) {
+      let scale = window.innerHeight / 1080 * 1.2;
+      while (this.lastFrameTime < now) {
+        this.ticks += 1;
+        this.objects.forEach((element) => {
+          element.update();
+          element.moveAndSlide(delta);
+          element.updateChildObjectsPosition();
+        });
+        this.lastFrameTime += delta;
+      }
+      _divLayer.style.transform = "scale(" + scale + ") perspective(800px) translateY(200px)";
+      _divLayer.style.left = window.innerWidth / 2 - _z(_floorWidth) / 2 + "px";
+      _divLayer.style.transformOrigin = _floorWidth * 0.5 + this.playerObject.position.x + "px " + this.playerObject.position.y * 0.5 + "px";
+      this.updateGrabDropTargets();
+      this.updateActions();
+      this.updateDescription();
+      this.cleanupDestroyedObjects();
+    }
+    window.requestAnimationFrame(this.onFrame.bind(this));
+  }
+  onDropGrabbedObject() {
+    _assert(this.grabbedObject);
+    _assert(this.nearestDropTarget);
+    if (this.nearestDropTarget.catch(this.grabbedObject)) {
+      this.grabbedObject = null;
+    }
+    playSound(SOUND_DROP);
+  }
+  onGrabObject() {
+    _assert(this.nearestGrabTarget);
+    this.nearestGrabTarget.giveToPlayer();
+    playSound(SOUND_PICK_UP);
+  }
+  onLightObject() {
+    _assert(this.nearestGrabTarget);
+    _assert(this.nearestGrabTarget.childObjects[0]);
+    this.nearestGrabTarget.childObjects[0].isOnFire = true;
+    playSound(SOUND_FRYING);
+    statsIncrease(STATS_FIRES_STARTED, 1);
+  }
+  onPauseClick() {
+    this.setPause(!this.paused, true);
+  }
+  onReloadLevelClick() {
+    this.loadLevel(this.lastLevelNumber);
+    this.setPause(false);
+  }
+  onNextLevelClick() {
+    this.loadNextLevelDelayed();
+  }
+  onAcceptRecipe() {
+    _assert(this.nearestObject);
+    if (this.recipeToCook && this.recipeToCook.status == RECIPE_STATUS_ACCEPTED) {
+      this.recipeToCook.status = RECIPE_STATUS_NEW;
+    }
+    this.recipeToCook = this.nearestObject;
+    this.recipeToCook.status = RECIPE_STATUS_ACCEPTED;
+    statsIncrease(STATS_FOODS_STARTED, 1);
+  }
+  evaluate() {
+    _assert(this.grabbedObject);
+    if (!(this.grabbedObject instanceof GameObjectContainer)) {
+      dialogStart([[0, 2, "Hmm... maybe I should not serve this."]]);
+      return false;
+    }
+    if (!this.grabbedObject.recipe) {
+      dialogStart([[0, 2, "Ooof, I forgot the recipe!"]]);
+      return false;
+    }
+    this.grabbedObject.evaluate();
+    statsIncrease(STATS_FOODS_SERVED, 1);
+    if (this.grabbedObject.recipe.stars == 5) {
+      statsIncrease(STATS_FOODS_PERFECT, 1);
+    }
+    return true;
+  }
+  onAddSeasoning(n) {
+    this.nearestDropTarget.childObjects[0].seasoning[n]++;
+    playSound(SOUND_SEASONING);
+  }
+  onPetCerberus() {
+    this.pats++;
+    if (this.pats % 3 == 0) {
+      emitParticle(this.playerObject.position.x, this.playerObject.position.y, 30, 50, 10, 10, "a3", 3e3);
+      playSound(SOUND_BLIP);
+    } else if (this.pats % 3 == 1) {
+      playSound(SOUND_PET_1);
+    } else {
+      playSound(SOUND_PET_2);
+    }
+    statsIncrease(STATS_PATS, 1);
+  }
+  updateActions() {
+    _input.deregisterAction(0);
+    _input.deregisterAction(1);
+    if (!this.grabbedObject && this.levelFinished) {
+      _input.registerAction(1, "Next level", this.onNextLevelClick.bind(this));
+    }
+    if (!this.grabbedObject && this.nearestObject && this.nearestObject instanceof GameObjectRecipe && this.nearestObject.status != RECIPE_STATUS_ACCEPTED) {
+      _input.registerAction(0, "Accept", this.onAcceptRecipe.bind(this));
+    } else {
+      if (this.grabbedObject) {
+        if (this.nearestDropTarget) {
+          if (this.grabbedObject instanceof GameObjectSeasoning && this.nearestDropTarget.childObjects.length != 0 && this.nearestDropTarget.childObjects[0] instanceof GameObjectContainer) {
+            _input.registerAction(0, "Add chili", this.onAddSeasoning.bind(this, 0));
+            _input.registerAction(1, "Add pepper", this.onAddSeasoning.bind(this, 1));
+          } else {
+            _input.registerAction(0, "Drop", this.onDropGrabbedObject.bind(this));
+          }
+        }
+      } else {
+        if (this.nearestDropTarget && this.nearestDropTarget instanceof GameObjectSlotTrash) {
+          _input.registerAction(0, "Pet", this.onPetCerberus.bind(this));
+        } else if (this.nearestGrabTarget) {
+          _input.registerAction(0, "Grab", this.onGrabObject.bind(this));
+          if (this.nearestGrabTarget.childObjects.length != 0 && this.nearestGrabTarget.childObjects[0] instanceof GameObjectContainer && !this.nearestGrabTarget.childObjects[0].isOnFire) {
+            _input.registerAction(1, "Light it", this.onLightObject.bind(this));
+          }
+        }
+      }
+    }
+  }
+  setPause(value, showMenu = false) {
+    this.paused = value;
+    if (value && showMenu) {
+      getDomElement("o2").style.display = "block";
+    }
+    if (!value) {
+      getDomElement("o2").style.display = "none";
+    }
+  }
+  start() {
+    this.loadLevel(0);
+    this.onFrame();
+    window.setInterval(this.checkAndFixPerformance.bind(this), 1e3);
+  }
+}
+let _gpDown = false;
+let _gpDownPos = new Vec2D(0, 0);
+let _gpPos = new Vec2D(0, 0);
+let _gpCanvas;
+let _gpCtx;
+let _gpButtonMPos;
+let _gpButtonAPos;
+let _gpButtonBPos;
+let _gpButtonsPressed;
+let _gpButtonsJustPressed;
+let _gpH = 20;
+function gpRedraw() {
+  _gpCtx.clearRect(0, 0, _gpCanvas.width, _gpCanvas.height);
+  _gpCtx.strokeStyle = "#fff";
+  _gpCtx.fillStyle = "#fff";
+  _gpCtx.lineWidth = 3;
+  _gpCtx.font = _gpH * 1.5 + "px bahnschrift";
+  _gpCtx.beginPath();
+  _gpCtx.arc(_gpPos.x, _gpPos.y, _gpH * 2, 0, Math.PI * 2);
+  _gpCtx.stroke();
+  _gpCtx.beginPath();
+  _gpCtx.arc(_gpButtonAPos.x, _gpButtonAPos.y, _gpH, 0, Math.PI * 2);
+  _gpCtx.stroke();
+  _gpCtx.beginPath();
+  _gpCtx.arc(_gpButtonBPos.x, _gpButtonBPos.y, _gpH, 0, Math.PI * 2);
+  _gpCtx.stroke();
+  _gpCtx.beginPath();
+  _gpCtx.arc(_gpButtonMPos.x, _gpButtonMPos.y, _gpH, 0, Math.PI * 2);
+  _gpCtx.stroke();
+  _gpCtx.fillText("\u2630", _gpButtonMPos.x - _gpH * 0.5 * 1.3, _gpButtonMPos.y + _gpH * 0.5);
+  _gpCtx.fillText("A", _gpButtonAPos.x - _gpH * 0.5 * 0.9, _gpButtonAPos.y + _gpH * 0.5);
+  _gpCtx.fillText("B", _gpButtonBPos.x - _gpH * 0.5 * 0.9, _gpButtonBPos.y + _gpH * 0.5);
+}
+function onGpResize() {
+  _gpCanvas.width = window.innerWidth;
+  _gpCanvas.height = window.innerHeight * 0.5;
+  _gpButtonMPos = new Vec2D(_gpCanvas.width - _gpH * 8, _gpCanvas.height - _gpH * 6);
+  _gpButtonAPos = new Vec2D(_gpCanvas.width - _gpH * 6, _gpCanvas.height - _gpH * 2);
+  _gpButtonBPos = new Vec2D(_gpCanvas.width - _gpH * 4, _gpCanvas.height - _gpH * 6);
+  gpRedraw();
+}
+function onGpEvent(event) {
+  let a;
+  let b2 = [];
+  let c = _gpCanvas.height * 0.1;
+  let d;
+  let e;
+  let i;
+  b2[0] = false;
+  b2[1] = false;
+  b2[9] = false;
+  d = false;
+  e = false;
+  for (i = 0; i < event.targetTouches.length; i++) {
+    a = new Vec2D(event.targetTouches[i].clientX, event.targetTouches[i].clientY - _gpCanvas.offsetTop);
+    if (dist2d(a, _gpButtonMPos) < c) {
+      b2[9] = true;
+    }
+    if (dist2d(a, _gpButtonAPos) < c) {
+      b2[0] = true;
+    }
+    if (dist2d(a, _gpButtonBPos) < c) {
+      b2[1] = true;
+    }
+    if (!e && a.x < window.innerWidth * 0.5) {
+      d = true;
+      e = true;
+      _gpPos.x = a.x;
+      _gpPos.y = a.y;
+    }
+  }
+  for (i = 0; i < 10; i++) {
+    if (b2[i] && !_input.gamepadButtonPressed[i]) {
+      _input.gamepadButtonJustPressed[i] = true;
+    }
+    _input.gamepadButtonPressed[i] = b2[i];
+  }
+  if (d && !_gpDown) {
+    _gpDownPos.x = _gpPos.x;
+    _gpDownPos.y = _gpPos.y;
+  }
+  _gpDown = d;
+  if (!_gpDown) {
+    _gpPos.x = window.innerWidth * 0.2;
+    _gpPos.y = _gpCanvas.height * 0.5;
+  }
+  _input.xboxGamepadUsedTick = _game.ticks;
+  gpRedraw();
+}
+function gpInit() {
+  _gpCanvas = document.createElement("canvas");
+  _gpCtx = _gpCanvas.getContext("2d");
+  _gpCanvas.id = "gp";
+  _gpCanvas.addEventListener("touchstart", onGpEvent);
+  _gpCanvas.addEventListener("touchend", onGpEvent);
+  _gpCanvas.addEventListener("touchmove", onGpEvent);
+  window.addEventListener("resize", onGpResize);
+  onGpResize();
+  document.body.appendChild(_gpCanvas);
+}
+let _game;
+let _input;
+let _divLayer;
+let _floorImage;
+let _floorHeight = 120;
+let _floorWidth = 200;
+let _sprites;
+let _isMobile;
+let _padX = 0;
+let _padY = 0;
+let _zoom = 3;
+let _coilActive = false;
+function welcomeProceed() {
+  document.body.classList.remove("w");
+  _game.welcomePaused = false;
+  _game.loadLevel(loadLevelNumber());
+}
+function welcomeStart() {
+  _input.registerAction(0, "Start", welcomeProceed);
+  _input.deregisterAction(2);
+}
+function onSpritesLoaded() {
+  _game = new Game();
+  _input = new Input();
+  _game.welcomePaused = true;
+  _game.start();
+  _input.start();
+  welcomeStart();
+}
+function init() {
+  _divLayer = getDomElement("d");
+  _sprites = new Image();
+  _sprites.addEventListener("load", onSpritesLoaded);
+  _sprites.src = GFX_SPRITES;
+  statsInit();
+  _isMobile = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+  if (_isMobile) {
+    gpInit();
+  }
+  let wake = () => {
+    try {
+      zzfxX.resume();
+    } catch (e) {
+    }
+  };
+  window.addEventListener("keydown", wake);
+  window.addEventListener("pointerdown", wake);
+  window.addEventListener("touchstart", wake);
+}
+function b(n) {
+  if (n == 1) {
+    _game.onPauseClick();
+  } else if (n == 2) {
+    _game.onReloadLevelClick();
+  } else if (n == 6) {
+    _game.loadLevel(FIRST_LEVEL_NUMBER);
+    _game.setPause(false, false);
+  }
+}
+window.addEventListener("load", init);
+window["b"] = b;
+
+		</script>
+	</head>
+	<body class="ag ah ak w">
+		<div id="d"></div><!-- _divLayer -->
+		<div id="r1"></div><!-- recipe-->
+		<div id="r2"></div><!-- description -->
+		<div id="r3"></div><!-- status -->
+		<div id="f1"></div><!-- bar1 -->
+		<div id="f2"></div><!-- bar2 -->
+		<div class="s" id="s1"><!-- speak1 -->
+			<div class="m"><!-- message -->
+				<div class="n"></div><!-- name -->
+				<div class="t"></div><!-- text -->
+			</div>
+		</div>
+		<div class="s" id="s2"><!-- speak2 -->
+			<div class="m"><!-- message -->
+				<div class="n"></div><!-- name -->
+				<div class="t"></div><!-- text -->
+			</div>
+		</div>
+		<div id="o1"></div><!-- overlay below controls -->
+		<div id="controls">
+			<span id="a0"><span class="g g0">A</span><span class="h h1">X</span><span class="k">Space</span><span id="b0"></span></span>
+			<span id="a1"><span class="g g1">B</span><span class="h h0">O</span><span class="k">X</span><span id="b1"></span></span>
+			<span id="a2"><span class="g">&#9776;</span><span class="h">OPTIONS</span><span class="k">ESC</span><span id="b2"></span></span>
+		</div>
+		<div id="o2"><!-- main overlay -->
+			<div id="e1"><!-- title -->
+				<b>Cooking for Skully</b><br/>
+				by Gabor Heja for js13kGames 2022
+			</div>
+			<ul id="e2"><!-- menu -->
+				<li onclick="b(1);">Continue</li>
+				<li onclick="b(2);">Restart level</li>
+				<li onclick="b(6);">Reset progress</li>
+			</ul>
+			<div id="e4"><!-- start -->
+				<b>Press Start</b>
+			</div>
+		</div>
+	</body>
+</html>

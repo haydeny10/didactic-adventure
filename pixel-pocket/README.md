@@ -1,0 +1,37 @@
+# Pixel Pocket
+
+A free browser game site, live at **https://pixelpocketgames.com**.
+It has 163 games, all free, with no ads and no sign-up.
+
+## What's in this folder
+
+| Folder | What it holds |
+| --- | --- |
+| `site/` | The whole website, exactly as it goes online. Zip this folder and upload it to Cloudflare Pages. |
+| `site/index.html` | The store itself: the game list (`GAMES`), tags, categories, rankings and the New list. |
+| `site/games/<id>/` | One folder per game: the game (`index.html`), its cover (`cover.png`) and its licence (`LICENSE.txt`) where it has one. |
+| `site/<id>/` | A page for each game that search engines can find (made by `tools/build_pages.py`). |
+| `site/thumbs/` | Thumbnail sheets for the store and small images for the game pages. |
+| `site/_headers`, `robots.txt`, `sitemap.xml`, `404.html` | Website settings for Cloudflare and search engines. |
+| `tools/` | Scripts that rebuild the generated files. |
+| `docs/` | Notes: the game submission form, games we turned down and why, and the tag list. |
+
+## The games
+
+- **Our own games**, credited "by Pixel Pocket": Last Bastion, Star Quarry, Space Junk Co, Isle of Ember and Nugget Gully.
+- **Open-source games** from other developers, each used under its own licence (MIT, GPL, ISC and others). The author, licence and source link for every game are listed in the store's Credits page and on each game's page.
+- Every outside game was read and checked before it went in. Games with ads, tracking, unclear licences or code loaded from other sites were left out (see `docs/rejected-games.txt`).
+
+## How to add or change a game
+
+1. Put the game in `site/games/<id>/index.html`, with a 960×720 `cover.png`.
+2. Add an entry for it to the `GAMES` list in `site/index.html`, plus its tags in `TAGS`.
+3. Rebuild the generated files:
+   ```
+   python3 pixel-pocket/tools/build_thumbs.py
+   python3 pixel-pocket/tools/build_pages.py
+   ```
+4. Zip the `site` folder and upload it in Cloudflare: Workers & Pages → pixel-pocket → Create deployment.
+5. Resubmit `sitemap.xml` in Google Search Console when new games are added.
+
+The tools need Python 3 with Pillow, and Node.js.

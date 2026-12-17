@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html>
+<head>
+ <meta charset=utf-8>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- Fourfold by Mohammed Saud (rottencandy), js13kGames 2020. MIT licence, see LICENSE.txt. ZzFX and ZzFXM by Keith Clark (MIT).
+     Store copy: the sources are bundled into this page; web monetization and the Twitter share button are removed,
+     the Coil extras (two more themes and the step tile in the editor) are open to everyone, and sound starts on the first click. -->
+ <meta name=viewport content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>Fourfold</title>
+ <style>
+html{height:100%;}
+body{
+ font:100 2.5rem Trebuchet,sans-serif;
+ background:radial-gradient(#89a,#454);
+ margin:0;
+ color:#333;
+ overflow-x:hidden;
+}
+p{font-size:1.5rem;font-weight:150}
+.centered{
+ position:absolute;
+ left:0;
+ right:0;
+ margin:auto;
+}
+#app{
+ position:absolute;
+}
+#hud{
+ position:absolute;
+ visibility:hidden;
+}
+#hudmenu{
+ display:flex;
+}
+#ui{
+ display:flex;
+ height:100vh;
+ flex-direction:column;
+ background:inherit;
+}
+#mainmenu,#pausemenu{
+ display:flex;
+ max-width:10em;
+ top:10vh;
+ flex-direction:column;
+}
+#title{
+ margin:3.5rem auto;
+ transform:scaleY(1.3);
+}
+#subtitle{
+ margin:3.5rem auto;
+ transform:scaleY(1.1);
+}
+#text{
+ color:#ccc;
+ background:#222;
+ margin:2rem auto;
+}
+input{
+ font:inherit;
+ width:100%;
+ background:#ccc;
+ padding:0;
+ border:0;
+ border-bottom:2px solid #222;
+}
+.wrong{
+ border:3px solid red;
+}
+#button,#backbutton,#pausebutton,#dropitem{
+ font-size:2rem;
+ background:#ccc;
+ cursor:pointer;
+ margin:1rem auto;
+ padding:10px;
+ transition:0.3s;
+ border:0;
+}
+#button:hover,#level:hover,#backbutton:hover,#pausebutton:hover{
+ background:#333;
+ color:#6fc;
+ transform:scale(1.1);
+}
+#button:active,#level:active,#backbutton:active{
+ color:#ecf;
+ transform:scale(0.9);
+}
+#backbutton{
+ padding:0 20px;
+ margin-left:0;
+}
+#pausebutton{
+ width:50px;
+ text-align:center;
+}
+#levelsgrid{
+ max-width:13em;
+ display:grid;
+ grid-gap:10px;
+ grid-template-columns:repeat(4,1fr);
+}
+#dropdown{
+ position:absolute;
+ visibility:hidden;
+ background:#ccc;
+ z-index:2;
+}
+#dropitem{
+ background:#ccc;
+ color:#222;
+ transition:0s;
+}
+#dropitem:hover{background:#aaa}
+#level{
+ cursor:pointer;
+ text-align:center;
+ padding:50px;
+ align-self:center;
+ transition:0.3s;
+}
+.active{background:#ccc}
+.completed{background:#acd}
+.blocked{background:#999}
+#controls{
+ position:fixed;
+ display:grid;
+ bottom:0;
+ left:50%;
+ transform:translateX(-50%);
+ grid-template-columns:1fr 1fr;
+}
+#b0,#b1,#b2,#b3{
+ width:0;
+ height:0;
+ margin:5px;
+ border:30px solid #333;
+ border-radius:9px;
+ cursor:pointer;
+}
+#b0:active,#b1:active,#b2:active,#b3:active{transform:scale(0.9)}
+
+#b0,#b1{border-bottom:30px solid #aaa}
+#b2,#b3{border-top   :30px solid #aaa}
+#b0,#b2{border-right :30px solid #aaa}
+#b1,#b3{border-left  :30px solid #aaa}
+.b4{position:absolute;left:10rem;}
+
+@media(max-width:540px){
+ #levelsgrid{grid-template-columns:repeat(2,1fr)}
+ body{font:100 2rem Trebuchet,sans-serif}
+ #subtitle{margin:3rem auto}
+ #button,#backbutton,#pausebutton{font-size:1.5rem}
+}
+
+.fadein{animation:0.7s ease fadein}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.fadeout{animation:0.9s ease fadeout}
+@keyframes fadeout{to{opacity:0}}
+.zoomin{animation:1s ease zoomin}
+@keyframes zoomin{to{transform:scale(3);opacity:0}}
+
+/* store copy: centre the game vertically in the store's frame */
+#app{top:0;bottom:0}
+ </style>
+</head>
+<body>
+ <canvas id=app class=centered></canvas>
+ <div id=hud class=centered></div>
+ <div id=ui class=centered></div>
+ <script>
+(() => {
+  // src/engine/math.js
+  var degToRad = (d) => d * Math.PI / 180;
+  var identity = () => {
+    return new Float32Array([
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]);
+  };
+  var orthographic = (left, right, bottom, top, near, far) => new Float32Array([
+    2 / (right - left),
+    0,
+    0,
+    0,
+    0,
+    2 / (top - bottom),
+    0,
+    0,
+    0,
+    0,
+    2 / (near - far),
+    0,
+    (left + right) / (left - right),
+    (bottom + top) / (bottom - top),
+    (near + far) / (near - far),
+    1
+  ]);
+  var multMat4Mat4 = (a, b) => {
+    let i2, ai0, ai1, ai2, ai3;
+    for (i2 = 0; i2 < 4; i2++) {
+      ai0 = a[i2];
+      ai1 = a[i2 + 4];
+      ai2 = a[i2 + 8];
+      ai3 = a[i2 + 12];
+      a[i2] = ai0 * b[0] + ai1 * b[1] + ai2 * b[2] + ai3 * b[3];
+      a[i2 + 4] = ai0 * b[4] + ai1 * b[5] + ai2 * b[6] + ai3 * b[7];
+      a[i2 + 8] = ai0 * b[8] + ai1 * b[9] + ai2 * b[10] + ai3 * b[11];
+      a[i2 + 12] = ai0 * b[12] + ai1 * b[13] + ai2 * b[14] + ai3 * b[15];
+    }
+    return a;
+  };
+  var transform = (mat, options) => {
+    let x2 = options.x || 0;
+    let y2 = options.y || 0;
+    let z = options.z || 0;
+    let sx = options.sx || 1;
+    let sy = options.sy || 1;
+    let sz = options.sz || 1;
+    let rx = options.rx;
+    let ry = options.ry;
+    let rz = options.rz;
+    if (x2 || y2 || z) {
+      mat[12] += mat[0] * x2 + mat[4] * y2 + mat[8] * z;
+      mat[13] += mat[1] * x2 + mat[5] * y2 + mat[9] * z;
+      mat[14] += mat[2] * x2 + mat[6] * y2 + mat[10] * z;
+      mat[15] += mat[3] * x2 + mat[7] * y2 + mat[11] * z;
+    }
+    if (rx) multMat4Mat4(mat, new Float32Array([1, 0, 0, 0, 0, Math.cos(rx), Math.sin(rx), 0, 0, -Math.sin(rx), Math.cos(rx), 0, 0, 0, 0, 1]));
+    if (ry) multMat4Mat4(mat, new Float32Array([Math.cos(ry), 0, -Math.sin(ry), 0, 0, 1, 0, 0, Math.sin(ry), 0, Math.cos(ry), 0, 0, 0, 0, 1]));
+    if (rz) multMat4Mat4(mat, new Float32Array([Math.cos(rz), Math.sin(rz), 0, 0, -Math.sin(rz), Math.cos(rz), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    if (sx !== 1) {
+      mat[0] *= sx;
+      mat[1] *= sx;
+      mat[2] *= sx;
+      mat[3] *= sx;
+    }
+    if (sy !== 1) {
+      mat[4] *= sy;
+      mat[5] *= sy;
+      mat[6] *= sy;
+      mat[7] *= sy;
+    }
+    if (sz !== 1) {
+      mat[8] *= sz;
+      mat[9] *= sz;
+      mat[10] *= sz;
+      mat[11] *= sz;
+    }
+    return mat;
+  };
+
+  // src/engine/camera.js
+  var projectionMatrix = identity();
+  var update = (width, height) => {
+    projectionMatrix = identity();
+    projectionMatrix = orthographic(0, width, height, 0, 2e3, -2e3);
+  };
+  var move = (x2, y2) => {
+    transform(projectionMatrix, { x: x2, y: y2 });
+  };
+
+  // src/engine/input.js
+  var Key = {
+    up: false,
+    right: false,
+    down: false,
+    left: false,
+    esc: false,
+    space: false,
+    mouse: { down: false, x: 0, y: 0 }
+  };
+  var keyCodes = {
+    left: 37,
+    right: 39,
+    up: 38,
+    down: 40,
+    space: 32
+  };
+  onkeydown = (e) => {
+    let keycode = e.keyCode;
+    let preventMovement = () => e.preventDefault && e.preventDefault();
+    if (keycode == 38 || keycode == 90 || keycode == 87) {
+      Key.up = true;
+      preventMovement();
+    }
+    if (keycode == 39 || keycode == 68) {
+      Key.right = true;
+      preventMovement();
+    }
+    if (keycode == 40 || keycode == 83) {
+      Key.down = true;
+      preventMovement();
+    }
+    if (keycode == 37 || keycode == 65 || keycode == 81) {
+      Key.left = true;
+      preventMovement();
+    }
+    if (keycode == 27) {
+      Key.esc = true;
+      preventMovement();
+    }
+    if (keycode == 32) {
+      Key.space = true;
+      preventMovement();
+    }
+  };
+  onkeyup = (e) => {
+    let keycode = e.keyCode;
+    if (keycode == 38 || keycode == 90 || keycode == 87) {
+      Key.up = false;
+    }
+    if (keycode == 39 || keycode == 68) {
+      Key.right = false;
+    }
+    if (keycode == 40 || keycode == 83) {
+      Key.down = false;
+    }
+    if (keycode == 37 || keycode == 65 || keycode == 81) {
+      Key.left = false;
+    }
+    if (keycode == 27) {
+      Key.esc = false;
+    }
+    if (keycode == 32) {
+      Key.space = false;
+    }
+  };
+  var canvas = document.getElementById("app");
+  var x = 0;
+  var y = 0;
+  canvas.onpointerdown = (e) => {
+    Key.mouse.down = true;
+    x = e.offsetX;
+    y = e.offsetY;
+  };
+  canvas.onpointerup = () => {
+    Key.mouse.down = false;
+    Key.mouse.x = Key.mouse.y = 0;
+  };
+  canvas.onpointermove = (e) => {
+    Key.mouse.x = Key.mouse.y = 0;
+    if (Key.mouse.down) {
+      Key.mouse.x = e.offsetX - x;
+      Key.mouse.y = e.offsetY - y;
+      x = e.offsetX;
+      y = e.offsetY;
+    }
+  };
+
+  // src/engine/gl.js
+  var compile = (gl2, vshader5, fshader6) => {
+    let vs = gl2.createShader(gl2.VERTEX_SHADER);
+    gl2.shaderSource(vs, vshader5);
+    gl2.compileShader(vs);
+    let fs = gl2.createShader(gl2.FRAGMENT_SHADER);
+    gl2.shaderSource(fs, fshader6);
+    gl2.compileShader(fs);
+    let program6 = gl2.createProgram();
+    gl2.attachShader(program6, vs);
+    gl2.attachShader(program6, fs);
+    gl2.linkProgram(program6);
+    return {
+      program: program6,
+      use: () => gl2.useProgram(program6),
+      attribs: {
+        vertex: gl2.getAttribLocation(program6, "aVertexPosition"),
+        normal: gl2.getAttribLocation(program6, "aNormal")
+      },
+      uniforms: {
+        modelMatrix: gl2.getUniformLocation(program6, "uModelViewMatrix"),
+        parentTransform: gl2.getUniformLocation(program6, "uParentTransform"),
+        projectionMatrix: gl2.getUniformLocation(program6, "uProjectionMatrix"),
+        lightDir: gl2.getUniformLocation(program6, "uLightDir"),
+        jump: gl2.getUniformLocation(program6, "uJump"),
+        color: gl2.getUniformLocation(program6, "uColor"),
+        color2: gl2.getUniformLocation(program6, "uColor2"),
+        backdrop: gl2.getUniformLocation(program6, "uBackdrop"),
+        time: gl2.getUniformLocation(program6, "uTime"),
+        aspect: gl2.getUniformLocation(program6, "uAspect")
+      }
+    };
+  };
+  var makeBuffer = (gl2, type, data) => {
+    let buffer3 = gl2.createBuffer();
+    gl2.bindBuffer(type, buffer3);
+    gl2.bufferData(type, new Float32Array(data), gl2.STATIC_DRAW);
+    return {
+      bind: (size, pointer) => {
+        gl2.bindBuffer(type, buffer3);
+        gl2.vertexAttribPointer(pointer, size, gl2.FLOAT, false, 0, 0);
+        gl2.enableVertexAttribArray(pointer);
+      }
+    };
+  };
+
+  // src/shapes.js
+  var partialCube = (width, height) => [
+    // top face
+    width,
+    0,
+    0,
+    // top right
+    0,
+    0,
+    0,
+    // top left
+    0,
+    width,
+    0,
+    // bottom left
+    width,
+    0,
+    0,
+    // top right
+    0,
+    width,
+    0,
+    // bottom left
+    width,
+    width,
+    0,
+    // bottom right
+    // right face
+    width,
+    width,
+    0,
+    // top right
+    0,
+    width,
+    0,
+    // top left
+    0,
+    width,
+    height,
+    // bottom left
+    width,
+    width,
+    0,
+    // top right
+    0,
+    width,
+    height,
+    // bottom left
+    width,
+    width,
+    height,
+    // bottom right
+    // left face
+    0,
+    width,
+    0,
+    // top right
+    0,
+    0,
+    0,
+    // top left
+    0,
+    0,
+    height,
+    // bottom left
+    0,
+    width,
+    0,
+    // top right
+    0,
+    0,
+    height,
+    // bottom left
+    0,
+    width,
+    height
+    // bottom right
+  ];
+  var partialCubeNormal = () => [
+    // top face
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    // right face
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    // left face
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0,
+    -1,
+    0,
+    0
+  ];
+
+  // src/palette.js
+  var lightDirection = [-0.5, 0.8, -1];
+  var tileColor = {
+    // start tile, behaves similar to "b"
+    x: [0.061, 0.581, 0.821],
+    // basic non-interactive tile
+    b: [0.939, 0.131, 0.125],
+    // destination tile
+    c: [0.502, 0.847, 0.412],
+    // one step tile
+    d: [0.91, 0.82, 0.14]
+  };
+  var playerColor = [0.44, 0.525, 0.627];
+  var backdropBase = [0.583, 0.644, 0.752];
+  var setBackdropColor = (val) => {
+    backdropBase = val;
+  };
+
+  // src/tile.js
+  var TILEGAP = 10;
+  var TILEWIDTH = 50;
+  var TILEHEIGHT = 900;
+  var STARTZPOS = 1e3;
+  var program2;
+  var vshader = `attribute vec4 aVertexPosition;
+attribute vec3 aNormal;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+varying vec3 vNormal;
+varying float vDepth;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+  vNormal = aNormal;
+  vDepth = aVertexPosition.z/900.;
+}`;
+  var fshader = `precision mediump float;
+uniform vec3 uLightDir;
+uniform vec3 uColor;
+uniform vec3 uBackdrop;
+
+varying vec3 vNormal;
+varying float vDepth;
+
+void main() {
+  float light = dot(normalize(vNormal), uLightDir);
+  gl_FragColor = mix(vec4(uColor,1.), vec4(uBackdrop, 1.), vDepth);
+  gl_FragColor.xyz *= light;
+}`;
+  var init = (gl2) => {
+    program2 = compile(gl2, vshader, fshader);
+    vertexBuffer = makeBuffer(
+      gl2,
+      gl2.ARRAY_BUFFER,
+      partialCube(TILEWIDTH, TILEHEIGHT)
+    );
+    normalBuffer = makeBuffer(gl2, gl2.ARRAY_BUFFER, partialCubeNormal());
+  };
+  var createTileData = (x2, y2, type, startAtZero = false) => {
+    switch (type) {
+      case "a":
+        return {
+          type,
+          zpos: STARTZPOS,
+          modelView: identity()
+        };
+      case "x":
+      // gap
+      case "a":
+      // basic non-interactive tile
+      case "b":
+      // destination tile
+      case "c":
+        return {
+          type,
+          zpos: STARTZPOS,
+          modelView: transform(identity(), {
+            x: x2 * TILEWIDTH + TILEGAP * x2,
+            y: y2 * TILEWIDTH + TILEGAP * y2,
+            z: startAtZero ? 0 : STARTZPOS
+          })
+        };
+      case "d":
+        return {
+          type,
+          steps: 1,
+          oSteps: 1,
+          zpos: STARTZPOS,
+          modelView: transform(identity(), {
+            x: x2 * TILEWIDTH + TILEGAP * x2,
+            y: y2 * TILEWIDTH + TILEGAP * y2,
+            z: startAtZero ? 0 : STARTZPOS
+          })
+        };
+      default:
+        return null;
+    }
+  };
+  var getTilesList = () => {
+    return gameState.hasCoil ? ["x", "a", "b", "c", "d"] : ["x", "a", "b", "c"];
+  };
+  var setEnterPos = (tile, index) => {
+    if (!tile || tile.zpos === 0) return;
+    switch (tile.type) {
+      // start tile, behaves similar to "b"
+      case "x":
+      // gap
+      case "a":
+      // basic non-interactive tile
+      case "b":
+      // destination tile
+      case "c":
+      // one step tile
+      case "d":
+        let displace = tile.zpos < 0 ? -tile.zpos : -7 - (index + 1);
+        transform(tile.modelView, { z: displace });
+        tile.zpos += displace;
+    }
+  };
+  var checkTile = (tile) => {
+    if (!tile) {
+      return 2;
+    }
+    switch (tile.type) {
+      // Win
+      case "c":
+        return 1;
+      // Fall
+      case "a":
+        return 2;
+      case "d":
+        if (tile.steps) {
+          tile.steps--;
+        } else if (tile.zpos > 0) {
+          return 2;
+        }
+      // Continue
+      default:
+        return 0;
+    }
+  };
+  var updateState = (tile, isPlayerOn) => {
+    if (!tile) {
+      return;
+    }
+    if (tile.type === "d") {
+      if (!isPlayerOn && !tile.steps) {
+        tile.zpos += 20;
+        transform(tile.modelView, { z: 20 });
+        if (tile.zpos >= STARTZPOS) {
+          tile.type = "a";
+        }
+      }
+    }
+  };
+  var resetState = (tile) => {
+    if (!tile) {
+      return;
+    }
+    if (tile.oSteps) {
+      tile.type = "d";
+      tile.steps = tile.oSteps;
+      transform(tile.modelView, { z: -tile.zpos });
+      tile.zpos = 0;
+    }
+  };
+  var loadTileBuffer = (gl2, parentTransform3) => {
+    program2.use();
+    vertexBuffer.bind(3, program2.attribs.vertex);
+    normalBuffer.bind(3, program2.attribs.normal);
+    gl2.uniformMatrix4fv(program2.uniforms.parentTransform, false, parentTransform3);
+    gl2.uniformMatrix4fv(
+      program2.uniforms.projectionMatrix,
+      false,
+      projectionMatrix
+    );
+    gl2.uniform3fv(program2.uniforms.lightDir, lightDirection);
+    gl2.uniform3fv(program2.uniforms.backdrop, backdropBase);
+  };
+  var drawTile = (gl2, tile) => {
+    if (!tile || tile.type === "a") {
+      return;
+    }
+    gl2.uniform3fv(program2.uniforms.color, tileColor[tile.type]);
+    gl2.uniformMatrix4fv(program2.uniforms.modelMatrix, false, tile.modelView);
+    gl2.drawArrays(gl2.TRIANGLES, 0, 18);
+  };
+
+  // src/sound/zzfx.js
+  var zzfxP = (...t) => {
+    let e = zzfxX.createBufferSource(), f = zzfxX.createBuffer(t.length, t[0].length, zzfxR);
+    t.map((d, i2) => f.getChannelData(i2).set(d)), e.buffer = f, e.connect(zzfxX.destination), e.start();
+    return e;
+  };
+  var zzfxG = (q = 1, k = 0.05, c = 220, e = 0, t = 0, u = 0.1, r = 0, F = 1, v = 0, z = 0, w = 0, A = 0, l = 0, B = 0, x2 = 0, G = 0, d = 0, y2 = 1, m = 0, C = 0) => {
+    let b = 2 * Math.PI, H = v *= 500 * b / zzfxR ** 2, I = (0 < x2 ? 1 : -1) * b / 4, D = c *= (1 + 2 * k * Math.random() - k) * b / zzfxR, Z2 = [], g = 0, E = 0, a = 0, n = 1, J = 0, K = 0, f = 0, p, h;
+    e = 99 + zzfxR * e;
+    m *= zzfxR;
+    t *= zzfxR;
+    u *= zzfxR;
+    d *= zzfxR;
+    z *= 500 * b / zzfxR ** 3;
+    x2 *= b / zzfxR;
+    w *= b / zzfxR;
+    A *= zzfxR;
+    l = zzfxR * l | 0;
+    for (h = e + m + t + u + d | 0; a < h; Z2[a++] = f) ++K % (100 * G | 0) || (f = r ? 1 < r ? 2 < r ? 3 < r ? Math.sin((g % b) ** 3) : Math.max(Math.min(Math.tan(g), 1), -1) : 1 - (2 * g / b % 2 + 2) % 2 : 1 - 4 * Math.abs(Math.round(g / b) - g / b) : Math.sin(g), f = (l ? 1 - C + C * Math.sin(2 * Math.PI * a / l) : 1) * (0 < f ? 1 : -1) * Math.abs(f) ** F * q * zzfxV * (a < e ? a / e : a < e + m ? 1 - (a - e) / m * (1 - y2) : a < e + m + t ? y2 : a < h - d ? (h - a - d) / u * y2 : 0), f = d ? f / 2 + (d > a ? 0 : (a < h - d ? 1 : (h - a) / d) * Z2[a - d | 0] / 2) : f), p = (c += v += z) * Math.sin(E * x2 - I), g += p - p * B * (1 - 1e9 * (Math.sin(a) + 1) % 2), E += p - p * B * (1 - 1e9 * (Math.sin(a) ** 2 + 1) % 2), n && ++n > A && (c += w, D += w, n = 0), !l || ++J % l || (c = D, v = H, n = n || 1);
+    return Z2;
+  };
+  var zzfxV = 0.3;
+  var zzfxR = 44100;
+  var zzfxX = new (window.AudioContext || window.webkitAudioContext)();
+  var zzfxM = (n, f, t, e = 125) => {
+    let l, o, z, r, g, h, x2, a, u, c, d, i2, m, p, G, M = 0, R = [], b = [], j = [], k = 0, q = 0, s = 1, v = {}, w = zzfxR / e * 60 >> 2;
+    for (; s; k++) R = [s = a = d = m = 0], t.map((e2, d2) => {
+      for (x2 = f[e2][k] || [0, 0, 0], s |= !!f[e2][k], G = m + (f[e2][0].length - 2 - !a) * w, p = d2 == t.length - 1, o = 2, r = m; o < x2.length + p; a = ++o) {
+        for (g = x2[o], u = o == x2.length + p - 1 && p || c != (x2[0] || 0) | g | 0, z = 0; z < w && a; z++ > w - 99 && u ? i2 += (i2 < 1) / 99 : 0) h = (1 - i2) * R[M++] / 2 || 0, b[r] = (b[r] || 0) - h * q + h, j[r] = (j[r++] || 0) + h * q + h;
+        g && (i2 = g % 1, q = x2[1] || 0, (g |= 0) && (R = v[[c = x2[M = 0] || 0, g]] = v[[c, g]] || (l = [...n[c]], l[2] *= 2 ** ((g - 12) / 12), g > 0 ? zzfxG(...l) : [])));
+      }
+      m = G;
+    });
+    return [b, j];
+  };
+
+  // src/sound/sounds.js
+  var buttonClick = zzfxG(...[, 0, , 0.05, , 0.5]);
+  var piano = [0.5, 0, 190, , 0.08, 0.5, 3];
+  var moveset = [
+    [
+      zzfxM(...[[piano], [[[, , 5, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 6, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 8, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 17, , , , ,]]], [0]])
+    ],
+    [
+      zzfxM(...[[piano], [[[, , 3, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 5, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 6, , , , ,]]], [0]]),
+      zzfxM(...[[piano], [[[, , 15, , , , ,]]], [0]])
+    ]
+  ];
+  var activeSet = 0;
+  var completed = zzfxM(...[[piano], [[[, , 2, 3, 7, 20, , , , ,]]], [0]]);
+  var buttonClickSound = () => {
+    zzfxP(buttonClick);
+  };
+  var moveSound = (jump2) => {
+    zzfxP(...moveset[activeSet][jump2]);
+    jump2 === 3 && (activeSet = Number(!activeSet));
+  };
+  var finishedSound = () => {
+    zzfxP(...completed);
+  };
+
+  // src/player.js
+  var vshader2 = `attribute vec4 aVertexPosition;
+attribute vec3 aNormal;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+varying vec3 vNormal;
+varying float vHeight;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+  vNormal = aNormal;
+  vHeight = (1.-aVertexPosition.z/40.0);
+}`;
+  var fshader2 = `precision mediump float;
+uniform vec3 uLightDir;
+uniform vec3 uColor;
+uniform float uJump;
+
+varying vec3 vNormal;
+varying float vHeight;
+
+void main() {
+  float light = dot(normalize(vNormal), uLightDir);
+  float glow = step(vHeight, uJump);
+  gl_FragColor = mix(vec4(0.5, 0.5, 0.5, 1.0), vec4(0.9,1.,0.9,1.), glow);
+  gl_FragColor.xyz *= light;
+}`;
+  var buffer;
+  var SIZE = 10;
+  var HEIGHT = 40;
+  var SPEED = 0.09;
+  var targetPos = [0, 0];
+  var activePos = [0, 0];
+  var Z = 0;
+  var jump = 0;
+  var modelView = identity();
+  var X = 0;
+  var Y = 0;
+  var state = 0;
+  var init2 = (gl2) => {
+    program = compile(gl2, vshader2, fshader2);
+    buffer = makeBuffer(gl2, gl2.ARRAY_BUFFER, partialCube(SIZE, HEIGHT));
+    normalBuffer = makeBuffer(gl2, gl2.ARRAY_BUFFER, partialCubeNormal());
+  };
+  var update2 = (_delta) => {
+    switch (state) {
+      case 0:
+        transform(modelView, {
+          z: -1
+        });
+        Z--;
+        if (Z <= -HEIGHT) {
+          state = 4;
+          Z = 0;
+        }
+        break;
+      case 1:
+        if (Key.up || Key.down || Key.left || Key.right) {
+          let stride = 1;
+          moveSound(jump);
+          if (jump++ > 2) {
+            stride = 2;
+            jump = 0;
+          }
+          state = 2;
+          if (Key.up) {
+            targetPos[1] -= stride;
+          } else if (Key.down) {
+            targetPos[1] += stride;
+          } else if (Key.left) {
+            targetPos[0] -= stride;
+          } else if (Key.right) {
+            targetPos[0] += stride;
+          }
+        }
+        break;
+      case 2:
+        let xDisp = 0, yDisp = 0;
+        if (activePos[0] !== targetPos[0]) {
+          activePos[0] < targetPos[0] ? (activePos[0] += SPEED, xDisp += SPEED) : (activePos[0] -= SPEED, xDisp -= SPEED);
+          if (Math.abs(activePos[0] - targetPos[0]) < 0.05) {
+            activePos[0] = targetPos[0];
+          }
+        } else if (activePos[1] !== targetPos[1]) {
+          activePos[1] < targetPos[1] ? (activePos[1] += SPEED, yDisp += SPEED) : (activePos[1] -= SPEED, yDisp -= SPEED);
+          if (Math.abs(activePos[1] - targetPos[1]) < 0.05) {
+            activePos[1] = targetPos[1];
+          }
+        } else {
+          X = targetPos[0];
+          Y = targetPos[1];
+          state = 4;
+        }
+        transform(modelView, {
+          x: xDisp * (TILEWIDTH + TILEGAP),
+          y: yDisp * (TILEWIDTH + TILEGAP)
+        });
+        break;
+      case 3:
+        transform(modelView, {
+          z: Z++
+        });
+        if (Z > 50) {
+          Z = 0;
+          return 1;
+        }
+        break;
+      case 4:
+        if (!(Key.up || Key.down || Key.left || Key.right)) {
+          state = 1;
+        }
+    }
+  };
+  var fall = () => (state = 3, jump = 0);
+  var load = (gl2, parentTransform3) => {
+    program.use();
+    buffer.bind(3, program.attribs.vertex);
+    normalBuffer.bind(3, program.attribs.normal);
+    gl2.uniformMatrix4fv(program.uniforms.parentTransform, false, parentTransform3);
+    gl2.uniformMatrix4fv(
+      program.uniforms.projectionMatrix,
+      false,
+      projectionMatrix
+    );
+    gl2.uniform3fv(program.uniforms.lightDir, lightDirection);
+    gl2.uniform3fv(program.uniforms.color, playerColor);
+    gl2.uniform1f(program.uniforms.jump, jump / 3);
+  };
+  var draw = (gl2) => {
+    gl2.uniformMatrix4fv(program.uniforms.modelMatrix, false, modelView);
+    gl2.drawArrays(gl2.TRIANGLES, 0, 18);
+  };
+  var initPos = (x2, y2) => {
+    X = targetPos[0] = activePos[0] = x2;
+    Y = targetPos[1] = activePos[1] = y2;
+    state = Z = jump = 0;
+    modelView = transform(identity(), {
+      x: X * TILEWIDTH + TILEGAP * X + TILEWIDTH / 2 - SIZE / 2,
+      y: Y * TILEWIDTH + TILEGAP * Y + TILEWIDTH / 2 - SIZE / 2,
+      z: 0
+    });
+  };
+
+  // src/platform.js
+  var gridWidth;
+  var parentTransform = identity();
+  var state2 = 0;
+  var levelFinished = false;
+  var initPos2 = [0, 0];
+  var gameWidth;
+  var gameHeight;
+  var platforms2 = [];
+  var init3 = (gl2, width, height) => {
+    gameWidth = width;
+    gameHeight = height;
+    init(gl2);
+    init2(gl2);
+  };
+  var update3 = (delta) => {
+    switch (state2) {
+      // Enter scene
+      case 0:
+        platforms2.forEach((tile, i2) => {
+          setEnterPos(tile, i2);
+        });
+        if (platforms2[0].zpos === 0) {
+          state2 = 1;
+          initPos(initPos2[0], initPos2[1]);
+        }
+        return 1;
+      // Play scene
+      case 1:
+        update2(delta);
+        if (X < 0 || Y < 0 || X >= gridWidth || Y >= gridWidth) {
+          fall();
+          state2 = 2;
+        } else {
+          let tileInfo = checkTile(
+            platforms2[X + gridWidth * Y]
+          );
+          if (tileInfo === 2) {
+            fall();
+            state2 = 2;
+          }
+          if (tileInfo === 1) {
+            fall();
+            state2 = 2;
+            levelFinished = true;
+          }
+        }
+        platforms2.forEach(
+          (tile, i2) => updateState(tile, i2 === X + gridWidth * Y)
+        );
+        return 1;
+      // Wait for player move animation
+      case 2:
+        if (update2()) {
+          initPos(initPos2[0], initPos2[1]);
+          platforms2.forEach((tile) => resetState(tile));
+          state2 = 1;
+          if (levelFinished) {
+            return 0;
+          }
+        }
+        return 1;
+    }
+  };
+  var draw2 = (gl2) => {
+    loadTileBuffer(gl2, parentTransform);
+    platforms2.forEach((tile) => drawTile(gl2, tile));
+    load(gl2, parentTransform);
+    draw(gl2);
+  };
+  var loadLevel = (levelData) => {
+    update(gameWidth, gameHeight);
+    initPos(-10, -10);
+    [gridWidth, tiles] = levelData.split(":");
+    gridWidth = Number(gridWidth);
+    state2 = 0;
+    levelFinished = false;
+    if (!levelData || !gridWidth || gridWidth < 0) {
+      return 0;
+    }
+    {
+      parentTransform = transform(identity(), {
+        x: gameWidth / 3,
+        y: gameHeight * 2 / 3,
+        rx: -degToRad(30),
+        rz: -0.5
+      });
+    }
+    (parsedTiles = []).length = gridWidth * gridWidth;
+    parsedTiles.fill("a");
+    for (let i2 = 0, curPos = 0; i2 < tiles.length; i2++) {
+      let val = tiles.charAt(i2);
+      if (Number(val)) {
+        let count = Number(val);
+        parsedTiles.fill(tiles.charAt(++i2), curPos, curPos + count);
+        curPos += count;
+      } else {
+        parsedTiles[curPos++] = val;
+      }
+    }
+    (platforms2 = []).length = 0;
+    for (let y2 = 0; y2 < gridWidth; y2++) {
+      for (let x2 = 0; x2 < gridWidth; x2++) {
+        let type = parsedTiles[x2 + y2 * gridWidth];
+        if (type === "x") {
+          initPos2[0] = x2;
+          initPos2[1] = y2;
+        }
+        platforms2.push(createTileData(x2, y2, type));
+      }
+    }
+    return 1;
+  };
+
+  // src/backdrop.js
+  var vertexBuffer2;
+  var program1;
+  var program22;
+  var program3;
+  var program4;
+  var activeProgram;
+  var vshader3 = `attribute vec2 aVertexPosition;
+uniform float uAspect;
+varying vec2 vST;
+
+void main() {
+  gl_Position = vec4(aVertexPosition.xy, .9, 1.);
+  vST = (aVertexPosition+1.)/2.;
+  vST.x = vST.x * uAspect;
+}`;
+  var fsImports = `precision mediump float;
+varying vec2 vST;
+uniform float uTime;`;
+  var hashFunc = `
+float hash(vec2 co){
+    return fract(sin(dot(co.xy ,vec2(12.9898,78.233))) * 43758.5453);
+}
+float newrand(vec2 p, float num) {
+  return fract(hash(p) * num);
+}`;
+  var circleSDF = `
+float circle(vec2 p, float r) {
+  return distance(vST,p)-r;
+}`;
+  var scale = `
+  mat2 scale(vec2 _s) {
+  return mat2(_s.x,0.,0.,_s.y);
+}`;
+  var rotate = `
+  mat2 rot(float r) {
+  return mat2(cos(r), -sin(r), sin(r), cos(r));
+}`;
+  var fshader1 = fsImports + circleSDF + hashFunc + `
+void main() {
+  vec3 col = vec3(.58,.64,.75);
+  float light = 1.-circle(vec2(.8,.9),.1);
+  float mnt1 = step(vST.y, abs( sin(vST.x * 8. + uTime) ) / 6. + .3) / 3.;
+  float mnt2 = step(vST.y, abs( cos(vST.x * 6. - uTime) ) / 4. + .1) / 2.;
+  vec3 back = mix(vec3(light+max(mnt1,mnt2)), col, .7);
+  gl_FragColor = vec4(vec3(back), 1.0);
+}`;
+  var fshader22 = fsImports + hashFunc + scale + rotate + `
+float star(vec2 p, float r) {
+  return smoothstep(.01, 1., r/length(p));
+}
+vec3 layer(vec2 u) {
+  vec2 grid = fract(u) - .5;
+  vec2 id = floor(u) / 8.;
+  float size = newrand(id, 1.)/40.; 
+  float stars = star(grid + vec2((newrand(id, 10.)-.5)/2., (newrand(id, 20.)-.5)/2.), size);
+  vec3 col = sin(vec3(newrand(id, 35.),newrand(id, 66.),newrand(id,93.))*2.+uTime) / 2. + .5;
+  col *= vec3(.8,.7,.9);
+  col += .5;
+  return stars * col;
+}
+void main() {
+  vec3 col = vec3(0.);
+  for(float i=0.; i<1.; i+=.2) {
+    float depth = fract(uTime/16. + i);
+    float scale = mix(20., .5, depth);
+    col += layer(vST * rot(uTime/8.) * scale + i*32.) * depth;
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+  var fshader3 = fsImports + scale + rotate + `
+void main() {
+  vec3 col = vec3(0.8, .06, .9);
+  vec3 sun = vec3(.3, .13, .2);
+  vec2 st = vST * scale(vec2(vST.y + .5, -vST.y*2.)) - vec2(-uTime/8., uTime/8.);
+  st += vec2(.5,.0);
+  st *= rot(.01);
+  vec2 lines = step(vec2(.05), fract(st*16.));
+  float grid = 1.-(lines.x*lines.y);
+  float faded = min(grid, 0.6-vST.y);
+  float light = .2/length(vST - vec2(.95));
+  vec3 final = mix(vec3(faded), col, .3);
+  final = mix(final, sun, mix(vec3(light), vec3(1.,0.,0.),vST.y));
+  gl_FragColor = vec4(final, 1.0);
+}`;
+  var fshader4 = fsImports + hashFunc + scale + rotate + `
+void main() {
+  float y = vST.y * 8.;
+  float x = vST.x * 8. + uTime;
+  float curve = y + vST.x - sin(x)/2. + sin(uTime);
+  float lines = step(.01, fract(curve));
+  vec2 id = vec2(floor(curve));
+  vec3 col = vec3(newrand(id, 83.), newrand(id, 23.), newrand(id, 65.));
+  col = mix(col, vec3(curve, .9-vST.x, vST.y), .4);
+  gl_FragColor = vec4(vec3(lines-col), 1.0);
+}`;
+  var init4 = (gl2) => {
+    program1 = compile(gl2, vshader3, fshader1);
+    program22 = compile(gl2, vshader3, fshader22);
+    program3 = compile(gl2, vshader3, fshader3);
+    program4 = compile(gl2, vshader3, fshader4);
+    activeProgram = program1;
+    vertexBuffer2 = makeBuffer(gl2, gl2.ARRAY_BUFFER, [-1, 1, -1, -1, 1, 1, 1, -1]);
+  };
+  var changeBackdrop = (opt) => {
+    switch (opt) {
+      case 0:
+        setBackdropColor([0.58, 0.64, 0.75]);
+        activeProgram = program1;
+        break;
+      case 1:
+        setBackdropColor([0, 0, 0]);
+        activeProgram = program22;
+        break;
+      case 2:
+        setBackdropColor([1, 0.16, 1]);
+        activeProgram = program3;
+        break;
+      case 3:
+        setBackdropColor([1, 1, 1]);
+        activeProgram = program4;
+        break;
+    }
+  };
+  var draw3 = (gl2, time) => {
+    activeProgram.use();
+    vertexBuffer2.bind(2, activeProgram.attribs.vertex);
+    gl2.uniform1f(activeProgram.uniforms.time, time / 1e4);
+    gl2.uniform1f(activeProgram.uniforms.aspect, 1280 / 720);
+    gl2.drawArrays(gl2.TRIANGLE_STRIP, 0, 4);
+  };
+
+  // src/scene.js
+  var pauseNextIteration = false;
+  var init5 = (gl2, width, height) => {
+    init4(gl2);
+    init3(gl2, width, height);
+  };
+  var loadLevel2 = loadLevel;
+  var pauseScene = () => pauseNextIteration = true;
+  var update4 = () => {
+    if (Key.esc || pauseNextIteration) {
+      pauseNextIteration = false;
+      return 2;
+    }
+    if (Key.mouse.down) {
+      move(Key.mouse.x, Key.mouse.y);
+      Key.mouse.x = Key.mouse.y = 0;
+    }
+    return update3();
+  };
+  var draw4 = (gl2, time) => {
+    draw3(gl2, time);
+    draw2(gl2);
+  };
+
+  // src/selector.js
+  var X2 = 0;
+  var Y2 = 0;
+  var modelView2 = identity();
+  var state3 = 0;
+  var SPEED2 = 0.1;
+  var pos = [0, 0];
+  var nextPos = [0, 0];
+  var program5;
+  var buffer2;
+  var reset = () => {
+    state3 = 0;
+    modelView2 = identity();
+    platforms = [];
+    X2 = 0;
+    Y2 = 0;
+    pos = [0, 0];
+    nextPos = [0, 0];
+  };
+  var setContextPos = (x2, y2) => {
+    X2 = x2;
+    Y2 = y2;
+    pos = [x2, y2];
+    nextPos = [x2, y2];
+  };
+  var vshader4 = `attribute vec4 aVertexPosition;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uParentTransform;
+uniform mat4 uProjectionMatrix;
+
+void main() {
+  gl_Position = uProjectionMatrix * uParentTransform * uModelViewMatrix * aVertexPosition;
+}`;
+  var fshader5 = `precision mediump float;
+void main() {
+  gl_FragColor = vec4(1.,1.,1.,1.);
+}`;
+  var init6 = (gl2) => {
+    program5 = compile(gl2, vshader4, fshader5);
+    buffer2 = makeBuffer(gl2, gl2.ARRAY_BUFFER, [
+      0,
+      0,
+      TILEWIDTH,
+      0,
+      TILEWIDTH,
+      TILEWIDTH,
+      0,
+      TILEWIDTH
+    ]);
+  };
+  var update5 = () => {
+    switch (state3) {
+      // wait for input
+      case 0:
+        if (Key.up || Key.down || Key.left || Key.right) {
+          state3 = 1;
+          if (Key.up) {
+            nextPos[1]--;
+          } else if (Key.down) {
+            nextPos[1]++;
+          } else if (Key.left) {
+            nextPos[0]--;
+          } else if (Key.right) {
+            nextPos[0]++;
+          }
+        }
+        break;
+      // move selector to next position
+      case 1:
+        let xDisp = 0, yDisp = 0;
+        if (pos[0] !== nextPos[0]) {
+          pos[0] < nextPos[0] ? (pos[0] += SPEED2, xDisp += SPEED2) : (pos[0] -= SPEED2, xDisp -= SPEED2);
+          if (Math.abs(pos[0] - nextPos[0]) < 0.01) {
+            pos[0] = nextPos[0];
+          }
+        } else if (pos[1] !== nextPos[1]) {
+          pos[1] < nextPos[1] ? (pos[1] += SPEED2, yDisp += SPEED2) : (pos[1] -= SPEED2, yDisp -= SPEED2);
+          if (Math.abs(pos[1] - nextPos[1]) < 0.01) {
+            pos[1] = nextPos[1];
+          }
+        } else {
+          X2 = nextPos[0];
+          Y2 = nextPos[1];
+          state3 = 0;
+        }
+        transform(modelView2, {
+          x: xDisp * (TILEWIDTH + TILEGAP),
+          y: yDisp * (TILEWIDTH + TILEGAP)
+        });
+    }
+  };
+  var draw5 = (gl2, parentTransform3) => {
+    program5.use();
+    buffer2.bind(2, program5.attribs.vertex);
+    gl2.uniformMatrix4fv(program5.uniforms.parentTransform, false, parentTransform3);
+    gl2.uniformMatrix4fv(
+      program5.uniforms.projectionMatrix,
+      false,
+      projectionMatrix
+    );
+    gl2.uniformMatrix4fv(program5.uniforms.modelMatrix, false, modelView2);
+    gl2.drawArrays(gl2.LINE_LOOP, 0, 4);
+  };
+
+  // src/editor.js
+  var gridWidth2 = 1;
+  var state4 = 0;
+  var parentTransform2 = identity();
+  var platforms3 = [];
+  var tileData = [];
+  var sceneWidth;
+  var sceneHeight;
+  var pauseNextIteration2 = false;
+  var negativeX = 1;
+  var negativeY = 1;
+  var reset2 = () => {
+    state4 = 0;
+    update(sceneWidth, sceneHeight);
+    parentTransform2 = transform(identity(), {
+      x: sceneWidth / 3,
+      y: sceneHeight * 2 / 3,
+      rx: -degToRad(30),
+      rz: -0.5
+    });
+    negativeX = negativeY = gridWidth2 = 1;
+    reset();
+    platforms3 = [["x"]];
+    tileData = [[createTileData(0, 0, "x", true)]];
+  };
+  var init7 = (gl2, width, height) => {
+    sceneWidth = width;
+    sceneHeight = height;
+    init6(gl2);
+  };
+  var pauseEditor = () => pauseNextIteration2 = true;
+  var getEncodedLevel = () => {
+    let encodedRows = [];
+    for (let y2 = 0; y2 < gridWidth2; y2++) {
+      let row = platforms3[y2], current = row[0], fullRow = "", count = 0;
+      for (let x2 = 1; x2 <= gridWidth2; x2++) {
+        let val = row[x2];
+        if (val !== current) {
+          fullRow += count < 1 ? current : count + 1 + current;
+          current = val;
+          count = 0;
+        } else {
+          if (count === 8) {
+            fullRow += count + 1 + current;
+            current = val;
+            count = 0;
+          } else {
+            count++;
+          }
+        }
+      }
+      encodedRows.push(fullRow);
+    }
+    rowLength = 0;
+    while (encodedRows[rowLength++] === gridWidth2 + "a") {
+      encodedRows.shift();
+    }
+    rowLength = gridWidth2 - 1;
+    while (encodedRows[rowLength--] === gridWidth2 + "a") {
+      encodedRows.pop();
+    }
+    return gridWidth2 + ":" + encodedRows.reduce((acc, val) => acc + val, "");
+  };
+  var update6 = () => {
+    if (Key.esc || pauseNextIteration2) {
+      pauseNextIteration2 = false;
+      return 2;
+    }
+    if (Key.mouse.down) {
+      move(Key.mouse.x, Key.mouse.y);
+      Key.mouse.x = Key.mouse.y = 0;
+    }
+    switch (state4) {
+      case 0:
+        update5();
+        if (X2 < 0 || Y2 < 0 || X2 >= gridWidth2 || Y2 >= gridWidth2) {
+          if (X2 < 0) {
+            platforms3.map((_, i2) => {
+              platforms3[i2].unshift("a");
+              tileData[i2].unshift(
+                createTileData(-negativeX, i2 + 1 - negativeY, "a", true)
+              );
+            });
+            negativeX++;
+            platforms3.push(newPlatformRow());
+            tileData.push(newTileRowDown());
+            setContextPos(0, Y2);
+          }
+          if (X2 >= gridWidth2) {
+            platforms3.map((_, i2) => {
+              platforms3[i2].push("a");
+              tileData[i2].push(
+                createTileData(
+                  gridWidth2 + 1 - negativeX,
+                  i2 + 1 - negativeY,
+                  "a",
+                  true
+                )
+              );
+            });
+            platforms3.push(newPlatformRow());
+            tileData.push(newTileRowDown());
+            setContextPos(gridWidth2, Y2);
+          }
+          if (Y2 < 0) {
+            platforms3.map((_, i2) => {
+              platforms3[i2].push("a");
+              tileData[i2].push(
+                createTileData(
+                  gridWidth2 + 1 - negativeX,
+                  i2 + 1 - negativeY,
+                  "a",
+                  true
+                )
+              );
+            });
+            platforms3.unshift(newPlatformRow());
+            tileData.unshift(newTileRowUp());
+            setContextPos(X2, 0);
+            negativeY++;
+          }
+          if (Y2 >= gridWidth2) {
+            platforms3.map((_, i2) => {
+              platforms3[i2].push("a");
+              tileData[i2].push(
+                createTileData(
+                  gridWidth2 + 1 - negativeX,
+                  i2 + 1 - negativeY,
+                  "a",
+                  true
+                )
+              );
+            });
+            platforms3.push(newPlatformRow());
+            tileData.push(newTileRowDown());
+            setContextPos(X2, gridWidth2);
+          }
+          gridWidth2++;
+        }
+        if (Key.space) {
+          let curTile = platforms3[Y2][X2];
+          let nextTile = getNextTile(curTile);
+          platforms3[Y2][X2] = nextTile;
+          tileData[Y2][X2] = createTileData(
+            X2 + 1 - negativeX,
+            Y2 + 1 - negativeY,
+            nextTile,
+            true
+          );
+          state4 = 1;
+        }
+        break;
+      // temporary state to wait untill keys are unpressed
+      case 1:
+        if (!Key.space) {
+          state4 = 0;
+        }
+    }
+    return 3;
+  };
+  var draw6 = (gl2, time) => {
+    draw5(gl2, parentTransform2);
+    loadTileBuffer(gl2, parentTransform2);
+    tileData.forEach((row) => row.forEach((tile) => drawTile(gl2, tile)));
+    draw3(gl2, time);
+  };
+  var getNextTile = (curTile) => {
+    let tiles2 = getTilesList();
+    let pos2 = tiles2.indexOf(curTile);
+    return pos2 === tiles2.length - 1 ? tiles2[0] : tiles2[pos2 + 1];
+  };
+  var newPlatformRow = () => {
+    let newRow = [];
+    newRow.length = gridWidth2 + 1;
+    newRow.fill("a");
+    return newRow;
+  };
+  var newTileRowUp = () => {
+    let newRow = [];
+    for (i = 0; i < gridWidth2 + 1; i++) {
+      newRow[i] = createTileData(i + 1 - negativeX, -negativeY, "a", true);
+    }
+    return newRow;
+  };
+  var newTileRowDown = () => {
+    let newRow = [];
+    for (i = 0; i < gridWidth2 + 1; i++) {
+      newRow[i] = createTileData(
+        i + 1 - negativeX,
+        gridWidth2 + 1 - negativeY,
+        "a",
+        true
+      );
+    }
+    return newRow;
+  };
+
+  // src/game.js
+  var gameState = {
+    hasCoil: true,
+    // store copy: the extras that were for Coil subscribers are open to everyone
+    editedLevel: false,
+    touchControls: false,
+    state: 0,
+    level: 0
+  };
+  var checkMonetization = () => {
+  };
+  var gl;
+  var clearScreen = () => gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  var initGame = (canvas3, width, height) => {
+    gl = canvas3.getContext("webgl");
+    update(width, height);
+    init5(gl, width, height);
+    init7(gl, width, height);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.clearColor(0.1, 0.1, 0.1, 1);
+    gl.clearDepth(1);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.CULL_FACE);
+    gl.enable(gl.LEQUAL);
+  };
+  var gameLoop = (delta, time) => {
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    gameState.state = update4(delta);
+    clearScreen();
+    draw4(gl, time);
+    return gameState.state === 1;
+  };
+  var editorLoop = (delta, time) => {
+    gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
+    gameState.state = update6(delta);
+    clearScreen();
+    draw6(gl, time);
+    return gameState.state === 3;
+  };
+
+  // src/ui/utils.js
+  var base = document.getElementById("ui");
+  var hud = document.getElementById("hud");
+  var CENTERED_FADEIN = "centered fadein";
+  var CENTERED_FADEOUT = "centered fadeout";
+  var VISIBLE = "visible";
+  var HIDDEN = "hidden";
+  var EMPTY = "";
+  var storateString = "js13k-20-fourfold";
+  var TIMEOUT_INTERVAL = 500;
+  var create = (type, id, text) => {
+    let ele = document.createElement(type);
+    ele.id = id;
+    ele.innerText = text || "";
+    return ele;
+  };
+  var textElement = (text, id) => create("div", id, text);
+  var buttonElement = (text, id, callback) => {
+    let ele = textElement(text, id);
+    ele.onclick = (e) => {
+      buttonClickSound();
+      callback(e);
+    };
+    return ele;
+  };
+  var setUIElement = (ele) => {
+    base.style.visibility = VISIBLE;
+    hud.style.visibility = HIDDEN;
+    base.innerHTML = EMPTY;
+    base.append(ele);
+    checkMonetization();
+  };
+  var getLevelsCompleted = () => Number(localStorage.getItem(storateString)) || 0;
+  var setLevelsCompleted = (level) => localStorage.setItem(storateString, level);
+
+  // src/levels.js
+  var levels = [
+    "7:5bca6ba6ba6bax5ba",
+    "6:x3bab5ab5ab5ab6a5ac",
+    "7:5babx4bab5bac",
+    "8:cab5a2aba2b2axb6aa2ba2b2a",
+    "7:bab3acbab3abbab3abxababab4abab",
+    "10:2bab6a3ab6a2bacabx3a4a2b4aa2b7aaba2b5",
+    "9:2baxbab2a6ab2ac2a2b4ab5ab2a3a2bab2a",
+    "5:3bacb4axb3a2b3a",
+    "7:2ac4a2ab4a7aa2b4abx2b3a",
+    "6:x3b2a6a2a2bac",
+    "6:x2babaa2baba3a2ba3abac",
+    "9:3aba4bxbab5a3a2b2aba5acaba",
+    "6:abab2aaba2baxb2abaaba2ba6a3ac2a",
+    "6:b3dadxb2dadb3dac",
+    "6:2acb2adx4aababda4abadbdada",
+    "6:dbac2aad4axadb2abdbd2a6adbd3a",
+    "10:8aca3adad4a3adada2babx2dad4a3adadabda3adad4a8ac",
+    "8:xbdbadacbdbdab2adbdbad2abdbd2aba",
+    "7:5aca3adb2ax2dadba2db2d2a",
+    "9:2adbdb3a9ab2d2a2d2ax2d2a2dac9a2adbdb3a"
+  ];
+
+  // src/engine/loop.js
+  var startLoop = (step, onEnd) => {
+    let last = 0;
+    let loop = function(now) {
+      let dt = now - last;
+      last = now;
+      if (dt > 500) {
+        dt = 500;
+      }
+      step(dt / 1e3, now) ? requestAnimationFrame(loop) : onEnd();
+    };
+    requestAnimationFrame(loop);
+  };
+
+  // src/ui/hud.js
+  var enableTouchButton = buttonElement(
+    "\u2610 TOUCH CONTROLS",
+    "button",
+    (e) => {
+      if (gameState.touchControls) {
+        gameState.touchControls = false;
+        e.target.innerText = "\u2610 TOUCH CONTROLS";
+      } else {
+        gameState.touchControls = true;
+        e.target.innerText = "\u2611 TOUCH CONTROLS";
+      }
+    }
+  );
+  var touchButton = (id, key, content = "") => {
+    let ele = textElement(content, id);
+    ele.onpointerdown = (e) => {
+      onkeydown({ keyCode: keyCodes[key] });
+      e.preventDefault();
+    };
+    ele.onpointerup = (e) => {
+      onkeyup({ keyCode: keyCodes[key] });
+      e.preventDefault();
+    };
+    return ele;
+  };
+  var button0 = touchButton("b0", "up");
+  var button1 = touchButton("b1", "right");
+  var button2 = touchButton("b2", "left");
+  var button3 = touchButton("b3", "down");
+  var button4 = touchButton("button", "space", "\u2BA4\u2BA7");
+  button4.className = "b4";
+  var touchControlButtons = (isEditor) => {
+    let controls = document.createElement("div");
+    controls.id = "controls";
+    controls.append(button0, button1, button2, button3);
+    isEditor && controls.append(button4);
+    return controls;
+  };
+  var showHUD = (isEditor) => {
+    hud.style.visibility = VISIBLE;
+    fadeOut = () => hud.style.visibility = HIDDEN;
+    let pauseButton = buttonElement("II", "pausebutton", () => {
+      fadeOut();
+      isEditor ? pauseEditor() : pauseScene();
+    });
+    let upperHud = document.createElement("div");
+    upperHud.id = "hudmenu";
+    upperHud.append(pauseButton);
+    if (isEditor) {
+      let editComplete = buttonElement("\u2713", "pausebutton", () => {
+        fadeOut();
+        pauseEditor();
+        gameState.editedLevel = true;
+      });
+      let resetButton = buttonElement("\u21BA", "pausebutton", reset2);
+      upperHud.append(editComplete, resetButton);
+    }
+    hud.innerHTML = EMPTY;
+    hud.append(upperHud);
+    if (gameState.touchControls) {
+      hud.append(touchControlButtons(isEditor));
+    }
+  };
+
+  // src/ui/pause.js
+  var showPauseMenu = (onResume) => {
+    let wrapper = create("div", "pausemenu");
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let themeList = create("div", "dropdown");
+    let themes = gameState.hasCoil ? ["morning", "night", "retrowave", "abstract"] : ["morning", "night"];
+    themeList.append(
+      ...themes.map((val, i2) => {
+        let btn = buttonElement(val, "dropitem", () => changeBackdrop(i2));
+        return btn;
+      })
+    );
+    let themeButton = create("div", "button", "THEME \u25BE");
+    themeButton.className = "themebtn";
+    themeButton.append(themeList);
+    wrapper.onclick = (e) => themeList.style.visibility = e.target.matches(".themebtn") ? "visible" : "hidden";
+    let title = textElement("PAUSED", "title");
+    let resumeButton = buttonElement("RESUME", "button", () => {
+      fadeOut2();
+      onResume();
+    });
+    let mainMenuButton = buttonElement("MAIN MENU", "button", () => {
+      fadeOut2();
+      setTimeout(showMainMenu, 500);
+    });
+    wrapper.append(
+      title,
+      resumeButton,
+      themeButton,
+      enableTouchButton,
+      mainMenuButton
+    );
+    setUIElement(wrapper);
+  };
+  var showEditCompleteMenu = () => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "pausemenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let title = textElement("LEVEL CREATED", "subtitle");
+    let levelText = document.createElement("input");
+    levelText.value = getEncodedLevel();
+    levelText.readOnly = true;
+    let mainMenuButton = buttonElement("MAIN MENU", "button", () => {
+      fadeOut2();
+      setTimeout(showMainMenu, 500);
+    });
+    setTimeout(() => {
+      levelText.focus();
+      levelText.select();
+    }, 50);
+    wrapper.append(title, levelText, mainMenuButton);
+    setUIElement(wrapper);
+  };
+
+  // src/ui/custom.js
+  var showLevelInput = () => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "mainmenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let backButton = buttonElement("\u2190", "backbutton", () => {
+      fadeOut2();
+      setTimeout(showCustomLevelsMenu, TIMEOUT_INTERVAL);
+    });
+    let title = textElement("ENTER LEVEL DATA", "subtitle");
+    let levelText = document.createElement("input");
+    let startButton = buttonElement("START", "button", () => {
+      if (loadLevel2(levelText.value)) {
+        fadeOut2();
+        gameState.level = 0;
+        setTimeout(startGame, TIMEOUT_INTERVAL, false);
+      } else {
+        levelText.className = "wrong";
+      }
+    });
+    wrapper.append(backButton, title, levelText, startButton);
+    setUIElement(wrapper);
+  };
+  var showCustomLevelsMenu = () => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "mainmenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let title = textElement("CUSTOM LEVELS", "subtitle");
+    let backButton = buttonElement("\u2190", "backbutton", () => {
+      fadeOut2();
+      setTimeout(showMainMenu, TIMEOUT_INTERVAL);
+    });
+    let customLevelButton = buttonElement("LOAD LEVEL", "button", () => {
+      fadeOut2();
+      setTimeout(showLevelInput, TIMEOUT_INTERVAL);
+    });
+    let editorButton = buttonElement("CREATE LEVEL", "button", () => {
+      fadeOut2();
+      reset2();
+      setTimeout(startGame, TIMEOUT_INTERVAL, true);
+    });
+    wrapper.append(backButton, title, customLevelButton, editorButton);
+    setUIElement(wrapper);
+  };
+
+  // src/ui/start.js
+  var levelCompleted = (isCustom) => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "pausemenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let title = textElement("COMPLETED!", "subtitle");
+    let continueButton = buttonElement("CONTINUE", "button", () => {
+      fadeOut2();
+      setTimeout(isCustom ? showCustomLevelsMenu : showLevelsMenu, 500);
+    });
+    let mainMenuButton = buttonElement("MAIN MENU", "button", () => {
+      fadeOut2();
+      setTimeout(showMainMenu, 500);
+    });
+    finishedSound();
+    isCustom || getLevelsCompleted() < gameState.level && setLevelsCompleted(gameState.level);
+    if (gameState.level === 20) {
+      let endMessage = create(
+        "p",
+        "",
+        "You have completed all the levels. Now go create your own!"
+      );
+      let customLevelsButton = buttonElement("CUSTOM LEVELS", "button", () => {
+        fadeOut2();
+        setTimeout(showCustomLevelsMenu, 500);
+      });
+      wrapper.append(title, endMessage, customLevelsButton, mainMenuButton);
+    } else {
+      wrapper.append(title, continueButton, mainMenuButton);
+    }
+    setUIElement(wrapper);
+  };
+  var startGame = (isEditor) => {
+    setUIElement();
+    base.style.visibility = HIDDEN;
+    showHUD(isEditor);
+    startLoop(isEditor ? editorLoop : gameLoop, () => {
+      if (!gameState.state) {
+        levelCompleted(gameState.level < 1);
+      } else {
+        if (isEditor && gameState.editedLevel) {
+          gameState.editedLevel = false;
+          showEditCompleteMenu();
+        } else {
+          showPauseMenu(() => startGame(isEditor));
+        }
+      }
+    });
+  };
+
+  // src/ui/levels.js
+  var showLevelsMenu = () => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "mainmenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = CENTERED_FADEOUT;
+    let backButton = buttonElement("\u2190", "backbutton", () => {
+      fadeOut2();
+      setTimeout(showMainMenu, TIMEOUT_INTERVAL);
+    });
+    let title = textElement("SELECT LEVEL", "subtitle");
+    let levelsGrid = document.createElement("div");
+    levelsGrid.id = "levelsgrid";
+    let completed2 = getLevelsCompleted();
+    levelsGrid.append(backButton);
+    levelsGrid.append(
+      ...levels.map((level, i2) => {
+        let startFunc = () => {
+          gameState.level = i2 + 1;
+          fadeOut2();
+          loadLevel2(level);
+          setTimeout(startGame, TIMEOUT_INTERVAL, false);
+        };
+        let ele = buttonElement(
+          i2 + 1,
+          "level",
+          i2 <= completed2 ? startFunc : () => {
+          }
+        );
+        ele.className = i2 < completed2 ? "completed" : i2 > completed2 ? "blocked" : "active";
+        return ele;
+      })
+    );
+    wrapper.append(backButton, title, levelsGrid);
+    setUIElement(wrapper);
+  };
+
+  // src/ui/main.js
+  var showMainMenu = () => {
+    let wrapper = document.createElement("div");
+    wrapper.id = "mainmenu";
+    wrapper.className = CENTERED_FADEIN;
+    let fadeOut2 = () => wrapper.className = "centered zoomin";
+    let title = textElement("FOURFOLD", "title");
+    let startButton = buttonElement("START", "button", () => {
+      fadeOut2();
+      setTimeout(showLevelsMenu, 500);
+    });
+    let customLevelsButton = buttonElement("CUSTOM LEVELS", "button", () => {
+      fadeOut2();
+      setTimeout(showCustomLevelsMenu, 500);
+    });
+    wrapper.append(title, startButton, customLevelsButton, enableTouchButton);
+    setUIElement(wrapper);
+  };
+
+  // src/main.js
+  var wakeAudio = () => zzfxX.state !== "running" && zzfxX.resume();
+  addEventListener("pointerdown", wakeAudio);
+  addEventListener("keydown", wakeAudio, true);
+  var canvas2 = document.getElementById("app");
+  var WIDTH = 1280;
+  var HEIGHT2 = 720;
+  var aspect = WIDTH / HEIGHT2;
+  canvas2.width = WIDTH;
+  canvas2.height = HEIGHT2;
+  initGame(canvas2, WIDTH, HEIGHT2);
+  onresize = () => {
+    canvas2.height = Math.min(
+      innerHeight,
+      innerWidth < WIDTH ? Math.floor(innerWidth / aspect) : HEIGHT2
+    );
+    canvas2.width = Math.min(
+      innerWidth,
+      innerHeight < HEIGHT2 ? Math.floor(innerHeight * aspect) : WIDTH
+    );
+  };
+  onresize();
+  showMainMenu();
+})();
+//! ZzFXM (v2.0.3) | (C) Keith Clark | MIT | https://github.com/keithclark/ZzFXM
+
+ </script>
+</body>
+</html>

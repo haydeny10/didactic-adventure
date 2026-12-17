@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Black Cat Potions by Sebastian Dorn (sebadorn), js13k 2025 — MIT licence; ZzFX Micro by Frank Force (MIT); the recorded meow sound (CC BY-NC) was removed
+-->
+
+<title>Black Cat Potions / js13k 2025</title>
+<style>
+*{margin:0;padding:0;user-select:none}
+html{background:#111;height:100%}
+body{align-items:center;display:flex;height:100%;justify-content:center;overflow:hidden}
+canvas{background:#26192c}
+.p{cursor:pointer}
+</style>
+<script>
+'use strict';
+let // ZzFXMicro - Zuper Zmall Zound Zynth - v1.3.1 by Frank Force ~ 1000 bytes
+zzfxV=.3,               // volume
+zzfxX=new AudioContext, // audio context
+zzfx=                   // play sound
+(p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=0,B=0
+,N=0)=>{let M=Math,d=2*M.PI,R=44100,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,
+g=0,H=0,a=0,n=1,I=0,J=0,f=0,h=N<0?-1:1,x=d*h*N*2/R,L=M.cos(x),Z=M.sin,K=Z(x)/4,O=1+K,
+X=-2*L/O,Y=(1-K)/O,P=(1+h*L)/2/O,Q=-(h+L)/O,S=P,T=0,U=0,V=0,W=0;e=R*e+9;m*=R;r*=R;t*=
+R;c*=R;y*=500*d/R**3;A*=d/R;v*=d/R;z*=R;l=R*l|0;p*=zzfxV;for(h=e+m+r+t+c|0;a<h;k[a++]
+=f*p)++J%(100*F|0)||(f=q?1<q?2<q?3<q?Z(g**3):M.max(M.min(M.tan(g),1),-1):1-(2*g/d%2+2)
+%2:1-4*M.abs(M.round(g/d)-g/d):Z(g),f=(l?1-B+B*Z(d*a/l):1)*(f<0?-1:1)*M.abs(f)**D*(a<
+e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)/t*w:0),f=c?f/2+(c>a?0:(a<h-c?1:(h
+-a)/c)*k[a-c|0]/2/p):f,N?f=W=S*T+Q*(T=U)+P*(U=f)-Y*V-X*(V=W):0),x=(b+=u+=y)*M.cos(A*
+H++),g+=x+x*E*Z(a**5),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l||(b=C,u=G,n=n||1);p=zzfxX.
+createBuffer(1,h,R);p.getChannelData(0).set(k);b=zzfxX.createBufferSource();
+b.buffer=p;b.connect(zzfxX.destination);b.start()}
+</script>
+<script>
+'use strict';
+
+
+/**
+ * @namespace js13k
+ */
+// eslint-disable-next-line no-redeclare
+const js13k = {
+
+
+	// Config
+	FONT_MONO: '"Courier New", monospace',
+	FONT_SANS: 'Arial, sans-serif',
+	FONT_SERIF: '"Times New Roman", serif',
+	TARGET_FPS: 60,
+	TITLE: 'js13k 2025: Black Cat',
+
+
+	/**
+	 *
+	 * @returns {number}
+	 */
+	get w() {
+		return Math.round( js13k.Renderer.cnv.width / js13k.Renderer.scale );
+	},
+
+
+	/**
+	 *
+	 * @returns {number}
+	 */
+	get h() {
+		return Math.round( js13k.Renderer.cnv.height / js13k.Renderer.scale );
+	},
+
+
+	/**
+	 *
+	 */
+	init() {
+		js13k.Input.init();
+		js13k.Renderer.init();
+		js13k.Renderer.level = new js13k.Level();
+		js13k.Renderer.mainLoop();
+	},
+
+
+	/**
+	 * https://stackoverflow.com/a/12646864
+	 * @param {any[]} arr
+	 */
+	shuffle( arr ) {
+		for( let i = arr.length - 1; i > 0; i-- ) {
+			const j = Math.floor( Math.random() * ( i + 1 ) );
+			[arr[i], arr[j]] = [arr[j], arr[i]];
+		}
+	},
+
+
+};
+
+
+window.addEventListener( 'load', () => js13k.init() );
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Renderer = {
+
+
+	/** @type {HTMLCanvasElement?} */
+	cnv: null,
+
+	/** @type {CanvasRenderingContext2D?} */
+	ctx: null,
+
+	/** @type {js13k.Level?} */
+	level: null,
+
+	// Last known cursor position as position on the canvas.
+	cursor: [-1, -1],
+
+	isPaused: false,
+	last: 0,
+	timer: 0,
+
+	center: [0, 0],
+	offset: [0, 0],
+	scale: 1,
+
+
+	/**
+	 * Clear the canvas.
+	 */
+	clear() {
+		this.ctx.setTransform( 1, 0, 0, 1, 0, 0 );
+		this.ctx.clearRect( 0, 0, this.cnv.width, this.cnv.height );
+	},
+
+
+	/**
+	 * Draw to the canvas.
+	 */
+	draw() {
+		this.clear();
+		this.ctx.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+
+		this.level?.draw( this.ctx );
+	},
+
+
+	/**
+	 * Draw the pause screen.
+	 */
+	drawPause() {
+		this.ctx.setTransform( this.scale, 0, 0, this.scale, 0, 0 );
+		this.ctx.fillStyle = '#0006';
+		this.ctx.fillRect( 0, 0, this.cnv.width / this.scale, this.cnv.height / this.scale );
+
+		this.ctx.fillStyle = '#fff';
+		this.ctx.font = '600 56px ' + js13k.FONT_SANS;
+		this.ctx.textAlign = 'center';
+		this.ctx.textBaseline = 'top';
+		this.ctx.fillText( 'PAWSED', this.center.x, this.center.y - 56 );
+	},
+
+
+	/**
+	 * Get an offset canvas and its context.
+	 * @param  {number?} w
+	 * @param  {number?} h
+	 * @return {[HTMLCanvasElement, CanvasRenderingContext2D]}
+	 */
+	getOffscreenCanvas( w, h ) {
+		const canvas = document.createElement( 'canvas' );
+		canvas.width = w;
+		canvas.height = h;
+
+		const ctx = canvas.getContext( '2d', { alpha: true } );
+		ctx.lineCap = 'round';
+		ctx.lineJoin = 'round';
+
+		return [canvas, ctx];
+	},
+
+
+	/**
+	 *
+	 * @returns {number[]}
+	 */
+	getScaledCursor() {
+		return [
+			this.cursor[0] / this.scale,
+			this.cursor[1] / this.scale,
+		];
+	},
+
+
+	/**
+	 *
+	 */
+	init() {
+		[this.cnv, this.ctx] = this.getOffscreenCanvas();
+		document.body.append( this.cnv );
+
+		this.registerEvents();
+		this.resize();
+	},
+
+
+	/**
+	 * Start the main loop. Update logic, render to the canvas.
+	 * @param {number} [timestamp = 0]
+	 */
+	mainLoop( timestamp = 0 ) {
+		if( timestamp && this.last ) {
+			const timeElapsed = timestamp - this.last; // Time that passed between frames. [ms]
+
+			// Target speed of 60 FPS (=> 1000 / 60 ~= 16.667 [ms]).
+			const dt = timeElapsed / ( 1000 / js13k.TARGET_FPS );
+
+			if( this.isPaused ) {
+				this.drawPause();
+				return; // Stop the loop.
+			}
+
+			this.timer += dt;
+
+			this.level.update( dt );
+			this.draw();
+
+			// // Draw FPS info
+			// this.ctx.fillStyle = '#fff';
+			// this.ctx.font = '600 12px ' + js13k.FONT_MONO;
+			// this.ctx.textAlign = 'left';
+			// this.ctx.fillText(
+			// 	String( Math.round( js13k.TARGET_FPS / dt ) ).padStart( 3, '0' ) + ' FPS, ' + this.scale.toFixed( 5 ),
+			// 	10, 20
+			// );
+		}
+
+		this.last = timestamp;
+
+		requestAnimationFrame( t => this.mainLoop( t ) );
+	},
+
+
+	/**
+	 *
+	 */
+	pause() {
+		this.isPaused = true;
+	},
+
+
+	/**
+	 *
+	 */
+	registerEvents() {
+		window.addEventListener( 'resize', _ev => this.resize() );
+		this.resize();
+
+		js13k.Input.onKeyUp( 'Escape', () => this.togglePause() );
+
+		let timeoutMove = null;
+
+		this.cnv.addEventListener( 'mouseleave', _ev => {
+			this.cursor[0] = -1;
+		} );
+
+		this.cnv.addEventListener( 'mousemove', ev => {
+			this.cursor[0] = ev.clientX - this.offset[0];
+			this.cursor[1] = ev.clientY - this.offset[1];
+
+			// Slow down mousemove event related actions for better performance.
+			if( !timeoutMove && !this.isPaused ) {
+				timeoutMove = setTimeout( () => {
+					const foundClickable = this.level?.onMouseMove( this.getScaledCursor() );
+					timeoutMove = null;
+
+					if( foundClickable ) {
+						this.cnv.classList.add( 'p' );
+					}
+					else {
+						this.cnv.classList.remove( 'p' );
+					}
+				}, 66 );
+			}
+		} );
+
+		this.cnv.addEventListener( 'click', ev => {
+			this.cursor[0] = ev.clientX - this.offset[0];
+			this.cursor[1] = ev.clientY - this.offset[1];
+
+			if( !this.isPaused ) {
+				this.level?.onClick( this.getScaledCursor() );
+			}
+		} );
+	},
+
+
+	/**
+	 * Resize the canvas.
+	 */
+	resize() {
+		const targetRatio = 1920 / 1080;
+
+		let height = window.innerHeight;
+		let width = Math.round( height * targetRatio );
+
+		if( width > window.innerWidth ) {
+			width = window.innerWidth;
+			height = width / targetRatio;
+		}
+
+		this.scale = height / 1080;
+
+		this.center.x = width / 2 / this.scale;
+		this.center.y = height / 2 / this.scale;
+
+		this.offset[0] = ( window.innerWidth - width ) / 2;
+		this.offset[1] = ( window.innerHeight - height ) / 2;
+
+		this.cnv.width = width;
+		this.cnv.height = height;
+
+		if( this.isPaused ) {
+			clearTimeout( this._timeoutDrawPause );
+			this._timeoutDrawPause = setTimeout( () => this.drawPause(), 100 );
+		}
+	},
+
+
+	/**
+	 *
+	 */
+	togglePause() {
+		this.isPaused ? this.unpause() : this.pause();
+	},
+
+
+	/**
+	 *
+	 */
+	unpause() {
+		if( this.isPaused ) {
+			this.isPaused = false;
+			this.mainLoop();
+		}
+	},
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.Audio = {
+
+
+	context: new AudioContext(),
+
+
+	/**
+	 *
+	 * @param {Uint8Array} audioData
+	 * @param {number?}    volume
+	 */
+	async play( audioData, volume ) {
+		if( audioData instanceof Uint8Array ) {
+			const buffer = await this.context.decodeAudioData( audioData.buffer.slice() );
+
+			const gainNode = this.context.createGain();
+			gainNode.connect( this.context.destination );
+			gainNode.gain.value = volume || 0.5;
+
+			const source = this.context.createBufferSource();
+			source.buffer = buffer;
+			source.connect( gainNode );
+			source.loop = false;
+			source.start();
+		}
+		else {
+			audioData[0] = volume || audioData[0];
+			zzfx( ...audioData );
+		}
+	},
+
+
+	bubble: [.1,0,92,.02,,.05,,,,,-80,-0.01,.01,-0.1,,,,.6,.03,.05,-1188],
+	drop: [.2,0,414,.02,.03,.08,,1.3,,160,,,,.4,,,,.67,,,279],
+
+	score: {
+		'-1': [.2,0,102,,.05,.12,2,1.3,,1,,,.02,.9,,,,.6,.03,.27],
+		'0': [.2,0,303,.02,.04,.04,,.3,,-3,,,.01,,5.7,,,.53,.02],
+		'1': [.2,0,345,.02,.02,.16,1,.9,,,349,.05,,,,,,.74,.03],
+	},
+
+	// store copy: the recorded meow (CC BY-NC 4.0 audio) was removed; a short synth chirp plays instead
+	meow: [.3,0,700,.02,.05,.15,,1.5,,-30,,,,,,,,.7,.03],
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.Input = {
+
+
+	_onKeyDown: {},
+	_onKeyUp: {},
+
+	keystate: {},
+
+
+	/**
+	 * Initialize the input handler.
+	 */
+	init() {
+		document.body.onkeydown = ev => {
+			const ks = this.keystate[ev.code];
+
+			if( !ks || !ks.waitForReset ) {
+				this.keystate[ev.code] = {
+					time: Date.now()
+				};
+
+				if( this._onKeyDown[ev.code] ) {
+					this._onKeyDown[ev.code].forEach( cb => cb() );
+				}
+			}
+		};
+
+		document.body.onkeyup = ev => {
+			this.keystate[ev.code] = {
+				time: 0
+			};
+
+			if( this._onKeyUp[ev.code] ) {
+				this._onKeyUp[ev.code].forEach( cb => cb() );
+			}
+		};
+	},
+
+
+	/**
+	 *
+	 * @param  {string[]} keys
+	 * @param  {boolean?} forget
+	 * @return {boolean}
+	 */
+	isPressed( keys, forget ) {
+		for( const key of keys ) {
+			if( this.isPressedKey( key, forget ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	},
+
+
+	/**
+	 * Check if a key is currently being pressed.
+	 * @param  {number}  code   - Key code.
+	 * @param  {boolean} forget
+	 * @return {boolean}
+	 */
+	isPressedKey( code, forget ) {
+		const ks = this.keystate[code];
+
+		if( ks && ks.time ) {
+			if( forget ) {
+				ks.time = 0;
+				ks.waitForReset = true;
+			}
+
+			return true;
+		}
+
+		return false;
+	},
+
+
+	/**
+	 * Add a listener for the keydown event.
+	 * @param {string}   code - Key code.
+	 * @param {function} cb   - Callback.
+	 */
+	onKeyDown( code, cb ) {
+		const list = this._onKeyDown[code] || [];
+		list.push( cb );
+		this._onKeyDown[code] = list;
+	},
+
+
+	/**
+	 * Add a listener for the keyup event.
+	 * @param {string}   code - Key code.
+	 * @param {function} cb   - Callback.
+	 */
+	onKeyUp( code, cb ) {
+		const list = this._onKeyUp[code] || [];
+		list.push( cb );
+		this._onKeyUp[code] = list;
+	},
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+/**
+ * Timer class to time e.g. animations.
+ * Based on the Timer class of LittleJS:
+ * https://killedbyapixel.github.io/LittleJS/docs/Timer.html
+ */
+js13k.Timer = class {
+
+
+	/**
+	 *
+	 * @constructor
+	 * @param {js13k.Level} level          - Level to which this timer sets its time to.
+	 * @param {number}      [duration = 0] - Duration in game seconds.
+	 */
+	constructor( level, duration = 0 ) {
+		this.level = level;
+		this.set( duration );
+	}
+
+
+	/**
+	 *
+	 * @return {boolean}
+	 */
+	elapsed() {
+		return this.level.timer > this.timeEnd;
+	}
+
+
+	/**
+	 * 
+	 * @return {number} Progress as [0, 1]
+	 */
+	progress() {
+		return Math.min( 1, 1 - ( this.timeEnd - this.level.timer ) / this.duration );
+	}
+
+
+	/**
+	 * Reset the timer to a new duration.
+	 * @param {number} duration - Duration in game seconds.
+	 */
+	set( duration ) {
+		this.duration = duration * js13k.TARGET_FPS;
+		this.timeEnd = this.level.timer + this.duration;
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.LevelObject = class {
+
+
+	_needsRedraw = true;
+
+
+	/**
+	 *
+	 * @param {js13k.Level} level
+	 * @param {number} w
+	 * @param {number} h
+	 */
+	constructor( level, w , h ) {
+		this.level = level;
+		this.w = w;
+		this.h = h;
+
+		[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( w, h );
+	}
+
+
+	/**
+	 *
+	 * @returns {number}
+	 */
+	calcCenterX() {
+		return ( js13k.w - this.w ) / 2;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} _ctx
+	 */
+	draw( _ctx ) {}
+
+
+	/**
+	 *
+	 * @param {number} _timer
+	 */
+	update( _timer ) {}
+
+
+};
+
+
+js13k.Animation = class {
+
+
+	/**
+	 *
+	 * @param {number}   duration - Duration in seconds.
+	 * @param {function} onUpdate
+	 * @param {function} onDone 
+	 */
+	constructor( duration, onUpdate, onDone ) {
+		this.timer = new js13k.Timer( js13k.Renderer.level, duration );
+		this.onUpdate = onUpdate;
+		this.onDone = onDone;
+	}
+
+
+	/**
+	 *
+	 * @param {object?} params
+	 */
+	do( params ) {
+		if( !this.timer ) {
+			return;
+		}
+
+		if( this.timer.elapsed() ) {
+			this.onDone( this );
+			this.timer = null;
+		}
+		else {
+			this.onUpdate( this.timer.progress(), params );
+		}
+	}
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.Button = class {
+
+
+	static INTRO = 1;
+	static BOTTLE = 2;
+	static RESTART = 3;
+
+
+	/**
+	 *
+	 * @param {number} id
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {number} [w = 100]
+	 * @param {number} [h = 100]
+	 */
+	constructor( id, x, y, w = 100, h = 100 ) {
+		this.id = id;
+		this.x = x;
+		this.y = y;
+		this.w = w;
+		this.h = h;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( !this.cnv ) {
+			[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( this.w, this.h );
+
+			if( this.id == js13k.Button.INTRO ) {
+				this.ctx.fillStyle = '#ff0';
+				this.ctx.beginPath();
+				this.ctx.roundRect( 2, 2, this.w - 4, this.h - 4, 20 );
+				this.ctx.fill();
+
+				this.ctx.fillStyle = '#000';
+				this.ctx.font = '600 20px ' + js13k.FONT_SANS;
+				this.ctx.textAlign = 'center';
+				this.ctx.textBaseline = 'middle';
+				this.ctx.fillText( 'Open Shop!', this.w / 2, this.h / 2 );
+			}
+			else {
+				this.ctx.fillStyle = '#000';
+				this.ctx.strokeStyle = '#fff';
+				this.ctx.lineWidth = 3;
+				this.ctx.beginPath();
+				this.ctx.arc( this.w / 2, this.h / 2, this.w / 2 - 2, 0, Math.PI * 2 );
+				this.ctx.fill();
+				this.ctx.stroke();
+
+				if( this.id == js13k.Button.BOTTLE ) {
+					const w3 = this.w / 3;
+
+					this.ctx.fillStyle = '#1e61ad';
+					this.ctx.beginPath();
+					this.ctx.moveTo( w3 - 10, 50 );
+					this.ctx.lineTo( w3 * 2 + 6, 50 );
+					this.ctx.lineTo( w3 + 7, this.h - 18 );
+					this.ctx.lineTo( w3 - 16, this.h - 40 );
+					this.ctx.closePath();
+					this.ctx.fill();
+
+					this.ctx.save();
+					this.ctx.translate( this.w / 2, this.h / 2 );
+					this.ctx.rotate( 45 * Math.PI / 180 );
+					this.ctx.translate( -this.w / 2, -this.h / 2 );
+
+					this.ctx.beginPath();
+					this.ctx.moveTo( w3, this.h - 20 );
+					this.ctx.lineTo( w3 * 2, this.h - 20 );
+					this.ctx.lineTo( w3 * 2, 35 );
+					this.ctx.lineTo( w3 * 1.7, 35 );
+					this.ctx.lineTo( w3 * 1.7, 15 );
+					this.ctx.lineTo( w3 * 1.3, 15 );
+					this.ctx.lineTo( w3 * 1.3, 35 );
+					this.ctx.lineTo( w3, 35 );
+					this.ctx.closePath();
+
+					this.ctx.fillStyle = '#ffffff3f';
+					this.ctx.fill();
+
+					this.ctx.stroke();
+
+					this.ctx.fillStyle = '#70430f';
+					this.ctx.fillRect( w3 * 1.3 + 1.5, 9, w3 * 0.4 - 3, 12 );
+
+					this.ctx.restore();
+				}
+				else if( this.id == js13k.Button.RESTART ) {
+					// Curved arrow
+					this.ctx.beginPath();
+					this.ctx.arc( this.w / 2, this.h / 2, this.w / 2 - 25, Math.PI * 0.75, Math.PI * 1.5 );
+					this.ctx.moveTo( this.w / 2 - 8, 15 );
+					this.ctx.lineTo( this.w / 2 + 2, 25 );
+					this.ctx.lineTo( this.w / 2 - 8, 35 );
+					this.ctx.stroke();
+
+					// Curved arrow
+					this.ctx.beginPath();
+					this.ctx.arc( this.w / 2, this.h / 2, this.w / 2 - 25, Math.PI * 1.75, Math.PI / 2 );
+					this.ctx.moveTo( this.w / 2 + 8, this.h - 15 );
+					this.ctx.lineTo( this.w / 2 - 2, this.h - 25 );
+					this.ctx.lineTo( this.w / 2 + 8, this.h - 35 );
+					this.ctx.stroke();
+				}
+			}
+		}
+
+		let text = null;
+
+		if( this.id == js13k.Button.INTRO ) {
+			this.x = ( js13k.w - this.w ) / 2;
+		}
+		else if( this.id == js13k.Button.BOTTLE ) {
+			this.x = js13k.w / 2 + 410;
+			this.y = 530;
+			text = 'Finish Potion';
+		}
+		else if( this.id == js13k.Button.RESTART ) {
+			this.x = ( js13k.w - 100 ) / 2;
+			this.y = js13k.h / 2 + 280;
+			text = 'Pour Away';
+		}
+
+		ctx.globalAlpha = ( this.id == js13k.Button.INTRO || this.mouseover ) ? 1 : 0.6;
+		ctx.drawImage( this.cnv, this.x, this.y );
+		ctx.globalAlpha = 1;
+
+		if( this.mouseover && text ) {
+			js13k.Level.drawMouseoverText( ctx, text, this.x + this.w / 2, this.y + this.h + 10 );
+		}
+	}
+
+
+};
+
+
+js13k.Level = class {
+
+
+	/**
+	 *
+	 * @constructor
+	 */
+	constructor() {
+		this.timer = 0;
+		this.ordersCorrectGoal = 30;
+		this.ordersWrongLimit = 10;
+
+		this.isEndlessGame = false;
+		this.isGameOver = false;
+
+		/** @type {js13k.Animation[]} */
+		this.animations = [];
+
+		// 0: Intro
+		// 1: Starting with simple potions
+		// 2: More ingredients, potions with more ingredients
+		// 3: Again more ingredients and potions with more ingredients
+		this.stage = -1;
+
+		/** @type {PotionOrder[]} */
+		this.orders = [];
+
+		/** @type {PotionOrder[]} */
+		this.doneOrders = [];
+
+		/** @type {PotionOrder[]} */
+		this.failedOrders = [];
+
+		/** @type {PotionOrder?} */
+		this.currentOrder = null;
+
+		/** @type {Ingredient[]} */
+		this.ingredients = [];
+
+		this.btnIntroStart = new js13k.Button( js13k.Button.INTRO, 0, 390, 200, 40 );
+		this.btnBottle = new js13k.Button( js13k.Button.BOTTLE );
+		this.btnRestart = new js13k.Button( js13k.Button.RESTART );
+
+		this.catBg = new js13k.CatBg( this );
+		this.catFg = new js13k.CatFg( this );
+		this.cauldron = new js13k.Cauldron( this );
+
+		this.changeStage( 0 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawButtons( ctx ) {
+		this.btnBottle.draw( ctx );
+		this.btnRestart.draw( ctx );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawFog( ctx ) {
+		const w = 700;
+		const h = 320;
+
+		if( !this._cnvFog ) {
+			[this._cnvFog, this._ctxFog] = js13k.Renderer.getOffscreenCanvas( w, h );
+			this._ctxFog.fillStyle = '#ffffff0f';
+
+			const circles = [155, 120, 90, 70, 50, 40];
+			let sum = 0;
+
+			this._ctxFog.beginPath();
+
+			for( let i = 0; i < circles.length; i++ ) {
+				const r = circles[i];
+				this._ctxFog.arc( sum + r, h - r, r, 0, Math.PI * 2 );
+				this._ctxFog.closePath();
+				sum += r * 1.25;
+			}
+
+			this._ctxFog.fill();
+		}
+
+		const offsetX = Math.sin( this.timer / 60 ) * 10 - 20;
+
+		const y = js13k.h - h + 40;
+		ctx.drawImage( this._cnvFog, offsetX, y );
+		ctx.drawImage( this._cnvFog, offsetX - 215, y + 10 );
+
+		const s = js13k.Renderer.scale;
+		const x = js13k.w - w - offsetX;
+		ctx.setTransform( -s, 0, 0, s, s * ( x + w ), s * y );
+		ctx.drawImage( this._cnvFog, 0, 0 );
+		ctx.drawImage( this._cnvFog, -155, 10 );
+		ctx.setTransform( s, 0, 0, s, 0, 0 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawGameOver( ctx ) {
+		ctx.fillStyle = '#0000004f';
+		ctx.fillRect( 0, 0, js13k.w, js13k.h );
+
+		const w = 600;
+		const h = 125;
+		const x = ( js13k.w - w ) / 2;
+		ctx.fillStyle = '#000';
+		ctx.strokeStyle = '#f00';
+		ctx.lineWidth = 2;
+		ctx.shadowColor = '#700';
+		ctx.shadowBlur = 100;
+		ctx.beginPath();
+		ctx.roundRect( x, 200, w, h, 4 );
+		ctx.fill();
+		ctx.stroke();
+		ctx.shadowBlur = 0;
+
+		ctx.fillStyle = '#fff';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+
+		ctx.font = '500 28px ' + js13k.FONT_SANS;
+		ctx.fillText( "Shop's closed (◞ ᆺ ◟)", x + w / 2, 230 );
+
+		ctx.font = '500 20px ' + js13k.FONT_SANS;
+		ctx.fillText( 'There were too many complaints.', x + w / 2, 280 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawIngredients( ctx ) {
+		// Shelves
+		ctx.fillStyle = '#683f24';
+		ctx.fillRect( 80, 580, 420, 25 );
+		ctx.fillStyle = '#0000001f';
+		ctx.fillRect( 80, 603, 420, 2 );
+
+		for( let i = 0; i < this.ingredients.length; i++ ) {
+			const ing = this.ingredients[i];
+			ing.draw( ctx, this.timer );
+		}
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawIntro( ctx ) {
+		ctx.fillStyle = '#0000004f';
+		ctx.fillRect( 0, 0, js13k.w, js13k.h );
+
+		const w = 640;
+		const h = 256;
+		const x = ( js13k.w - w ) / 2;
+		ctx.fillStyle = '#000';
+		ctx.strokeStyle = '#ff0';
+		ctx.lineWidth = 2;
+		ctx.shadowColor = '#770';
+		ctx.shadowBlur = 100;
+		ctx.beginPath();
+		ctx.roundRect( x, 200, w, h, 4 );
+		ctx.fill();
+		ctx.stroke();
+		ctx.shadowBlur = 0;
+
+		ctx.fillStyle = '#fff';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+
+		ctx.font = 'italic 600 28px ' + js13k.FONT_SANS;
+		ctx.fillText( 'Welcome to Black Cat Potions!', x + w / 2, 230 );
+
+		ctx.font = '500 20px ' + js13k.FONT_SANS;
+		ctx.fillText( 'Figure out what your customer wants, then create a', x + w / 2, 280 );
+		ctx.fillText( 'potion for them with the ingredients on the left.', x + w / 2, 310 );
+		ctx.fillText( 'You are only allowed a certain number of mistakes total.', x + w / 2, 350 );
+
+		this.btnIntroStart.draw( ctx );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawOrder( ctx ) {
+		if( !this.currentOrder ) {
+			return;
+		}
+
+		const co = this.currentOrder;
+		const timeProgress = co.timer.progress();
+		const animProgress = co.animationTimer.progress();
+		const potion = co.potion;
+		const lines = co.desc.split( '\n' );
+		const hasScore = typeof co.score === 'number';
+
+		const s = js13k.Renderer.scale;
+		let w = 350;
+		let h = 100 + lines.length * 24;
+		let x = js13k.w - ( w + 40 ) * Math.sqrt( hasScore ? 1 : animProgress );
+		let y = 400;
+
+		if( hasScore ) {
+			const x2 = js13k.w - w / 2 - 40;
+			const y2 = 400 + h / 2 - 160 * animProgress;
+
+			const colors = {
+				'-1': '#f00',
+				'0': '#fff',
+				'1': '#ff0',
+			};
+
+			ctx.globalAlpha = 1 - ( animProgress * animProgress );
+			ctx.lineCap = 'round';
+			ctx.lineWidth = 10;
+			ctx.fillStyle = ctx.strokeStyle = colors[co.score.toString()];
+
+			ctx.beginPath();
+			ctx.arc( x2 - 30, y2, 10, 0, Math.PI * 2 );
+			ctx.arc( x2 + 30, y2, 10, 0, Math.PI * 2 );
+			ctx.fill();
+
+			ctx.beginPath();
+			ctx.arc( x2, y2 + 30, 80, 0, Math.PI * 2 );
+			ctx.stroke();
+
+			if( co.score == 1 ) {
+				ctx.beginPath();
+				ctx.ellipse( x2, y2 + 45, 35, 20, 0, 0, Math.PI );
+				ctx.stroke();
+			}
+			else if( co.score == -1 ) {
+				ctx.beginPath();
+				ctx.ellipse( x2, y2 + 60, 35, 20, 0, Math.PI, 0 );
+				ctx.stroke();
+			}
+			else if( co.score == 0 ) {
+				ctx.beginPath();
+				ctx.moveTo( x2 - 35, y2 + 50 );
+				ctx.lineTo( x2 + 35, y2 + 50 );
+				ctx.stroke();
+			}
+
+			ctx.globalAlpha = 1;
+
+			y += ( js13k.h - 390 ) * animProgress * animProgress;
+			const centerY = y + h / 2;
+
+			ctx.translate( x, centerY );
+			ctx.rotate( 10 * Math.PI / 180 );
+			ctx.translate( -x, -centerY );
+		}
+
+		// Background
+		ctx.fillStyle = '#000';
+		ctx.strokeStyle = '#ff0';
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.roundRect( x, y, w, h, 4 );
+		ctx.fill();
+		ctx.stroke();
+
+		// Time left
+		ctx.fillStyle = '#ff0';
+		ctx.beginPath();
+		ctx.roundRect( x, y, Math.max( 1, w * ( 1 - timeProgress ) ), 20, [4, 0, 0] );
+		ctx.fill();
+
+		// Text
+		ctx.fillStyle = '#fff';
+		ctx.textAlign = 'left';
+		ctx.font = 'italic 600 22px ' + js13k.FONT_SERIF;
+
+		for( let i = 0; i < lines.length; i++ ) {
+			const line = lines[i];
+			ctx.fillText( line, x + 20, y + 40 );
+			y += 26;
+		}
+
+		// Info
+		if( potion.ingredients.length > 0 && potion.ingredients.length < 4 ) {
+			ctx.font = '500 18px ' + js13k.FONT_SANS;
+			ctx.fillText( 'Ingredients: ' + potion.ingredients.length, x + 20, y + 60 );
+		}
+
+		ctx.setTransform( s, 0, 0, s, 0, 0 );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	_drawScore( ctx ) {
+		ctx.strokeStyle = '#ff0';
+		ctx.textAlign = 'right';
+		ctx.textBaseline = 'top';
+		ctx.font = '600 18px ' + js13k.FONT_MONO;
+
+		const width = 354;
+		const x = js13k.w - width - 40;
+		let y = 60;
+
+		// Progress on successful orders
+		const progressGoal = Math.min( 1, this.doneOrders.length / this.ordersCorrectGoal );
+
+		ctx.fillStyle = '#ff0';
+		ctx.lineWidth = 3;
+		ctx.beginPath();
+		ctx.roundRect( x, y, width, 30, 4 );
+		ctx.fill();
+
+		ctx.fillText( 'Done ' + this.doneOrders.length + '/' + this.ordersCorrectGoal, x + width, y + 36 );
+
+		ctx.fillStyle = '#6a267a';
+		ctx.beginPath();
+		ctx.roundRect( x + 3, y + 3, Math.max( 4, width * progressGoal - 6 ), 24, 4 );
+		ctx.fill();
+
+		// Progress on failed orders
+		const progressLimit = Math.min( 1, this.failedOrders.length / this.ordersWrongLimit );
+		y = 150;
+
+		ctx.fillStyle = '#ff0';
+		ctx.lineWidth = 3;
+		ctx.beginPath();
+		ctx.roundRect( x, y, width, 30, 4 );
+		ctx.fill();
+
+		ctx.fillText( 'Wrong ' + this.failedOrders.length + '/' + this.ordersWrongLimit, x + width, y + 36 );
+
+		ctx.fillStyle = '#f00';
+		ctx.beginPath();
+		ctx.roundRect( x + 3, y + 3, Math.max( 4, width * progressLimit - 6 ), 24, 4 );
+		ctx.fill();
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} stage
+	 * @returns {PotionOrder[]}
+	 */
+	_generateOrders( stage ) {
+		/** @type {Potion[]} */
+		const list = [];
+
+		let timeLimit = 75;
+
+		if( stage < 2 ) {
+			list.push(
+				js13k.Potion.Water,
+				js13k.Potion.CoolingPotion,
+				js13k.Potion.WarmingPotion,
+				js13k.Potion.ColdWithHot,
+			);
+
+			js13k.shuffle( list );
+		}
+		else if( stage == 2 ) {
+			timeLimit = 55;
+
+			list.push(
+				js13k.Potion.Water,
+				js13k.Potion.CoolingPotion,
+				js13k.Potion.WarmingPotion,
+				js13k.Potion.ColdWithHot,
+				js13k.Potion.HealthDrink,
+				js13k.Potion.FruitTea,
+				js13k.Potion.ColdWarmHealthy,
+				js13k.Potion.RefreshingEnergizer,
+				js13k.Potion.RefreshingEnergizer,
+			);
+
+			js13k.shuffle( list );
+
+			// Start with a potion using the new ingredient
+			list.splice( 0, 0, js13k.Potion.HealthDrink );
+		}
+		else if( stage > 2 ) {
+			timeLimit = 55; // will get reduced further in `nextOrder()` depending on success so far
+
+			list.push(
+				js13k.Potion.Water,
+				js13k.Potion.CoolingPotion,
+				js13k.Potion.WarmingPotion,
+				js13k.Potion.ColdWithHot,
+				js13k.Potion.HealthDrink,
+				js13k.Potion.FruitTea,
+				js13k.Potion.ColdWarmHealthy,
+				js13k.Potion.RefreshingEnergizer,
+				js13k.Potion.CalmingPotion,
+				js13k.Potion.MeditativePotion,
+				js13k.Potion.MeditativePotion,
+				js13k.Potion.TeeAndBlanketPotion,
+				js13k.Potion.WarmHealHead,
+				js13k.Potion.AmplitudePotion,
+				js13k.Potion.AmplitudePotion,
+				js13k.Potion.HotPotPotion,
+			);
+
+			js13k.shuffle( list );
+
+			// Start with potions using the new ingredient
+			list.splice( 0, 0, js13k.Potion.TeeAndBlanketPotion );
+			list.splice( 0, 0, js13k.Potion.CalmingPotion );
+		}
+
+		return list.map( potion => {
+			return {
+				potion: potion,
+				timeLimit: timeLimit,
+			};
+		} );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {Ingredient} ingredient
+	 */
+	_selectIngredient( ingredient ) {
+		this.cauldron.addContent( ingredient );
+	}
+
+
+	/**
+	 *
+	 * @param {number} newStage
+	 */
+	changeStage( newStage ) {
+		if( this.stage == newStage ) {
+			return;
+		}
+
+		this.stage = newStage;
+
+		// Stage 1
+		this.ingredients = [
+			js13k.IngredientWarm,
+			js13k.IngredientCold,
+		];
+
+		if( newStage >= 2 ) {
+			this.ingredients.push(
+				js13k.IngredientLife,
+			);
+		}
+
+		if( newStage >= 3 ) {
+			this.ingredients.push(
+				js13k.IngredientEmotion,
+			);
+		}
+
+		if( newStage > 0 ) {
+			this.orders = this._generateOrders( newStage );
+			this.nextOrder();
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		this._drawFog( ctx );
+
+		this.catBg.draw( ctx );
+		this.cauldron.draw( ctx );
+		this.catFg.draw( ctx );
+
+		this._drawIngredients( ctx );
+		this._drawScore( ctx );
+
+		if( this.isGameOver ) {
+			this._drawGameOver( ctx );
+			return;
+		}
+
+		this._drawOrder( ctx );
+		this._drawButtons( ctx );
+
+		if( this.stage == 0 ) {
+			this._drawIntro( ctx );
+		}
+
+		this.animations.forEach( anim => anim.do() );
+		this._animGoal?.do( { ctx } );
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {string} text
+	 * @param {number} x
+	 * @param {number} y
+	 */
+	static drawMouseoverText( ctx, text, x, y ) {
+		ctx.save();
+
+		const w = text.length * 18;
+		ctx.filter = 'blur(20px)';
+		ctx.fillStyle = '#000';
+		ctx.fillRect( x - w / 2, y, w, 32  );
+		ctx.filter = 'blur(0)';
+
+		ctx.fillStyle = '#fff';
+		ctx.font = 'italic 600 32px ' + js13k.FONT_SERIF;
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+		ctx.fillText( text, x, y );
+
+		ctx.restore();
+	}
+
+
+	/**
+	 *
+	 * @param {Ingredient[]?} contents
+	 * @returns {Potion?}
+	 */
+	getPotion( contents ) {
+		if( !contents ) {
+			return null;
+		}
+
+		const numIngredients = contents.length;
+
+		if( numIngredients == 0 ) {
+			return js13k.Potion.Water;
+		}
+
+		for( const key in js13k.Potion ) {
+			/** @type {Potion} */
+			const potion = js13k.Potion[key];
+
+			if( potion.ingredients.length != numIngredients ) {
+				continue;
+			}
+
+			let numMatches = 0;
+
+			for( const ingredient of potion.ingredients ) {
+				if( contents.includes( ingredient ) ) {
+					numMatches++;
+				}
+			}
+
+			if( numMatches == numIngredients ) {
+				return potion;
+			}
+		}
+
+		return null;
+	}
+
+
+	/**
+	 *
+	 * @param {number[]} pos - [x, y]
+	 * @param {object}   aabb
+	 * @param {number}   aabb.x
+	 * @param {number}   aabb.y
+	 * @param {number}   aabb.w
+	 * @param {number}   aabb.h
+	 * @returns {boolean}
+	 */
+	isInside( pos, aabb ) {
+		return pos[0] >= aabb.x &&
+			pos[0] <= aabb.x + aabb.w &&
+			pos[1] >= aabb.y &&
+			pos[1] <= aabb.y + aabb.h;
+	}
+
+
+	/**
+	 *
+	 */
+	nextOrder() {
+		this.currentOrder = this.orders.splice( 0, 1 )[0];
+
+		let timeLimit = this.currentOrder.timeLimit;
+
+		if( this.stage > 2 ) {
+			timeLimit = Math.max( 5, timeLimit - this.doneOrders.length );
+		}
+
+		const rnd = Math.round( Math.random() * ( this.currentOrder.potion.desc.length - 1 ) );
+		this.currentOrder.desc =this.currentOrder.potion.desc[rnd];
+		this.currentOrder.timer = new js13k.Timer( this, timeLimit );
+		this.currentOrder.animationTimer = new js13k.Timer( this, 0.7 );
+	}
+
+
+	/**
+	 *
+	 * @param {number[]} pos - [x, y]
+	 */
+	onClick( pos ) {
+		if( this._clickingDisabled ) {
+			return;
+		}
+
+		if( this.stage == 0 ) {
+			if( this.isInside( pos, this.btnIntroStart ) ) {
+				this.changeStage( 1 );
+				setTimeout( () => js13k.Audio.play( js13k.Audio.meow ), 10 );
+			}
+			return;
+		}
+
+		if( this.isInside( pos, this.btnBottle ) ) {
+			this.verifyPotion( this.cauldron.contents );
+			this.cauldron.updateContent( [] );
+			return;
+		}
+
+		if( this.isInside( pos, this.btnRestart ) ) {
+			this.cauldron.updateContent( [] );
+			return;
+		}
+
+		for( let i = 0; i < this.ingredients.length; i++ ) {
+			const ing = this.ingredients[i];
+
+			if( this.isInside( pos, ing ) ) {
+				this._selectIngredient( ing );
+				return;
+			}
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {number[]} pos - [x, y]
+	 * @returns {boolean}
+	 */
+	onMouseMove( pos ) {
+		if( this.isGameOver ) {
+			return false;
+		}
+
+		let targetFound = false;
+
+		this.btnIntroStart.mouseover = false;
+		this.btnBottle.mouseover = false;
+		this.btnRestart.mouseover = false;
+
+		if( this.stage == 0 ) {
+			targetFound = this.isInside( pos, this.btnIntroStart );
+			this.btnIntroStart.mouseover = targetFound;
+
+			return targetFound;
+		}
+
+		for( let i = 0; i < this.ingredients.length; i++ ) {
+			const ing = this.ingredients[i];
+			ing.mouseover = false;
+
+			if( !targetFound && this.isInside( pos, ing ) ) {
+				targetFound = true;
+				ing.mouseover = true;
+			}
+		}
+
+		if( !targetFound && this.isInside( pos, this.btnBottle ) ) {
+			targetFound = true;
+			this.btnBottle.mouseover = true;
+		}
+
+		if( !targetFound && this.isInside( pos, this.btnRestart ) ) {
+			targetFound = true;
+			this.btnRestart.mouseover = true;
+		}
+
+		return targetFound;
+	}
+
+
+	/**
+	 *
+	 * @param {Potion?} potion
+	 * @returns {number} Score: -1 for a wrong order, 0 for an alternative potion, +1 for the correct one
+	 */
+	scoreOrder( potion ) {
+		// Not a valid potion
+		if( !potion ) {
+			return -1;
+		}
+
+		// Correct potion
+		if( this.currentOrder.potion == potion ) {
+			return 1;
+		}
+
+		const alternatives = this.currentOrder.potion.alternatives || [];
+
+		if( alternatives.includes( potion ) ) {
+			return 0;
+		}
+
+		// Wrong potion
+		return -1;
+	}
+
+
+	/**
+	 *
+	 * @param {number} dt
+	 */
+	update( dt ) {
+		this.timer += dt;
+
+		const numDoneOrders = this.doneOrders.length;
+
+		if( !this.isEndlessGame && numDoneOrders == this.ordersCorrectGoal ) {
+			this.isEndlessGame = true;
+
+			setTimeout( () => js13k.Audio.play( js13k.Audio.meow ), 2000 );
+
+			this._animGoal = new js13k.Animation(
+				12,
+				( progress, params ) => {
+					const w = 400;
+					const h = 150;
+					let x = ( js13k.w - w ) / 2;
+					let y = 140;
+
+					// Slide in
+					if( progress < 0.2 ) {
+						let f = progress / 0.2;
+						y = -h + Math.sqrt( f ) * ( h + y );
+					}
+					// Slide out
+					else if( progress > 0.8 ) {
+						let f = ( 1 - progress ) / 0.2;
+						y = -h + f * f * ( h + y );
+					}
+
+					params.ctx.fillStyle = '#000';
+					params.ctx.strokeStyle = '#ff0';
+					params.ctx.lineWidth = 2;
+					params.ctx.shadowColor = '#770';
+					params.ctx.shadowBlur = 100;
+					params.ctx.beginPath();
+					params.ctx.roundRect( x, y, w, h, 4 );
+					params.ctx.fill();
+					params.ctx.stroke();
+					params.ctx.shadowBlur = 0;
+
+					params.ctx.fillStyle = '#ff0';
+					params.ctx.font = 'italic 600 28px ' + js13k.FONT_SANS;
+					params.ctx.textAlign = 'center';
+					params.ctx.textBaseline = 'top';
+					params.ctx.fillText( 'Goal achieved', x + w / 2, y + 24 );
+
+					params.ctx.font = '500 20px ' + js13k.FONT_SANS;
+					params.ctx.fillText( 'This shop really landed on its feet!', x + w / 2, y + 70 );
+					params.ctx.fillText( 'From here on it is endless mode.', x + w / 2, y + 100 );
+				},
+				_thisAnimation => {
+					this._animGoal = null;
+				},
+			);
+			return;
+		}
+
+		if( this.failedOrders.length >= this.ordersWrongLimit ) {
+			this.isGameOver = true;
+			return;
+		}
+
+		// Time is up, failed to provide a potion.
+		if(
+			this.currentOrder &&
+			typeof this.currentOrder.score !== 'number' &&
+			this.currentOrder.timer?.elapsed()
+		) {
+			this.verifyPotion();
+		}
+
+		if( numDoneOrders == 4 ) {
+			this.changeStage( 2 );
+		}
+		else if( numDoneOrders == 12 ) {
+			this.changeStage( 3 );
+		}
+
+		this.catBg.update( this.timer );
+		this.cauldron.update( this.timer );
+		this.catFg.update( this.timer );
+	}
+
+
+	/**
+	 *
+	 * @param {Ingredient[]?} contents
+	 */
+	verifyPotion( contents ) {
+		if( !this.currentOrder || typeof this.currentOrder.score === 'number' ) {
+			return;
+		}
+
+		const potion = this.getPotion( contents );
+		const result = this.scoreOrder( potion );
+
+		this.currentOrder.score = result;
+		this.currentOrder.animationTimer.set( 0.75 );
+
+		js13k.Audio.play( js13k.Audio.score[result.toString()] );
+
+		// Give some time between orders and to play out animation
+		this.animations.push( new js13k.Animation(
+			0.85,
+			_progress => {},
+			thisAnimation => {
+				const index = this.animations.indexOf( thisAnimation );
+
+				if( index >= 0 ) {
+					this.animations.splice( index, 1 );
+				}
+
+				if( result > 0 ) {
+					this.doneOrders.push( this.currentOrder );
+				}
+				else if( result < 0 ) {
+					this.failedOrders.push( this.currentOrder );
+				}
+
+				if( this.orders.length == 0 ) {
+					this.orders = this._generateOrders( this.stage );
+				}
+
+				this.nextOrder();
+			}
+		) );
+	}
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.CatBg = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @param {js13k.Level} level
+	 */
+	constructor( level ) {
+		super( level, 800, 800 );
+
+		this.offsetY = 0;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} w
+	 * @returns {number}
+	 */
+	_centerX( w ) {
+		return ( this.w - w ) / 2;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} bodyW
+	 */
+	_drawEars( bodyW ) {
+		let y = 260;
+		let x = this._centerX( bodyW ) - 20;
+		let w = 80;
+		let h = 100;
+
+		this.ctx.fillStyle = '#000';
+		this.ctx.strokeStyle = '#000';
+
+		// Left ear
+		this.ctx.beginPath();
+		this.ctx.moveTo( x, y );
+		this.ctx.lineTo( x + 10, y - h );
+		this.ctx.lineTo( x + w, y );
+		this.ctx.closePath();
+		this.ctx.fill();
+		this.ctx.stroke();
+
+		// Right ear
+		this.ctx.beginPath();
+		this.ctx.moveTo( this.w - x, y );
+		this.ctx.lineTo( this.w - x - 10, y - h );
+		this.ctx.lineTo( this.w - x - w, y );
+		this.ctx.closePath();
+		this.ctx.fill();
+		this.ctx.stroke();
+
+		this.ctx.fillStyle = '#111';
+		x += 15;
+		h -= 45;
+		w -= 35;
+
+		this.ctx.beginPath();
+		this.ctx.moveTo( x, y );
+		this.ctx.lineTo( x + 5, y - h );
+		this.ctx.lineTo( x + w, y );
+		this.ctx.fill();
+
+		this.ctx.beginPath();
+		this.ctx.moveTo( this.w - x, y );
+		this.ctx.lineTo( this.w - x - 5, y - h );
+		this.ctx.lineTo( this.w - x - w, y );
+		this.ctx.fill();
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} bodyW
+	 */
+	_drawFace( bodyW ) {
+		let y = 140;
+		let x = this._centerX( bodyW );
+		const bodyWHalf = bodyW / 2;
+
+		// Whiskers
+		let yWhisker = y + 270;
+
+		this.ctx.strokeStyle = '#000';
+		this.ctx.lineWidth = 6;
+		this.ctx.beginPath();
+
+		// left
+		this.ctx.moveTo( x, yWhisker );
+		this.ctx.lineTo( x - 100, yWhisker - 10 );
+		this.ctx.moveTo( x, yWhisker + 10 );
+		this.ctx.lineTo( x - 100, yWhisker + 10 );
+		this.ctx.moveTo( x, yWhisker + 20 );
+		this.ctx.lineTo( x - 100, yWhisker + 30 );
+		// right
+		this.ctx.moveTo( this.w - x, yWhisker );
+		this.ctx.lineTo( this.w - x + 100, yWhisker - 10 );
+		this.ctx.moveTo( this.w - x, yWhisker + 10 );
+		this.ctx.lineTo( this.w - x + 100, yWhisker + 10 );
+		this.ctx.moveTo( this.w - x, yWhisker + 20 );
+		this.ctx.lineTo( this.w - x + 100, yWhisker + 30 );
+
+		this.ctx.stroke();
+
+		// Mouth
+		let rx = 22;
+		let ry = 16;
+		let yMouth = y + 300;
+
+		this.ctx.strokeStyle = '#aaa';
+		this.ctx.lineWidth = 4;
+		this.ctx.beginPath();
+		this.ctx.ellipse( x + bodyWHalf - rx, yMouth, rx, ry, 0, 0, Math.PI * 0.9 );
+		this.ctx.stroke();
+		this.ctx.beginPath();
+		this.ctx.ellipse( x + bodyWHalf + rx, yMouth, rx, ry, 0, Math.PI * 0.1, Math.PI );
+		this.ctx.stroke();
+
+		// Eyes
+		let yEyes = y + 240;
+		let rX = 40;
+		let rY = 30;
+
+		this.ctx.fillStyle = '#ff0';
+		this.ctx.beginPath();
+		this.ctx.ellipse( x + bodyW * 0.15, yEyes, rX, rY, 0, 0, Math.PI * 2 );
+		this.ctx.ellipse( x + bodyW * 0.85, yEyes, rX, rY, 0, 0, Math.PI * 2 );
+		this.ctx.fill();
+
+		rX = 35;
+		rY = 25;
+		this.ctx.fillStyle = '#000';
+		this.ctx.beginPath();
+		this.ctx.ellipse( x + bodyW * 0.16, yEyes + 10, rX, rY, 0, 0, Math.PI * 2 );
+		this.ctx.ellipse( x + bodyW * 0.84, yEyes + 10, rX, rY, 0, 0, Math.PI * 2 );
+		this.ctx.fill();
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_drawHat() {
+		let y = 220;
+
+		this.ctx.fillStyle = '#6a267a';
+		this.ctx.beginPath();
+
+		this.ctx.moveTo( 0, y + 100 );
+		this.ctx.lineTo( 150, y );
+		this.ctx.lineTo( 250, y );
+
+		this.ctx.lineTo( 320, y - 200 );
+		this.ctx.lineTo( this.w - 100, y - 150 );
+		this.ctx.lineTo( this.w - 300, y - 100 );
+
+		this.ctx.lineTo( this.w - 250, y );
+		this.ctx.lineTo( this.w - 150, y );
+		this.ctx.lineTo( this.w, y + 100 );
+		this.ctx.closePath();
+
+		this.ctx.fill();
+
+		// Hat band
+		this.ctx.fillStyle = '#54245f';
+		this.ctx.beginPath();
+		this.ctx.moveTo( 240, y + 30 );
+		this.ctx.lineTo( 256, y - 30 );
+		this.ctx.lineTo( this.w - 260, y - 30 );
+		this.ctx.lineTo( this.w - 240, y + 30 );
+		this.ctx.closePath();
+		this.ctx.fill();
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_drawTail() {
+		this.ctx.strokeStyle = '#000';
+		this.ctx.lineWidth = 40;
+		this.ctx.beginPath();
+
+		const startX = this.w / 2;
+		const startY = this.h;
+		this.ctx.moveTo( startX, startY );
+
+		const endX = this.w - 20;
+		const endY = this.h / 2 + 60;
+		this.ctx.bezierCurveTo( startX + 300, startY, endX - 200, endY, endX, endY );
+
+		this.ctx.stroke();
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( this._needsRedraw ) {
+			this.ctx.clearRect( 0, 0, this.w, this.h );
+
+			const bodyW = this.w * 0.4;
+			const bodyX = this._centerX( bodyW );
+
+			// Body
+			this.ctx.fillStyle = '#000';
+			this.ctx.beginPath();
+			this.ctx.fillRect( bodyX, 250, bodyW, this.h - 250 );
+			this.ctx.ellipse( bodyX, this.h - 420, 150, 15, 90 * Math.PI / 180, 0, Math.PI );
+			this.ctx.ellipse( bodyX + bodyW, this.h - 420, 150, 15, 270 * Math.PI / 180, 0, Math.PI );
+			this.ctx.closePath();
+			this.ctx.fill();
+
+			this._drawFace( bodyW );
+			this._drawHat();
+			this._drawEars( bodyW );
+			this._drawTail();
+		}
+
+		ctx.drawImage(
+			this.cnv,
+			this.calcCenterX(),
+			js13k.h - this.level.cauldron.h - this.h / 2 + this.offsetY
+		);
+	}
+
+
+	/**
+	 *
+	 * @param {number} timer
+	 */
+	update( timer ) {
+		timer *= 0.05;
+		this.offsetY = Math.sin( timer ) * 4;
+	}
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.CatFg = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @param {js13k.Level} level
+	 */
+	constructor( level ) {
+		super( level, 800, 600 );
+
+		this.state = js13k.CatFg.STATE_IDLE;
+		this.timer = 0;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_drawPaws() {
+		const rx = 48;
+		const ry = 40;
+		this.ctx.fillStyle = '#111';
+		this.ctx.beginPath();
+		this.ctx.ellipse( 380, 120, rx, ry, -20 * Math.PI / 180, 0, Math.PI * 2 );
+		this.ctx.ellipse( this.w - 340, 160, rx, ry, 20 * Math.PI / 180, 0, Math.PI * 2 );
+		this.ctx.fill();
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( this._needsRedraw ) {
+			this.ctx.clearRect( 0, 0, this.w, this.h );
+
+			this.ctx.fillStyle = '#534320';
+			this.ctx.beginPath();
+			this.ctx.roundRect( 400, 0, 40, 340, 20 );
+			this.ctx.fill();
+
+			this.ctx.beginPath();
+			this.ctx.ellipse( 420, 340, 45, 25, 0, Math.PI, 0 );
+			this.ctx.fill();
+
+			this.ctx.fillStyle = '#42361d';
+			this.ctx.beginPath();
+			this.ctx.ellipse( 420, 340, 35, 15, 0, Math.PI, 0 );
+			this.ctx.fill();
+
+			this.ctx.lineWidth = 3;
+			this.ctx.strokeStyle = '#ffffff3f';
+			this.ctx.beginPath();
+			this.ctx.moveTo( 375, 342 );
+			this.ctx.lineTo( 465, 342 );
+			this.ctx.stroke();
+
+			this._drawPaws();
+		}
+
+		let timer = this.level.timer / 40;
+		let x = this.calcCenterX() + Math.sin( timer ) * 200 - 20;
+		let y = js13k.h - this.level.cauldron.h - 80 + Math.cos( timer ) * 30;
+
+		const centerX = x + this.w / 2 + 20;
+		const centerY = y + this.h / 2 - 170;
+		const angleDeg = Math.sin( timer ) * 10;
+
+		ctx.translate( centerX, centerY );
+		ctx.rotate( angleDeg * Math.PI / 180 );
+		ctx.translate( -centerX, -centerY );
+
+		ctx.drawImage( this.cnv, x, y );
+
+		ctx.setTransform( js13k.Renderer.scale, 0, 0, js13k.Renderer.scale, 0, 0 ); // reset
+	}
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.Cauldron = class extends js13k.LevelObject {
+
+
+	/**
+	 *
+	 * @param {js13k.Level} level
+	 */
+	constructor( level ) {
+		super( level, 800, 650 );
+
+		/** @type {Ingredient[]} */
+		this.contents = [];
+
+		/** @type {js13k.Animation[]} */
+		this._animAddIngredients = [];
+
+		[this.cnvFluid, this.ctxFluid] = js13k.Renderer.getOffscreenCanvas( this.w * 0.72, this.h * 0.28 );
+
+		const x = this.w / 2;
+		const y = this.h * 0.2 + 2;
+
+		this._gradient = this.ctx.createRadialGradient(
+			x, y + this.h * 0.37, this.h * 0.14,
+			x, y + this.h * 0.37, this.h * 0.82
+		);
+		this._gradient.addColorStop( 0, '#666' );
+		this._gradient.addColorStop( 1, '#444' );
+
+		this._gradientFire = this.ctx.createLinearGradient(
+			x, y + this.h,
+			x, y
+		);
+		this._gradientFire.addColorStop( 0, '#730' );
+		this._gradientFire.addColorStop( 0.5, '#ff000000' );
+	}
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {number} timeOffset
+	 */
+	_drawBubble( x, y, timeOffset ) {
+		const state = ( ( this.level.timer + timeOffset ) / 25 ) % 4;
+
+		this.ctx.lineWidth = 3;
+		this.ctx.strokeStyle = '#ffffff4f';
+		this.ctx.beginPath();
+
+		if( state < 3 ) {
+			const progress = state / 3;
+			this.ctx.lineWidth *= progress;
+			this.ctx.arc( x, y, progress * progress * 12, Math.PI, 0 );
+		}
+		else {
+			const alpha = 1 - state + 3;
+			this.ctx.globalAlpha = alpha * alpha * alpha;
+			this.ctx.moveTo( x, y - 8 );
+			this.ctx.lineTo( x, y - 18 );
+			this.ctx.moveTo( x - 7, y - 6 );
+			this.ctx.lineTo( x - 15, y - 13 );
+			this.ctx.moveTo( x + 7, y - 6 );
+			this.ctx.lineTo( x + 15, y - 13 );
+		}
+
+		this.ctx.stroke();
+		this.ctx.globalAlpha = 1;
+	}
+
+
+	/**
+	 *
+	 * @private
+	 */
+	_updateFluid() {
+		const w = this.cnvFluid.width;
+		const h = this.cnvFluid.height;
+
+		const rx = w / 2;
+		const ry = h / 2;
+
+		this.ctxFluid.clearRect( 0, 0, w, h );
+
+		// Just water
+		let fluidColor = '#2d7feb';
+
+		const numIngs = this.contents.length;
+
+		if( numIngs == 1 ) {
+			fluidColor = this.contents[0].fluidColor;
+		}
+		else if( numIngs > 1 ) {
+			const check = [
+				[js13k.IngredientCold, js13k.IngredientWarm, js13k.IngredientEmotion, js13k.IngredientLife],
+				[js13k.IngredientWarm, js13k.IngredientLife, js13k.IngredientEmotion],
+				[js13k.IngredientCold, js13k.IngredientLife, js13k.IngredientEmotion],
+				[js13k.IngredientCold, js13k.IngredientWarm, js13k.IngredientEmotion],
+				[js13k.IngredientCold, js13k.IngredientWarm, js13k.IngredientLife],
+				[js13k.IngredientCold, js13k.IngredientWarm],
+				[js13k.IngredientCold, js13k.IngredientLife],
+				[js13k.IngredientCold, js13k.IngredientEmotion],
+				[js13k.IngredientWarm, js13k.IngredientLife],
+				[js13k.IngredientWarm, js13k.IngredientEmotion],
+				[js13k.IngredientLife, js13k.IngredientEmotion],
+			];
+
+			/** @type {string[]} */
+			let colors = null;
+
+			for( let i = 0; i < check.length; i++ ) {
+				const entry = check[i];
+				let isMatch = true;
+				colors = [];
+
+				for( let j = 0; j < entry.length; j++ ) {
+					if( !this.contents.includes( entry[j] ) ) {
+						isMatch = false;
+						break;
+					}
+
+					colors.push( entry[j].fluidColor );
+				}
+
+				if( isMatch ) {
+					break;
+				}
+			}
+
+			const r = [];
+			const g = [];
+			const b = [];
+
+			colors.forEach( c => {
+				r.push( parseInt( c.substring( 1, 3 ), 16 ) );
+				g.push( parseInt( c.substring( 3, 5 ), 16 ) );
+				b.push( parseInt( c.substring( 5, 7 ), 16 ) );
+			} );
+
+			this.colorTimer ??= new js13k.Timer( this.level, 2 );
+			this.colorStart ??= 0;
+			this.colorEnd ??= 1;
+
+			if( this.colorTimer.elapsed() ) {
+				const steps = colors.length;
+				this.colorStart = ++this.colorStart % steps;
+				this.colorEnd = ++this.colorEnd % steps;
+				this.colorTimer.set( 2 );
+			}
+
+			const progress = this.colorTimer.progress();
+			const pRev = 1 - progress;
+
+			let rNow = r[this.colorStart] * pRev + r[this.colorEnd] * progress;
+			let gNow = g[this.colorStart] * pRev + g[this.colorEnd] * progress;
+			let bNow = b[this.colorStart] * pRev + b[this.colorEnd] * progress;
+
+			fluidColor = `rgb(${rNow},${gNow},${bNow})`;
+		}
+
+		this.ctxFluid.fillStyle = fluidColor;
+		this.ctxFluid.beginPath();
+		this.ctxFluid.ellipse( w / 2, h / 2, rx, ry, 0, 0, Math.PI * 2 );
+		this.ctxFluid.fill();
+	}
+
+
+	/**
+	 *
+	 * @param {Ingredient} ingredient
+	 */
+	addContent( ingredient ) {
+		if( this.contents.includes( ingredient ) ) {
+			return;
+		}
+
+		this._animAddIngredients.push( new js13k.Animation(
+			2,
+			( progress, params ) => {
+				const progRev = 1 - progress;
+
+				this.ctx.strokeStyle = '#ffffff7f';
+				this.ctx.lineWidth = Math.max( 2, 10 * progRev );
+				this.ctx.globalAlpha = progRev;
+
+				this.ctx.beginPath();
+				this.ctx.ellipse(
+					params.x, params.y - 20,
+					Math.max( 0.5, 200 * progress ),
+					Math.max( 0.5, 60 * progress ),
+					0, 0, Math.PI * 2
+				);
+				this.ctx.stroke();
+
+				const f = ( Math.sin( progress * Math.PI ) + 1 ) / 2;
+				const offsetX = 20 + 100 * progress;
+				const offsetY = 160 * f - 20;
+				const r = Math.max( 2, 10 * progRev );
+
+				this.ctx.lineWidth = 1;
+				this.ctx.fillStyle = ingredient.fluidColor;
+
+				this.ctx.beginPath();
+				this.ctx.arc( params.x - offsetX, params.y - offsetY, r, 0, Math.PI * 2 );
+				this.ctx.fill();
+				this.ctx.stroke();
+
+				this.ctx.beginPath();
+				this.ctx.arc( params.x + offsetX, params.y - offsetY, r, 0, Math.PI * 2 );
+				this.ctx.fill();
+				this.ctx.stroke();
+
+				this.ctx.globalAlpha = 1;
+			},
+			thisAnim => {
+				const index = this._animAddIngredients.indexOf( thisAnim );
+
+				if( index >= 0 ) {
+					this._animAddIngredients.splice( index, 1 );
+				}
+			},
+		) );
+
+		js13k.Audio.play( js13k.Audio.drop );
+
+		this.contents.push( ingredient );
+
+		this.colorTimer = null;
+		this.colorStart = null;
+		this.colorEnd = null;
+	}
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		this.ctx.clearRect( 0, 0, this.w, this.h );
+
+		const x = this.w / 2;
+		const y = this.h * 0.2 + 2;
+		const same = [0, 0, Math.PI * 2];
+
+		this.ctx.strokeStyle = '#444';
+		this.ctx.lineWidth = 4;
+
+		// big bottom
+		this.ctx.fillStyle = this._gradient;
+		this.ctx.beginPath();
+		this.ctx.ellipse( x, y + this.h * 0.33, this.w * 0.5, this.h * 0.47, ...same );
+		this.ctx.fill();
+
+		this.ctx.fillStyle = this._gradientFire;
+		this.ctx.beginPath();
+		this.ctx.ellipse( x, y + this.h * 0.33, this.w * 0.5, this.h * 0.47, ...same );
+		this.ctx.fill();
+
+		this.ctx.fillStyle = this._gradient;
+
+		// upper rim
+		this.ctx.beginPath();
+		this.ctx.ellipse( x, y, this.w * 0.45, this.h * 0.2, ...same );
+		this.ctx.fill();
+		this.ctx.stroke();
+
+		// inner area
+		this.ctx.fillStyle = '#444';
+		this.ctx.beginPath();
+		this.ctx.ellipse( x, y - this.h * 0.01, this.w * 0.39, this.h * 0.15, ...same );
+		this.ctx.fill();
+
+		// fluid
+		let xFluid = x / 2 - 90;
+		let yFluid = y - this.h * 0.06;
+		this._updateFluid();
+		this.ctx.save();
+		this.ctx.clip();
+		this.ctx.drawImage( this.cnvFluid, xFluid, yFluid );
+		this.ctx.restore();
+
+		// bubbles
+		this._drawBubble( x - 180, y + 25, 75 );
+		this._drawBubble( x - 100, y + 50, 50 );
+		this._drawBubble( x - 30, y + 10, 0 );
+		this._drawBubble( x + 30, y + 60, 25 );
+		this._drawBubble( x + 100, y + 20, 50 );
+		this._drawBubble( x + 180, y + 40, 75 );
+
+		this._animAddIngredients.forEach( anim => anim.do( {
+			x: xFluid + this.cnvFluid.width / 2,
+			y: yFluid + this.cnvFluid.height / 2
+		} ) );
+
+		ctx.drawImage( this.cnv, this.calcCenterX(), js13k.h - this.h + 100 );
+
+		if( Math.random() < 0.01 ) {
+			js13k.Audio.play( js13k.Audio.bubble, Math.random() * 0.3 );
+		}
+	}
+
+
+	/**
+	 *
+	 * @param {Ingredient[]} newContent
+	 */
+	updateContent( newContent ) {
+		this.contents = newContent;
+
+		this.colorTimer = null;
+		this.colorStart = null;
+		this.colorEnd = null;
+	}
+
+
+};
+</script>
+<script>
+'use strict';
+
+
+js13k.IngredientWarm = {
+
+
+	name: 'Fire Berries',
+	fluidColor: '#a81646',
+
+	x: 320,
+	y: 430,
+	w: 150,
+	h: 150,
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( !this.cnv ) {
+			[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( this.w, this.h );
+
+			// Cork
+			const gradient = this.ctx.createLinearGradient(
+				42, 0, 42 + this.w - 84, 0
+			);
+			gradient.addColorStop( 0, '#52381b' );
+			gradient.addColorStop( 0.5, '#573b1c' );
+			gradient.addColorStop( 1, '#52381b' );
+
+			this.ctx.fillStyle = gradient;
+			this.ctx.fillRect( 42, 0, this.w - 84, 52 );
+
+			// Bottle glas
+			this.ctx.lineWidth = 4;
+			this.ctx.fillStyle = '#ffffff1f';
+			this.ctx.strokeStyle = '#ccc';
+			this.ctx.beginPath();
+			this.ctx.moveTo( 2, 42 );
+			this.ctx.lineTo( 2, this.h - 2 );
+			this.ctx.lineTo( this.w - 2, this.h - 2 );
+			this.ctx.lineTo( this.w - 2, 42 );
+			this.ctx.lineTo( this.w - 40, 42 );
+			this.ctx.lineTo( this.w - 40, 12 );
+			this.ctx.lineTo( 40, 12 );
+			this.ctx.lineTo( 40, 42 );
+			this.ctx.closePath();
+			this.ctx.fill();
+			this.ctx.stroke();
+
+			// Content
+			const points = [
+				// top row
+				[15, 80], [35, 90], [55, 96], [75, 96], [95, 96], [115, 90], [135, 80],
+				// second row
+				[15, 100], [35, 110], [55, 116], [75, 116], [95, 116], [115, 110], [135, 100],
+				// third row
+				[15, 120], [35, 130], [55, 136], [75, 136], [95, 136], [115, 130], [135, 120],
+				// corners
+				[17, 136], [133, 136],
+				// darker ones
+				[25, 85, 0.9], [50, 90, 0.9], [80, 100, 0.9], [105, 95, 0.9], [130, 85, 0.9],
+				[20, 105, 0.9], [40, 108, 0.9], [63, 112, 0.9], [98, 114, 0.9], [120, 106, 0.9],
+				[22, 125, 0.9], [42, 135, 0.9], [67, 132, 0.9], [85, 125, 0.9], [110, 135, 0.9], [135, 128, 0.9],
+			];
+
+			for( let i = 0; i < points.length; i++ ) {
+				const p = points[i];
+				this.ctx.filter = `brightness(${p[2] || 1})`;
+
+				this.ctx.fillStyle = '#a81646';
+				this.ctx.beginPath();
+				this.ctx.arc( p[0], p[1], 10, 0, Math.PI * 2 );
+				this.ctx.fill();
+
+				this.ctx.fillStyle = '#ffffff17';
+				this.ctx.beginPath();
+				this.ctx.arc( p[0] + 4, p[1] - 4, 5, 0, Math.PI * 2 );
+				this.ctx.fill();
+			}
+		}
+
+		ctx.drawImage( this.cnv, this.x, this.y );
+
+		if( this.mouseover ) {
+			js13k.Level.drawMouseoverText( ctx, this.name, this.x + this.w / 2, this.y + this.h + 35 );
+		}
+	},
+
+
+};
+
+
+js13k.IngredientCold = {
+
+
+	name: 'Crystal Ice',
+	fluidColor: '#6ebec4',
+
+	x: 100,
+	y: 430,
+	w: 180,
+	h: 150,
+
+	/** @type {js13k.Animation[]} */
+	_animations: [],
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number} timer
+	 */
+	draw( ctx, timer ) {
+		if( !this.cnv ) {
+			[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( this.w, this.h );
+
+			// Content
+			this.ctx.fillStyle = this.fluidColor;
+			this.ctx.beginPath();
+			this.ctx.ellipse( this.w / 2, this.h / 2 + 20, this.w / 2 - 20, this.h / 2 - 40, 0, 0, Math.PI, true );
+			this.ctx.fill();
+
+			// Bowl
+			const gradient = this.ctx.createRadialGradient(
+				this.w / 2, this.h / 2 + 10, 10,
+				this.w / 2, this.h / 2 + 10, this.w
+			);
+			gradient.addColorStop( 0, '#4d5b6e' );
+			gradient.addColorStop( 1, '#393e44' );
+
+			this.ctx.fillStyle = gradient;
+			this.ctx.beginPath();
+			this.ctx.ellipse( this.w / 2, this.h / 2 + 10, this.w / 2, this.h / 2, 0, 0, Math.PI );
+			this.ctx.fill();
+		}
+
+		ctx.drawImage( this.cnv, this.x, this.y );
+
+		// Sparkles
+		if( Math.round( timer % 40 ) == 0 ) {
+			const x = this.x + this.w / 2 + ( Math.random() * 2 - 1 ) * 60;
+			const y = this.y + this.h / 2 - 5 + ( Math.random() * 2 - 1 ) * 15;
+
+			this._animations.push( new js13k.Animation(
+				1,
+				progress => {
+					ctx.globalAlpha = ( progress > 0.5 ? 1 - progress : progress ) * 2;
+					ctx.strokeStyle = '#fff';
+					ctx.lineWidth = 1;
+					ctx.beginPath();
+					ctx.moveTo( x - 2, y );
+					ctx.lineTo( x + 2, y );
+					ctx.moveTo( x, y - 2 );
+					ctx.lineTo( x, y + 2 );
+					ctx.stroke();
+					ctx.globalAlpha = 1;
+				},
+				thisAnimation => {
+					const index = this._animations.indexOf( thisAnimation );
+
+					if( index >= 0 ) {
+						this._animations.splice( index, 1 );
+					}
+				},
+			) );
+		}
+
+		this._animations.forEach( anim => anim.do() );
+
+		if( this.mouseover ) {
+			js13k.Level.drawMouseoverText( ctx, this.name, this.x + this.w / 2, this.y + this.h + 35 );
+		}
+	},
+
+
+};
+
+
+js13k.IngredientLife = {
+
+
+	name: 'Dried Herbs',
+	fluidColor: '#007744',
+
+	x: 0,
+	y: 0,
+	w: 700,
+	h: 280,
+
+	_animations: [],
+
+
+	/**
+	 *
+	 * @private
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number} x
+	 * @param {number} y
+	 * @param {number} h
+	 */
+	_drawLeaf( ctx, x, y, h ) {
+		ctx.strokeStyle = '#37460e';
+		ctx.fillStyle = '#adb639';
+		ctx.lineWidth = 2;
+
+		for( let i = y; i < h; i += 20 ) {
+			let offsetX = x;
+			let progress = i / h;
+
+			if( progress < 0.5 ) {
+				offsetX -= progress * 20;
+			}
+			else {
+				offsetX -= ( 1 - progress ) * 20;
+			}
+
+			// Branches left and right
+			ctx.beginPath();
+			ctx.moveTo( offsetX, i );
+			ctx.lineTo( offsetX - 30, i + 20 );
+			ctx.moveTo( offsetX, i );
+			ctx.lineTo( offsetX + 30, i + 20 );
+			ctx.stroke();
+
+			// Leaves/Flowers at end of branches
+			ctx.beginPath();
+			ctx.ellipse( offsetX - 25, i + 18, 5, 7, Math.PI / 4, 0, Math.PI * 2 );
+			ctx.ellipse( offsetX + 25, i + 18, 5, 7, Math.PI / -4, 0, Math.PI * 2 );
+			ctx.fill();
+		}
+
+		// Stem
+		ctx.strokeStyle = '#305e25';
+		ctx.lineWidth = 4;
+
+		ctx.beginPath();
+		ctx.moveTo( x, 0 );
+		ctx.quadraticCurveTo( x - 20, h / 2, x, h );
+		ctx.stroke();
+	},
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 * @param {number} timer
+	 */
+	draw( ctx, timer ) {
+		if( !this.cnv ) {
+			[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( this.w, this.h );
+
+			const step = this.w / 10;
+
+			for( let i = 1; i < 11; i++ ) {
+				const x = step * i - 40;
+				const y = i % 2 ? -5 : -15;
+				const h = this.h * ( i % 2 ? 1 : 0.8 ) - 80 + i * 5;
+
+				this.ctx.filter = `brightness(${0.8 + i * 0.05})`;
+				this._drawLeaf( this.ctx, x, y, h );
+			}
+		}
+
+		// Falling leaves
+		if( Math.round( timer % 120 ) == 0 ) {
+			const x = this.w / 2 + ( Math.random() * 2 - 1 ) * this.w / 2;
+			const y = this.h / 3;
+
+			this._animations.push( new js13k.Animation(
+				10,
+				progress => {
+					const move = Math.sin( progress * 10 );
+
+					ctx.globalAlpha = 1 - progress;
+					ctx.fillStyle = '#adb639';
+					ctx.lineWidth = 1;
+					ctx.beginPath();
+					ctx.ellipse(
+						x + move * 10,
+						y + progress * 300,
+						5, 7,
+						( 90 + move * -15 ) * Math.PI / 180,
+						0, Math.PI * 2
+					);
+					ctx.fill();
+					ctx.globalAlpha = 1;
+				},
+				thisAnimation => {
+					const index = this._animations.indexOf( thisAnimation );
+
+					if( index >= 0 ) {
+						this._animations.splice( index, 1 );
+					}
+				},
+			) );
+		}
+
+		this._animations.forEach( anim => anim.do() );
+
+		ctx.drawImage( this.cnv, this.x, this.y );
+
+		if( this.mouseover ) {
+			js13k.Level.drawMouseoverText( ctx, this.name, this.x + this.w / 2, this.y + this.h );
+		}
+	},
+
+
+};
+
+
+js13k.IngredientEmotion = {
+
+
+	name: 'Mindshrooms',
+	fluidColor: '#8143a5',
+
+	x: 0,
+
+	get y() {
+		return js13k.h - this.h;
+	},
+
+	w: 530,
+	h: 200,
+
+
+	/**
+	 *
+	 * @private
+	 * @param {number} x
+	 * @param {number} h
+	 * @param {number} w
+	 * @param {number} brightness
+	 */
+	_drawMushroom( x, h, w, brightness ) {
+		const y = this.h - h;
+
+		this.ctx.filter = `brightness(${brightness})`;
+
+		this.ctx.fillStyle = '#ddd';
+		this.ctx.fillRect( x, this.h - h, w, h );
+
+		const gradient = this.ctx.createLinearGradient(
+			x, this.h - h,
+			x + w, this.h - h
+		);
+		gradient.addColorStop( 0, '#0000002f' );
+		gradient.addColorStop( 1, '#00000000' );
+
+		this.ctx.fillStyle = gradient;
+		this.ctx.fillRect( x, this.h - h, w, h );
+
+		this.ctx.fillStyle = '#0000001f';
+		this.ctx.fillRect( x, this.h - h, w, w / 10 );
+
+		const gradientTop = this.ctx.createRadialGradient(
+			x + w / 2, y, w,
+			x + w / 2, y, w * 2
+		);
+		gradientTop.addColorStop( 0, '#8143a5' );
+		gradientTop.addColorStop( 1, '#6e4088' );
+
+		this.ctx.fillStyle = gradientTop;
+		this.ctx.beginPath();
+		this.ctx.ellipse( x + w / 2, y, w * 2, w * 1.5, 0, 0, Math.PI, true );
+		this.ctx.fill();
+	},
+
+
+	/**
+	 *
+	 * @param {CanvasRenderingContext2D} ctx
+	 */
+	draw( ctx ) {
+		if( !this.cnv ) {
+			[this.cnv, this.ctx] = js13k.Renderer.getOffscreenCanvas( this.w, this.h );
+
+			this._drawMushroom( 0, 75, 25, 0.4 );
+			this._drawMushroom( 30, 130, 45, 0.6 );
+			this._drawMushroom( 100, 80, 30, 0.7 );
+			this._drawMushroom( 60, 40, 20, 0.75 );
+			this._drawMushroom( 225, 30, 25, 0.65 );
+			this._drawMushroom( 350, 20, 25, 0.65 );
+			this._drawMushroom( 150, 95, 30, 0.85 );
+			this._drawMushroom( 280, 70, 50, 0.9 );
+			this._drawMushroom( 410, 80, 30, 0.95 );
+			this._drawMushroom( 110, 30, 10, 1 );
+			this._drawMushroom( 200, 45, 20, 1 );
+			this._drawMushroom( 320, 35, 20, 1.1 );
+			this._drawMushroom( 450, 25, 15, 1 );
+		}
+
+		ctx.drawImage( this.cnv, this.x, this.y );
+
+		if( this.mouseover ) {
+			js13k.Level.drawMouseoverText( ctx, this.name, this.x + this.w / 2, this.y );
+		}
+	},
+
+
+};
+
+</script>
+<script>
+'use strict';
+
+
+js13k.Potion = {
+
+	// Starter ingredients available
+
+	Water: {
+		ingredients: [],
+		desc: [
+			'Just a water, please',
+			"I'm thirsty",
+		],
+	},
+
+	WarmingPotion: {
+		ingredients: [js13k.IngredientWarm],
+		desc: [
+			'Something to warm me up',
+			'I feel so cold',
+		],
+	},
+
+	CoolingPotion: {
+		ingredients: [js13k.IngredientCold],
+		desc: [
+			"Ugh, it's so hot!",
+			'I need to cool down',
+		],
+		get alternatives() {
+			return [js13k.Potion.Water];
+		},
+	},
+
+	ColdWithHot: {
+		ingredients: [
+			js13k.IngredientWarm,
+			js13k.IngredientCold,
+		],
+		desc: [
+			'A cold drink with hot fruits',
+		],
+	},
+
+	// Ingredient Life added
+
+	HealthDrink: {
+		ingredients: [js13k.IngredientLife],
+		desc: [
+			'I feel sick...',
+			'A witchy herbal tee, please'
+		],
+		get alternatives() {
+			return [js13k.Potion.FruitTea];
+		},
+	},
+
+	RefreshingEnergizer: {
+		ingredients: [
+			js13k.IngredientCold,
+			js13k.IngredientLife,
+		],
+		desc: [
+			'Just finished workout. Got\nsome refreshing energizer?',
+			'Do you have a cold\nand healthy drink?',
+		],
+	},
+
+	FruitTea: {
+		ingredients: [
+			js13k.IngredientWarm,
+			js13k.IngredientLife,
+		],
+		desc: [
+			'A health potion, but can\nyou make it tasty?',
+		],
+	},
+
+	ColdWarmHealthy: {
+		ingredients: [
+			js13k.IngredientCold,
+			js13k.IngredientWarm,
+			js13k.IngredientLife,
+		],
+		desc: [
+			'Berries and herbs on ice.',
+			'Herbs with berries on ice.',
+		],
+	},
+
+	// Ingredient Emotion added
+
+	CalmingPotion: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientCold,
+		],
+		desc: [
+			'I need something to calm me down.\nTo help me think straight again.',
+			'My fiery temper gets in my way',
+		],
+		get alternatives() {
+			return [js13k.Potion.TeeAndBlanketPotion];
+		},
+	},
+
+	MeditativePotion: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientLife,
+		],
+		desc: [
+			'I have this mental fog...',
+		],
+	},
+
+	TeeAndBlanketPotion: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientWarm,
+		],
+		desc: [
+			'I had a really bad day...',
+			'Can you bottle the feeling of\nwrapping yourself in a blanket?',
+		],
+		get alternatives() {
+			return [
+				js13k.Potion.MeditativePotion,
+				js13k.Potion.WarmHealHead,
+			];
+		},
+	},
+
+	WarmHealHead: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientLife,
+			js13k.IngredientWarm,
+		],
+		desc: [
+			'Warm and healing, but,\nlike, for the head',
+		],
+		get alternatives() {
+			return [js13k.Potion.TeeAndBlanketPotion];
+		},
+	},
+
+	AmplitudePotion: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientCold,
+			js13k.IngredientWarm,
+		],
+		desc: [
+			'My emotions feel so... flat.\nGive me some swings.',
+			'Give me conflicting feelings.\nYou heard me.',
+		],
+	},
+
+	HotPotPotion: {
+		ingredients: [
+			js13k.IngredientEmotion,
+			js13k.IngredientCold,
+			js13k.IngredientWarm,
+			js13k.IngredientLife,
+		],
+		desc: [
+			'Make it a hotpot: Throw\na bit of everything in.',
+			'Make it shimmer in all\nthe colors you can!',
+		],
+	},
+
+};
+</script><script>
+window.addEventListener("pointerdown",function(){window.focus();try{[window.zzfxX,window.js13k&&js13k.Audio&&js13k.Audio.context].forEach(function(c){c&&c.state!=="running"&&c.resume()})}catch(e){}},true);
+
+</script>

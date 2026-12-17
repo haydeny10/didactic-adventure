@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- From wavde/games by Tejas Wavde (MIT), hosted in the Game Store. Changes: sharing and app tags removed,
+     online play switched off (../net.js is a stub), no offline service worker, no auto-opening help. -->
+<head>
+<meta charset="utf-8">
+<title>lights-out · games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Lights Out: turn every light off. Toggle cells and their neighbors.">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../manpage.css">
+<link rel="stylesheet" href="../soft.css">
+<style>
+  /* Board theme (moved from soft.css) */
+  body.g-lights-out .panel .lo-grid {
+    background: var(--bg);
+    border: none;
+    border-radius: 16px;
+    padding: 10px;
+    gap: 8px;
+  }
+  body.g-lights-out .panel .lo-cell {
+    background: #2a2520;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  body.g-lights-out .panel .lo-cell:hover { border-color: var(--border-hi); }
+  body.g-lights-out .panel .lo-cell.on {
+    background: #f5b800;
+    border-color: #d4a000;
+    box-shadow:
+      0 0 24px rgba(245,184,0,0.55),
+      0 0 8px rgba(245,184,0,0.3),
+      inset 0 0 12px rgba(255,230,120,0.3);
+  }
+  .lo-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 6px;
+    width: min(380px, 88vw);
+    aspect-ratio: 1;
+    margin: 8px auto;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 8px;
+  }
+  .lo-cell {
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    background: var(--panel-2);
+    cursor: pointer;
+    user-select: none;
+    padding: 0;
+    transition: background 0.12s, box-shadow 0.12s, border-color 0.12s;
+  }
+  .lo-cell:hover { border-color: var(--border-hi); }
+  .lo-cell:active { transform: scale(0.93); }
+  .lo-cell.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 16px rgba(245, 197, 66, 0.45), inset 0 0 12px rgba(255, 240, 180, 0.35);
+  }
+</style>
+</head>
+<body class="g-lights-out">
+<main class="wrap">
+  <div class="topbar">
+    <h1>lights-out</h1>
+    <a class="back" href="../">← all games</a>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <p class="status" id="status">Turn every light off.</p>
+      <p class="status">Moves: <span id="moves">0</span> · Best: <span id="best">-</span></p>
+      <button class="btn ghost tool-btn man-trigger" data-man="lights-out" data-man-title="LIGHTS-OUT(1)" type="button">
+        <span class="q">?</span> man
+      </button>
+    </div>
+    <div class="game-controls">
+      <div class="chips" id="chips" role="group" aria-label="Difficulty">
+        <button class="chip" data-diff="easy" type="button">Easy</button>
+        <button class="chip" data-diff="medium" type="button">Medium</button>
+        <button class="chip" data-diff="hard" type="button">Hard</button>
+      </div>
+      <button id="new-btn" class="btn ghost tool-btn" type="button"><span class="glyph">↻</span> new</button>
+    </div>
+    <div class="lo-grid" id="board"></div>
+    <div class="toolbar">
+      <button class="btn ghost tool-btn" id="undo-btn" type="button"><span class="glyph">↶</span> undo</button>
+      <button class="btn ghost tool-btn" id="reset-btn" type="button"><span class="glyph">↻</span> reset</button>
+    </div>
+  </div>
+</main>
+
+<template id="man-lights-out">
+  <h2>Name</h2>
+  <p>lights-out: turn every light off.</p>
+
+  <h2>Rules</h2>
+  <ul>
+    <li>The grid is 5×5. Each cell is a light, either <strong>on</strong> (amber) or <strong>off</strong>.</li>
+    <li>Tapping a cell toggles <strong>that cell and its four orthogonal neighbors</strong> (not diagonals).</li>
+    <li>Win when every light is off.</li>
+  </ul>
+
+  <h2>Controls</h2>
+  <ul>
+    <li><strong>Tap / click</strong> any cell.</li>
+    <li><code>↶ undo</code> takes back your last move. <code>↻ reset</code> restores the puzzle's starting state.</li>
+    <li><code>↻ new</code> generates a fresh puzzle at the selected difficulty. The daily puzzle loads by default.</li>
+    <li><strong>Keyboard</strong>: Tab to the board, arrow keys move, Enter or Space presses a light.</li>
+  </ul>
+
+  <h2>Difficulty</h2>
+  <ul>
+    <li><strong>Easy</strong>: 3 scrambles. <strong>Medium</strong>: 6 scrambles. <strong>Hard</strong>: 10 scrambles.</li>
+    <li>Every puzzle is solvable by construction.</li>
+  </ul>
+
+  <h2>Strategy</h2>
+  <p class="muted">"Chase the lights" top to bottom: to clear a row's lit cells, press the cells directly below them. When you reach the bottom row, its pattern tells you which top-row cells to press to finish.</p>
+</template>
+
+<script defer src="../manpage.js"></script>
+<script defer src="../gamekit.js"></script>
+<script defer src="data:text/javascript;base64,KGZ1bmN0aW9uICgpIHsKICAidXNlIHN0cmljdCI7CgogIGNvbnN0IE4gPSA1OwogIGNvbnN0IGJvYXJkRWwgID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoImJvYXJkIik7CiAgY29uc3Qgc3RhdHVzRWwgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgic3RhdHVzIik7CiAgY29uc3QgbW92ZXNFbCAgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgibW92ZXMiKTsKICBjb25zdCBiZXN0RWwgICA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCJiZXN0Iik7CiAgY29uc3QgdW5kb0J0biAgPSBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgidW5kby1idG4iKTsKCiAgY29uc3QgRElGRlMgPSB7IGVhc3k6IDMsIG1lZGl1bTogNiwgaGFyZDogMTAgfTsKICBjb25zdCBzdG9yZSA9IEdhbWVraXQuc3RvcmFnZSgibGlnaHRzLW91dDoiKTsKCiAgbGV0IGRpZmYgPSAibWVkaXVtIjsKICBsZXQgYm9hcmQgPSBuZXcgVWludDhBcnJheShOICogTik7CiAgbGV0IGluaXRpYWwgPSBuZXcgVWludDhBcnJheShOICogTik7CiAgbGV0IGhpc3RvcnkgPSBbXTsKICBsZXQgbW92ZXMgPSAwOwogIGxldCB3b24gPSBmYWxzZTsKICBsZXQgY2VsbEVscyA9IFtdOwoKICBmdW5jdGlvbiBpZHgociwgYykgeyByZXR1cm4gciAqIE4gKyBjOyB9CiAgZnVuY3Rpb24gaW5CKHIsIGMpIHsgcmV0dXJuIHIgPj0gMCAmJiByIDwgTiAmJiBjID49IDAgJiYgYyA8IE47IH0KCiAgZnVuY3Rpb24gcHJlc3MoYiwgciwgYykgewogICAgYltpZHgociwgYyldIF49IDE7CiAgICBpZiAoaW5CKHItMSwgYykpIGJbaWR4KHItMSwgYyldIF49IDE7CiAgICBpZiAoaW5CKHIrMSwgYykpIGJbaWR4KHIrMSwgYyldIF49IDE7CiAgICBpZiAoaW5CKHIsIGMtMSkpIGJbaWR4KHIsIGMtMSldIF49IDE7CiAgICBpZiAoaW5CKHIsIGMrMSkpIGJbaWR4KHIsIGMrMSldIF49IDE7CiAgfQoKICBmdW5jdGlvbiBnZW5lcmF0ZShzZWVkLCBzY3JhbWJsZXMpIHsKICAgIGNvbnN0IHJuZyA9IEdhbWVraXQubXVsYmVycnkzMihzZWVkKTsKICAgIGNvbnN0IGIgPSBuZXcgVWludDhBcnJheShOICogTik7CiAgICBjb25zdCB1c2VkID0gbmV3IFNldCgpOwogICAgbGV0IGFwcGxpZWQgPSAwLCBzYWZldHkgPSAwOwogICAgd2hpbGUgKGFwcGxpZWQgPCBzY3JhbWJsZXMgJiYgc2FmZXR5IDwgc2NyYW1ibGVzICogOCkgewogICAgICBzYWZldHkrKzsKICAgICAgY29uc3QgciA9IE1hdGguZmxvb3Iocm5nKCkgKiBOKTsKICAgICAgY29uc3QgYyA9IE1hdGguZmxvb3Iocm5nKCkgKiBOKTsKICAgICAgY29uc3QgayA9IHIgKiBOICsgYzsKICAgICAgaWYgKHVzZWQuaGFzKGspKSBjb250aW51ZTsKICAgICAgdXNlZC5hZGQoayk7CiAgICAgIHByZXNzKGIsIHIsIGMpOwogICAgICBhcHBsaWVkKys7CiAgICB9CiAgICBpZiAoIWIuc29tZSh4ID0+IHgpKSBwcmVzcyhiLCAyLCAyKTsKICAgIHJldHVybiBiOwogIH0KCiAgZnVuY3Rpb24gc3RhcnQoUDAsIGxldmVsKSB7CiAgICBkaWZmID0gbGV2ZWw7CiAgICBpbml0aWFsID0gUDA7CiAgICBib2FyZCA9IG5ldyBVaW50OEFycmF5KGluaXRpYWwpOwogICAgaGlzdG9yeSA9IFtdOwogICAgbW92ZXMgPSAwOwogICAgd29uID0gZmFsc2U7CiAgICByZW5kZXJGcmVzaCgpOwogICAgdXBkYXRlU3RhdHVzKCk7CiAgfQoKICBmdW5jdGlvbiByZW5kZXJGcmVzaCgpIHsKICAgIGJvYXJkRWwuaW5uZXJIVE1MID0gIiI7CiAgICBjZWxsRWxzID0gW107CiAgICBmb3IgKGxldCByID0gMDsgciA8IE47IHIrKykgewogICAgICBmb3IgKGxldCBjID0gMDsgYyA8IE47IGMrKykgewogICAgICAgIGNvbnN0IGNlbGwgPSBkb2N1bWVudC5jcmVhdGVFbGVtZW50KCJidXR0b24iKTsKICAgICAgICBjZWxsLnR5cGUgPSAiYnV0dG9uIjsKICAgICAgICBjZWxsLmNsYXNzTmFtZSA9ICJsby1jZWxsIGZhZGUtaW4iICsgKGJvYXJkW2lkeChyLCBjKV0gPyAiIG9uIiA6ICIiKTsKICAgICAgICBjZWxsLnN0eWxlLmFuaW1hdGlvbkRlbGF5ID0gKChyICogTiArIGMpICogMTQpICsgIm1zIjsKICAgICAgICBjZWxsLnNldEF0dHJpYnV0ZSgiYXJpYS1sYWJlbCIsICJSb3cgIiArIChyICsgMSkgKyAiIGNvbCAiICsgKGMgKyAxKSk7CiAgICAgICAgY29uc3QgcnIgPSByLCBjYyA9IGM7CiAgICAgICAgY2VsbC5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsICgpID0+IG9uUHJlc3MocnIsIGNjKSk7CiAgICAgICAgYm9hcmRFbC5hcHBlbmRDaGlsZChjZWxsKTsKICAgICAgICBjZWxsRWxzLnB1c2goY2VsbCk7CiAgICAgIH0KICAgIH0KICB9CgogIGZ1bmN0aW9uIHN5bmNMaWdodHMoKSB7CiAgICBmb3IgKGxldCBpID0gMDsgaSA8IE4gKiBOOyBpKyspIHsKICAgICAgY2VsbEVsc1tpXS5jbGFzc0xpc3QudG9nZ2xlKCJvbiIsICEhYm9hcmRbaV0pOwogICAgfQogIH0KCiAgZnVuY3Rpb24gb25QcmVzcyhyLCBjKSB7CiAgICBpZiAod29uKSByZXR1cm47CiAgICBoaXN0b3J5LnB1c2gobmV3IFVpbnQ4QXJyYXkoYm9hcmQpKTsKICAgIHByZXNzKGJvYXJkLCByLCBjKTsKICAgIG1vdmVzKys7CiAgICBzeW5jTGlnaHRzKCk7CiAgICB1cGRhdGVTdGF0dXMoKTsKICB9CgogIGZ1bmN0aW9uIHVwZGF0ZVN0YXR1cygpIHsKICAgIG1vdmVzRWwudGV4dENvbnRlbnQgPSBtb3ZlczsKICAgIGNvbnN0IGJlc3QgPSBzdG9yZS5nZXRJbnQoImJlc3Q6IiArIGRpZmYsIG51bGwpOwogICAgYmVzdEVsLnRleHRDb250ZW50ID0gKGJlc3QgPT09IG51bGwpID8gIi0iIDogYmVzdDsKCiAgICBjb25zdCBhbnlPbiA9IGJvYXJkLnNvbWUoeCA9PiB4KTsKICAgIGlmICghYW55T24gJiYgIXdvbikgewogICAgICB3b24gPSB0cnVlOwogICAgICBwYWdlLndpbigoKSA9PiAiU29sdmVkIGluICIgKyBtb3ZlcyArICIgbW92ZXMuIik7CiAgICAgIGlmIChiZXN0ID09PSBudWxsIHx8IG1vdmVzIDwgYmVzdCkgewogICAgICAgIHN0b3JlLnNldCgiYmVzdDoiICsgZGlmZiwgbW92ZXMpOwogICAgICAgIGJlc3RFbC50ZXh0Q29udGVudCA9IG1vdmVzOwogICAgICB9CiAgICB9IGVsc2UgaWYgKCF3b24pIHsKICAgICAgc3RhdHVzRWwudGV4dENvbnRlbnQgPSBsaWdodHNMZWZ0KCk7CiAgICB9CiAgfQoKICBmdW5jdGlvbiBsaWdodHNMZWZ0KCkgewogICAgY29uc3Qgb24gPSBib2FyZC5yZWR1Y2UoKGEsIHgpID0+IGEgKyB4LCAwKTsKICAgIHJldHVybiBvbiArICcgbGlnaHQnICsgKG9uID09PSAxID8gJycgOiAncycpICsgJyBzdGlsbCBvbi4nOwogIH0KCiAgdW5kb0J0bi5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsICgpID0+IHsKICAgIGlmIChoaXN0b3J5Lmxlbmd0aCA9PT0gMCkgcmV0dXJuOwogICAgYm9hcmQgPSBoaXN0b3J5LnBvcCgpOwogICAgbW92ZXMgPSBNYXRoLm1heCgwLCBtb3ZlcyAtIDEpOwogICAgd29uID0gZmFsc2U7CiAgICBzeW5jTGlnaHRzKCk7CiAgICB1cGRhdGVTdGF0dXMoKTsKICB9KTsKCiAgY29uc3QgcGFnZSA9IEdhbWVraXQucHV6emxlUGFnZSh7CiAgICBpZDogImxpZ2h0cy1vdXQiLAogICAgc3RhdHVzOiBsaWdodHNMZWZ0LAogICAgY2xvY2s6IGZhbHNlLAogICAgZ2VuZXJhdGU6IChsZXZlbCwgc2VlZCkgPT4gZ2VuZXJhdGUoc2VlZCwgRElGRlNbbGV2ZWxdKSwKICAgIHN0YXJ0LAogICAgcmVzZXQ6ICgpID0+IHsKICAgICAgYm9hcmQgPSBuZXcgVWludDhBcnJheShpbml0aWFsKTsKICAgICAgaGlzdG9yeSA9IFtdOwogICAgICBtb3ZlcyA9IDA7CiAgICAgIHdvbiA9IGZhbHNlOwogICAgICBzeW5jTGlnaHRzKCk7CiAgICAgIHVwZGF0ZVN0YXR1cygpOwogICAgfSwKICB9KTsKICB3aW5kb3cuYWRkRXZlbnRMaXN0ZW5lcigibG9hZCIsICgpID0+IE1hbnBhZ2UuYXV0b09wZW4oImxpZ2h0cy1vdXQiKSk7CgogIEdhbWVraXQuZ3JpZEtleXMoYm9hcmRFbCwgeyBzZWxlY3RvcjogIi5sby1jZWxsIiB9KTsKfSkoKTsK"></script>
+</body>
+</html>

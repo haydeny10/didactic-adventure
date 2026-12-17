@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- From wavde/games by Tejas Wavde (MIT), hosted in the Game Store. Changes: sharing and app tags removed,
+     online play switched off (../net.js is a stub), no offline service worker, no auto-opening help. -->
+<head>
+<meta charset="utf-8">
+<title>memory · games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Memory Match: flip pairs of cards, remember positions, clear the board.">
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../manpage.css">
+<link rel="stylesheet" href="../soft.css">
+<style>
+  /* Board theme (moved from soft.css) */
+  body.g-memory .panel .mem { gap: 8px; }
+  body.g-memory .panel .mem .card {
+    background: linear-gradient(145deg, #3a4a6a, #4a3a6a);
+    border: none;
+    border-radius: 14px;
+    color: transparent;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+  }
+  body.g-memory .panel .mem .card:hover {
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  }
+  body.g-memory .panel .mem .card.flip,
+  body.g-memory .panel .mem .card.match {
+    background: var(--bg-2);
+    color: var(--fg);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  body.g-memory .panel .mem .card.match {
+    background: rgba(109,213,140,0.12);
+    border: 1px solid rgba(109,213,140,0.3);
+    box-shadow: 0 0 8px rgba(109,213,140,0.15);
+  }
+  .mem {
+    display: grid;
+    gap: 6px;
+    width: min(460px, 92vw);
+    margin: 0 auto;
+  }
+  /* Note: game.js uses `.card` for memory tiles; hub also uses `.card`.
+     Scoping to `.mem .card` avoids any cross-bleed. */
+  .mem .card {
+    aspect-ratio: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.4rem, 6vw, 2rem);
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    min-height: 0;
+    padding: 0;
+  }
+  .mem .card:hover { background: var(--panel); }
+  .mem .card.flip { background: var(--panel); border-color: var(--border-hi); }
+  .mem .card.match { border-color: var(--accent-2); }
+  .mem .card .face { opacity: 0; transition: opacity 0.15s; }
+  .mem .card.flip .face, .mem .card.match .face { opacity: 1; }
+
+</style>
+</head>
+<body class="g-memory">
+<main class="wrap">
+  <div class="topbar">
+    <h1>memory</h1>
+    <a class="back" href="../">← all games</a>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <p class="status" id="status" aria-live="polite">Flip two. Match all pairs.</p>
+      <p class="status">Moves: <span id="moves">0</span> · Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
+      <button class="btn ghost tool-btn man-trigger" data-man="memory" data-man-title="MEMORY(1)" type="button">
+        <span class="q">?</span> man
+      </button>
+    </div>
+    <div class="game-controls">
+      <div class="chips" id="chips" role="group" aria-label="Board size">
+        <button class="chip" data-diff="easy" type="button">Easy</button>
+        <button class="chip" data-diff="medium" type="button">Medium</button>
+        <button class="chip" data-diff="hard" type="button">Hard</button>
+      </div>
+    </div>
+    <div class="mem" id="board"></div>
+    <div class="toolbar">
+      <button class="btn primary" id="new-btn" type="button">↻ new game</button>
+    </div>
+  </div>
+</main>
+
+<template id="man-memory">
+  <h2>Name</h2>
+  <p>memory: flip pairs, clear the board, beat your best time.</p>
+
+  <h2>Rules</h2>
+  <ul>
+    <li>All cards start face-down. Each symbol appears exactly twice.</li>
+    <li>Flip two cards per turn. If they match, they stay up; otherwise they flip back.</li>
+    <li>Clear every pair to win.</li>
+  </ul>
+
+  <h2>Controls</h2>
+  <ul>
+    <li><strong>Tap / click</strong> a card to flip it.</li>
+    <li>The <code>Easy</code> / <code>Medium</code> / <code>Hard</code> chips pick a 4×4, 6×6 or 8×8 board; switching deals a new one.</li>
+    <li><code>↻ new game</code> shuffles a fresh board of the same size.</li>
+    <li>The stats line shows your <strong>Moves</strong> (pairs turned), the <strong>Time</strong> since your first flip, and your <strong>Best</strong> time for this size.</li>
+    <li><strong>Keyboard</strong>: Tab to the board, arrow keys move, Enter or Space flips a card.</li>
+  </ul>
+
+  <h2>Notes</h2>
+  <p class="muted">Best time is stored per board size on this device.</p>
+</template>
+
+<script defer src="../manpage.js"></script>
+<script defer src="../gamekit.js"></script>
+<script defer src="data:text/javascript;base64,KGZ1bmN0aW9uICgpIHsKICAidXNlIHN0cmljdCI7CgogIGNvbnN0IEVNT0pJID0gWyfwn42OJywn8J+NjCcsJ/CfjYcnLCfwn42TJywn8J+NkicsJ/CfjZEnLCfwn6WdJywn8J+NjScsJ/CfpaUnLCfwn42JJywn8J+lrScsJ/CfjYsnLCfwn6WRJywn8J+MvScsJ/CfpZUnLCfwn42GJywn8J+lpicsJ/Cfp4QnLCfwn6eFJywn8J+llCcsJ/CfjLbvuI8nLCfwn6uQJywn8J+NiicsJ/CfjZAnLCfwn42IJywn8J+NjycsJ/Cfq5InLCfwn6WcJywn8J+MsCcsJ/CfjaAnLCfwn6WQJywn8J+lliddOwogIC8qIDMyIGRpc3RpbmN0IGh1ZXMgc28gZXZlcnkgcGFpciBnZXRzIGl0cyBvd24gdGludGVkIGJhY2tncm91bmQgKi8KICBjb25zdCBQQUlSX0NPTE9SUyA9IFsKICAgICcjZTc0YzNjJywnI2U2N2UyMicsJyNmMWM0MGYnLCcjMmVjYzcxJywnIzFhYmM5YycsJyMzNDk4ZGInLCcjOWI1OWI2JywnI2U4NDM5MycsCiAgICAnI2QzNTQwMCcsJyMyN2FlNjAnLCcjMjk4MGI5JywnIzhlNDRhZCcsJyNjMDM5MmInLCcjMTZhMDg1JywnI2YzOWMxMicsJyM2YzVjZTcnLAogICAgJyMwMGI4OTQnLCcjZmQ3OWE4JywnIzA5ODRlMycsJyNlMTcwNTUnLCcjNjM2ZTcyJywnI2EyOWJmZScsJyM1NWVmYzQnLCcjZmFiMWEwJywKICAgICcjNzRiOWZmJywnI2RmZTZlOScsJyNmZmVhYTcnLCcjODFlY2VjJywnI2ZmNzY3NScsJyNmZGNiNmUnLCcjYjJiZWMzJywnIzZhYjA0YycsCiAgXTsKICBjb25zdCBzdG9yZSA9IEdhbWVraXQuc3RvcmFnZSgnbWVtb3J5OicpOwogIGNvbnN0IFNJWkVTID0geyBlYXN5OiA0LCBtZWRpdW06IDYsIGhhcmQ6IDggfTsKICBjb25zdCBmbXQgPSBHYW1la2l0LmZtdFRpbWU7CiAgbGV0IGRpZmYgPSAnbWVkaXVtJzsKICBsZXQgc2l6ZSwgY2FyZHMsIGZsaXBwZWQsIG1hdGNoZWQsIG1vdmVzLCBzdGFydFRpbWUsIHRpbWVySWQsIGxvY2tlZDsKCiAgZnVuY3Rpb24gc2hvd0Jlc3QoKSB7CiAgICBjb25zdCBiZXN0ID0gc3RvcmUuZ2V0SW50KCdiZXN0OicgKyBzaXplLCBudWxsKTsKICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdiZXN0JykudGV4dENvbnRlbnQgPSBiZXN0ICE9PSBudWxsID8gZm10KGJlc3QpIDogJy0nOwogIH0KCiAgZnVuY3Rpb24gcmVzZXQoKSB7CiAgICBzaXplID0gU0laRVNbZGlmZl07CiAgICBjb25zdCBuID0gc2l6ZSpzaXplOwogICAgY29uc3QgcGFpcnMgPSBuLzI7CiAgICBjb25zdCBzaHVmZmxlZCA9IEVNT0pJLm1hcCgoZSxpKT0+KHtlbW9qaTplLGNvbG9yOlBBSVJfQ09MT1JTW2ldfSkpLnNvcnQoKCk9Pk1hdGgucmFuZG9tKCktMC41KS5zbGljZSgwLCBwYWlycyk7CiAgICBjYXJkcyA9IHNodWZmbGVkLmNvbmNhdChzaHVmZmxlZCkuc29ydCgoKT0+TWF0aC5yYW5kb20oKS0wLjUpLm1hcCgoZSxpKT0+KHtpZDppLCBlbW9qaTplLmVtb2ppLCBjb2xvcjplLmNvbG9yLCBmbGlwcGVkOmZhbHNlLCBtYXRjaGVkOmZhbHNlfSkpOwogICAgZmxpcHBlZCA9IFtdOyBtYXRjaGVkID0gMDsgbW92ZXMgPSAwOyBsb2NrZWQgPSBmYWxzZTsKICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdtb3ZlcycpLnRleHRDb250ZW50ID0gMDsKICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCd0aW1lJykudGV4dENvbnRlbnQgPSBmbXQoMCk7CiAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnc3RhdHVzJykudGV4dENvbnRlbnQgPSAnRmxpcCB0d28uIE1hdGNoIGFsbCBwYWlycy4nOwogICAgc2hvd0Jlc3QoKTsKICAgIGNsZWFySW50ZXJ2YWwodGltZXJJZCk7IHRpbWVySWQgPSBudWxsOyBzdGFydFRpbWUgPSBudWxsOwogICAgcmVuZGVyKCk7CiAgfQoKICBmdW5jdGlvbiBzdGFydFRpbWVyKCkgewogICAgc3RhcnRUaW1lID0gRGF0ZS5ub3coKTsKICAgIHRpbWVySWQgPSBzZXRJbnRlcnZhbCgoKSA9PiB7CiAgICAgIGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCd0aW1lJykudGV4dENvbnRlbnQgPSBmbXQoKERhdGUubm93KCktc3RhcnRUaW1lKS8xMDAwKTsKICAgIH0sIDI1MCk7CiAgfQoKICBmdW5jdGlvbiByZW5kZXIoKSB7CiAgICBjb25zdCBlbCA9IGRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdib2FyZCcpOwogICAgZWwuc3R5bGUuZ3JpZFRlbXBsYXRlQ29sdW1ucyA9IGByZXBlYXQoJHtzaXplfSwgMWZyKWA7CiAgICBlbC5zdHlsZS5ncmlkVGVtcGxhdGVSb3dzID0gYHJlcGVhdCgke3NpemV9LCAxZnIpYDsKICAgIGVsLnJlcGxhY2VDaGlsZHJlbigpOwogICAgY2FyZHMuZm9yRWFjaChjID0+IHsKICAgICAgY29uc3QgZCA9IGRvY3VtZW50LmNyZWF0ZUVsZW1lbnQoJ2RpdicpOwogICAgICBkLmNsYXNzTmFtZSA9ICdjYXJkJyArIChjLmZsaXBwZWQ/JyBmbGlwJzonJykgKyAoYy5tYXRjaGVkPycgbWF0Y2gnOicnKTsKICAgICAgaWYgKGMuZmxpcHBlZCB8fCBjLm1hdGNoZWQpIGQuc3R5bGUuYmFja2dyb3VuZCA9IGMuY29sb3IgKyAnMjInOwogICAgICBkLnNldEF0dHJpYnV0ZSgncm9sZScsICdidXR0b24nKTsKICAgICAgZC5zZXRBdHRyaWJ1dGUoJ2FyaWEtbGFiZWwnLCBjLm1hdGNoZWQgfHwgYy5mbGlwcGVkID8gYy5lbW9qaSA6ICdGYWNlLWRvd24gY2FyZCcpOwogICAgICBjb25zdCBmYWNlID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3BhbicpOwogICAgICBmYWNlLmNsYXNzTmFtZSA9ICdmYWNlJzsKICAgICAgZmFjZS50ZXh0Q29udGVudCA9IGMuZW1vamk7CiAgICAgIGQuYXBwZW5kQ2hpbGQoZmFjZSk7CiAgICAgIGNvbnN0IGhhbmRsZXIgPSAoKSA9PiBmbGlwKGMpOwogICAgICBkLmFkZEV2ZW50TGlzdGVuZXIoJ2NsaWNrJywgaGFuZGxlcik7CiAgICAgIGVsLmFwcGVuZENoaWxkKGQpOwogICAgfSk7CiAgfQoKICBmdW5jdGlvbiBmbGlwKGMpIHsKICAgIGlmIChsb2NrZWQgfHwgYy5mbGlwcGVkIHx8IGMubWF0Y2hlZCkgcmV0dXJuOwogICAgaWYgKCFzdGFydFRpbWUpIHN0YXJ0VGltZXIoKTsKICAgIGMuZmxpcHBlZCA9IHRydWU7CiAgICBmbGlwcGVkLnB1c2goYyk7CiAgICByZW5kZXIoKTsKICAgIGlmIChmbGlwcGVkLmxlbmd0aCA9PT0gMikgewogICAgICBtb3ZlcysrOwogICAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbW92ZXMnKS50ZXh0Q29udGVudCA9IG1vdmVzOwogICAgICBjb25zdCBbYSxiXSA9IGZsaXBwZWQ7CiAgICAgIGlmIChhLmVtb2ppID09PSBiLmVtb2ppKSB7CiAgICAgICAgYS5tYXRjaGVkID0gYi5tYXRjaGVkID0gdHJ1ZTsKICAgICAgICBtYXRjaGVkICs9IDI7CiAgICAgICAgZmxpcHBlZCA9IFtdOwogICAgICAgIHJlbmRlcigpOwogICAgICAgIGlmIChtYXRjaGVkID09PSBjYXJkcy5sZW5ndGgpIGZpbmlzaCgpOwogICAgICB9IGVsc2UgewogICAgICAgIGxvY2tlZCA9IHRydWU7CiAgICAgICAgc2V0VGltZW91dCgoKSA9PiB7CiAgICAgICAgICBhLmZsaXBwZWQgPSBiLmZsaXBwZWQgPSBmYWxzZTsKICAgICAgICAgIGZsaXBwZWQgPSBbXTsgbG9ja2VkID0gZmFsc2U7CiAgICAgICAgICByZW5kZXIoKTsKICAgICAgICB9LCA2NTApOwogICAgICB9CiAgICB9CiAgfQoKICBmdW5jdGlvbiBmaW5pc2goKSB7CiAgICBjbGVhckludGVydmFsKHRpbWVySWQpOwogICAgdGltZXJJZCA9IG51bGw7CiAgICBjb25zdCBzZWNzID0gTWF0aC5mbG9vcigoRGF0ZS5ub3coKS1zdGFydFRpbWUpLzEwMDApOwogICAgY29uc3QgcHJldiA9IHN0b3JlLmdldEludCgnYmVzdDonICsgc2l6ZSwgbnVsbCk7CiAgICBpZiAocHJldiA9PT0gbnVsbCB8fCBzZWNzIDwgcHJldikgc3RvcmUuc2V0KCdiZXN0OicgKyBzaXplLCBzZWNzKTsKICAgIHNob3dCZXN0KCk7CiAgICBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgndGltZScpLnRleHRDb250ZW50ID0gZm10KHNlY3MpOwogICAgY29uc3Qgc3RhdHVzID0gZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ3N0YXR1cycpOwogICAgc3RhdHVzLnRleHRDb250ZW50ID0gJyc7CiAgICBjb25zdCBkb25lID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgnc3BhbicpOwogICAgZG9uZS5jbGFzc05hbWUgPSAnb2snOwogICAgZG9uZS50ZXh0Q29udGVudCA9IGBEb25lIGluICR7bW92ZXN9IG1vdmVzLCAke2ZtdChzZWNzKX1gICsgKHByZXYgPT09IG51bGwgfHwgc2VjcyA8IHByZXYgPyAnIMK3IG5ldyBiZXN0ISDwn46JJyA6ICcg8J+OiScpOwogICAgc3RhdHVzLmFwcGVuZENoaWxkKGRvbmUpOwogIH0KCiAgZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ25ldy1idG4nKS5hZGRFdmVudExpc3RlbmVyKCdjbGljaycsIHJlc2V0KTsKICBkaWZmID0gR2FtZWtpdC53aXJlRGlmZmljdWx0eUNoaXBzKHsKICAgIGVsOiBkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnY2hpcHMnKSwKICAgIGRpZmZpY3VsdGllczogWydlYXN5JywgJ21lZGl1bScsICdoYXJkJ10sCiAgICBpbml0aWFsOiBkaWZmLAogICAgc3RvcmFnZTogc3RvcmUsCiAgICBzdG9yYWdlS2V5OiAnZGlmZicsCiAgICBvbkNoYW5nZTogKGQpID0+IHsgZGlmZiA9IGQ7IHJlc2V0KCk7IH0sCiAgfSkuZ2V0KCk7CiAgcmVzZXQoKTsKCiAgR2FtZWtpdC5ncmlkS2V5cyhkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnYm9hcmQnKSwgeyBzZWxlY3RvcjogJy5jYXJkJyB9KTsKfSkoKTsK"></script>
+<script>window.addEventListener("load", () => Manpage.autoOpen("memory"));</script>
+</body>
+</html>

@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<!-- Black Hole Square by Quinten Clause (js13k 2021), MIT licence: https://github.com/Quinten/black-hole-square
+     Store copy: bundled unminified with esbuild; the Web Monetization tag and hook, service worker and app manifest are left out, and the last screen is the plain thank-you screen. -->
+<meta charset="utf-8"><title>Black Hole Square</title><meta name="viewport" content="initial-scale=1,width=device-width">
+<style>body{background-color:#0E181B;margin:0;overflow:hidden}canvas{display:block;}</style>
+</head>
+<body>
+<script>
+(() => {
+  // bhs/src/systems/updates/home.js
+  var update = (entities, entity, time, delta) => {
+    if (entity.position !== void 0) {
+      entity.position.x = entity.position.x + (entity.home.x - entity.position.x) / 3 * delta / 17;
+      if (Math.abs(entity.home.x - entity.position.x) < 1 / entities.game.canvas.zoom) {
+        entity.position.x = entity.home.x;
+      }
+      let yHome = entity.home.y;
+      if (entity.home.drop) {
+        yHome = yHome + 48;
+      }
+      entity.position.y = entity.position.y + (yHome - entity.position.y) / 3 * delta / 17;
+      if (Math.abs(yHome - entity.position.y) < 1 / entities.game.canvas.zoom) {
+        entity.position.y = yHome;
+        if (entity.home.drop) {
+          delete entity.mask;
+          [
+            "blanksquare",
+            "xsquare",
+            "arrowup",
+            "arrowright",
+            "arrowdown",
+            "arrowleft",
+            "neutronstar"
+          ].forEach((prop) => {
+            delete entity[prop];
+          });
+          entity.home.drop = false;
+        }
+      }
+      if (entity.position.x === entity.home.x && entity.position.y === entity.home.y && entity.home.suck) {
+        entity.mask = {};
+        entity.home.suck = false;
+        entity.home.drop = true;
+      }
+    }
+  };
+  var home_default = Object.freeze({
+    update
+  });
+
+  // bhs/src/manifest.json
+  var manifest_default = {
+    name: "Black Hole Square",
+    short_name: "BHS",
+    description: "Clean the universe!",
+    background_color: "#0E181B",
+    theme_color: "#0E181B",
+    foreground_color: "#F2F7F6",
+    author: "Quinten",
+    start_url: "./index.html",
+    scope: "./",
+    display: "standalone",
+    icons: [
+      {
+        src: "./icon.png",
+        type: "image/png",
+        sizes: "512x512",
+        purpose: "any maskable"
+      }
+    ]
+  };
+
+  // bhs/src/systems/data.js
+  var data = {};
+  var lsData = localStorage.getItem(
+    manifest_default.name + " Data"
+  );
+  if (lsData !== null) {
+    data = JSON.parse(lsData);
+  }
+  var save = (key, value) => {
+    data[key] = value;
+    localStorage.setItem(
+      manifest_default.name + " Data",
+      JSON.stringify(data)
+    );
+  };
+  var load = (key) => {
+    return data[key];
+  };
+  var data_default = Object.freeze({
+    save,
+    load
+  });
+
+  // bhs/src/systems/updates/progress.js
+  var update2 = (entities, entity, time, delta) => {
+    let solved2 = data_default.load("solved") || [];
+    let sequence = data_default.load("payed") ? entities.game.levels.wm : entities.game.levels.sequence;
+    let current2 = entities.game.levels.current;
+    let currentPuzzleId = sequence[current2];
+    let dots = [];
+    let puzzleIds = [];
+    sequence.forEach((puzzleId) => {
+      let puzzle = entities[puzzleId].puzzle;
+      if (puzzle.grid.length) {
+        let dot = 0;
+        if (solved2.indexOf(puzzleId) > -1) {
+          dot = dot + 1;
+        }
+        if (puzzleId === currentPuzzleId) {
+          dot = dot + 2;
+        }
+        dots.push(dot);
+        puzzleIds.push(puzzleId);
+      }
+    });
+    entity.progress.dots = dots;
+    let x = entities.game.pointer.x - entities.game.canvas.gW / 2 + dots.length * 6;
+    let y = entities.game.pointer.y - entities.game.canvas.gH / 2 - entity.position.y;
+    if (y < 0 || y > 8 || x < 0 || x > dots.length * 12) {
+      return;
+    }
+    entities.game.pointer.pointing = true;
+    if (entities.game.pointer.justUp) {
+      let target = x / 12 | 0;
+      let puzzleId = puzzleIds[target];
+      let levels = entities.game.levels;
+      levels.current = sequence.indexOf(puzzleId);
+      data_default.save("current", levels.current);
+      entities[puzzleId].puzzle.init = true;
+      let state = entities.level.state;
+      state.updates = [puzzleId];
+    }
+  };
+  var progress_default = Object.freeze({
+    update: update2
+  });
+
+  // bhs/src/components/arrowdown.json
+  var arrowdown_default = {};
+
+  // bhs/src/components/arrowleft.json
+  var arrowleft_default = {};
+
+  // bhs/src/components/arrowright.json
+  var arrowright_default = {};
+
+  // bhs/src/components/arrowup.json
+  var arrowup_default = {};
+
+  // bhs/src/components/bgcut.json
+  var bgcut_default = {
+    fill: "red"
+  };
+
+  // bhs/src/components/blackhole.json
+  var blackhole_default = {};
+
+  // bhs/src/components/blanksquare.json
+  var blanksquare_default = {};
+
+  // bhs/src/components/canvas.json
+  var canvas_default = {
+    w: 320,
+    h: 320,
+    tW: 320,
+    tH: 320,
+    gW: 320,
+    gH: 320,
+    zoom: 1,
+    parentSelector: "body"
+  };
+
+  // bhs/src/components/fillrect.json
+  var fillrect_default = {
+    fill: "tomato"
+  };
+
+  // bhs/src/components/home.json
+  var home_default2 = {
+    x: 0,
+    y: 0,
+    drop: false,
+    suck: false
+  };
+
+  // bhs/src/components/levels.json
+  var levels_default = {
+    sequence: [],
+    current: 0
+  };
+
+  // bhs/src/components/maintitle.json
+  var maintitle_default = {};
+
+  // bhs/src/components/mask.json
+  var mask_default = {};
+
+  // bhs/src/components/neutronstar.json
+  var neutronstar_default = {};
+
+  // bhs/src/components/pointer.json
+  var pointer_default = {
+    x: 0,
+    y: 0,
+    downX: 0,
+    downY: 0,
+    justDown: false,
+    justUp: false,
+    isDown: false,
+    pointing: false
+  };
+
+  // bhs/src/components/position.json
+  var position_default = {
+    x: 0,
+    y: 0,
+    origin: "game"
+  };
+
+  // bhs/src/components/progress.json
+  var progress_default2 = {
+    dots: []
+  };
+
+  // bhs/src/components/puzzle.json
+  var puzzle_default = {
+    grid: [],
+    init: false,
+    text: []
+  };
+
+  // bhs/src/components/size.json
+  var size_default = {
+    w: 48,
+    h: 48
+  };
+
+  // bhs/src/components/state.json
+  var state_default = {
+    draws: [],
+    updates: []
+  };
+
+  // bhs/src/components/statemachine.json
+  var statemachine_default = {
+    active: []
+  };
+
+  // bhs/src/components/text.json
+  var text_default = {
+    text: ""
+  };
+
+  // bhs/src/components/tunnel.json
+  var tunnel_default = {
+    fill: "red"
+  };
+
+  // bhs/src/components/xsquare.json
+  var xsquare_default = {};
+
+  // bhs/src/systems/component.js
+  var components = { "arrowdown": arrowdown_default, "arrowleft": arrowleft_default, "arrowright": arrowright_default, "arrowup": arrowup_default, "bgcut": bgcut_default, "blackhole": blackhole_default, "blanksquare": blanksquare_default, "canvas": canvas_default, "fillrect": fillrect_default, "home": home_default2, "levels": levels_default, "maintitle": maintitle_default, "mask": mask_default, "neutronstar": neutronstar_default, "pointer": pointer_default, "position": position_default, "progress": progress_default2, "puzzle": puzzle_default, "size": size_default, "state": state_default, "statemachine": statemachine_default, "text": text_default, "tunnel": tunnel_default, "xsquare": xsquare_default };
+  var add = (entity, component) => {
+    entity[component] = JSON.parse(
+      JSON.stringify(
+        components[component]
+      )
+    );
+    return entity;
+  };
+  var component_default = Object.freeze({
+    add
+  });
+
+  // bhs/src/systems/entity.js
+  var add2 = (entities, id, ...comps) => {
+    let entity = {};
+    comps.forEach((comp) => {
+      component_default.add(entity, comp);
+    });
+    entities[id] = entity;
+    return entity;
+  };
+  var entity_default = Object.freeze({
+    add: add2
+  });
+
+  // bhs/src/systems/sound.js
+  var ctx = void 0;
+  var noteNodes = void 0;
+  var biquadFilter = void 0;
+  var musicVolume = void 0;
+  var delayEffect = void 0;
+  var feedback = void 0;
+  var delayVolume = void 0;
+  var index = 0;
+  var playSong = (options = {}) => {
+    let notes2 = "AbBCdDeEFgGa";
+    let playNote = (node, note, start, bpm2 = 120, shape = "triangle") => {
+      if (node.context.state === "closed") {
+        return;
+      }
+      let noteName = note.replace(/\d/g, "");
+      let noteRate = note.match(/^\d+/g);
+      noteRate = noteRate ? +noteRate[0] : 4;
+      let octave = note.match(/\d+$/g);
+      octave = octave ? +octave[0] : 4;
+      let length = 15 / bpm2 * noteRate;
+      let noteIndex = notes2.indexOf(noteName);
+      if (noteIndex === -1) {
+        return length;
+      }
+      let detune = noteIndex * 100 + 1200 * (octave - 4);
+      let o = node.context.createOscillator();
+      o.connect(node);
+      o.frequency.value = 440;
+      o.detune.value = detune;
+      o.type = shape;
+      node.gain.setValueAtTime(0, start);
+      node.gain.linearRampToValueAtTime(0.6, start + length * 0.03);
+      node.gain.setValueAtTime(0.56, start + length * 0.24);
+      node.gain.setValueAtTime(0.55, start + length * 0.3);
+      node.gain.linearRampToValueAtTime(0, start + length * 1.5);
+      o.start(start);
+      o.stop(start + length * 1.5);
+      return length;
+    };
+    let { melody, bass, bpm = 256, loop = false } = options;
+    let mLooped = !melody;
+    let bLooped = !bass;
+    if (ctx === void 0 || ctx.state !== "running") {
+      ctx = new AudioContext();
+      if (/(iPhone|iPad)/i.test(navigator.userAgent) && ctx.sampleRate !== 48e3) {
+        let buffer = ctx.createBuffer(1, 1, 48e3);
+        let dummy = ctx.createBufferSource();
+        dummy.buffer = buffer;
+        dummy.connect(ctx.destination);
+        dummy.start(0);
+        dummy.disconnect();
+        ctx.close();
+        ctx = new AudioContext();
+      }
+      biquadFilter = ctx.createBiquadFilter();
+      biquadFilter.connect(ctx.destination);
+      biquadFilter.type = "lowpass";
+      biquadFilter.frequency.value = 920;
+      musicVolume = ctx.createGain();
+      musicVolume.connect(biquadFilter);
+      musicVolume.gain.value = 0.8;
+      delayEffect = ctx.createDelay(60 / bpm);
+      delayEffect.delayTime.value = 60 / bpm;
+      feedback = ctx.createGain();
+      feedback.gain.value = 0.25;
+      delayEffect.connect(feedback);
+      feedback.connect(delayEffect);
+      delayVolume = ctx.createGain();
+      delayVolume.gain.value = 0.5;
+      delayVolume.connect(musicVolume);
+      delayEffect.connect(delayVolume);
+      noteNodes = [0, 1, 2, 3, 4, 5, 6, 7].map(() => {
+        let node = ctx.createGain();
+        node.connect(musicVolume);
+        node.connect(delayEffect);
+        return node;
+      });
+    }
+    let nextNote = 0;
+    let nextNoteTick = 0;
+    let nextPluck = 0;
+    let nextPluckTick = 0;
+    let anticipate = 60 / bpm * 7;
+    let stopTime = 0;
+    let scheduleNotes = () => {
+      if (ctx.state === "closed") {
+        return;
+      }
+      if (stopTime !== 0 && ctx.currentTime > stopTime) {
+        return;
+      }
+      if (!mLooped && ctx.currentTime > nextNoteTick + 0.35 || !bLooped && ctx.currentTime > nextPluckTick + 0.35) {
+        nextNote = 0;
+        nextPluck = 0;
+        nextNoteTick = nextPluckTick = ctx.currentTime;
+      }
+      while (!mLooped && nextNoteTick < ctx.currentTime + anticipate) {
+        let noteLength = playNote(noteNodes[index], melody[nextNote], nextNoteTick, bpm);
+        index = (index + 1) % noteNodes.length;
+        nextNote = (nextNote + 1) % melody.length;
+        nextNoteTick += noteLength;
+        if (nextNote === 0) {
+          if (!loop) {
+            mLooped = true;
+          }
+        }
+        stopTime = stopTime < nextNoteTick + anticipate ? nextNoteTick + anticipate : stopTime;
+      }
+      while (!bLooped && nextPluckTick < ctx.currentTime + anticipate) {
+        let pluckLength = playNote(noteNodes[index], bass[nextPluck], nextPluckTick, bpm);
+        index = (index + 1) % noteNodes.length;
+        nextPluck = (nextPluck + 1) % bass.length;
+        nextPluckTick += pluckLength;
+        if (nextPluck === 0) {
+          if (!loop) {
+            bLooped = true;
+          }
+        }
+        stopTime = stopTime < nextPluckTick + anticipate ? nextPluckTick + anticipate : stopTime;
+      }
+      requestAnimationFrame(scheduleNotes);
+    };
+    scheduleNotes();
+    return ctx;
+  };
+  var sound_default = Object.freeze({
+    playSong
+  });
+
+  // bhs/src/systems/updates/puzzle.js
+  var pieces = [
+    ["position", "size", "home"],
+    ["position", "size", "home", "blackhole"],
+    ["position", "size", "home", "blanksquare"],
+    ["position", "size", "home", "xsquare"],
+    ["position", "size", "home", "arrowup"],
+    ["position", "size", "home", "arrowright"],
+    ["position", "size", "home", "arrowdown"],
+    ["position", "size", "home", "arrowleft"],
+    ["position", "size", "home", "neutronstar"]
+  ];
+  var clickables = [
+    "xsquare",
+    "arrowup",
+    "arrowright",
+    "arrowdown",
+    "arrowleft",
+    "neutronstar"
+  ];
+  var pushables = [
+    "blanksquare",
+    "xsquare",
+    "arrowup",
+    "arrowright",
+    "arrowdown",
+    "arrowleft",
+    "neutronstar"
+  ];
+  var failSound = { bass: ["4-", "2e3", "6a2"] };
+  var victorySound = { melody: ["4-", "2C3", "2D3", "4G3"] };
+  var notes = ["C3", "e3", "a3", "D3", "G3", "b3"];
+  var tapSounds = {};
+  var dabSounds = {};
+  clickables.forEach((name, i) => {
+    tapSounds[name] = { melody: ["2" + notes[i]] };
+    dabSounds[name] = { melody: ["1" + notes[i]] };
+  });
+  var swipedRight = false;
+  var swipedLeft = false;
+  var swipeWait = 0;
+  var swiped = false;
+  var wheelLeft = false;
+  var wheelRight = false;
+  window.addEventListener("wheel", (e) => {
+    if (swiped) {
+      return;
+    }
+    if (e.deltaX <= -1) {
+      wheelRight = true;
+    } else if (e.deltaX >= 1) {
+      wheelLeft = true;
+    }
+  });
+  var solution = [];
+  var solved = data_default.load("solved") || [];
+  var solutions = data_default.load("solutions") || {};
+  var update3 = (entities, entity, time, delta) => {
+    if (entity.puzzle.init === true) {
+      entity.puzzle.init = false;
+      solution = [];
+      entities.tapstext.text.text = entity.puzzle.taps ? entity.puzzle.taps + " moves" : "";
+      let sequence = data_default.load("payed") ? entities.game.levels.wm : entities.game.levels.sequence;
+      let puzzleId = sequence[entities.game.levels.current];
+      entities.titletext.text.text = entity.puzzle.taps ? "The " + puzzleId : "";
+      let state = entities.level.state;
+      state.draws = [];
+      entity.puzzle.grid.forEach((p, i) => {
+        let x = i % 6;
+        let y = i / 6 | 0;
+        let id = "piece" + i;
+        let entity2 = entity_default.add(
+          entities,
+          id,
+          ...pieces[p]
+        );
+        entity2.position.x = entity2.home.x = 16 + x * 48;
+        entity2.position.y = entity2.home.y = 62 + y * 48;
+        state.draws.push(id);
+        state.updates.push(id);
+        let topid = "top" + i;
+        let topentity = entity_default.add(
+          entities,
+          topid,
+          ...pieces[0]
+        );
+        topentity.position.x = topentity.home.x = 16 + x * 48;
+        topentity.position.y = topentity.home.y = 62 + y * 48;
+        state.draws.push(topid);
+        state.updates.push(topid);
+      });
+      if (entity.puzzle.text !== void 0) {
+        entity.puzzle.text.forEach((t, i, a) => {
+          let id = "text" + i;
+          let entity2 = entity_default.add(
+            entities,
+            id,
+            "position",
+            "text"
+          );
+          entity2.position.x = 160;
+          entity2.position.y = 208 - a.length * 12 + i * 24;
+          entity2.text.text = t;
+          entity2.text.align = "center";
+          state.draws.push(id);
+          state.updates.push(id);
+          let topid = "top" + i;
+          let topentity = entity_default.add(
+            entities,
+            topid,
+            ...pieces[0]
+          );
+        });
+      }
+      if (entity.puzzle.noBoard === true) {
+        entities.controls.state.draws = [
+          "tunnel",
+          "maintitle"
+        ];
+        entities.controls.state.updates = [];
+      } else if (entity.puzzle.text !== void 0) {
+        entities.controls.state.draws = [
+          "bgcut",
+          "bgout",
+          "feedback",
+          "tunnel"
+        ];
+        entities.controls.state.updates = [];
+      } else {
+        entities.controls.state.draws = [
+          "bgcut",
+          "bgout",
+          "feedback",
+          "tunnel",
+          "tapstext",
+          "titletext",
+          "progress"
+        ];
+        entities.controls.state.updates = [
+          "progress"
+        ];
+      }
+    }
+    let game = entities.game;
+    if (wheelRight) {
+      if (entity.puzzle.lT) {
+        entities.feedback.text.text = entity.puzzle.lT;
+      } else if (solution.length === 0) {
+        entities.feedback.text.text = "Back";
+      } else {
+        entities.feedback.text.text = "Reset";
+      }
+      swipedRight = true;
+      swipeWait = 0;
+      swiped = true;
+      wheelRight = false;
+      return;
+    }
+    if (wheelLeft) {
+      if (entity.puzzle.rT) {
+        entities.feedback.text.text = entity.puzzle.rT;
+      } else {
+        entities.feedback.text.text = "Skip";
+      }
+      swipedLeft = true;
+      swipeWait = 0;
+      swiped = true;
+      wheelLeft = false;
+      return;
+    }
+    if (!swiped && game.pointer.isDown === true && (solution.length < entity.puzzle.taps || entity.puzzle.text)) {
+      let swipeX = game.pointer.x - game.pointer.downX;
+      game.canvas.oX = game.canvas.gX + swipeX;
+      game.canvas.oY = game.canvas.gY;
+      if (swipeX > 48) {
+        if (entity.puzzle.lT) {
+          entities.feedback.text.text = entity.puzzle.lT;
+        } else if (solution.length === 0) {
+          entities.feedback.text.text = "Back";
+        } else {
+          entities.feedback.text.text = "Reset";
+        }
+      }
+      if (swipeX < -48) {
+        if (entity.puzzle.rT) {
+          entities.feedback.text.text = entity.puzzle.rT;
+        } else {
+          entities.feedback.text.text = "Skip";
+        }
+      }
+    } else {
+      let homeX = game.canvas.gX;
+      let dir = 1;
+      if (swipeWait <= 0 && swipedLeft) {
+        homeX = homeX - game.canvas.gW;
+      }
+      if (swipeWait <= 0 && swipedRight) {
+        homeX = homeX + game.canvas.gW;
+        dir = -1;
+      }
+      game.canvas.oX = game.canvas.oX + (homeX - game.canvas.oX) / 7 * delta / 17;
+      game.canvas.oY = game.canvas.gY;
+      if (swipeWait <= 0 && (swipedLeft || swipedRight)) {
+        if (Math.abs(homeX - game.canvas.oX) < 1 / entities.game.canvas.zoom) {
+          let levels = entities.game.levels;
+          let sequence = data_default.load("payed") ? entities.game.levels.wm : entities.game.levels.sequence;
+          if (swipedLeft || solution.length === 0) {
+            let oldLevel = levels.current;
+            levels.current = Math.min(
+              Math.max(levels.current + dir, 0),
+              sequence.length - 1
+            );
+            data_default.save("current", levels.current);
+            if (oldLevel === levels.current) {
+              dir = -dir;
+            }
+          }
+          let puzzleId = sequence[levels.current];
+          entities[puzzleId].puzzle.init = true;
+          let state = entities.level.state;
+          state.updates = [puzzleId];
+          game.canvas.oX = game.canvas.oX + game.canvas.gW * 2 * dir;
+          swipedLeft = false;
+          swipedRight = false;
+        }
+        return;
+      } else if (swipeWait > 0) {
+        swipeWait = swipeWait - delta;
+      } else if (Math.abs(homeX - game.canvas.oX) < 1 / entities.game.canvas.zoom) {
+        swiped = false;
+      }
+    }
+    if (entities.game.pointer.justUp === true) {
+      let swipeX = game.pointer.x - game.pointer.downX;
+      if (swipeX > 48) {
+        swipedRight = true;
+        swipeWait = 0;
+        swiped = true;
+        return;
+      }
+      if (swipeX < -48) {
+        swipedLeft = true;
+        swipeWait = 0;
+        swiped = true;
+        return;
+      }
+      let x = entities.game.pointer.x - 16 - (entities.game.canvas.gW - entities.game.canvas.tW) / 2;
+      let y = entities.game.pointer.y - 62 - (entities.game.canvas.gH - entities.game.canvas.tH) / 2;
+      if (solution.length >= entity.puzzle.taps) {
+        return;
+      }
+      if (x < 0 || x > 288 || y < 0 || y > 288) {
+        return;
+      }
+      x = x / 48 | 0;
+      y = y / 48 | 0;
+      let i = x + y * 6;
+      let moves = {
+        arrowup: (a) => {
+          return shiftPieces(
+            -6,
+            35,
+            0,
+            a
+          );
+        },
+        arrowright: (a) => {
+          return shiftPieces(
+            1,
+            i + (5 - i % 6),
+            i - i % 6,
+            a
+          );
+        },
+        arrowdown: (a) => {
+          return shiftPieces(
+            6,
+            35,
+            0,
+            a
+          );
+        },
+        arrowleft: (a) => {
+          return shiftPieces(
+            -1,
+            i + (5 - i % 6),
+            i - i % 6,
+            a
+          );
+        },
+        xsquare: (a) => {
+          if (a) {
+            delete entities["piece" + i].xsquare;
+          }
+          return 1;
+        },
+        neutronstar: (a) => {
+          if (a) {
+            delete entities["piece" + i].neutronstar;
+            entities["piece" + i].blackhole = {};
+            entities["top" + i].neutronstar = {};
+            entities["top" + i].home.suck = true;
+          }
+          return 1;
+        }
+      };
+      let shiftPieces = (search, max, min, applyChanges = true) => {
+        let next = entities["piece" + i];
+        let j = i;
+        let changes = [];
+        let stop = false;
+        while (!stop) {
+          next = entities["piece" + j];
+          if (pushables.some((prop) => next[prop] !== void 0)) {
+            changes.unshift("top" + j);
+            changes.push("piece" + j);
+          } else {
+            if (next.blackhole !== void 0) {
+              changes.unshift("top" + j);
+            } else {
+              changes.unshift("top" + j);
+              changes.push("piece" + j);
+            }
+            stop = true;
+            break;
+          }
+          j = j + search;
+          if (j > max || j < min) {
+            changes = [];
+            stop = true;
+          }
+        }
+        if (!applyChanges) {
+          return changes.length;
+        }
+        if (changes.length < 1) {
+          return 0;
+        }
+        let firstId = changes.shift();
+        let prev = entities[firstId];
+        let firstHome = prev.home;
+        let nextHome;
+        let nextE;
+        changes.forEach((id) => {
+          nextE = entities[id];
+          nextHome = nextE.home;
+          entities[id] = prev;
+          entities[id].home = nextHome;
+          prev = nextE;
+        });
+        entities[firstId] = prev;
+        entities[firstId].home = firstHome;
+        entities[firstId].home.suck = true;
+        return changes.length;
+      };
+      let clicked = entities["piece" + i];
+      Object.keys(moves).forEach((move) => {
+        if (clicked[move]) {
+          clicked.clicked = 16;
+          let nChanges = moves[move](true);
+          if (nChanges > 0) {
+            solution.push(i);
+            sound_default.playSong(tapSounds[move]);
+          } else {
+            sound_default.playSong(dabSounds[move]);
+          }
+          let tapsLeft = entity.puzzle.taps - solution.length;
+          entities.tapstext.text.text = tapsLeft + " moves";
+          if (!entity.puzzle.grid.some((e, i2) => pushables.some(
+            (prop) => entities["piece" + i2][prop] !== void 0
+          ))) {
+            swipedLeft = true;
+            swipeWait = 750;
+            swiped = true;
+            sound_default.playSong(victorySound);
+            entities.feedback.text.text = "Clean!";
+            let levels = entities.game.levels;
+            let sequence = data_default.load("payed") ? levels.wm : levels.sequence;
+            let puzzleId = sequence[levels.current];
+            if (solved.indexOf(puzzleId) < 0) {
+              solved.push(puzzleId);
+              data_default.save("solved", solved);
+            }
+            if (solutions[puzzleId] === void 0) {
+              solutions[puzzleId] = [];
+            }
+            let jsonSolution = JSON.stringify(solution);
+            if (solutions[puzzleId].indexOf(jsonSolution) === -1) {
+              solutions[puzzleId].push(jsonSolution);
+              data_default.save("solutions", solutions);
+            }
+          } else if (tapsLeft <= 0) {
+            swipedRight = true;
+            swipeWait = 750;
+            swiped = true;
+            sound_default.playSong(failSound);
+            entities.feedback.text.text = "Out of moves!";
+          } else if (!entity.puzzle.grid.some((e, i2) => clickables.some(
+            (prop) => entities["piece" + i2][prop] !== void 0
+          ))) {
+            swipedRight = true;
+            swipeWait = 750;
+            swiped = true;
+            sound_default.playSong(failSound);
+            entities.feedback.text.text = "Not clean...";
+          } else {
+            i = 0;
+            let stuck = true;
+            while (i < 36 && stuck) {
+              let tested = entities["piece" + i];
+              Object.keys(moves).forEach((move2) => {
+                if (tested[move2]) {
+                  let nChanges2 = moves[move2](false);
+                  if (nChanges2 > 0) {
+                    stuck = false;
+                  }
+                }
+              });
+              i = i + 1;
+            }
+            if (stuck) {
+              swipedRight = true;
+              swipeWait = 750;
+              swiped = true;
+              sound_default.playSong(failSound);
+              entities.feedback.text.text = "Stuck";
+            }
+          }
+        }
+      });
+    } else if (!entities.game.pointer.isDown) {
+      let x = entities.game.pointer.x - 16 - (entities.game.canvas.gW - entities.game.canvas.tW) / 2;
+      let y = entities.game.pointer.y - 62 - (entities.game.canvas.gH - entities.game.canvas.tH) / 2;
+      if (x < 0 || x > 288 || y < 0 || y > 288) {
+        return;
+      }
+      x = x / 48 | 0;
+      y = y / 48 | 0;
+      let i = x + y * 6;
+      if (entities["piece" + i] !== void 0 && clickables.some((prop) => entities["piece" + i][prop] !== void 0)) {
+        entities.game.pointer.pointing = true;
+        entities["piece" + i].clicked = 1;
+      }
+    }
+  };
+  var puzzle_default2 = Object.freeze({
+    update: update3
+  });
+
+  // bhs/src/systems/update.js
+  var updates = { "home": home_default, "progress": progress_default, "puzzle": puzzle_default2 };
+  var process = (entities, ids, time, delta) => {
+    ids.forEach((id) => {
+      let entity = entities[id];
+      Object.keys(entity).forEach((component) => {
+        if (updates[component] !== void 0) {
+          updates[component].update(
+            entities,
+            entity,
+            time,
+            delta
+          );
+        }
+      });
+    });
+  };
+  var update_default = Object.freeze({
+    process
+  });
+
+  // bhs/src/systems/draws/blanksquare.js
+  var draw = (entities, entity, ctx2) => {
+    let bgColor = entity.clicked ? "#AECBD6" : "#c3dad5";
+    let fgColor = entity.clicked ? "#C9DDE4" : "#f2f7f6";
+    let p = new Path2D("M44 12c0-3.311-2.689-6-6-6H10c-3.311 0-6 2.689-6 6v28c0 3.311 2.689 6 6 6h28c3.311 0 6-2.689 6-6V12z");
+    ctx2.fillStyle = bgColor;
+    ctx2.fill(p);
+    p = new Path2D("M44 8c0-3.311-2.689-6-6-6H10C6.689 2 4 4.689 4 8v28c0 3.311 2.689 6 6 6h28c3.311 0 6-2.689 6-6V8z");
+    ctx2.fillStyle = fgColor;
+    ctx2.fill(p);
+    if (entity.clicked) {
+      entity.clicked = entity.clicked - 1;
+    }
+  };
+  var blanksquare_default2 = Object.freeze({
+    draw
+  });
+
+  // bhs/src/systems/draws/arrowdown.js
+  var draw2 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M24 25.757l-9.879-9.878a3 3 0 00-4.242 4.242l12 12 .027.028a3.003 3.003 0 003.323.588l.034-.015.034-.016.033-.016.033-.017.032-.017.033-.017.032-.018.033-.018.032-.019.031-.019.032-.019.032-.02.031-.021.031-.02.031-.022.031-.021.03-.022.03-.023.03-.023.03-.023.03-.024.029-.024.029-.025.029-.025.028-.025.029-.026.028-.027.028-.026.027-.028 12-12a3 3 0 00-4.242-4.242L24 25.757z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var arrowdown_default2 = Object.freeze({
+    draw: draw2
+  });
+
+  // bhs/src/systems/draws/arrowleft.js
+  var draw3 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M13.879 19.879l-.028.027a3.003 3.003 0 00-.49 3.521l.018.033.018.033.019.032.019.031.019.032.02.032.021.031.02.031.022.031.021.031.022.03.023.03.023.03.023.03.024.03.024.029.025.029.025.029.025.028.026.029.027.028.026.028.028.027 12 12a3 3 0 004.242-4.242L20.243 22l9.878-9.879a3 3 0 00-4.242-4.242l-12 12z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var arrowleft_default2 = Object.freeze({
+    draw: draw3
+  });
+
+  // bhs/src/systems/draws/arrowright.js
+  var draw4 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M27.757 22l-9.878 9.879a3 3 0 004.242 4.242l12-12a3 3 0 00.364-3.802l-.022-.032-.021-.031-.022-.03-.023-.03-.023-.03-.023-.03-.024-.03-.024-.029-.025-.029-.025-.029-.025-.028-.026-.029-.027-.028-.026-.028-.028-.027-12-12a3 3 0 00-4.242 4.242L27.757 22z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var arrowright_default2 = Object.freeze({
+    draw: draw4
+  });
+
+  // bhs/src/systems/draws/arrowup.js
+  var draw5 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M22.507 11.397l-.035.021-.028.017-.032.019-.032.02-.031.021-.031.02-.031.022-.031.021-.03.022-.03.023-.03.023-.03.023-.03.024-.029.024-.029.025-.029.025-.028.025-.029.026-.028.027-.028.026-.027.028-12 12a3 3 0 004.242 4.242L24 18.243l9.879 9.878a3 3 0 004.242-4.242l-12-12a3.002 3.002 0 00-3.614-.482z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var arrowup_default2 = Object.freeze({
+    draw: draw5
+  });
+
+  // bhs/src/systems/draws/bgcut.js
+  var draw6 = (entities, entity, ctx2) => {
+    ctx2.globalCompositeOperation = "destination-over";
+    let p = new Path2D("M6 288h276c3.311 0 6-2.689 6-6V6c0-3.311-2.689-6-6-6H6C2.689 0 0 2.689 0 6v276c0 3.311 2.689 6 6 6z");
+    ctx2.fillStyle = entity.bgcut.fill;
+    ctx2.fill(p);
+  };
+  var bgcut_default2 = Object.freeze({
+    draw: draw6
+  });
+
+  // bhs/src/systems/draws/blackhole.js
+  var draw7 = (entities, entity, ctx2) => {
+    let p = new Path2D("M44 12c0-3.311-2.689-6-6-6H10c-3.311 0-6 2.689-6 6v28c0 3.311 2.689 6 6 6h28c3.311 0 6-2.689 6-6V12z");
+    ctx2.fillStyle = "#000";
+    ctx2.fill(p);
+    p = new Path2D("M4 16c0-3.311 2.689-6 6-6h28c3.311 0 6 2.689 6 6v-4c0-3.311-2.689-6-6-6H10c-3.311 0-6 2.689-6 6v4z");
+    ctx2.fillStyle = "#16272C";
+    ctx2.fill(p);
+  };
+  var blackhole_default2 = Object.freeze({
+    draw: draw7
+  });
+
+  // bhs/src/systems/draws/fillrect.js
+  var draw8 = (entities, entity, ctx2) => {
+    let w2 = entities.game.canvas.gW;
+    let h2 = entities.game.canvas.gH;
+    if (entity.size !== void 0) {
+      w2 = entity.size.w;
+      h2 = entity.size.h;
+    }
+    ctx2.fillStyle = entity.fillrect.fill;
+    ctx2.fillRect(0, 0, w2, h2);
+  };
+  var fillrect_default2 = Object.freeze({
+    draw: draw8
+  });
+
+  // bhs/src/systems/draws/maintitle.js
+  var paths = [
+    "M87.84 146.432c0 1.024-.362 1.792-1.088 2.304a4.02 4.02 0 01-2.368.768c-2.346 0-3.52-1.024-3.52-3.072v-45.44c0-2.048 1.174-3.072 3.52-3.072 2.347 0 3.52 1.024 3.52 3.072v9.6h13.504c2.176 0 4.438.81 6.784 2.432 2.304 1.622 3.456 4.182 3.456 7.68v19.072c0 3.542-1.045 5.974-3.136 7.296-2.09 1.366-4.48 2.048-7.168 2.048h-7.552c-1.536 0-2.346-1.002-2.432-3.008 0-2.005.81-3.008 2.432-3.008h6.4c1.579 0 2.71-.288 3.392-.864.683-.576 1.024-1.418 1.024-2.528V121.28c0-1.11-.341-2.176-1.024-3.2l.064.064c-.554-1.024-1.685-1.536-3.392-1.536H87.904l-.064 29.824z",
+    "M126.816 146.624c0 2.006-1.173 3.008-3.52 3.008-2.39 0-3.584-1.002-3.584-3.008v-45.888c0-2.005 1.195-3.008 3.584-3.008 2.347 0 3.52 1.003 3.52 3.008v45.888z",
+    "M145.312 149.12c-1.322 0-2.581-.181-3.776-.544a14.74 14.74 0 01-3.456-1.568v.064c-2.09-1.322-3.136-3.754-3.136-7.296v-3.136c0-1.75.31-3.274.928-4.576.619-1.301 1.483-2.336 2.592-3.104h-.064a12.458 12.458 0 013.392-1.632c1.195-.362 2.347-.544 3.456-.544h14.144v-5.952c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-7.488c-1.621 0-2.741.395-3.36 1.184-.618.79-.928 1.718-.928 2.784v.512c0 2.219-1.194 3.328-3.584 3.328s-3.584-1.11-3.584-3.328v-.576c0-1.75.31-3.221.928-4.416a8.853 8.853 0 012.528-3.008h-.064a18.673 18.673 0 013.488-1.792c1.216-.47 2.379-.704 3.488-.704h9.728c1.067 0 2.208.235 3.424.704a16.903 16.903 0 013.424 1.792h-.064c1.11.81 1.963 1.867 2.56 3.168.598 1.302.896 2.806.896 4.512v25.664c0 2.048-1.173 3.072-3.52 3.072-.47 0-.906-.021-1.312-.064a2.611 2.611 0 01-1.088-.352 2.073 2.073 0 01-.768-.832c-.192-.362-.288-.842-.288-1.44l-.064-14.016h-12.928c-.938 0-1.664.107-2.176.32a2.598 2.598 0 00-1.216 1.024 23.491 23.491 0 00-.736 1.696 3.971 3.971 0 00-.224 1.376v2.496c0 1.11.33 1.952.992 2.528.662.576 1.803.864 3.424.864h7.168c1.579 0 2.368 1.003 2.368 3.008 0 .854-.192 1.568-.576 2.144-.384.576-.981.864-1.792.864h-8.384z",
+    "M205.472 138.944c0 3.499-1.152 6.08-3.456 7.744-2.261 1.622-4.522 2.432-6.784 2.432H184.48c-2.261 0-4.458-.81-6.592-2.432-1.024-.853-1.813-1.93-2.368-3.232-.554-1.301-.832-2.805-.832-4.512v-18.24c0-3.456 1.067-6.016 3.2-7.68a15.287 15.287 0 013.296-1.824c1.13-.448 2.23-.672 3.296-.672h10.752c1.024 0 2.155.203 3.392.608 1.238.406 2.39.95 3.456 1.632 1.024.726 1.846 1.728 2.464 3.008.619 1.28.928 2.795.928 4.544v3.2c0 2.048-1.173 3.072-3.52 3.072-2.346 0-3.52-1.024-3.52-3.072v-2.752c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-8c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v18.112c0 1.024.33 1.984.992 2.88.662.896 1.782 1.344 3.36 1.344h8c1.579 0 2.699-.448 3.36-1.344.662-.896.992-1.856.992-2.88v-2.944c0-2.005 1.174-3.008 3.52-3.008 2.347 0 3.52 1.003 3.52 3.008v3.008z",
+    "M220.512 138.432v8.128c0 2.006-1.173 3.008-3.52 3.008-2.346 0-3.52-1.002-3.52-3.008v-45.568c0-2.048 1.174-3.072 3.52-3.072 2.347 0 3.52 1.024 3.52 3.072v27.136a189.274 189.274 0 013.552-4.128 405.824 405.824 0 003.904-4.48 1080.24 1080.24 0 013.872-4.48c1.28-1.472 2.475-2.848 3.584-4.128v.064c.768-.896 1.536-1.344 2.304-1.344.427 0 .843.096 1.248.288a8.32 8.32 0 011.312.8h-.064c1.024.854 1.536 1.707 1.536 2.56 0 .299-.064.63-.192.992a2.14 2.14 0 01-.64.928l-20.416 23.232zm21.376 6.4c.299.555.448 1.13.448 1.728 0 1.11-.64 1.942-1.92 2.496-.853.512-1.621.768-2.304.768-.47 0-.917-.16-1.344-.48a3.645 3.645 0 01-1.024-1.184l-6.4-12.352c-.384-.64-.576-1.28-.576-1.92 0-1.066.555-1.962 1.664-2.688.299-.213.608-.405.928-.576.32-.17.672-.298 1.056-.384.47-.085.918 0 1.344.256.427.256.79.598 1.088 1.024l7.04 13.312z",
+    "M104.736 226.432c0 2.048-1.173 3.072-3.52 3.072-2.346 0-3.52-1.024-3.52-3.072v-45.44c0-2.048 1.174-3.072 3.52-3.072 2.347 0 3.52 1.024 3.52 3.072v9.6h13.504c2.176 0 4.438.81 6.784 2.432 2.304 1.622 3.456 4.182 3.456 7.68v25.728c0 2.048-1.173 3.072-3.52 3.072-2.346 0-3.52-1.024-3.52-3.072V201.28c0-1.11-.341-2.176-1.024-3.2l.064.064c-.554-1.024-1.685-1.536-3.392-1.536h-12.352v29.824z",
+    "M157.408 190.592c1.11 0 2.25.235 3.424.704a19.487 19.487 0 013.424 1.792h-.064c1.11.81 1.963 1.867 2.56 3.168.598 1.302.896 2.806.896 4.512v18.176c0 3.499-1.152 6.08-3.456 7.744-2.261 1.622-4.522 2.432-6.784 2.432h-10.24c-1.11 0-2.24-.192-3.392-.576-1.152-.384-2.282-1.002-3.392-1.856-2.304-1.621-3.456-4.202-3.456-7.744v-18.176c0-1.706.299-3.21.896-4.512.598-1.301 1.45-2.357 2.56-3.168h-.064a17.279 17.279 0 013.392-1.792c1.195-.47 2.347-.704 3.456-.704h10.24zm-1.152 32.512c1.579 0 2.699-.448 3.36-1.344.662-.896.992-1.856.992-2.88v-18.048c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-7.936c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v18.048c0 1.024.33 1.984.992 2.88.662.896 1.782 1.344 3.36 1.344h7.936z",
+    "M183.008 226.624c0 2.006-1.173 3.008-3.52 3.008-2.39 0-3.584-1.002-3.584-3.008v-45.888c0-2.005 1.195-3.008 3.584-3.008 2.347 0 3.52 1.003 3.52 3.008v45.888z",
+    "M198.88 218.88c0 1.024.33 1.984.992 2.88.662.896 1.782 1.344 3.36 1.344h8c1.579 0 2.699-.394 3.36-1.184a4.11 4.11 0 00.992-2.72v-.704c0-2.005 1.174-3.008 3.52-3.008 2.347 0 3.52 1.003 3.52 3.008v.768c0 1.792-.288 3.264-.864 4.416-.576 1.152-1.44 2.155-2.592 3.008-2.261 1.622-4.522 2.432-6.784 2.432h-10.752c-2.261 0-4.458-.81-6.592-2.432-1.024-.853-1.813-1.93-2.368-3.232-.554-1.301-.832-2.805-.832-4.512v-18.24c0-3.456 1.067-6.016 3.2-7.68a15.287 15.287 0 013.296-1.824c1.13-.448 2.23-.672 3.296-.672h10.752c1.024 0 2.155.203 3.392.608 1.238.406 2.39.95 3.456 1.632 1.024.726 1.846 1.728 2.464 3.008.619 1.28.928 2.795.928 4.544v8.64c0 .982-.288 1.856-.864 2.624-.576.768-1.632 1.152-3.168 1.152h-13.824c-1.536 0-2.346-1.002-2.432-3.008 0-2.005.81-3.008 2.432-3.008h10.88l-.064-5.952c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-8c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v18.112z",
+    "M74.912 286.72c1.067 0 2.208.246 3.424.736a18.16 18.16 0 013.424 1.824h-.064a8.001 8.001 0 012.56 3.136c.598 1.28.896 2.816.896 4.608v1.92c0 3.499-1.152 6.08-3.456 7.744-1.11.854-2.24 1.472-3.392 1.856-1.152.384-2.282.576-3.392.576h-10.88c-1.11 0-2.24-.192-3.392-.576-1.152-.384-2.282-1.002-3.392-1.856-2.304-1.621-3.456-4.202-3.456-7.744v-.768c0-1.834 1.174-2.73 3.52-2.688 2.39 0 3.584.896 3.584 2.688v.704c0 1.024.32 1.984.96 2.88.64.896 1.77 1.344 3.392 1.344h8.448c1.622 0 2.752-.448 3.392-1.344.64-.896.96-1.856.96-2.88v-1.792c0-.554-.074-1.088-.224-1.6a3.728 3.728 0 00-.736-1.376c-.341-.405-.79-.736-1.344-.992s-1.237-.384-2.048-.384h-9.344c-2.176 0-4.458-.768-6.848-2.304-2.261-1.45-3.392-3.946-3.392-7.488v-2.176c0-1.706.299-3.21.896-4.512.598-1.301 1.45-2.357 2.56-3.168h-.064a17.279 17.279 0 013.392-1.792c1.195-.47 2.347-.704 3.456-.704h10.24c1.11 0 2.25.235 3.424.704a19.487 19.487 0 013.424 1.792h-.064c1.11.81 1.963 1.867 2.56 3.168.598 1.302.896 2.806.896 4.512v.576c0 .896-.298 1.547-.896 1.952-.597.406-1.472.63-2.624.672-2.346.043-3.52-.832-3.52-2.624v-.512c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-7.936c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v1.536c0 1.11.33 2.112.992 3.008.662.896 1.782 1.344 3.36 1.344h9.408z",
+    "M103.776 309.12c-1.11 0-2.304-.128-3.584-.384a10.114 10.114 0 01-3.584-1.472c-1.194-.725-2.016-1.781-2.464-3.168-.448-1.386-.672-2.976-.672-4.768v-18.944c0-1.792.31-3.328.928-4.608.619-1.28 1.462-2.282 2.528-3.008a16.36 16.36 0 013.392-1.6c1.152-.384 2.283-.576 3.392-.576h10.304c1.11 0 2.23.192 3.36.576 1.13.384 2.294.918 3.488 1.6 1.024.726 1.846 1.739 2.464 3.04.619 1.302.928 2.827.928 4.576V315.2c0 2.048-1.173 3.072-3.52 3.072-2.346 0-3.52-1.002-3.52-3.008v-34.432c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-8c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v18.048c0 1.024.33 1.984.992 2.88.662.896 1.782 1.344 3.36 1.344h6.656c1.536 0 2.304 1.003 2.304 3.008 0 .854-.181 1.568-.544 2.144-.362.576-.95.864-1.76.864h-7.744z",
+    "M163.168 298.944c0 1.707-.298 3.222-.896 4.544-.597 1.323-1.45 2.39-2.56 3.2h.064a15.956 15.956 0 01-3.392 1.76c-1.194.448-2.346.672-3.456.672h-10.304c-1.066 0-2.208-.224-3.424-.672a15.725 15.725 0 01-3.424-1.76h.064c-1.11-.81-1.962-1.877-2.56-3.2-.597-1.322-.896-2.837-.896-4.544V273.28c0-2.048 1.174-3.072 3.52-3.072 2.347 0 3.52 1.024 3.52 3.072v25.152c0 1.195.299 2.24.896 3.136.555 1.024 1.707 1.536 3.456 1.536h8c1.707 0 2.838-.512 3.392-1.536l-.064.064c.683-1.024 1.024-2.09 1.024-3.2V273.28c0-2.048 1.174-3.072 3.52-3.072 2.347 0 3.52 1.024 3.52 3.072v25.664z",
+    "M180.832 309.12c-1.322 0-2.581-.181-3.776-.544a14.74 14.74 0 01-3.456-1.568v.064c-2.09-1.322-3.136-3.754-3.136-7.296v-3.136c0-1.75.31-3.274.928-4.576.619-1.301 1.483-2.336 2.592-3.104h-.064a12.458 12.458 0 013.392-1.632c1.195-.362 2.347-.544 3.456-.544h14.144v-5.952c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-7.488c-1.621 0-2.741.395-3.36 1.184-.618.79-.928 1.718-.928 2.784v.512c0 2.219-1.194 3.328-3.584 3.328s-3.584-1.11-3.584-3.328v-.576c0-1.75.31-3.221.928-4.416a8.853 8.853 0 012.528-3.008h-.064a18.673 18.673 0 013.488-1.792c1.216-.47 2.379-.704 3.488-.704h9.728c1.067 0 2.208.235 3.424.704a16.903 16.903 0 013.424 1.792h-.064c1.11.81 1.963 1.867 2.56 3.168.598 1.302.896 2.806.896 4.512v25.664c0 2.048-1.173 3.072-3.52 3.072-.47 0-.906-.021-1.312-.064a2.611 2.611 0 01-1.088-.352 2.073 2.073 0 01-.768-.832c-.192-.362-.288-.842-.288-1.44l-.064-14.016h-12.928c-.938 0-1.664.107-2.176.32a2.598 2.598 0 00-1.216 1.024 23.491 23.491 0 00-.736 1.696 3.971 3.971 0 00-.224 1.376v2.496c0 1.11.33 1.952.992 2.528.662.576 1.803.864 3.424.864h7.168c1.579 0 2.368 1.003 2.368 3.008 0 .854-.192 1.568-.576 2.144-.384.576-.981.864-1.792.864h-8.384z",
+    "M217.12 306.432c0 2.048-1.173 3.072-3.52 3.072-2.432 0-3.648-1.024-3.648-3.072v-26.496c0-3.498 1.046-5.93 3.136-7.296 2.09-1.365 4.502-2.048 7.232-2.048h7.296c1.579 0 2.368 1.003 2.368 3.008.086 2.006-.704 3.008-2.368 3.008h-6.784c-1.536 0-2.538.299-3.008.896-.47.598-.704 1.43-.704 2.496v26.432z",
+    "M242.464 298.88c0 1.024.33 1.984.992 2.88.662.896 1.782 1.344 3.36 1.344h8c1.579 0 2.699-.394 3.36-1.184a4.11 4.11 0 00.992-2.72v-.704c0-2.005 1.174-3.008 3.52-3.008 2.347 0 3.52 1.003 3.52 3.008v.768c0 1.792-.288 3.264-.864 4.416-.576 1.152-1.44 2.155-2.592 3.008-2.261 1.622-4.522 2.432-6.784 2.432h-10.752c-2.261 0-4.458-.81-6.592-2.432-1.024-.853-1.813-1.93-2.368-3.232-.554-1.301-.832-2.805-.832-4.512v-18.24c0-3.456 1.067-6.016 3.2-7.68a15.287 15.287 0 013.296-1.824c1.13-.448 2.23-.672 3.296-.672h10.752c1.024 0 2.155.203 3.392.608 1.238.406 2.39.95 3.456 1.632 1.024.726 1.846 1.728 2.464 3.008.619 1.28.928 2.795.928 4.544v8.64c0 .982-.288 1.856-.864 2.624-.576.768-1.632 1.152-3.168 1.152h-13.824c-1.536 0-2.346-1.002-2.432-3.008 0-2.005.81-3.008 2.432-3.008h10.88l-.064-5.952c0-1.066-.33-2.037-.992-2.912-.661-.874-1.781-1.312-3.36-1.312h-8c-1.578 0-2.698.438-3.36 1.312-.661.875-.992 1.846-.992 2.912v18.112z"
+  ];
+  var shapes = paths.map((d) => {
+    let path = new Path2D(d);
+    let speed = 2 + Math.random();
+    speed = speed * (Math.random() > 0.5 ? 1 : -1);
+    return { path, speed };
+  });
+  var draw9 = (entities, entity, ctx2) => {
+    let fgColor = "#f2f7f6";
+    ctx2.fillStyle = fgColor;
+    let offsetY2 = entities.game.canvas.oX - entities.game.canvas.gX;
+    shapes.forEach((shape) => {
+      let localOffsetY = offsetY2 * shape.speed;
+      ctx2.translate(0, localOffsetY);
+      ctx2.fill(shape.path);
+      ctx2.translate(0, -localOffsetY);
+    });
+  };
+  var maintitle_default2 = Object.freeze({
+    draw: draw9
+  });
+
+  // bhs/src/systems/draws/neutronstar.js
+  var draw10 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M39 14.5c0-4.14-3.36-7.5-7.5-7.5h-15C12.36 7 9 10.36 9 14.5v15c0 4.14 3.36 7.5 7.5 7.5h15c4.14 0 7.5-3.36 7.5-7.5v-15z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var neutronstar_default2 = Object.freeze({
+    draw: draw10
+  });
+
+  // bhs/src/systems/draws/progress.js
+  var drawSquare = [
+    (ctx2, x) => [
+      ctx2.fillStyle = "#4B8495",
+      ctx2.fillRect(x, 0, 8, 8)
+    ],
+    (ctx2, x) => [
+      ctx2.strokeStyle = "#4B8495",
+      ctx2.strokeRect(x + 0.5, 0.5, 7, 7)
+    ],
+    (ctx2, x) => [
+      ctx2.fillStyle = "#F2F7F6",
+      ctx2.fillRect(x, 0, 8, 8)
+    ],
+    (ctx2, x) => [
+      ctx2.strokeStyle = "#F2F7F6",
+      ctx2.strokeRect(x + 0.5, 0.5, 7, 7)
+    ]
+  ];
+  var draw11 = (entities, entity, ctx2) => {
+    let dots = entity.progress.dots;
+    dots.forEach((dot, i) => {
+      drawSquare[dot](
+        ctx2,
+        i * 12 - dots.length * 6
+      );
+    });
+  };
+  var progress_default3 = Object.freeze({
+    draw: draw11
+  });
+
+  // bhs/src/systems/draws/text.js
+  var draw12 = (entities, entity, ctx2) => {
+    if (entity.text.behind) {
+      ctx2.globalCompositeOperation = "destination-over";
+    }
+    ctx2.textAlign = entity.text.align || "left";
+    ctx2.textBaseline = entity.text.base || "top";
+    ctx2.fillStyle = "#f2f7f6";
+    let fontSize = 14;
+    ctx2.font = fontSize + "px monospace";
+    ctx2.fillText(entity.text.text, 0, 0);
+  };
+  var text_default2 = Object.freeze({
+    draw: draw12
+  });
+
+  // bhs/src/systems/draws/tunnel.js
+  var fl = 400;
+  var quads = [];
+  var numQuads = 42;
+  for (let i = 0; i < numQuads; i++) {
+    let start = Math.random() * fl * 7;
+    let length = fl + Math.random() * fl * 2;
+    let rotation = Math.random() * Math.PI * 2;
+    let q = { start, length, rotation };
+    quads.push(q);
+  }
+  var angleZ = -5e-3;
+  var quad = (ctx2, x1, y1, x2, y2, x3, y3, x4, y4) => {
+    ctx2.beginPath();
+    ctx2.moveTo(x1, y1);
+    ctx2.lineTo(x2, y2);
+    ctx2.lineTo(x3, y3);
+    ctx2.lineTo(x4, y4);
+    ctx2.closePath();
+    ctx2.fill();
+  };
+  var rotate = (a, b, angle, cos = Math.cos(angle), sin = Math.sin(angle)) => [
+    cos * a - sin * b,
+    sin * a + cos * b
+  ];
+  var project = (vpX, vpY, fl2, x, y, z, scale = 1, p = fl2 / (fl2 + z) * scale) => [
+    vpX + x * p,
+    vpY + y * p
+  ];
+  var draw13 = (entities, entity, ctx2, time, delta) => {
+    ctx2.globalCompositeOperation = "destination-over";
+    ctx2.fillStyle = entity.tunnel.fill;
+    quads.forEach((q) => {
+      q.start -= 8 * delta / 17;
+      if (q.start < -fl + 2) {
+        q.length = fl / 2 + Math.random() * fl / 2;
+        q.start = q.start + fl * 8;
+        q.rotation = Math.random() * Math.PI * 2;
+      }
+      q.rotation = q.rotation + angleZ * delta / 17;
+      let points = [
+        { x: -4, y: 80, z: q.start },
+        { x: 4, y: 80, z: q.start },
+        { x: 4, y: 80, z: Math.max(q.start - q.length, -fl + 1) },
+        { x: -4, y: 80, z: Math.max(q.start - q.length, -fl + 1) }
+      ];
+      let arg = [];
+      points.forEach((p) => {
+        let [x, y] = rotate(p.x, p.y, q.rotation);
+        arg.push(...project(
+          entities.game.canvas.gW / 2,
+          entities.game.canvas.gH / 2,
+          fl,
+          x,
+          y,
+          p.z
+        ));
+      });
+      quad(ctx2, ...arg);
+    });
+  };
+  var tunnel_default2 = Object.freeze({
+    draw: draw13
+  });
+
+  // bhs/src/systems/draws/xsquare.js
+  var draw14 = (entities, entity, ctx2) => {
+    blanksquare_default2.draw(entities, entity, ctx2);
+    let p = new Path2D("M24 17.757l-9.879-9.878a3 3 0 00-4.242 4.242L19.757 22l-9.878 9.879a3 3 0 004.242 4.242L24 26.243l9.879 9.878a3 3 0 004.242-4.242L28.243 22l9.878-9.879a3 3 0 00-4.242-4.242L24 17.757z");
+    ctx2.fillStyle = "#878e88";
+    ctx2.fill(p);
+  };
+  var xsquare_default2 = Object.freeze({
+    draw: draw14
+  });
+
+  // bhs/src/systems/transforms/mask.js
+  var transform = (entities, entity, ctx2) => {
+    ctx2.globalCompositeOperation = "source-atop";
+  };
+  var mask_default2 = Object.freeze({
+    transform
+  });
+
+  // bhs/src/systems/transforms/position.js
+  var transform2 = (entities, entity, ctx2) => {
+    let offsetX2 = 0;
+    let offsetY2 = 0;
+    if (entity.position.origin === "game") {
+      let canvas = entities.game.canvas;
+      offsetX2 = canvas.oX;
+      offsetY2 = canvas.oY;
+    }
+    if (entity.position.origin === "center") {
+      let canvas = entities.game.canvas;
+      offsetX2 = canvas.gW / 2;
+      offsetY2 = canvas.gH / 2;
+    }
+    ctx2.translate(
+      entity.position.x + offsetX2,
+      entity.position.y + offsetY2
+    );
+  };
+  var position_default2 = Object.freeze({
+    transform: transform2
+  });
+
+  // bhs/src/systems/draw.js
+  var draws = { "arrowdown": arrowdown_default2, "arrowleft": arrowleft_default2, "arrowright": arrowright_default2, "arrowup": arrowup_default2, "bgcut": bgcut_default2, "blackhole": blackhole_default2, "blanksquare": blanksquare_default2, "fillrect": fillrect_default2, "maintitle": maintitle_default2, "neutronstar": neutronstar_default2, "progress": progress_default3, "text": text_default2, "tunnel": tunnel_default2, "xsquare": xsquare_default2 };
+  var transforms = { "mask": mask_default2, "position": position_default2 };
+  var process2 = (entities, ids, ctx2, time, delta) => {
+    ids.forEach((id) => {
+      let entity = entities[id];
+      ctx2.save();
+      ctx2.scale(
+        entities.game.canvas.zoom,
+        entities.game.canvas.zoom
+      );
+      Object.keys(entity).forEach((component) => {
+        if (transforms[component] !== void 0) {
+          transforms[component].transform(entities, entity, ctx2, time, delta);
+        }
+      });
+      Object.keys(entity).forEach((component) => {
+        if (draws[component] !== void 0) {
+          draws[component].draw(entities, entity, ctx2, time, delta);
+        }
+      });
+      ctx2.restore();
+    });
+  };
+  var draw_default = Object.freeze({
+    process: process2
+  });
+
+  // bhs/src/systems/resize.js
+  var targetRatio = 1;
+  var actualRatio = 1;
+  var offsetX = 0;
+  var offsetY = 0;
+  var w = 0;
+  var h = 0;
+  var resize = (game, canvas) => {
+    if (w === window.innerWidth && h === window.innerHeight) {
+      return;
+    }
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+    canvas.width = w * window.devicePixelRatio;
+    canvas.height = h * window.devicePixelRatio;
+    game.canvas.w = canvas.width;
+    game.canvas.h = canvas.height;
+    targetRatio = game.canvas.tW / game.canvas.tH;
+    actualRatio = game.canvas.w / game.canvas.h;
+    if (targetRatio < actualRatio) {
+      game.canvas.zoom = game.canvas.h / game.canvas.tH;
+      game.canvas.gH = game.canvas.tH;
+      game.canvas.gW = game.canvas.tH * game.canvas.w / game.canvas.h;
+    } else {
+      game.canvas.zoom = game.canvas.w / game.canvas.tW;
+      game.canvas.gW = game.canvas.tW;
+      game.canvas.gH = game.canvas.tW * game.canvas.h / game.canvas.w;
+    }
+    offsetX = (game.canvas.gW - game.canvas.tW) / 2;
+    offsetY = (game.canvas.gH - game.canvas.tH) / 2;
+    game.canvas.gX = offsetX;
+    game.canvas.gY = offsetY;
+  };
+  var resize_default = Object.freeze({
+    resize
+  });
+
+  // bhs/src/systems/pointer.js
+  var add3 = (game, canvas) => {
+    let pointer = game.pointer;
+    let viewportOffset;
+    let left;
+    let top;
+    let adjust;
+    let pointerX;
+    let pointerY;
+    let mouseEntered = false;
+    let handlePointerDown = (x, y) => {
+      pointer.x = x;
+      pointer.y = y;
+      pointer.downX = x;
+      pointer.downY = y;
+      pointer.justDown = true;
+      pointer.isDown = true;
+      mouseEntered = false;
+    };
+    let handlePointerMove = (x, y) => {
+      pointer.x = x;
+      pointer.y = y;
+    };
+    let handlePointerUp = (x, y) => {
+      if (mouseEntered) {
+        mouseEntered = false;
+        return;
+      }
+      pointer.x = x;
+      pointer.y = y;
+      pointer.justUp = true;
+      pointer.isDown = false;
+    };
+    canvas.addEventListener("mousedown", (e) => {
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = (e.clientX - left) / adjust;
+      pointerY = (e.clientY - top) / adjust;
+      handlePointerDown(pointerX, pointerY);
+    });
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = (e.changedTouches[0].clientX - left) / adjust;
+      pointerY = (e.changedTouches[0].clientY - top) / adjust;
+      handlePointerDown(pointerX, pointerY);
+      sound_default.playSong({ melody: ["8-"] });
+    });
+    canvas.addEventListener("mousemove", (e) => {
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = (e.clientX - left) / adjust;
+      pointerY = (e.clientY - top) / adjust;
+      handlePointerMove(pointerX, pointerY);
+    });
+    canvas.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = (e.changedTouches[0].clientX - left) / adjust;
+      pointerY = (e.changedTouches[0].clientY - top) / adjust;
+      handlePointerMove(pointerX, pointerY);
+    });
+    canvas.addEventListener("mouseup", (e) => {
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = (e.clientX - left) / adjust;
+      pointerY = (e.clientY - top) / adjust;
+      handlePointerUp(pointerX, pointerY);
+    });
+    canvas.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      viewportOffset = canvas.getBoundingClientRect();
+      left = viewportOffset.left;
+      top = viewportOffset.top;
+      adjust = game.canvas.zoom / window.devicePixelRatio;
+      pointerX = e.changedTouches[0].clientX / adjust;
+      pointerY = e.changedTouches[0].clientY / adjust;
+      handlePointerUp(pointerX, pointerY);
+    });
+    canvas.addEventListener("mouseout", (e) => {
+      if (pointer.isDown) {
+        pointer.justUp = true;
+        pointer.isDown = false;
+      }
+    });
+    canvas.addEventListener("mouseenter", (e) => {
+      mouseEntered = true;
+    });
+  };
+  var pointer_default2 = Object.freeze({
+    add: add3
+  });
+
+  // bhs/src/systems/game.js
+  var setup = (entities) => {
+    let game = entities.game;
+    let ctx2;
+    let canvas = document.createElement("canvas");
+    ctx2 = canvas.getContext("2d");
+    let parent = document.querySelector(
+      game.canvas.parentSelector
+    );
+    resize_default.resize(game, canvas);
+    parent.appendChild(canvas);
+    pointer_default2.add(game, canvas);
+    let timer = 0;
+    let delta = 0;
+    let onF = (time) => {
+      delta = time - timer;
+      timer = time;
+      resize_default.resize(game, canvas);
+      let wasPointing = game.pointer.pointing;
+      game.pointer.pointing = false;
+      let updates2 = [];
+      let draws2 = [];
+      game.statemachine.active.forEach((id) => {
+        let entity = entities[id];
+        if (entity.state === void 0) {
+          return;
+        }
+        updates2 = [...updates2, ...entity.state.updates];
+        draws2 = [...draws2, ...entity.state.draws];
+      });
+      update_default.process(entities, updates2, time, delta);
+      game.pointer.justDown = false;
+      game.pointer.justUp = false;
+      if (wasPointing && !game.pointer.pointing) {
+        canvas.style.cursor = "default";
+      } else if (!wasPointing && game.pointer.pointing) {
+        canvas.style.cursor = "pointer";
+      }
+      ctx2.clearRect(0, 0, game.canvas.w, game.canvas.h);
+      draw_default.process(entities, draws2, ctx2, time, delta);
+      requestAnimationFrame(onF);
+    };
+    onF(0);
+    return;
+  };
+  var game_default = Object.freeze({
+    setup
+  });
+
+  // bhs/src/entities.json
+  var entities_default = {
+    game: {
+      canvas: {
+        w: 320,
+        h: 416,
+        tW: 320,
+        tH: 416,
+        gW: 320,
+        gH: 416,
+        oX: -13312,
+        oY: 48,
+        gX: 0,
+        gY: 48,
+        zoom: 1,
+        parentSelector: "body"
+      },
+      statemachine: {
+        active: ["level", "controls"]
+      },
+      pointer: {
+        x: 0,
+        y: 0,
+        justDown: false,
+        justUp: false,
+        isDown: false
+      },
+      levels: {
+        sequence: [
+          "titlescreen",
+          "startscreen",
+          "click",
+          "wait",
+          "push",
+          "move",
+          "tango",
+          "substitute",
+          "wander",
+          "double",
+          "conflict",
+          "extract",
+          "grab",
+          "twin",
+          "snare",
+          "sink",
+          "support",
+          "end"
+        ],
+        wm: [
+          "titlescreen",
+          "startscreen",
+          "click",
+          "wait",
+          "push",
+          "move",
+          "tango",
+          "substitute",
+          "wander",
+          "double",
+          "conflict",
+          "extract",
+          "grab",
+          "twin",
+          "snare",
+          "sink",
+          "support",
+          "ty",
+          "snatch",
+          "swivel",
+          "turmoil",
+          "end"
+        ],
+        current: 0
+      }
+    },
+    titlescreen: {
+      puzzle: {
+        grid: [],
+        init: true,
+        taps: "",
+        text: [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "Swipe left to start"
+        ],
+        lT: " ",
+        rT: " ",
+        noBoard: true
+      }
+    },
+    maintitle: {
+      maintitle: {},
+      position: {
+        x: -160,
+        y: -208,
+        origin: "center"
+      }
+    },
+    startscreen: {
+      puzzle: {
+        grid: [],
+        init: true,
+        taps: "",
+        text: [
+          "Welcome to Black Hole Square!",
+          "Clean up all the other squares",
+          "in the universe. Just tap them",
+          "and see what happens.",
+          "",
+          "Swipe right to reset a puzzle",
+          "or go back to the old ones.",
+          "Swipe left to skip a puzzle.",
+          "",
+          "Swipe left for first puzzle!"
+        ],
+        lT: "Wrong way",
+        rT: "Let's puzzle"
+      }
+    },
+    ad: {
+      puzzle: {
+        grid: [],
+        init: true,
+        taps: "",
+        text: [
+          "The edge of the universe...",
+          "",
+          "Thank you for playing!",
+          "",
+          "Did you know you could",
+          "unlock 3 bonus puzzles",
+          "when you support this game",
+          "through Web Monetization?"
+        ],
+        rT: "Not too dark here"
+      }
+    },
+    ty: {
+      puzzle: {
+        grid: [],
+        init: true,
+        taps: "",
+        text: [
+          "Thank you",
+          "for supporting this game",
+          "through Web Monetization.",
+          "",
+          "The next 3 puzzles are only",
+          "for WM supporters.",
+          "",
+          "Swipe left for bonus puzzles"
+        ],
+        lT: "Free puzzles",
+        rT: "Bonus puzzles"
+      }
+    },
+    end: {
+      puzzle: {
+        grid: [],
+        init: true,
+        taps: "",
+        text: [
+          "The edge of the universe...",
+          "",
+          "Thank you for playing!"
+        ],
+        rT: "Just dark here"
+      }
+    },
+    substitute: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          5,
+          2,
+          2,
+          1,
+          0,
+          0,
+          0,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 6
+      }
+    },
+    double: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          7,
+          7,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 5
+      }
+    },
+    move: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          2,
+          2,
+          7,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 5
+      }
+    },
+    click: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 4
+      }
+    },
+    wait: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 5
+      }
+    },
+    push: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 6
+      }
+    },
+    extract: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          7,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 5
+      }
+    },
+    grab: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          5,
+          3,
+          2,
+          2,
+          2,
+          1,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 9
+      }
+    },
+    snare: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          1,
+          6,
+          1,
+          0,
+          5,
+          2,
+          3,
+          3,
+          2,
+          1,
+          0,
+          1,
+          4,
+          1,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 9
+      }
+    },
+    twin: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          5,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          7,
+          0,
+          0,
+          0,
+          1,
+          2,
+          3,
+          7,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 11
+      }
+    },
+    tango: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          5,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          7,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 6
+      }
+    },
+    snatch: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          3,
+          3,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 12
+      }
+    },
+    turmoil: {
+      puzzle: {
+        grid: [
+          0,
+          6,
+          0,
+          0,
+          6,
+          0,
+          0,
+          2,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          3,
+          7,
+          0,
+          0,
+          0,
+          0,
+          5,
+          5,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          2,
+          4,
+          0,
+          0,
+          0,
+          0,
+          4
+        ],
+        init: true,
+        taps: 20
+      }
+    },
+    sink: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 6
+      }
+    },
+    swivel: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          7,
+          5,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0
+        ],
+        init: true,
+        taps: 14
+      }
+    },
+    wander: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          4,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 15
+      }
+    },
+    support: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          8,
+          7,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0
+        ],
+        init: true,
+        taps: 8
+      }
+    },
+    conflict: {
+      puzzle: {
+        grid: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          6,
+          0,
+          0,
+          0,
+          1,
+          2,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          2,
+          1,
+          0,
+          0,
+          0,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        init: true,
+        taps: 10
+      }
+    },
+    level: {
+      state: {
+        draws: [],
+        updates: ["titlescreen"]
+      }
+    },
+    controls: {
+      state: {
+        draws: [
+          "bgcut",
+          "bgout",
+          "feedback",
+          "tunnel",
+          "tapstext",
+          "titletext",
+          "progress"
+        ],
+        updates: [
+          "progress"
+        ]
+      }
+    },
+    tapstext: {
+      position: {
+        x: 296,
+        y: 44,
+        origin: "game"
+      },
+      text: {
+        text: "",
+        align: "right"
+      }
+    },
+    titletext: {
+      position: {
+        x: 24,
+        y: 44,
+        origin: "game"
+      },
+      text: {
+        text: ""
+      }
+    },
+    feedback: {
+      position: {
+        x: 0,
+        y: 0,
+        origin: "center"
+      },
+      text: {
+        text: "",
+        align: "center",
+        behind: true,
+        base: "middle"
+      }
+    },
+    bgcut: {
+      position: {
+        x: 16,
+        y: 64,
+        origin: "game"
+      },
+      bgcut: {
+        fill: "#1F363D"
+      }
+    },
+    bgout: {
+      position: {
+        x: 16,
+        y: 68,
+        origin: "game"
+      },
+      bgcut: {
+        fill: "#16272C"
+      }
+    },
+    tunnel: {
+      tunnel: {
+        fill: "#16272C"
+      }
+    },
+    progress: {
+      position: {
+        x: 0,
+        y: 160,
+        origin: "center"
+      },
+      progress: {
+        dots: []
+      }
+    }
+  };
+
+  // bhs/src/index.js
+  var current = data_default.load("current");
+  if (current !== void 0) {
+    entities_default.game.levels.current = current;
+    let sequence = data_default.load("payed") ? entities_default.game.levels.wm : entities_default.game.levels.sequence;
+    let puzzleId = sequence[current];
+    entities_default.level.state.updates = [puzzleId];
+  }
+  game_default.setup(entities_default);
+})();
+</script>
+</body>
+</html>

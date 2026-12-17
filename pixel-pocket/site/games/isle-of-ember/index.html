@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Isle of Ember by Pixel Pocket. An original Pixel Pocket game.
+-->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isle of Ember</title>
+<meta name="claude:search" content="A cosy tribe-building strategy game on a small island. Assign villagers to gather food, wood and stone, place huts, farms and watchtowers on the map, research upgrades and fend off raids. Survive to day 15 with a growing village. A settlement builder and colony sim in a teal and gold storybook style.">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Fredoka:wght@500;600;700&display=swap');
+
+  :root {
+    --ink:#f4f2df; --muted:#a8c0ac; --panel:#183c3a; --panel2:#204b45;
+    --line:#426c59; --gold:#f0c36b; --green:#8ac27a; --red:#ef806a;
+  }
+  * { box-sizing:border-box }
+  body {
+    margin:0; min-height:100vh; padding:18px;
+    display:grid; place-items:center;
+    color:var(--ink); background:
+      radial-gradient(ellipse at 18% 12%, #28645c 0, transparent 37%),
+      radial-gradient(ellipse at 83% 90%, #173d49 0, transparent 45%), #102b35;
+    font:14px "DM Sans",system-ui,sans-serif;
+  }
+  button { font:inherit }
+  .shell {
+    width:min(1320px,100%); overflow:hidden;
+    border:1px solid #59806a; border-radius:22px;
+    background:#173a3b; box-shadow:0 24px 80px #071a20a8;
+  }
+  .topbar {
+    min-height:76px; display:flex; align-items:center; justify-content:space-between;
+    gap:18px; padding:12px 22px; background:linear-gradient(100deg,#24564d,#1b4142);
+    border-bottom:1px solid #426b58;
+  }
+  .brand { display:flex; align-items:center; gap:12px; min-width:210px }
+  .logo {
+    width:44px; height:44px; display:grid; place-items:center;
+    border-radius:15px; background:#d9a953; font-size:24px;
+    box-shadow:inset 0 -4px #a87737;
+  }
+  h1 { margin:0; font:700 23px "Fredoka",sans-serif; letter-spacing:.2px }
+  .subtitle { color:#b6d0b2; font-size:11px; margin-top:2px; letter-spacing:.6px }
+  .resources { display:flex; gap:8px; flex-wrap:wrap; justify-content:center }
+  .resource {
+    display:flex; align-items:center; gap:7px; min-width:78px;
+    padding:8px 11px; background:#153935; border:1px solid #456c58;
+    border-radius:12px; font-weight:800;
+  }
+  .resource small { display:block; color:#a8c0ac; font-size:10px; font-weight:600 }
+  .resource .icon { font-size:18px }
+  .daybox { text-align:right; min-width:118px }
+  .daybox strong { display:block; color:var(--gold); font:700 19px "Fredoka",sans-serif }
+  .daybox span { color:#b6d0b2; font-size:11px }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 330px }
+  .map-wrap { position:relative; min-width:0; background:#287e8b }
+  canvas { display:block; width:100%; height:auto; cursor:crosshair }
+  .map-tip {
+    position:absolute; left:16px; bottom:14px; padding:8px 11px;
+    color:#f8f3dc; font-size:11px; border:1px solid #ffffff34;
+    border-radius:10px; background:#173c3bc9; backdrop-filter:blur(5px);
+    pointer-events:none;
+  }
+  aside {
+    max-height:calc(100vh - 125px); overflow:auto; padding:16px;
+    background:#1b4140; border-left:1px solid #426b58;
+    scrollbar-color:#54745d #173a3b;
+  }
+  .section { margin-bottom:16px }
+  .section-title {
+    display:flex; align-items:center; justify-content:space-between;
+    margin:0 0 9px; color:#d7e3b7; font-size:11px;
+    text-transform:uppercase; letter-spacing:1.2px; font-weight:800;
+  }
+  .section-title span { color:#84a98c; font-size:10px; letter-spacing:0 }
+  .card {
+    padding:11px; margin-bottom:7px; border:1px solid #416558;
+    border-radius:12px; background:linear-gradient(135deg,#204844,#193c3d);
+  }
+  .job {
+    display:grid; grid-template-columns:1fr auto; align-items:center; gap:8px;
+  }
+  .job-name { font-weight:700 }
+  .job-desc { margin-top:2px; color:#9fbaaa; font-size:10px }
+  .counter { display:flex; align-items:center; gap:7px }
+  .counter button {
+    width:29px; height:29px; border:1px solid #638467; border-radius:9px;
+    color:#f8f1dc; background:#315d4e; font-weight:800; cursor:pointer;
+  }
+  .counter button:hover { background:#477454 }
+  .counter b { min-width:15px; text-align:center }
+  .build-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px }
+  .build-btn, .action-btn {
+    border:1px solid #52745c; border-radius:11px; color:var(--ink);
+    background:#285246; cursor:pointer; text-align:left;
+    transition:transform .12s, filter .12s, border-color .12s;
+  }
+  .build-btn { min-height:70px; padding:9px }
+  .build-btn:hover, .action-btn:hover { filter:brightness(1.15); transform:translateY(-1px) }
+  .build-btn.active { border-color:var(--gold); background:#50613c; box-shadow:0 0 0 2px #f0c36b3b }
+  .build-btn .emoji { font-size:19px; float:right }
+  .build-btn strong { display:block; font-size:12px }
+  .build-btn small { display:block; margin-top:5px; color:#b2c8ab; font-size:10px }
+  .action-btn { width:100%; padding:10px 11px; margin-bottom:7px; font-weight:800 }
+  .action-btn.gold { color:#382d18; background:linear-gradient(#f3cc78,#dfa64f); border-color:#f7d68d }
+  .action-btn:disabled { opacity:.48; cursor:not-allowed; transform:none }
+  .tech { display:grid; gap:7px }
+  .tech-btn {
+    width:100%; padding:9px 10px; border:1px solid #416558; border-radius:10px;
+    text-align:left; color:#eff0dc; background:#193c3d; cursor:pointer;
+  }
+  .tech-btn:hover { border-color:#8eb383 }
+  .tech-btn strong { font-size:11px }
+  .tech-btn small { display:block; margin-top:3px; color:#a4bba8; font-size:10px }
+  .note {
+    min-height:58px; padding:10px 11px; border:1px solid #496d55;
+    border-radius:11px; color:#dae4c6; background:#153735; font-size:11px;
+  }
+  .goal { color:#a9c2a9; font-size:10px; line-height:1.6 }
+  .goal b { color:#e4d5a2 }
+  .footer-actions { display:flex; gap:7px }
+  .footer-actions button {
+    flex:1; padding:8px 10px; border:1px solid #416558; border-radius:9px;
+    color:#c9d8c3; background:#193c3d; cursor:pointer; font-size:11px;
+  }
+  .footer-actions button:hover { background:#285246 }
+  .footer-actions button.armed { border-color:var(--red); color:#ffd9cf; background:#5a2f2a }
+  .toast {
+    position:fixed; z-index:10; top:20px; left:50%; transform:translate(-50%,-15px);
+    opacity:0; pointer-events:none; padding:11px 16px; border:1px solid #f0c36b;
+    border-radius:12px; color:#fff5d7; background:#183c3a;
+    box-shadow:0 8px 28px #061a20a0; transition:.2s;
+  }
+  .toast.show { opacity:1; transform:translate(-50%,0) }
+  @media(max-width:900px) {
+    body { padding:8px }
+    .layout { grid-template-columns:1fr }
+    aside { max-height:none; border-left:0; border-top:1px solid #426b58 }
+    .topbar { flex-wrap:wrap }
+    .resources { order:3; width:100%; justify-content:flex-start }
+    .daybox { margin-left:auto }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🌋</div>
+      <div><h1>Isle of Ember</h1><div class="subtitle">A little tribe. A wild new world.</div></div>
+    </div>
+    <div class="resources">
+      <div class="resource"><span class="icon">🍓</span><div><small>FOOD</small><span id="food">—</span></div></div>
+      <div class="resource"><span class="icon">🪵</span><div><small>WOOD</small><span id="wood">—</span></div></div>
+      <div class="resource"><span class="icon">🪨</span><div><small>STONE</small><span id="stone">—</span></div></div>
+      <div class="resource"><span class="icon">🪙</span><div><small>COINS</small><span id="coins">—</span></div></div>
+    </div>
+    <div class="daybox"><strong id="day">DAY 1</strong><span id="weather">☀️ Clear skies</span></div>
+  </header>
+
+  <main class="layout">
+    <div class="map-wrap">
+      <canvas id="map" width="1000" height="650"></canvas>
+      <div class="map-tip" id="mapTip">Choose a building, then click an open spot on the island.</div>
+    </div>
+
+    <aside>
+      <section class="section">
+        <h2 class="section-title">Your people <span id="popLabel">—</span></h2>
+        <div id="jobs"></div>
+        <button class="action-btn gold" id="recruit">＋ Invite a villager</button>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Build on the island <span>select, then place</span></h2>
+        <div class="build-grid" id="buildings"></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Discoveries <span>permanent upgrades</span></h2>
+        <div class="tech" id="tech"></div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Tribe journal</h2>
+        <div class="note" id="note">The tribe has found a quiet island. Make a home before nightfall.</div>
+      </section>
+
+      <section class="section">
+        <h2 class="section-title">Island goal</h2>
+        <div class="goal" id="goal">
+          Reach <b>Day 15</b> with <b>12 villagers</b> and <b>3 huts</b>.<br>
+          Raiders may test your defenses every few days.
+        </div>
+      </section>
+
+      <div class="footer-actions">
+        <button id="save">Save now</button>
+        <button id="reset">Start over</button>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const canvas = document.querySelector("#map");
+  const ctx = canvas.getContext("2d");
+  const $ = id => document.getElementById(id);
+
+  const definitions = {
+    hut:     { name:"Hut", emoji:"🛖", cost:{wood:24,stone:5}, desc:"+4 beds", cap:4 },
+    farm:    { name:"Berry farm", emoji:"🍓", cost:{wood:18,stone:3}, desc:"More food", cap:0 },
+    lumber:  { name:"Lumber camp", emoji:"🪓", cost:{wood:16,stone:4}, desc:"More wood", cap:0 },
+    quarry:  { name:"Quarry", emoji:"⛏️", cost:{wood:14,stone:7}, desc:"More stone", cap:0 },
+    tower:   { name:"Watchtower", emoji:"🛡️", cost:{wood:25,stone:12}, desc:"Raid defense", cap:0 },
+    shrine:  { name:"Sun shrine", emoji:"✨", cost:{wood:22,stone:15}, desc:"Earns coins", cap:0 }
+  };
+
+  const freshState = () => ({
+    day:1, time:0, food:65, wood:48, stone:24, coins:12,
+    pop:6, cap:10, ended:false, won:false, starvation:0,
+    jobs:{ farmer:2, lumber:1, miner:1, guard:1, idle:1 },
+    tech:{ foraging:0, tools:0, masonry:0 },
+    buildings:[
+      {type:"hut",x:477,y:330},{type:"hut",x:535,y:344}
+    ],
+    selected:null, note:"The tribe has found a quiet island. Make a home before nightfall."
+  });
+
+  let state;
+  try {
+    const saved = JSON.parse(localStorage.getItem("emberSave"));
+    state = saved && saved.jobs && saved.buildings ? {...freshState(), ...saved, selected:null} : freshState();
+  } catch { state = freshState(); }
+
+  const jobInfo = {
+    farmer:["🍓","Berry gatherers","Collect food"],
+    lumber:["🪵","Woodcutters","Collect wood"],
+    miner:["🪨","Stone miners","Collect stone"],
+    guard:["🛡️","Lookouts","Protect from raids"]
+  };
+  const techInfo = {
+    foraging:{name:"Better foraging",desc:"+20% food from each farmer",cost:{coins:8,stone:4}},
+    tools:{name:"Sharpened tools",desc:"+20% wood and stone gathering",cost:{coins:10,wood:12}},
+    masonry:{name:"Island masonry",desc:"+1 defense for every watchtower",cost:{coins:12,stone:14}}
+  };
+
+  function count(type) { return state.buildings.filter(b=>b.type===type).length; }
+  function notify(text) {
+    state.note=text; $("note").textContent=text;
+    const t=$("toast"); t.textContent=text; t.classList.add("show");
+    clearTimeout(notify.timer); notify.timer=setTimeout(()=>t.classList.remove("show"),2400);
+  }
+  function hasCost(cost) { return Object.entries(cost).every(([k,v])=>state[k]>=v); }
+  function pay(cost) { for (const [k,v] of Object.entries(cost)) state[k]-=v; }
+  function fmtCost(cost) {
+    return Object.entries(cost).map(([k,v])=>`${{wood:"🪵",stone:"🪨",coins:"🪙",food:"🍓"}[k]} ${v}`).join(" · ");
+  }
+  // Only touch the DOM when markup actually changes, so clicks aren't lost to the 1s re-render.
+  function setHTML(el, html) { if (el._html!==html) { el.innerHTML=html; el._html=html; } }
+
+  function renderControls() {
+    setHTML($("jobs"), Object.entries(jobInfo).map(([key,[emoji,name,desc]]) => `
+      <div class="card job">
+        <div><div class="job-name">${emoji} ${name}</div><div class="job-desc">${desc}</div></div>
+        <div class="counter">
+          <button data-job="${key}" data-change="-1" aria-label="Remove ${name}">−</button>
+          <b>${state.jobs[key]}</b>
+          <button data-job="${key}" data-change="1" aria-label="Add ${name}">+</button>
+        </div>
+      </div>`).join("") + `
+      <div class="card job">
+        <div><div class="job-name">🧺 Unassigned</div><div class="job-desc">Ready for a new task</div></div>
+        <div class="counter"><b>${state.jobs.idle}</b></div>
+      </div>`);
+
+    setHTML($("buildings"), Object.entries(definitions).map(([key,b])=>`
+      <button class="build-btn ${state.selected===key?"active":""}" data-build="${key}">
+        <span class="emoji">${b.emoji}</span><strong>${b.name}</strong>
+        <small>${fmtCost(b.cost)}<br>${b.desc}</small>
+      </button>`).join(""));
+
+    setHTML($("tech"), Object.entries(techInfo).map(([key,t])=>{
+      const level=state.tech[key], max=key==="masonry"?2:3;
+      return `<button class="tech-btn" data-tech="${key}" ${level>=max?"disabled":""}>
+        <strong>${level>=max?"✓ ":""}${t.name} ${level?`· Lv ${level}`:""}</strong>
+        <small>${level>=max?"Fully researched":`${t.desc} · ${fmtCost(t.cost)}`}</small>
+      </button>`;
+    }).join(""));
+  }
+
+  function updateUI() {
+    $("food").textContent=Math.floor(state.food);
+    $("wood").textContent=Math.floor(state.wood);
+    $("stone").textContent=Math.floor(state.stone);
+    $("coins").textContent=Math.floor(state.coins);
+    $("day").textContent=`DAY ${state.day}`;
+    $("popLabel").textContent=`👥 ${state.pop} / ${state.cap}`;
+    $("note").textContent=state.note;
+    const weather=["☀️ Clear skies","🌤️ Gentle breeze","🌧️ Passing rain","☀️ Warm and still"];
+    $("weather").textContent=state.time>=7?"🌙 Quiet night":weather[state.day%weather.length];
+    $("recruit").disabled=state.ended || state.pop>=state.cap || !hasCost({food:18,wood:5,coins:2});
+    $("recruit").textContent=state.pop>=state.cap?"🏠 Build a hut for more beds":"＋ Invite a villager · 🍓18 🪵5 🪙2";
+    $("mapTip").textContent=state.selected
+      ? `Placing: ${definitions[state.selected].name} · click an open spot, or choose another building.`
+      : "Choose a building, then click an open spot on the island.";
+    renderControls();
+  }
+
+  document.querySelector("#jobs").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-job]");
+    if (!btn || state.ended) return;
+    const key=btn.dataset.job, change=Number(btn.dataset.change);
+    if (change>0) {
+      if (!state.jobs.idle) return notify("You need an unassigned villager first.");
+      state.jobs.idle--; state.jobs[key]++;
+    } else {
+      if (!state.jobs[key]) return;
+      state.jobs[key]--; state.jobs.idle++;
+    }
+    updateUI();
+  });
+
+  document.querySelector("#buildings").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-build]");
+    if (!btn || state.ended) return;
+    state.selected=state.selected===btn.dataset.build?null:btn.dataset.build;
+    updateUI();
+  });
+
+  $("tech").addEventListener("click",e=>{
+    const btn=e.target.closest("[data-tech]");
+    if (!btn || state.ended) return;
+    const key=btn.dataset.tech, tech=techInfo[key], max=key==="masonry"?2:3;
+    if (state.tech[key]>=max) return;
+    if (!hasCost(tech.cost)) return notify("Not enough resources for that discovery.");
+    pay(tech.cost); state.tech[key]++;
+    notify(`${tech.name} discovered!`); updateUI();
+  });
+
+  $("recruit").addEventListener("click",()=>{
+    if (state.ended) return;
+    if (state.pop>=state.cap) return notify("Build another hut to make room.");
+    if (!hasCost({food:18,wood:5,coins:2})) return notify("You need more food, wood, and coins.");
+    pay({food:18,wood:5,coins:2}); state.pop++; state.jobs.idle++;
+    notify("A new villager joined. Give them a job!"); updateUI();
+  });
+
+  function saveGame() {
+    try { localStorage.setItem("emberSave",JSON.stringify({...state,selected:null})); return true; } catch { return false; }
+  }
+  $("save").addEventListener("click",()=>{
+    notify(saveGame() ? "Island saved in this browser." : "Saving isn't available in this browser.");
+  });
+  // Two-click confirm (confirm() dialogs are blocked in the hosted frame).
+  const resetBtn=$("reset");
+  resetBtn.addEventListener("click",()=>{
+    if (!resetBtn.classList.contains("armed")) {
+      resetBtn.classList.add("armed"); resetBtn.textContent="Tap again to restart";
+      clearTimeout(resetBtn.timer);
+      resetBtn.timer=setTimeout(()=>{ resetBtn.classList.remove("armed"); resetBtn.textContent="Start over"; },3000);
+      return;
+    }
+    clearTimeout(resetBtn.timer); resetBtn.classList.remove("armed"); resetBtn.textContent="Start over";
+    try { localStorage.removeItem("emberSave"); } catch {}
+    state=freshState(); updateUI(); notify("A new adventure begins!");
+  });
+
+  canvas.addEventListener("click",e=>{
+    if (!state.selected || state.ended) return;
+    const rect=canvas.getBoundingClientRect();
+    const x=(e.clientX-rect.left)*canvas.width/rect.width;
+    const y=(e.clientY-rect.top)*canvas.height/rect.height;
+    const dx=(x-500)/420, dy=(y-325)/255;
+    if (dx*dx+dy*dy>.79) return notify("That spot is too close to the shore.");
+    if (state.buildings.some(b=>Math.hypot(b.x-x,b.y-y)<58)) return notify("Choose a spot farther from another building.");
+    const type=state.selected, def=definitions[type];
+    if (!hasCost(def.cost)) return notify(`Not enough resources for a ${def.name}.`);
+    pay(def.cost); state.buildings.push({type,x,y});
+    if (def.cap) state.cap+=def.cap;
+    state.selected=null;
+    notify(`${def.name} built!`); updateUI();
+  });
+
+  function finish(won) {
+    state.ended=true; state.won=won; state.selected=null;
+    state.note=won
+      ? "🏆 Your tribe has built a home, grown strong, and made it through the wilds!"
+      : "The tribe has fallen. Start over and try a different strategy.";
+    updateUI(); notify(state.note);
+  }
+  function removeVillager() {
+    const keys=["idle","farmer","lumber","miner","guard"];
+    keys.sort((a,b)=>state.jobs[b]-state.jobs[a]);
+    const key=keys.find(k=>state.jobs[k]>0);
+    if (key) state.jobs[key]--;
+    state.pop=Math.max(0,state.pop-1);
+  }
+
+  function tick() {
+    if (state.ended) return;
+    const farms=count("farm"), camps=count("lumber"), quarries=count("quarry");
+    const toolBonus=1+state.tech.tools*.2, foodBonus=1+state.tech.foraging*.2;
+    state.food += state.jobs.farmer*(1.05+farms*.35)*foodBonus;
+    state.wood += state.jobs.lumber*(.72+camps*.25)*toolBonus;
+    state.stone += state.jobs.miner*(.52+quarries*.2)*toolBonus;
+    state.food -= state.pop*.19;
+    state.time++;
+
+    if (state.food<=0) {
+      state.food=0; state.starvation++;
+      if (state.starvation>=8) {
+        state.starvation=0; removeVillager();
+        notify("The stores are empty. A villager left to find food.");
+      }
+    } else state.starvation=Math.max(0,state.starvation-1);
+
+    if (state.time>=10) {
+      state.time=0; state.day++;
+      state.coins += 1+count("shrine")*.65;
+
+      if (state.day%4===0) {
+        const threat=2+Math.floor(state.day/4);
+        const defense=state.jobs.guard*1.25+count("tower")*(2+state.tech.masonry);
+        if (defense<threat) {
+          removeVillager();
+          state.wood=Math.max(0,state.wood-5);
+          notify(`Raiders struck! Your defenses were short. Threat ${threat}, defense ${defense.toFixed(1)}.`);
+        } else notify(`Raid repelled! Your lookouts held the line. Defense ${defense.toFixed(1)} vs. threat ${threat}.`);
+      } else if (state.day%2===0) {
+        state.note=`Day ${state.day}: the island is peaceful—for now. Keep growing and prepare for raids.`;
+      }
+    }
+
+    if (state.pop<=0) finish(false);
+    else if (state.day>=15 && state.pop>=12 && count("hut")>=3) finish(true);
+
+    updateUI();
+    if (state.time===0 && state.day%2===0) saveGame();
+  }
+
+  const trees=[
+    [168,216,.9],[218,173,1],[270,210,.8],[174,278,.75],[248,278,.9],
+    [765,184,.9],[812,236,.8],[760,285,1],[820,310,.75],[708,191,.75],
+    [182,420,.8],[241,473,.95],[295,490,.7],[728,453,.8],[795,414,.9],[671,489,.8]
+  ];
+  const rocks=[[685,276,17],[709,291,13],[681,302,11],[306,344,12],[329,351,9]];
+
+  function ellipse(x,y,rx,ry,color) {
+    ctx.fillStyle=color; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fill();
+  }
+  function drawTree(x,y,s) {
+    ctx.fillStyle="#6b4a32"; ctx.fillRect(x-4*s,y-1*s,8*s,20*s);
+    ellipse(x,y-9*s,18*s,17*s,"#24634a");
+    ellipse(x-10*s,y-2*s,12*s,12*s,"#347b51");
+    ellipse(x+10*s,y-3*s,12*s,13*s,"#418958");
+    ellipse(x-2*s,y-17*s,10*s,9*s,"#4a965d");
+  }
+  function drawBuilding(b) {
+    const {x,y,type}=b;
+    ctx.save(); ctx.translate(x,y);
+    ellipse(0,15,29,9,"#294c3d55");
+    if(type==="hut") {
+      ctx.fillStyle="#b77c48"; ctx.fillRect(-21,-5,42,25);
+      ctx.fillStyle="#704a37"; ctx.beginPath(); ctx.moveTo(-27,-4); ctx.lineTo(0,-28); ctx.lineTo(27,-4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#e1bd75"; ctx.fillRect(-5,7,10,13);
+      ctx.fillStyle="#f4d28a"; ctx.fillRect(12,2,5,6);
+    } else if(type==="farm") {
+      ctx.fillStyle="#79553b"; ctx.fillRect(-23,-10,46,27);
+      ctx.fillStyle="#b68c52"; ctx.fillRect(-20,-7,40,21);
+      for(let i=0;i<6;i++){ ellipse(-14+i*6,0+(i%2)*7,2,4,"#4b8d4f"); ellipse(-14+i*6,-2+(i%2)*7,2,2,"#dc554b"); }
+      ctx.fillStyle="#755238"; ctx.fillRect(20,-17,4,36);
+    } else if(type==="lumber") {
+      ctx.fillStyle="#8e633e"; ctx.fillRect(-22,-8,44,25);
+      ctx.fillStyle="#564330"; ctx.fillRect(-15,2,30,7);
+      ctx.fillStyle="#d7b56b"; ctx.fillRect(-12,-15,25,5);
+      ctx.fillStyle="#f0d58e"; ctx.beginPath(); ctx.arc(8,-13,5,0,7); ctx.fill();
+    } else if(type==="quarry") {
+      ellipse(0,4,24,16,"#777f78"); ellipse(-8,-2,12,10,"#a9b2a4"); ellipse(10,-2,12,12,"#909a91");
+      ctx.fillStyle="#d7d5bb"; ctx.fillRect(-3,-19,6,15);
+    } else if(type==="tower") {
+      ctx.fillStyle="#98724b"; ctx.fillRect(-13,-22,26,40);
+      ctx.fillStyle="#735236"; ctx.fillRect(-18,-26,36,8);
+      ctx.fillStyle="#f5cf77"; ctx.beginPath(); ctx.arc(0,-31,6,0,7); ctx.fill();
+      ctx.fillStyle="#413b2e"; ctx.fillRect(-4,-12,8,12);
+    } else if(type==="shrine") {
+      ctx.fillStyle="#85744c"; ctx.fillRect(-17,-5,34,22);
+      ctx.fillStyle="#ddc47f"; ctx.beginPath(); ctx.moveTo(-23,-5); ctx.lineTo(0,-25); ctx.lineTo(23,-5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#fff0a1"; ctx.beginPath(); ctx.arc(0,-13,6,0,7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const w=canvas.width,h=canvas.height;
+    const sea=ctx.createLinearGradient(0,0,w,h);
+    sea.addColorStop(0,"#58b6c1"); sea.addColorStop(.6,"#318b9a"); sea.addColorStop(1,"#267483");
+    ctx.fillStyle=sea; ctx.fillRect(0,0,w,h);
+
+    for(let i=0;i<34;i++){
+      const x=(i*173+31)%w, y=(i*97+17)%h;
+      ctx.strokeStyle="rgba(231,255,230,.17)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+13+(i%4)*4,y-2); ctx.stroke();
+    }
+
+    ctx.save(); ctx.shadowColor="#123c3c88"; ctx.shadowBlur=22; ctx.shadowOffsetY=13;
+    ellipse(500,333,445,278,"#d0b077"); ctx.restore();
+    ellipse(500,322,430,264,"#77aa67");
+    ellipse(500,317,417,251,"#82b46b");
+
+    for(let i=0;i<80;i++){
+      const x=(i*127+73)%850+75, y=(i*83+29)%510+65;
+      const dx=(x-500)/420,dy=(y-322)/250;
+      if(dx*dx+dy*dy<.88){
+        ctx.fillStyle=i%2?"#a3c67a55":"#487c5050";
+        ctx.beginPath(); ctx.arc(x,y,1.5+(i%3),0,7); ctx.fill();
+      }
+    }
+
+    ctx.lineCap="round"; ctx.lineJoin="round";
+    ctx.strokeStyle="#c5aa70"; ctx.lineWidth=25;
+    ctx.beginPath(); ctx.moveTo(501,338); ctx.bezierCurveTo(420,300,363,268,293,266); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(501,338); ctx.bezierCurveTo(583,296,626,255,700,244); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(500,338); ctx.bezierCurveTo(482,394,416,419,360,435); ctx.stroke();
+    ctx.strokeStyle="#ddc28a"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(501,326); ctx.bezierCurveTo(420,288,363,256,293,254); ctx.stroke();
+
+    trees.forEach(t=>drawTree(...t));
+    rocks.forEach(([x,y,r])=>{ellipse(x,y,r,r*.75,"#747f79");ellipse(x-4,y-5,r*.45,r*.25,"#b6c0aa");});
+    ellipse(316,395,30,19,"#4a8950");
+    [[300,392],[315,386],[329,398],[309,404],[325,407]].forEach(([x,y])=>{ellipse(x,y,3.5,3.5,"#e45b4a");});
+
+    ellipse(500,354,26,12,"#786143");
+    ctx.fillStyle="#e8833e"; ctx.beginPath(); ctx.moveTo(493,354); ctx.quadraticCurveTo(486,340,500,332); ctx.quadraticCurveTo(514,343,507,354); ctx.fill();
+    ctx.fillStyle="#ffd77e"; ctx.beginPath(); ctx.moveTo(497,354); ctx.quadraticCurveTo(495,345,501,340); ctx.quadraticCurveTo(507,349,503,354); ctx.fill();
+
+    state.buildings.forEach(drawBuilding);
+
+    const colors=["#e76f51","#e8c66a","#6695d0","#a675c4","#e4e6ce","#d88d55"];
+    for(let i=0;i<state.pop;i++){
+      const a=i*2.399, r=44+(i%4)*13;
+      const x=500+Math.cos(a)*r, y=347+Math.sin(a)*r*.55+Math.sin(Date.now()/260+i)*2;
+      ellipse(x,y+8,7,4,"#254b3f55");
+      ctx.fillStyle=colors[i%colors.length]; ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill();
+      ctx.fillStyle="#f3c99d"; ctx.beginPath(); ctx.arc(x,y-7,5,0,7); ctx.fill();
+      ctx.fillStyle="#493930"; ctx.fillRect(x-3,y-10,6,2);
+    }
+
+    const night=(Math.sin((state.time/10)*Math.PI*2-Math.PI/2)+1)/2*.19;
+    ctx.fillStyle=`rgba(15,30,62,${night})`; ctx.fillRect(0,0,w,h);
+
+    if(state.selected){
+      const def=definitions[state.selected];
+      ctx.fillStyle="#183c3acc"; ctx.fillRect(18,18,245,45);
+      ctx.fillStyle="#fff3d1"; ctx.font="700 15px 'DM Sans'";
+      ctx.fillText(`${def.emoji} Place ${def.name}`,31,47);
+    }
+  }
+
+  updateUI();
+  setInterval(tick,1000);
+  function frame(){draw();requestAnimationFrame(frame)}
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

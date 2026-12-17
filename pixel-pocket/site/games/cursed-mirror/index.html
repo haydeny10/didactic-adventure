@@ -1,0 +1,4434 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ The Cursed Mirror, by Marco Emiliozzi (morazor), js13k 2015. MIT licence (see LICENSE.txt).
+ https://github.com/morazor/TCM   Uses a trimmed Soundbox player by Marcus Geelnard (zlib licence, notice kept below).
+ Changes for this store: files inlined into one page; canvas sizes given in px; clicking gives keyboard focus.
+-->
+<html>
+	<head>
+		<title>The Cursed Mirror</title>
+		<script>
+// WARNING: I HEREBY DECLARE THAT I HAVE CHOPPED OFF SOME EFFECTS AND MADE IT MONO
+// DON'T USE THIS VERSION OR EVIL THINGS MAY HAPPEN
+
+/* -*- mode: javascript; tab-width: 4; indent-tabs-mode: nil; -*-
+*
+* Copyright (c) 2011-2013 Marcus Geelnard
+*
+* This software is provided 'as-is', without any express or implied
+* warranty. In no event will the authors be held liable for any damages
+* arising from the use of this software.
+*
+* Permission is granted to anyone to use this software for any purpose,
+* including commercial applications, and to alter it and redistribute it
+* freely, subject to the following restrictions:
+*
+* 1. The origin of this software must not be misrepresented; you must not
+*    claim that you wrote the original software. If you use this software
+*    in a product, an acknowledgment in the product documentation would be
+*    appreciated but is not required.
+*
+* 2. Altered source versions must be plainly marked as such, and must not be
+*    misrepresented as being the original software.
+*
+* 3. This notice may not be removed or altered from any source
+*    distribution.
+*
+*/
+
+//"use strict";
+
+var CPlayer = function() {
+
+    //--------------------------------------------------------------------------
+    // Private methods
+    //--------------------------------------------------------------------------
+
+    // Oscillators
+    var osc_sin = function (value) {
+        return _13Sin(value * 6.283184);
+    };
+
+    var osc_saw = function (value) {
+        return 2 * (value % 1) - 1;
+    };
+
+    var osc_square = function (value) {
+        return (value % 1) < 0.5 ? 1 : -1;
+    };
+
+    var osc_tri = function (value) {
+        var v2 = (value % 1) * 4;
+        if(v2 < 2) return v2 - 1;
+        return 3 - v2;
+    };
+
+    var getnotefreq = function (n) {
+        // 174.61.. / 44100 = 0.003959503758 (F3)
+        return 0.003959503758 * Math.pow(2, (n - 128) / 12);
+    };
+
+    var createNote = function (instr, n, rowLen) {
+        var osc1 = mOscillators[instr.i[0]],
+            o1vol = instr.i[1],
+            o1xenv = instr.i[3],
+            osc2 = mOscillators[instr.i[4]],
+            o2vol = instr.i[5],
+            o2xenv = instr.i[8],
+            noiseVol = instr.i[9],
+            attack = instr.i[10] * instr.i[10] * 4,
+            sustain = instr.i[11] * instr.i[11] * 4,
+            release = instr.i[12] * instr.i[12] * 4,
+            releaseInv = 1 / release;
+            //arp = instr.i[13],
+            //arpInterval = rowLen * Math.pow(2, 2 - instr.i[14]);
+
+        var noteBuf = new Int32Array(attack + sustain + release);
+
+        // Re-trig oscillators
+        var c1 = 0, c2 = 0;
+
+        // Local variables.
+        var j, /*j2,*/ e, t, rsample, o1t, o2t;
+
+        // Generate one note (attack + sustain + release)
+        for (j = 0/*, j2 = 0*/; j < attack + sustain + release; j++/*, j2++*/) {
+            if (j /*j2*/ >= 0) {
+				// i don't need arpeggio
+				
+                // Switch arpeggio note.
+                //arp = (arp >> 8) | ((arp & 255) << 4);
+                //j2 -= arpInterval;
+
+                // Calculate note frequencies for the oscillators
+                o1t = getnotefreq(n /*+ (arp & 15)*/ + instr.i[2] - 128);
+                o2t = getnotefreq(n /*+ (arp & 15)*/ + instr.i[6] - 128) * (1 + 0.0008 * instr.i[7]);
+            }
+
+            // Envelope
+            e = 1;
+            if (j < attack) {
+                e = j / attack;
+            } else if (j >= attack + sustain) {
+                e -= (j - attack - sustain) * releaseInv;
+            }
+
+            // Oscillator 1
+            t = o1t;
+            if (o1xenv) {
+                t *= e * e;
+            }
+            c1 += t;
+            rsample = osc1(c1) * o1vol;
+
+            // Oscillator 2
+            t = o2t;
+            if (o2xenv) {
+                t *= e * e;
+            }
+            c2 += t;
+            rsample += osc2(c2) * o2vol;
+
+            // Noise oscillator
+            if (noiseVol) {
+                rsample += (2 * _13Rand() - 1) * noiseVol;
+            }
+
+            // Add to (mono) channel buffer
+            noteBuf[j] = (80 * rsample * e) | 0;
+        }
+
+        return noteBuf;
+    };
+
+
+    //--------------------------------------------------------------------------
+    // Private members
+    //--------------------------------------------------------------------------
+
+    // Array of oscillator functions
+    var mOscillators = [
+        osc_sin,
+        osc_square,
+        osc_saw,
+        osc_tri
+    ];
+
+    // Private variables set up by init()
+	// i use a single column
+    var mSong, mLastRow, /*mCurrentCol,*/ mNumWords, mMixBuf;
+
+
+    //--------------------------------------------------------------------------
+    // Initialization
+    //--------------------------------------------------------------------------
+
+    this.init = function (song) {
+        // Define the song
+        mSong = song;
+
+        // Init iteration state variables
+        mLastRow = song.endPattern - 2;
+        //mCurrentCol = 0;
+
+        // Prepare song info
+        mNumWords =  song.rowLen * song.patternLen * (mLastRow + 1) * 2;
+
+        // Create work buffer (initially cleared)
+        mMixBuf = new Int32Array(mNumWords);
+    };
+
+
+    //--------------------------------------------------------------------------
+    // Public methods
+    //--------------------------------------------------------------------------
+
+    // Generate audio data for a single track
+    this.generate = function () {
+        // Local variables
+        var i, j, b, p, row, col, n, cp,
+            k, lfor, e, x, sample, rowStartSample, f, da;
+
+        // Put performance critical items in local variables
+        var chnBuf = new Int32Array(mNumWords),
+            //instr = mSong.songData[mCurrentCol],
+			instr = mSong.songData[0],
+            rowLen = mSong.rowLen,
+            patternLen = mSong.patternLen;
+
+        // Clear effect state
+        var low = 0, band = 0, high;
+        var filterActive = false;
+
+        // Clear note cache.
+        var noteCache = [];
+
+         // Patterns
+		 _13Each(instr.p, function(cp, p) {
+			 if(p > mLastRow) return true;
+			 
+			 // Pattern rows
+            for (row = 0; row < patternLen; ++row) {
+                // Execute effect command.
+                var cmdNo = cp ? instr.c[cp - 1].f[row] : 0;
+                if (cmdNo) {
+                    instr.i[cmdNo - 1] = instr.c[cp - 1].f[row + patternLen] || 0;
+
+                    // Clear the note cache since the instrument has changed.
+                    if (cmdNo < 15) {
+                        noteCache = [];
+                    }
+                }
+
+                // Put performance critical instrument properties in local variables
+                var oscLFO = mOscillators[instr.i[15]],
+                    lfoAmt = instr.i[16] / 512,
+                    lfoFreq = Math.pow(2, instr.i[17] - 9) / rowLen,
+                    fxLFO = instr.i[18],
+                    fxFilter = instr.i[19],
+                    fxFreq = instr.i[20] * 43.23529 * 3.141592 / 44100,
+                    q = 1 - instr.i[21] / 255,
+                    //dist = instr.i[22] * 1e-5,
+                    drive = instr.i[23] / 32;
+                    /*panAmt = instr.i[24] / 512,
+                    panFreq = 6.283184 * Math.pow(2, instr.i[25] - 9) / rowLen,
+                    dlyAmt = instr.i[26] / 255,
+                    dly = instr.i[27] * rowLen;*/
+
+                // Calculate start sample number for this row in the pattern
+                rowStartSample = (p * patternLen + row) * rowLen;
+
+                // Generate notes for this pattern row
+                for (col = 0; col < 4; ++col) {
+                    n = cp ? instr.c[cp - 1].n[row + col * patternLen] : 0;
+                    if (n) {
+                        if (!noteCache[n]) {
+                            noteCache[n] = createNote(instr, n, rowLen);
+                        }
+
+                        // Copy note from the note cache
+                        var noteBuf = noteCache[n];
+                        for (j = 0, i = rowStartSample * 2; j < noteBuf.length; j++, i += 2) {
+                          chnBuf[i] += noteBuf[j];
+                        }
+                    }
+                }
+
+                // Perform effects for this pattern row
+                for (j = 0; j < rowLen; j++) {
+                    // Dry mono-sample
+                    k = (rowStartSample + j) * 2;
+                    sample = chnBuf[k];
+
+                    // We only do effects if we have some sound input
+                    if (sample || filterActive) {
+                        // State variable filter
+                        f = fxFreq;
+                        if (fxLFO) {
+                            f *= oscLFO(lfoFreq * k) * lfoAmt + 0.5;
+                        }
+                        f = 1.5 * _13Sin(f);
+                        low += f * band;
+                        high = q * (sample - band) - low;
+                        band += f * high;
+                        sample = fxFilter == 3 ? band : fxFilter == 1 ? high : low;
+
+                        // Distortion
+						
+						/*if (dist) {
+                            sample *= dist;
+                            sample = sample < 1 ? sample > -1 ? osc_sin(sample*.25) : -1 : 1;
+                            sample /= dist;
+                        }*/
+						
+						// no distortion needed
+
+
+                        // Drive
+                        sample *= drive;
+
+                        // Is the filter active (i.e. still audiable)?
+                        filterActive = sample * sample > 1e-5;
+
+                        // Panning
+						
+						/*t = _13Sin(panFreq * k) * panAmt + 0.5;
+                        lsample = rsample * (1 - t);
+                        rsample *= t;*/
+						
+						// no panning needed, just half it
+						
+						sample *= 0.5;
+                    }
+
+                    // Delay is always done, since it does not need sound input
+                    /*if (k >= dly) {
+                        // Left channel = left + right[-p] * t
+                        //lsample += chnBuf[k-dly+1] * dlyAmt;
+
+                        // Right channel = right + left[-p] * t
+                        sample += chnBuf[k-dly] * dlyAmt;
+                    }*/
+					
+					// delay not needed
+					
+					_13Rep(2, function(_i) {
+
+						// Store in stereo channel buffer (needed for the delay effect)
+						//chnBuf[k + _i] = sample | 0;
+
+						// ...and add to stereo mix buffer
+						mMixBuf[k + _i] += sample | 0;
+                    });
+                }
+            }
+		 });
+
+        // Next iteration. Return progress (1.0 == done!).
+        /*mCurrentCol++;
+        return mCurrentCol / 8;*/
+		
+		return 1;
+    };
+
+    // Create a WAVE formatted Uint8Array from the generated audio data
+    this.createWave = function() {
+        // Create WAVE header
+        var l1 = mNumWords * 2 - 8;
+        var l2 = l1 - 36;
+        var headerLen = 44;
+        var wave = new Uint8Array(headerLen + mNumWords * 2);
+        wave.set(
+            [82,73,70,70,
+             l1 & 255,(l1 >> 8) & 255,(l1 >> 16) & 255,(l1 >> 24) & 255,
+             87,65,86,69,102,109,116,32,16,0,0,0,1,0,2,0,
+             68,172,0,0,16,177,2,0,4,0,16,0,100,97,116,97,
+             l2 & 255,(l2 >> 8) & 255,(l2 >> 16) & 255,(l2 >> 24) & 255]
+        );
+
+        // Append actual wave data
+        for (var i = 0, idx = headerLen; i < mNumWords; ++i) {
+            // Note: We clamp here
+            var y = mMixBuf[i];
+            y = y < -32767 ? -32767 : (y > 32767 ? 32767 : y);
+            wave[idx++] = y & 255;
+            wave[idx++] = (y >> 8) & 255;
+        }
+
+        // Return the WAVE formatted typed array
+        return wave;
+    };
+
+    // Get n samples of wave data at time t [s]. Wave data in range [-2,2].
+    this.getData = function(t, n) {
+        var i = 2 * Math.floor(t * 44100);
+        var d = new Array(n);
+        for (var j = 0; j < 2*n; j += 1) {
+            var k = i + j;
+            d[j] = t > 0 && k < mMixBuf.length ? mMixBuf[k] / 32768 : 0;
+        }
+        return d;
+    };
+};
+
+
+</script>
+		<script>
+/** various helper functions and code shortening stuff **/
+
+var PI = Math.PI;
+var PI2 = PI * 2;
+
+function _13Rep(repnum, onrep) {
+	for(var i = 0; i < repnum; i++)
+	{
+		if(onrep(i)) break;
+	}
+}
+
+function _13Each(arr, oneach)
+{
+	if(arr != null)
+	{
+		for(var i = 0; i < arr.length; i++)
+		{
+			if(oneach(arr[i], i)) break;
+		}
+	}
+}
+
+function _13ObjClone (cobj, deep)
+{
+	if(cobj.length != null) {
+		var _retVal = [];
+
+		for(var i = 0; i < cobj.length; i++) {
+			if(deep && typeof cobj[i] == 'object')
+			{
+				_retVal[i] = _13Obj.clone(cobj[i], deep);
+			}
+			else _retVal[i] = cobj[i];
+		}
+	}
+	else {
+		var _retVal = {};
+
+		for(var i in cobj) {
+			if(deep && cobj[i] != null && typeof cobj[i] == 'object')
+			{
+				_retVal[i] = _13ObjClone(cobj[i], deep);
+			}
+			else _retVal[i] = cobj[i];
+		}
+	}
+	
+	return _retVal;
+}
+
+function _13ObjExtend(bobj, eobj)
+{
+	if(eobj != null) for(var i in eobj) bobj[i] = eobj[i];
+	return bobj;
+}
+
+
+function _13RectInters(r1, r2) {
+	return !(r2.left > r1.right || 
+		   r2.right < r1.left || 
+		   r2.top > r1.bottom ||
+		   r2.bottom < r1.top);
+}
+
+function _13Dist(p1, p2) {
+	return Math.sqrt(Math.pow(p1[0] - p2[0], 2) + Math.pow(p1[1] - p2[1], 2));
+}
+function _13Ang(p1, p2) {
+	return Math.atan2(p1[1] - p2[1], p1[0] - p2[0]);
+}
+
+var _13Sin = Math.sin;
+var _13Cos = Math.cos;
+var _13Min = Math.min;
+var _13Max = Math.max;
+
+var _13Rand = Math.random;
+
+function _13RandBetween(minV, maxV) {
+	return minV + _13Rand() * (maxV - minV);
+}
+
+function _13RandPick(listV) {
+	return listV[Math.floor(_13Rand() * listV.length)];
+}
+
+function _13Canv(w, h) {
+	var _canvas = document.createElement('canvas');
+	_canvas.width = w;
+	_canvas.height = h;
+	return _canvas;
+}
+
+function _13Path(_ctx, _cPath, size)
+{
+	// helper for canvas drawing, used also in skeletons
+	if(size == null) size = 1;
+	if(_ctx.getContext != null) _ctx = _ctx.getContext('2d');
+	
+	_ctx.save();
+	_ctx.beginPath();
+
+	if(typeof _cPath.c == 'object') {
+		_cPath.c = _ctx.createPattern(_cPath.c, 'repeat');
+	}
+	
+	_ctx.fillStyle = _cPath.c;
+	_ctx.strokeStyle = _cPath.c;
+	
+	_13Each(_cPath.p, function(_ca, _ci) {
+		_ca = _13ObjClone(_ca);
+		var _cform = null;
+		
+		if(typeof _ca[0] == 'string') {
+			_cform = _ca[0];
+			_ca.splice(0, 1);
+		}
+		
+		var _prm = [];
+
+		_13Each(_ca, function(_p, _pi) 
+		{
+			if(_cform != 'arc' || _pi < 3)
+			{
+				_p *= size;
+			}
+			
+			_prm.push(_p);
+		});
+		
+		switch(_cform)
+		{
+			case 'arc': _ctx.arc(_prm[0], _prm[1], _prm[2], _prm[3] || 0, _prm[4] || PI2, _prm[5]); break;
+			case 'rect': _ctx.rect(_prm[0], _prm[1], _prm[2], _prm[3]); break;
+			case 'bez': _ctx.bezierCurveTo(_prm[0], _prm[1], _prm[2], _prm[3], _prm[4], _prm[5]); break;
+			default: 
+				if(_ci == 0) _ctx.moveTo(_prm[0], _prm[1]); 
+				else _ctx.lineTo(_prm[0], _prm[1]); 
+				break;
+		}
+	});
+	
+	_ctx.closePath();
+	if(_cPath.l != null) {
+		_ctx.lineWidth = _cPath.l;
+		_ctx.stroke();
+	}
+	else _ctx.fill();
+	
+	if(_cPath.b != null)
+	{
+		_ctx.strokeStyle = 'rgba(127,127,127,0.5)';
+		_ctx.stroke();
+	}
+	
+	_ctx.restore();
+}
+
+function _13Gradient(rad, cola, colb, basea, ppow, offset) {
+	// custom gradients
+	// may seem overkill, but basic gradients have a linear color change
+	// i need a quadratic change for lights
+	
+	// rad: gradient radius
+	// cola, colb: colors in hex, alpha is always going from basea to 0
+	// basea: starting alpha
+	// ppow: change speed power
+	// offset: inner radius at which change of color starts
+	
+	if(colb == null) colb = cola; 
+	
+	var _rad2 = rad * 2;
+	var _canvas = _13Canv(_rad2, _rad2);
+			
+	var _baseColA = [];
+	var _baseColB = [];
+			
+	for(var j = 0; j < 6; j += 2)
+	{
+		_baseColA.push(parseInt(cola.substr(1 + j, 2), 16));
+		_baseColB.push(parseInt(colb.substr(1 + j, 2), 16));
+	}
+	
+	var _ctx = _canvas.getContext('2d');
+	var _imgData = _ctx.createImageData(_rad2, _rad2);
+
+	_13Rep(_rad2, function (j) {
+		_13Rep(_rad2, function (k) {
+			var _bi = (j + k * _rad2) * 4;
+			
+			var _cDist = _13Max(0, _13Dist([j, k], [rad, rad]) - offset);
+			
+			var _cDistPerc = Math.pow(1 - _13Min(1, _cDist / (rad - offset)), ppow);
+			
+			_13Rep(3, function (l) {
+				_imgData.data[_bi + l] = _baseColA[l] * _cDistPerc + _baseColB[l] * (1 - _cDistPerc);
+			});
+			
+			_imgData.data[_bi + 3] = basea * _cDistPerc;
+		});
+	});
+	
+	_ctx.putImageData(_imgData, 0, 0);
+	
+	return _canvas;
+}
+</script>
+		<script>
+/** functions to manipulate skeletons: init, rendering and utilities **/
+
+function _13SkelInit(tb, skipIndex) {
+	if(tb.path != null)
+	{
+		var _cw = tb.size * 2;
+		var _ch = tb.size * 3;
+		
+		tb.texture = _13Canv(_cw, _ch);
+		
+		var _ctx = tb.texture.getContext('2d');
+		
+		_ctx.translate(_cw / 2, _ch / 3); // paths goes -0.5 < x < 0.5, 0 < y < 1
+
+		_13Each(tb.path, function(_cPath) {
+			_13Path(_ctx, _cPath, tb.size);
+		});
+		
+		tb.path = null;
+		
+		// SHADE ON Z
+		if(tb.z != null)
+		{
+			_ctx.fillStyle = 'rgba(0,0,0,0.1)';
+			_ctx.globalCompositeOperation = 'source-atop';
+			
+			_13Rep(tb.z, function () {
+				_ctx.fillRect(-_cw / 2, -_ch / 2, _cw, _ch);
+			});
+		}
+	}
+
+	if(tb.link != null)
+	{
+		_13Each(tb.link, function(_tl) {
+			_13SkelInit(_tl, true);
+		});
+	}
+	
+	if(!skipIndex)
+	{
+		_13Skel_Index(tb);
+	}
+}
+
+function _13Skel_Index(tb, rootBone) {
+	// building index to fast access to named bones
+	// also useful because accessing bones by name means they can change position in the tree and be found anyway
+	if(rootBone == null) {
+		rootBone = tb;
+		tb.bones = {};
+	}
+	
+	if(tb.name != null)
+	{
+		if(rootBone.bones[tb.name] == null) rootBone.bones[tb.name] = [];
+		rootBone.bones[tb.name].push(tb);
+	}
+	
+	if(tb.link != null)
+	{
+		_13Each(tb.link, function(_tl) {
+			_13Skel_Index(_tl, rootBone);
+		});
+	}
+}
+
+function _13SkelDraw(tctx, tb) {
+	tctx.save();
+	tctx.translate(tb.x, tb.y);
+	tctx.rotate(tb.rot);
+	
+	if(tb.scale != null)
+	{
+		tctx.scale(tb.scale.x, tb.scale.y);
+	}
+	
+	tctx.translate(0, tb.size);
+	
+	_13Each(tb.link, function(_tl) { // bones with the under flag must be rendered before the parent
+		if(_tl.under) _13SkelDraw(tctx, _tl);
+	})
+	
+	tctx.translate(0, -tb.size);
+
+	_13Skel_DrawBone(tctx, tb)
+	
+	tctx.translate(0, tb.size);
+	
+	_13Each(tb.link, function(_tl) {
+		if(!_tl.under) _13SkelDraw(tctx, _tl);
+	})
+	
+	tctx.restore();
+}
+
+function _13Skel_DrawBone(tctx, tb) {
+	if(tb.texture != null)
+	{
+		tctx.save();
+		
+		if(tb.alpha != null) tctx.globalAlpha = tb.alpha;		
+
+		tctx.drawImage(tb.texture, -tb.size, -tb.size);
+		
+		tctx.restore();
+	}
+}
+
+function _13SkelClone(tb) {
+	var _retVal = _13ObjClone(tb);
+
+	if(tb.path != null)
+	{
+		_retVal.path = [];
+		_13Each(tb.path, function(_tp) {
+			_retVal.path.push(_13ObjClone(_tp));
+		});
+	}
+	
+	if(tb.link != null)
+	{
+		_retVal.link = [];
+		_13Each(tb.link, function(_tl) {
+			_retVal.link.push(_13SkelClone(_tl));
+		});
+	}
+	
+	if(tb.bones != null)
+	{
+		_13Skel_Index(_retVal);
+	}
+	
+	return _retVal;
+}
+
+function _13SkelAllBones(tb, onBone) {
+	onBone(tb);
+	
+	if(tb.link != null)
+	{
+		_13Each(tb.link, function(_tl) {
+			_13SkelAllBones(_tl, onBone);
+		});
+	}
+}
+
+function _13SkelAverage(tb, sb, tc) {
+	// averaging the position of two skeletons, weighted by tc
+	tb.x = tb.x * tc + sb.x * (1 - tc);
+	tb.y = tb.y * tc + sb.y * (1 - tc);
+	tb.rot = tb.rot * tc + sb.rot * (1 - tc);
+	
+	if(tb.link != null)
+	{
+		_13Rep(tb.link.length, function(i) {
+			_13SkelAverage(tb.link[i], sb.link[i], tc);
+		});
+	}
+	
+	return tb;
+}
+</script>
+		<script>
+/** functions to generate lights, textures, animations and sound **/
+
+var _13MediaTextures = {};
+var _13MediaLights = {};
+var _13MediaSounds = {};
+
+function _13MediaGen() {
+	var _lights = { // light color
+		player: { c: '#f5f5ff', r: 175 },
+		enemy_wotw_0: { c: '#3264ff', r: 125 },
+		enemy_wotw_1: { c: '#9632ff', r: 125 },
+		rev_player: { c: '#ff0000', r: 175 }
+	}
+	
+	for(var _i in _lights)
+	{
+		_lights['bullet_' + _i] = {
+			c: _lights[_i].c,
+			r: _lights[_i].r * 0.5
+		}
+	}
+	
+	_lights.rev_bullet_player = _lights.bullet_rev_player;
+	_lights.sparks = { c: '#ffff00', r: 15 }
+	
+	_13MediaTextures = _13TextureGen();
+	_13MediaLights = _lights;
+	_13MediaSounds =_13SoundGen();
+}
+
+function _13TextureGen() {
+	var _retObj =  {};
+	
+	// COLORS AND PATTERNS
+	
+	var _chainc = _13Canv(4, 4);
+
+	_13Path(_chainc, { c: '#444444', p: [ [ 'rect', 0, 0, 4, 4 ] ]});
+	_13Path(_chainc, { c: '#aaaadd', l: 1, p: [ [ 'arc', 2, 2, 1.5 ] ]});
+
+	var _platec = '#f5f5ff';
+	var _goldc = '#ffdd77';
+	var _ironc = '#c0c0c0'; 
+	var _bonec = '#ffffee'; 
+	var _rustc = '#dd9977';
+	
+	// MIRROR
+	var _canvas = _13Canv(250, 250);
+	
+	var _ctx = _canvas.getContext('2d');
+	
+	_ctx.translate(125, 125);
+	_ctx.scale(0.7, 1);
+	
+	_13Path(_ctx, { c: 'rgba(127,127,127,0.25)', p: [
+		[ 'arc', 0, 0, 110 ]
+	]});
+	
+	_13Path(_ctx, { c: '#777777', p: [
+		[ 125, 0],
+		[ 'arc', 0, 0, 124 ],
+		[ 'arc', 0, 0, 105, null, null, true ]
+	]});
+	
+	_ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+	_13Rep(3, function(i) { // BROKEN MIRROR
+		_ctx.save();
+		_ctx.rotate(_13Rand() / 2 + PI * 1.5 * i);
+		
+		var _mstep = -105;
+		
+		_ctx.translate(0, -_mstep);
+		
+		_13Path(_ctx, { l: 1, p: [
+			[ 0, 0 ],
+			[ 0, _mstep ]
+		]});
+		
+		if(i > 0) {
+			_ctx.beginPath();
+			_ctx.moveTo(0, _mstep / 3);
+			_ctx.translate(0, _mstep);
+			_ctx.rotate(0.3);
+			_ctx.translate(0, -_mstep);
+			_ctx.lineTo(0, 0);
+			_ctx.stroke();
+			_ctx.closePath();
+		}
+		
+		_ctx.restore();
+	})
+		
+	_retObj.mirror = _canvas;
+	
+	var _canvas = _13Canv(250, 250);
+	
+	var _ctx = _canvas.getContext('2d');
+	
+	_ctx.translate(125, 125);
+	_ctx.scale(0.7, 1);
+
+	_13Path(_ctx, { c: '#333333', p: [
+		[ 125, 0 ],
+		[ 'arc', 0, 0, 105 ]
+	]});
+	
+	_retObj.mirror_inner = _canvas;
+	
+	// BLOOD PLAYER
+	
+	var _bls = 25;
+	
+	var _canvas = _13Canv(_bls, _bls);
+	
+	var _ctx = _canvas.getContext('2d');
+	
+	_ctx.translate(0, _bls / 2);
+
+	_13Path(_ctx, { c: '#ee0000', p: [
+		[ 0, 0 ],
+		[ 'arc', _bls * 0.7, 0, _bls * 0.3 - 1, -1.4, 1.4 ]
+	]});
+
+	_retObj.blood_player = _canvas;
+	_retObj.blood_rev_player = _canvas;
+	
+	// BLOOD SKELETONS (bone shards)
+	
+	var _canvas = _13Canv(_bls, _bls);
+	
+	var _ctx = _canvas.getContext('2d');
+	_ctx.translate(_bls / 2, 0);
+
+	_13Path(_ctx, { c: _bonec, b: 1, p: [
+		[ 1, 1 ],
+		[ - _bls / 3 + 1, _bls - 1 ],
+		[ _bls / 3 - 1, _bls - 1 ]
+	]})
+
+	_retObj.blood_enemy_skel_0 = _canvas;
+	_retObj.blood_enemy_skel_1 = _canvas;
+	
+	// SPARK (melee attack blocked)
+	var _canvas = _13Canv(4, 4);
+	
+	_13Path(_canvas, { c: 'yellow', b: 1, p: [
+		[ 'arc', 2, 2, 2 ]
+	]});
+	
+	_retObj.sparks = _canvas;
+	
+	// AURAS
+	var _aurac = [ ['#0032ff','#0000ff'], ['#6400ff','#3200ff'] ];
+	_13Each(_aurac, function(_cau, i) {
+		_retObj['aura_enemy_wotw_' + i] = _13Gradient(40, _cau[0], _cau[1], 175, 1, 20);
+
+		var _canvas = _13Gradient(20, _cau[0], _cau[1], 175, 1, 10);
+		
+		_retObj['aura_bullet_enemy_wotw_' + i] = _canvas;
+		_retObj['blood_enemy_wotw_' + i] = _canvas;
+		_retObj['sparks_enemy_wotw_' + i] = _canvas;
+	});
+
+	// WALL
+	var _canvas = _13Canv(300, 300);
+	
+	_13Path(_canvas, { c: '#261f1f', p: [
+		[ 0, 300 ],
+		[ 'arc', 25, 25, 25, PI, PI * 1.5 ],
+		[ 'arc', 275, 25, 25, PI * 1.5, PI2 ],
+		[ 300, 300 ]
+	]});
+
+	_retObj.wall = _canvas;
+
+	// skeletal textures paths goes -0.5 < x < 0.5, 0 < y < 1
+	// because textures base link to other bones is on half width
+
+	/**************** 
+	 * PLAYER START *
+	 ****************/
+
+	var _fw = 400; // anim width
+	var _fh = 400; // anim height
+
+	var _pbs = _fw * 0.5; // base size for animation
+
+	var _cSkel = { 
+		x: _fw * 0.5,
+		y: _fh * 0.5,
+		rot: 0,
+		size: 0,
+		link: [ {
+			x: 0,
+			y:  _pbs * 0.05,
+			rot: PI,
+			size: _pbs * 0.3,
+			name: 'body',
+			under: true,
+			path: [
+				{ c: _chainc, p: [ // body
+					[ 'arc', 0, 1, 0.25, 0, PI ],
+					[ 'arc', 0, 0, 0.2, PI, 0 ]
+				] },
+				{ c: _platec, b: 1, p: [ // chest
+					[ 0, 1.25 ],
+					[ 0, 1 ],
+					[ -0.07, 1 ],
+					[ 0, 0.55 ],
+					[ 0.1, 0.5 ],
+					[ 0.1, 0.45 ],
+					[ 0, 0.4 ],
+					[ -0.2, 0.15 ],
+					[ -0.3, 0.6 ],
+					[ -0.3, 0.9 ],
+					[ 'arc', 0, 1, 0.25, 2.8, 0, true ],
+					[ 0.25, 0.45 ],
+					[ 0.1, 0.45 ],
+					[ 0.1, 0.5 ],
+					[ 0, 0.55 ],
+					[ 0.07, 1 ],
+					[ 0, 1 ]
+				] },
+				{ c: _platec, b: 1, p: [ // neck
+					[ 'rect', -0.15, 1.2, 0.25, 0.2 ]
+				] }
+			], 
+			link: [ { // head
+				x: 0,
+				y: _pbs * 0.14,
+				rot: PI,
+				size: _pbs * 0.2,
+				name: 'head',
+				path: [
+					{ c: _platec, b: 1, p: [ // head
+						[ 'arc', 0, 0, 0.3, -0.3, PI, true  ],
+						[ -0.3, 0.3 ],
+						[ 0.4, 0.35 ]
+					] },
+					{ c: 'black', p: [ // eye 
+						[ 0.1, -0.04 ],
+						[ 0.3, -0.04 ],
+						[ 0.32, 0.02 ],
+						[ 0.1, 0.02 ]
+					] }
+				]
+			} ]
+		}, { // leg
+			x: 0,
+			y: _pbs * 0.05,
+			rot: -0.2,
+			size: _pbs * 0.2,
+			name: 'leg',
+			under: true,
+			path: [
+				{ c: _chainc, p: [
+					[ 'arc', 0, 0, 0.3, 0, PI, true ],
+					[ 'arc', 0, 1, 0.2, PI, 0, true ]
+				] },
+				{ c: _platec, b: 1, p: [
+					[ -0.05, 0.1 ],
+					[ 0.38, -0.1 ],
+					[ 0.25, 1 ],
+					[ -0.05, 0.75 ]
+				] }
+			],
+			link: [
+				{
+					x: 0,
+					y: 0,
+					rot: 0.25,
+					size: _pbs * 0.2,
+					name: 'leg_lk',
+					path: [
+						{ c: _chainc, p: [
+						    [ 0.2, 0 ],
+							[ -0.2, 0 ],
+							[ 0, 1 ],
+							[ 0.15, 1 ]
+						] },
+						{ c: _platec, b: 1, p: [ // calf
+							[ -0.05, 0 ],
+							[ 0.15, -0.1 ],
+							[ 0.3, -0.3 ],
+							[ 0.2, 1 ],
+							[ 0.1, 1 ]
+						] },
+						{ c: _platec, b: 1, p: [ // feet
+							[ 0.2, 0.9 ],
+							[ -0.05, 1 ],
+							[ -0.05, 1.15 ],
+							[ 0.65, 1.15 ],
+							[ 0.65, 1.1 ]
+						] }
+					]
+				}
+			]
+		}]
+	}
+
+	// FAKE BODY avoids layers handling
+	// i create an invisible body under and one over
+	var _farm = _13SkelClone(_cSkel.link[0]);
+	_farm.under = false;
+	_farm.path = null;
+	_farm.link = [];
+	_farm.link[0] = { // arm
+		x: 0,
+		y:  0,
+		rot: 3.35,
+		size: _pbs * 0.18,
+		name: 'arm',
+		path: [
+			{ c: _chainc, p: [
+				[ 'arc', 0, 0, 0.35, 0, PI, true ],
+				[ 'arc', 0, 1, 0.2, PI, 0, true ]
+			] },
+			{ c: _platec, b: 1, p: [
+				[ -0.35, 0.15 ],
+				[ 0.35, 0.15 ],
+				[ 0.25, 0.8 ],
+				[ -0.25, 0.8 ]
+			] },
+			{ c: _platec, b: 1, p: [
+				[ 'arc', 0, 0, 0.38, 0, PI, true ], // shoulder
+				[ 0, 0.3 ]
+			] }
+		],
+		link: [ {
+				x: 0,
+				y: 0,
+				rot: -0.4,
+				size: _pbs * 0.18,
+				name: 'arm_lk',
+				path: [
+					{ c: _chainc, p: [ 
+						[ 'arc', 0, 0, 0.2, 0, PI, true ],
+						[ 0, 1 ],
+						[ 0.15, 1 ]
+					] },
+					{ c: _platec, b: 1, p: [ // hand
+						[ -0.1, 0.9 ],
+						[ 0.2, 0.9 ],
+						[ 0.25, 1.2 ],
+						[ 0.20, 1.3 ],
+						[ -0.05, 1.3 ],
+						[ -0.1, 1.2 ]
+					] },
+					{ c: _platec, b: 1, p: [ // vanbrace
+						[ -0.22, 0.15 ],
+						[ 0, -0.1 ],
+						[ 0.22, 0.15 ],
+						[ 0.22, 0.9 ],
+						[ 0.12, 1.1 ],
+						[ -0.12, 0.9 ]
+					] }
+				],
+				link: [ {
+					x: 0,
+					y: _pbs * 0.03,
+					rot: -PI * 0.5,
+					size: _pbs * 0.45,
+					name: 'weapon',
+					under: true,
+					path: [ // weapon path y must be 0 to 1 for hit calculations
+						{ c: _platec, b: 1, p: [ // blade
+							[ 0.05, 0 ],
+							[ -0.05, 0 ],
+							[ -0.05, 0.85 ],
+							[ 0, 1 ],
+							[ 0.05, 0.85 ]
+						] },
+						{ c: _goldc, b: 1, p: [ // hilt
+							[ 0.07, 0.1 ],
+							[ -0.07, 0.1 ],
+							[ -0.14, 0.17 ],
+							[ 0.14, 0.17 ]
+						] }
+					]
+				} ]
+			}
+		]
+	}
+
+	_cSkel.link.push(_farm);
+
+	// other leg
+	var _bleg = _13SkelClone(_cSkel.link[1])
+	_bleg.rot = -_bleg.rot;
+	_bleg.under = true;
+	_bleg.z = 4;
+	_bleg.link[0].z = 4;
+
+	_cSkel.link.splice(0, 0, _bleg);
+
+	// other arm
+	var _barm = _13SkelClone(_farm)
+	_barm.link[0].rot = 3;
+	_barm.under = true;
+	_barm.link[0].z = 4;
+	_barm.link[0].link[0].z = 4;
+	_barm.link[0].link[0].link[0].z = 4;
+
+	_cSkel.link.splice(0, 0, _barm);
+
+	var _cshield =  {
+		x: _pbs * 0.15,
+		y: _pbs * 0,
+		rot: PI * 0.5,
+		size: _pbs * 0.3,
+		name: 'shield',
+		path: [
+			{ c: _platec, b: 1, p: [ // base
+				[ 0.4, 0 ],
+				[ 'bez', 0.4, 0.6, 0.5, 1, 0, 1.4 ],
+				[ 'bez', -0.5, 1, -0.4, 0.6, -0.4, 0 ]
+			] },
+			{ c: _goldc, b: 1, p: [ // cross
+				[ 0, 0.1 ],
+				[ 0.05, 0.45 ],
+				[ 0.35, 0.5 ],
+				[ 0.05, 0.55 ],
+				[ 0, 1.3 ],
+				[ -0.05, 0.55 ],
+				[ -0.35, 0.5 ],
+				[ -0.05, 0.45 ]
+			] }
+		]
+	};
+
+	var _cshield2 = _13SkelClone(_cshield);
+	_cshield2.name = 'shieldside';
+	_cshield2.alpha = 0;
+	_cshield2.path = [{ c: _platec, b: 1, p: [ // sideways shield
+		[ 'rect', -0.1, 0, 0.3, 1.4 ]
+	] }];
+
+	_farm.link[0].link[0].link = [_cshield, _cshield2];
+
+	// ANIMATIONS
+	var _skelObj = {
+		skel: _cSkel,
+		w: _fw,
+		h: _fh,
+		anim: {
+			stand: {
+				dur: 1000,
+				loop: true,
+				trans: function (_frSkel, _ap) {
+					var _crot = _13Sin(PI2 * _ap) * 0.01;
+					var _cbob = _crot * _pbs * 0.2;
+					
+					_frSkel.x += _cbob * 6;
+					_frSkel.y -= _cbob;
+					
+					for(var j = 0; j < 2; j++)
+					{
+						var _ckn = _crot * 0.2;
+						if(_ckn > 0) _ckn = _ckn * 15;
+						
+						_frSkel.bones.leg[j].rot += _crot;
+						_frSkel.bones.leg_lk[j].rot  += _ckn;
+						
+						var _armr = ((j == 0) ? (-2) : (2));
+						
+						_frSkel.bones.arm[j].rot -= _armr * _crot * 2;
+						_frSkel.bones.arm_lk[j].rot -= _armr * _ckn * 2;
+					}
+					
+					return _frSkel;
+				}
+			},
+			run: {
+				dur: 800,
+				loop: true,
+				trans: function (_frSkel, _ap, _ac) {
+				
+					var _crot = _13Sin(PI2 * _ap); // legs & arms rotation
+					var _crotk = _13Sin(-PI * 0.5 + PI2 * _ap); // knees rotation - PI / 2 out of phase
+					
+					_crot *= _ac;
+					_crotk *= _ac;
+					
+					var _cbob = Math.abs(_crot) * _pbs * 0.04;
+					
+					_frSkel.rot += Math.abs(_crot) * 0.2;
+					
+					_frSkel.x +=  _cbob;
+					_frSkel.y +=  _cbob;
+					
+					for(var j = 0; j < 2; j++)
+					{
+						if(j == 1) { // the other leg/arm
+							_crot = - _crot;
+							_crotk = - _crotk;
+						}
+						
+						_frSkel.bones.leg[j].rot = _crot;
+						_frSkel.bones.leg_lk[j].rot = 0.5 + _crotk * ((_crotk > 0) ? (1.2) : (0.5));
+						
+						_frSkel.bones.arm[j].rot = PI -_crot; // arm moves opposite to the leg
+						_frSkel.bones.arm_lk[j].rot = -0.7;
+					}
+					
+					return _frSkel;
+				}
+			},
+			jump: {
+				dur: 1000,
+				loop: 0.5,
+				trans: function (_frSkel, _ap) {
+					
+					var _crot = _13Sin(PI * 0.5 * _13Min(1, _ap * 2)) * 0.1;
+		
+					for(var j = 0; j < 2; j++)
+					{ // first part (not looping)
+						var _lrot = ((j == 0) ? _crot * 2 : -_crot * 10);
+						
+						var _ckn = _crot * 0.5;
+						if(_ckn > 0) _ckn = _ckn * 15;
+						
+						_frSkel.bones.leg[j].rot += _lrot;
+						_frSkel.bones.leg_lk[j].rot += _ckn;
+						
+						var _armr = ((j == 0) ? (1.2) : (1));
+						
+						_frSkel.bones.arm[j].rot -= _armr * _crot * 8;
+						_frSkel.bones.arm_lk[j].rot -= _armr * _ckn * 0.5;
+					}
+					
+					if(_ap > 0.5)
+					{ // second part (looping)
+						var _crot = _13Sin(PI2 * (_ap - 0.5) * 2) * 0.015;
+						var _cbob = _crot * _pbs * 0.5;
+						
+						_frSkel.x -=  _cbob;
+						
+						for(var j = 0; j < 2; j++)
+						{
+							var _lrot = ((j == 0) ? _crot * 2 : -_crot * 5);
+							
+							var _ckn = _crot * 0.5;
+							if(_ckn > 0) _ckn = _ckn * 15;
+							
+							_frSkel.bones.leg[j].rot += _lrot;
+							_frSkel.bones.leg_lk[j].rot += _ckn;
+							
+							var _armr = ((j == 0) ? (-1) : (1));
+							
+							_frSkel.bones.arm[j].rot -= _armr * _crot * 4;
+							_frSkel.bones.arm_lk[j].rot -= _armr * _ckn;
+						}
+					}
+					
+					return _frSkel;
+				}
+			},
+			attack: {
+				dur: 600,
+				loop: false,
+				reset: true,
+				layer: 1,
+				chain: { split: [ 0.5, 0.5 ], trans: [ // everybody loves parallel arrays <3
+					function (_frSkel, _ap, _ac) { // first part of attack is charging
+						var _endpos = this[1](_13SkelClone(_frSkel), 0, _ac); // this clone is pretty bad for performance
+						_frSkel = _13SkelAverage(_frSkel, _endpos, 1 - _ap);
+				
+						return _frSkel;
+					}, function (_frSkel, _ap, _ac) {
+						var _crot = _13Sin(_ap * PI * 0.5);
+						
+						for(var i = 0; i < 3; i++) _frSkel.bones.body[i].rot += PI * 0.1 * _crot;
+						
+						_frSkel.bones.arm[1].rot = (1 + _crot * 0.15) * PI;
+						
+						// middle thrust: -0.2 < _ac < 0.25 for angle
+						var _cshrot = 4.6 - _crot * 3.5 + _ac * 3; // shoulder
+						var _ckrot = _crot * 2 - 2; // arm
+						var _cwrot = (_crot - 1) * 1.5; // weapon
+						
+						if(_ac == 1) // high swing
+						{
+							_cshrot = _crot * 0.6 + 0.5;
+							_ckrot = _crot - 1;
+							_cwrot = PI * 0.3 * _ckrot;
+						}
+
+						_frSkel.bones.arm[0].rot = _cshrot * PI * 0.3;
+						
+						_frSkel.bones.arm_lk[0].rot =  PI * 0.3 * _ckrot;
+						_frSkel.bones.weapon[0].rot = _cwrot;
+					
+						return _frSkel;
+					}
+				] }
+			},
+			block: {
+				dur: 250,
+				loop: false,
+				layer: 1,
+				trans: function (_frSkel, _ap, _ac) {
+					var _crot = _13Sin(_ap * PI * 0.5);
+					
+					_ac *= (_ac < 0) ? (3) : (0.5);
+
+					_frSkel.bones.arm[1].rot = 2.4 - 0.7 * _crot + _ac;
+					_frSkel.bones.arm_lk[1].rot = - 0.1 * _crot;
+					_frSkel.bones.arm_lk[1].scale = { y: 1 - 0.8 * _crot, x: 1 };
+					
+					if(_crot > 0.9) {
+						_frSkel.bones.shield[0].alpha = 0;
+						_frSkel.bones.shieldside[0].alpha = 1;
+						_frSkel.bones.arm_lk[1].scale = { y: 0.3, x: 1 };
+					}
+
+					return _frSkel;
+				}
+			}
+		}
+	};
+	 
+	/************** 
+	 * PLAYER END *
+	 **************/
+	 
+	// PLAYER REVERSE
+	
+	var _skelRev = _13SkelClone(_cSkel);
+
+	// replacing colors for reversed version
+	_13SkelAllBones(_skelRev, function (tb) {
+	 	
+	 	_13Each(tb.path, function(_cp) {
+			switch(_cp.c) {
+				case _platec:
+				{
+					_cp.c = 'black';
+				}
+				break;
+				case _goldc:
+				case 'black':
+				{
+					_cp.c = '#990000';
+				}
+				break;
+				
+			}
+		});
+	});
+	 
+	var _skelObjRev = {
+		skel: _skelRev,
+		anim: _skelObj.anim,
+		w: _fw,
+		h: _fh,
+		trail: '#770000'
+	};
+	 
+	_13SkelInit(_skelRev);
+	
+	_retObj.rev_player = _skelObjRev;
+	 
+	 // SKELETONS
+	 for(var k = 0; k < 2; k++)
+	 {
+		var _skelSkel = _13SkelClone(_cSkel);
+
+		// changing some pieces with bones, removing some armor and changing head shape
+		_13SkelAllBones(_skelSkel, function (tb) {
+			if(tb.path != null) 
+			{
+				switch(tb.name)
+				{
+					case 'head':
+					{
+						tb.path[0].p = [
+							[ 'arc', 0, 0, 0.3, 0, 2.5, true  ],
+							[ 0.1, 0.25 ],
+							[ 0.2, 0.4 ],
+							[ 0.4, 0.4 ]
+						]
+						
+						tb.path[1].p = [ 
+							[ 0.05, -0.07 ],
+							[ 0.25, -0.07 ],
+							[ 0.3, 0.04 ]
+						]
+					}
+					break;
+					case 'body':
+					{					
+						tb.path[0].p = [
+							[ 'arc', 0.05, 0, 0.15, 1.25, 6.9 ],
+							[ 0.2, 0.2 ],
+							[ 0.2, 1 ]
+						]
+						
+						tb.path[2].c = _chainc;
+						tb.path[2].p = [
+							//[ -0.1, 0.9 ],
+							[ 'rect', -0.05, 1.2, 0.1, 0.2 ]
+						]
+					}
+					break;
+					case 'arm':
+					{
+						if(k < 1) tb.path.splice(2, 1);
+
+					} // no break here, it has to continue
+					case 'leg': 
+					{
+						if(k < 1) tb.path.splice(1, 1);
+						
+						tb.path[0].p = [
+							[ 'arc', 0, 0, 0.1, 2.5, 6.9 ],
+							[ 'arc', 0, 1, 0.1, -0.95, -2.2 ]
+						]
+					}
+					break;
+					case 'leg_lk':
+					case 'arm_lk':
+					{
+						tb.path[0].p = [
+							[ 'arc', 0, 0, 0.1, 1.8, 7.5 ],
+							[ 'arc', 0, 1, 0.1, -1.25, -1.8 ]
+						]
+					}
+					break;
+					case 'shield':
+					{
+						if(k < 1)
+						{
+							tb.path = [];
+						}
+						else{
+							tb.path[0].p = [
+								[ 'arc', 0, 0.5, 0.6 ]
+							]
+							
+							tb.path[1].p = [
+								[ 'arc', 0, 0.5, 0.5 ]
+							]
+						}
+					}
+					break;
+					case 'shieldside':
+					{
+						tb.path[0].p = [
+							[ 'rect', -0.1, -0.1, 0.3, 1.2 ]
+						]
+					}
+					break;
+				}
+				
+				// colors replace
+				_13Each(tb.path, function(_cp) 
+				{
+					switch(_cp.c) {
+						case _platec:
+						{
+							_cp.c = _ironc;
+						}
+						break;
+						case _chainc:
+						{
+							_cp.c = _bonec;
+							_cp.b = 1;
+						}
+						break;
+						case _goldc:
+						{
+							_cp.c = _rustc;
+						}
+						break;	 				
+					}
+				})
+			}
+		 });
+		
+		var _skelObjSkel = {
+			skel: _skelSkel,
+			anim: _skelObj.anim,
+			w: _fw,
+			h: _fh
+		};
+		
+		_13SkelInit(_skelSkel);
+		
+		_retObj['enemy_skel_' + k] = _skelObjSkel;
+	}
+	
+	// player initialized at the end (the other clone the skeleton)
+	_13SkelInit(_cSkel);
+
+	_retObj.player = _skelObj;
+	 
+	// BONE PILES
+	 
+	for(var i = 0; i < 2; i++)
+	{
+		var _canvas = _13Canv(540, 450);
+		
+		var _ctx = _canvas.getContext('2d');
+		
+		var _blist = [];
+		
+		for(var j = 0; j < 5; j++)
+		{
+			_13SkelAllBones(_retObj['enemy_skel_' + _13Max(0, 1 - j)].skel, function(tb) {
+				if(tb.texture != null && tb.alpha != 0)
+				{
+					_blist.push(tb.texture);
+				}
+			});
+		}
+		
+		_ctx.translate(270, 31.5);
+		
+		for(var j = 0; j < 23; j++)
+		{
+			for(var k = -j; k < j; k++)
+			{
+				var _cbt = _13RandPick(_blist);
+				_ctx.save();
+				_ctx.translate(k * 10, j * 15);
+				_ctx.rotate(PI2 * _13Rand());
+				_ctx.drawImage(_cbt, - _cbt.width / 2, - _cbt.height / 2);
+				_ctx.restore();
+			}
+		}
+		
+		_retObj['bone_pile_' + i] = _canvas;
+	}
+	
+	// TREES
+	
+	var _bls = 500;
+		
+	function _treeBranch(j, brot, brcol)
+	{		
+		var _nw = 0.1 / j * (j -1);
+		var _dw = 0.1 - _nw;
+		var _shr = _13RandBetween(-0.8 / (j + 1), 0.8 / (j + 1));
+		// branches get randomly bent in the middle to be more creepy
+		// ending branches are more bent
+		
+		var _cSkel = { 
+			x: 0,
+			y: 0,
+			rot: _13RandBetween(-0.08, 0.08) * (2 - j) + brot,
+			size: _bls * 0.045 * (j + 1),
+			path: [ { c: brcol, p: [
+				[ 'arc', 0, 0, 0.1, 0, PI, true ],
+				[-_nw - _dw + _shr, 0.5],
+				[-_nw, 1],
+				[_nw, 1], 
+				[_nw + _dw + _shr, 0.5]
+			]}],
+			link: []
+		}
+		
+		if(j > 1) {
+			var _spn = (_13Rand() < (j - 1) * 0.3 ? 2 : 1);
+			var _nrot = 0.6 * (_spn - 1);
+			for(var i = 0; i < _spn; i++)
+			{
+				_cSkel.link.push(_treeBranch(j - 1, _nrot - i * 1.2, brcol));
+			}
+		}
+		
+		return _cSkel;
+	}
+	
+	_13Rep(2, function(j) {
+		_13Rep(10, function(i) {
+			var _cdepth = 4 + j;
+			
+			var _brcol = (j == 0 ? '#2e261e' : '#40352a');
+			// smaller trees on the background have a darker color
+			
+			var _treeSkel = {
+				x: 0.5 * _bls,
+				y: _bls,
+				rot: PI,
+				size: _bls * 0.01 * (_cdepth + 1),
+				path: [ { c: _brcol, p: [
+					[ -0.55, 0 ],
+					[ -0.45, 1 ],
+					[ 0.45, 1 ],
+					[ 0.55, 0 ]
+				]}],
+				link: [_treeBranch(_cdepth, 0, _brcol)]	
+			}
+
+			_13SkelInit(_treeSkel);
+		
+			// tree animation
+			_retObj['tree_' + j + i] = {
+				skel: _treeSkel,
+				anim: {
+					stand: {
+						dur: 5000,
+						loop: true,
+						trans: function (_frSkel, _ap, _ac) {
+							_ac *= 0.05;
+							
+							_13SkelAllBones(_frSkel.link[0], function(_cb) {
+								_ac *= 1.05; 
+								// i'm incrementing it for each iteration because ending branches must be bent more by the wind
+								// moreover, the allbones function iterates from right branch to left branch
+								// so the left branches get bent more, and that's cool because they are the ones more exposed to the wind
+								
+								_cb.rot += _ac * (1.5 + _13Sin(_ap * PI2));
+							});
+							
+							return _frSkel;
+						}
+					}
+				},
+				w: _bls,
+				h: _bls
+			}
+		})
+	});
+	
+	// GRAVES
+	
+	_13Rep(10, function(i) {
+		var _canvas = _13Canv(100, 100);
+		
+		var _ctx = _canvas.getContext('2d');
+		
+		_ctx.translate(50, 100);
+
+		_ctx.rotate(_13RandBetween(-0.2, 0.2));
+		
+		_13Path(_ctx, { c: '#444444', p: [
+			[ -25, 25 ],
+			[ 25, 25 ],
+			[ 'arc', 0, -40, 25, 0, PI, true ]
+		]});
+		
+		_ctx.fillStyle = 'rgba(0,0,0,0.35)';
+		
+		// graves used to have some random lines on
+		// too look like written text, but i need space :<
+		
+		/*_13Rep(3, function(j) {
+			_ctx.translate(0, -10);
+			if(_13Rand() > 0.4) _ctx.fillRect(-18, 0, 36, 1);
+				var _splt = _13RandPick([1,2,3]);
+				var _sx = -18;
+				
+				for(var k = 0; k < _splt; k++)
+				{
+					if(k >= _splt - 1) var _cspl = 18 - _sx;
+					else var _cspl = 36 / _splt * _13RandBetween(0.7, 1);
+					_ctx.fillRect(_sx, 0, _cspl, 2);
+					_sx += _cspl + 4;
+				}
+			}
+		});*/
+		
+		_ctx.translate(0, -50);
+		
+		_ctx.fillRect(-5, 0, 10, 2); // cross
+		_ctx.fillRect(-1, -5, 2, 15);
+		
+		if(i % 2 == 0)
+		{
+			// removing pieces to make broken graves
+			_ctx.globalCompositeOperation = 'destination-out';
+			_ctx.fillStyle = 'black';
+			_ctx.beginPath();
+			_ctx.moveTo(-25, 0);
+			var _splt = _13RandPick([2,3]);
+			for(var j = 0; j < _splt; j++)
+			{
+				_ctx.lineTo((j + 1) * 50 / _splt - 25, _13RandBetween(-20, 20))
+			}
+			_ctx.lineTo(35, -50);
+			_ctx.lineTo(-35, -50);
+			_ctx.closePath();
+			_ctx.fill();
+		}
+
+		_retObj['grave_' + i] = _canvas;
+	})
+	
+	/******************* 
+	 * LANDSCAPE START *
+	 *******************/
+	 
+	var _fw = 1920; // anim width
+	var _fh = 1080; // anim height
+	 
+	var _canvas = _13Canv(_fw, _fh);
+	
+	_13Path(_canvas, { c: '#020408', p: [ // sky
+		[ 'rect', 0, 0, _fw, _fh ]
+	]});
+
+	_13Rep(50, function() { // spamming stars
+		_13Path(_canvas, { c: 'white', p: [
+			[ 'arc', _13Rand() * _fw, _13Rand() * _fh, _13Rand() * _fh * 0.003 ]
+		]});
+	});
+	
+	var _hillsc = ['#050b21', '#04091a'];
+
+	for(var j = 0; j < 2; j++)
+	{
+		var i = j / 2;
+
+		_13Path(_canvas, { c: _hillsc[j], p: [
+			[ 0.3 - i, 0.6 ],
+			[
+				'bez',
+				0.8 - i, 0.1 + 0.3 * i,
+				0.8 - i, 0.1 + 0.3 * i,
+				1.3 - i, 0.6
+			]
+		]}, _fw);
+	}
+	
+	_retObj.landscape = _canvas;
+	
+	/*****************
+	 * LANDSCAPE END *
+	 *****************/
+	 
+	 // CLOUDS
+	 
+	var _canvas = _13Canv(2880, 320);
+	
+	var _ctx = _canvas.getContext('2d');
+	var _bGrad = _13Gradient(192, '#000000', '#9999ff', 255, 0.1, 180);
+
+	_13Rep(14, function(i) {
+		var _cScale = (i == 0 || i == 13 ? 0.7 : _13RandBetween(1, 1.4));
+	
+		_ctx.save();
+		_ctx.globalCompositeOperation = 'multiply';
+		_ctx.translate((i + 1) * 192, 0);
+		_ctx.scale(_cScale, _cScale);
+		_ctx.drawImage(_bGrad, -192, -192);
+		_ctx.restore();
+	});
+
+	_retObj.clouds = _canvas;
+	
+	 // RAIN
+	 
+	var _canvas = _13Canv(30, 2);
+
+	_13Path(_canvas, { c: 'rgba(127,127,127,0.5)', p: [ [ 'rect', 0, 0, 30, 2 ] ]});
+
+	_retObj.rain = _canvas;
+	
+	return _retObj;
+}
+	
+function _13SoundGen() {	
+	var _retObj = {};
+	
+	for(var i in SBData)
+	{
+		var _player = new CPlayer();
+		var _song = SBData[i]
+		
+		_player.init(_song);
+		while(_player.generate() < 1) {};
+		
+		var _src = URL.createObjectURL(new Blob([_player.createWave()], {type: "audio/wav"}));
+	
+		var _audioarr = [];
+		
+		_13Rep(10, function () {
+			_audioarr.push(new Audio(_src));
+		})
+		
+		_retObj[i] = {
+			arr: _audioarr,
+			ind: 0,
+			play: function() {
+				this.arr[this.ind].play();
+				this.ind = (this.ind + 1) % 10;
+			}
+		}
+	}
+	
+	return _retObj;
+}
+
+
+var SBData = {
+	'swing': {
+      songData: [
+        { // Instrument 0
+          i: [
+		  0, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          92, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          92, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          140, // NOISE_VOL
+          28, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          39, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          2, // FX_FILTER
+          24, // FX_FREQ
+          157, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [147],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 3,  // Rows per pattern
+      endPattern: 2  // End pattern
+    },
+	'hit': {
+	  songData: [
+        { // Instrument 0
+          i: [
+          0, // OSC1_WAVEFORM
+          50, // OSC1_VOL
+          92, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          92, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          255, // NOISE_VOL
+          0, // ENV_ATTACK
+          17, // ENV_SUSTAIN
+          44, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          2, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          0, // LFO_FX_FREQ
+          2, // FX_FILTER
+          18, // FX_FREQ
+          100, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [99],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 3,  // Rows per pattern
+      endPattern: 2  // End pattern
+    },
+	'block': {
+	  songData: [
+        { // Instrument 0
+          i: [
+		  3, // OSC1_WAVEFORM
+          30, // OSC1_VOL
+          128, // OSC1_SEMI
+          0, // OSC1_XENV
+          3, // OSC2_WAVEFORM
+          30, // OSC2_VOL
+          89, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          80, // NOISE_VOL
+          0, // ENV_ATTACK
+          5, // ENV_SUSTAIN
+          47, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          0, // LFO_FX_FREQ
+          0, // FX_FILTER
+          25, // FX_FREQ
+          0, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [180],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 6,  // Rows per pattern
+      endPattern: 5  // End pattern
+    },
+	'shoot': {
+	  songData: [
+        { // Instrument 0
+          i: [
+          0, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          92, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          92, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          255, // NOISE_VOL
+          0, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          61, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          131, // LFO_AMT
+          10, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          2, // FX_FILTER
+          24, // FX_FREQ
+          0, // FX_RESONANCE
+          0, // FX_DIST
+          194 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [206],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 3,  // Rows per pattern
+      endPattern: 2  // End pattern
+    },
+	'miss': {
+	  songData: [
+        { // Instrument 0
+          i: [
+		  0, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          128, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          119, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          150, // NOISE_VOL
+          20, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          64, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          0, // LFO_FX_FREQ
+          2, // FX_FILTER
+          39, // FX_FREQ
+          0, // FX_RESONANCE
+          0, // FX_DIST
+          39 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [123],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 3,  // Rows per pattern
+      endPattern: 2  // End pattern
+    },
+	'rev': {
+	  songData: [
+        { // Instrument 0
+          i: [
+		  0, // OSC1_WAVEFORM
+          255, // OSC1_VOL
+          97, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          255, // OSC2_VOL
+          118, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          0, // NOISE_VOL
+          0, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          90, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          1, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          0, // LFO_FX_FREQ
+          2, // FX_FILTER
+          50, // FX_FREQ
+          0, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [120],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 6,  // Rows per pattern
+      endPattern: 5  // End pattern
+    },
+	'over': {
+	  songData: [
+        { // Instrument 0
+          i: [
+		  0, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          92, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          92, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          255, // NOISE_VOL
+          0, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          196, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          1, // LFO_WAVEFORM
+          81, // LFO_AMT
+          7, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          3, // FX_FILTER
+          7, // FX_FREQ
+          190, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [120],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 32,  // Rows per pattern
+      endPattern: 31  // End pattern
+    },
+	'thunder': {
+	  songData: [
+        { // Instrument 0
+          i: [
+		  2, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          92, // OSC1_SEMI
+          0, // OSC1_XENV
+          2, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          92, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          255, // NOISE_VOL
+          0, // ENV_ATTACK
+          0, // ENV_SUSTAIN
+          155, // ENV_RELEASE
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          2, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          0, // LFO_FX_FREQ
+          2, // FX_FILTER
+          14, // FX_FREQ
+          0, // FX_RESONANCE
+          0, // FX_DIST
+          255 // FX_DRIVE
+          //0, // FX_PAN_AMT
+          //0, // FX_PAN_FREQ
+          //0, // FX_DELAY_AMT
+          //0 // FX_DELAY_TIME
+          ],
+          // Patterns
+          p: [1],
+          // Columns
+          c: [
+            {n: [120],
+             f: []}
+          ]
+        }
+      ],
+      rowLen: 5513,   // In sample lengths
+      patternLen: 32,  // Rows per pattern
+      endPattern: 31  // End pattern
+    }
+}
+
+
+</script>
+		<script>
+/** function that draws HUD and title/game over/finish screens */
+
+function _13HUD(_ctx, _player, _world) {
+	var _overDelay = 5000;
+	var _flipTime = 10000;
+	
+	if(_world.status == 1) // game running
+	{
+		_ctx.fillStyle = 'rgba(0,0,0,' + _13Max(0, 1 - _world.sttime / 500) + ')';
+		_ctx.fillRect(0, 0, 1920, 1080);
+	
+		_ctx.save();
+	
+		var _topd = (_player.revpow != null? 75 : 50);
+		
+		_ctx.translate(960, 1080 - _topd);
+
+		_13Path(_ctx, { c: 'black', p: [
+			[ 'rect', -100, 0, 200, 75 ]
+		]});
+		
+		// health bar
+		_13Path(_ctx, { c: 'red', p: [
+			[ 'rect', -99, 1, 198 * _player.health.perc, 48 ]
+		]});
+
+		if(_player.revpow != null) // revpower bar
+		{
+			_13Path(_ctx, { c: 'white', p: [
+				[ 'rect', -99, 50, 198 * _player.revpow.perc, 24 ]
+			]});
+		}	
+
+		_ctx.restore();
+	}
+	else // game not running: title/game over/finish
+	{
+		var _text = [ // title
+			'Developed for JS13K by morazor',
+			'[click to start]',
+			'The Cursed',
+			[ 'Mir', 'Ror' ],
+			[ 'A valiant knight', 'A vicious villain' ],
+			[ 'To break free from the curse', 'The mirror has been broken' ],
+			[ 'Fight with valour', 'Slay the nemesis' ]
+		]
+		
+		if(_world.status == 2) // game over
+		{
+			_text = [ 
+				'',
+				'[reload to play again]',
+				'You have died, fighting for the right to be',
+				[ 'Your', 'Self' ]
+			]
+		}
+		else if(_world.status == 3) // finish
+		{
+			_text = [ 
+				'',
+				'[reload to play again]',
+				'You are finally free to live your life',
+				[ 'Your', 'Way']
+			]
+		}
+	
+		_ctx.save();
+		_ctx.beginPath();
+		
+		if(_world.status != 0) { // game over/finish screen appear after a delay
+			_ctx.globalAlpha = _13Max(0, (_world.sttime - _overDelay) / 500);
+			
+			_ctx.fillStyle = 'rgba(0,0,0,0.5)';
+			_ctx.fillRect(0, 0, 1920, 1080);
+		}
+		else {
+			_ctx.fillStyle = 'black';
+			_ctx.fillRect(0, 0, 1920, 1080);
+			_ctx.globalAlpha = _world.sttime / 500;
+		}
+
+		_ctx.fillStyle = '#bbbbbb';
+		
+		_ctx.translate(960, 1080);
+		
+		_ctx.textAlign = 'center';
+		
+		_ctx.font = '24px monospace';
+		_ctx.fillText(_text[0], 0, -20); // bottom line, ie: credits in title screen
+		
+		_ctx.translate(0, -240);
+		
+		_ctx.fillText(_text[1], 0, -20); // call to action line (click to start, reload to play again)
+
+		_ctx.textBaseline = 'middle';
+		
+		if(_world.status == 0) _ctx.font = '80px serif'; // gray text over main text
+		else _ctx.font = '40px serif';
+		
+		_ctx.translate(0, -450);
+
+		_ctx.fillText(_text[2], 0, -100);
+
+		if(_world.status != 3)
+		{
+			// flipping text on title and game over
+			var _flipPerc = ((_world.status == 0 ? 0 : _overDelay) + _world.sttime % _flipTime) / _flipTime;
+
+			if(_13RandBetween(-0.2, 0.2) > _13Cos(_flipPerc * PI2 - 1.3))
+			{
+				_ctx.scale(-1, 1);
+			}
+		}
+		
+		_13Each(_text, function(_ctext, i) {
+			if(i > 2) {
+				_ctx.save();
+				
+				var _ch = (i > 3 ? 36 : 136)
+				
+				_ctx.fillRect(-1, -_ch / 2, 2, _ch);
+				
+				_ctx.font = _ch + 'px serif';
+
+				_ctx.fillStyle = 'white';
+				_ctx.textAlign = 'right';
+				
+				// i used to stroke a black line around to make it thinner but i need space :<
+				
+				//_ctx.strokeStyle = 'black';
+				//_ctx.lineWidth = 0.5;
+				
+				_13Each(_text[i], function (_ct, j) {
+					if(j > 0) {
+						_ctx.scale(-1, 1);
+						if(_world.status != 3) _ctx.fillStyle = 'red';
+					}
+					
+					_ctx.fillText(_text[i][j], -20, 0);
+					//if(i > 3) _ctx.strokeText(_text[i][j], -20, 0);
+				});
+				
+				_ctx.restore();
+				_ctx.translate(0, (i > 3 ? _ch : _ch * 1.5));
+			}
+		});
+		
+		_ctx.restore();
+	}
+	
+	if(_world.status != 0)
+	{
+		// progress bar
+		_ctx.save();
+		
+		_ctx.translate(960, 80);
+		_ctx.rotate(-PI / 2);
+		
+		_13Path(_ctx, { c: 'rgba(0,0,0,0.5)', p: [
+			[ 'arc', 0, 0, 70 ]
+		]});
+		
+		if(_world._wadv > 0) {
+			_13Path(_ctx, { c: 'red', p: [
+				[ 0, 0 ],
+				[ 'arc', 0, 0, 69, 0, PI2 * _world._wadv ]
+			]});
+		}
+		
+		if(_world._wadv - _world._wlive > 0) {
+			_13Path(_ctx, { c: 'white', p: [
+				[ 0, 0 ],
+				[ 'arc', 0, 0, 69, 0, PI2 * (_world._wadv - _world._wlive) ]
+			]});
+		}	
+		
+		_ctx.restore();
+	}
+}
+</script>
+		<script>
+/** base classes for bodies and animations **/
+
+function _13Sprite(bTexture) {
+	// main class for animations and images, stores both things
+	if(bTexture == null || bTexture.skel == null) return bTexture;
+	else {
+		var _retObj = {
+			width: bTexture.w,
+			height: bTexture.h,
+			skel: _13SkelClone(bTexture.skel),
+			anim: _13ObjClone(bTexture.anim, true),
+			trail: bTexture.trail
+		}
+		
+		var _fxCanv = _13Canv(bTexture.w, bTexture.h)
+		var _fxctx = _fxCanv.getContext('2d');
+		
+		// ANIMATION HANLDING
+		return _13ObjExtend(_retObj, {
+			play: function(animName, animSpeed, animCoeff) {
+				for(var i in this.anim)
+				{
+					var _cAnim = this.anim[i];
+					if(i != animName) {
+						// turns off other animation on the same layer
+						if(_cAnim.layer == this.anim[animName].layer) _cAnim.on = false;
+					}
+					else {
+						if(!_cAnim.on)
+						{
+							_cAnim.on = true;
+							_cAnim.time = 0;
+						}
+						
+						if(animSpeed != null) _cAnim.speed = animSpeed;
+						else _cAnim.speed = 1;
+						
+						if(animCoeff != null) _cAnim.coeff = animCoeff;
+						else _cAnim.coeff = 1;
+					}
+				}
+			},
+			stop: function(animName) {
+				this.anim[animName].on = false;
+			},
+			refresh: function(timePassed) {
+				// refreshing skeletons poses
+				var _frSkel = _13SkelClone(this.skel);
+
+				for(var i in this.anim)
+				{
+					var _cAnim = this.anim[i];
+					
+					if(_cAnim.on) {
+						_cAnim.time += timePassed * _cAnim.speed;
+						
+						var _ap = _cAnim.time / _cAnim.dur;
+						
+						// default case: animations playing once and remaining at the last frame, ie: blocking
+						
+						if (_cAnim.reset && _ap > 1) { // animations playing just once, ie: attacks
+							this.stop(i);
+						}
+						else {
+							if(_cAnim.loop) {
+								if(typeof _cAnim.loop == 'number' && _ap > 1)
+								{
+									// animations with partial loops, ie: jump
+									// first part on animation gets player once, second part is looped
+									_ap -= 1;
+									_ap = _cAnim.loop + ((_ap * 1000) % (_cAnim.loop * 1000)) / 1000;
+								}
+								else  _ap -= Math.floor(_ap); // regular loop, ie: run, stand
+							}
+							else {
+								_ap = _13Min(1, _ap);
+							}
+							
+							var _ac = _cAnim.coeff;
+							// coeff is a parameter that can be passed to animation for internal calculations
+							// for example: angle with for walking/running, thrusting or swinging attack
+
+							if(_cAnim.chain) // animation chains, ie: attack telegraph, actual attack
+							{
+								var _splSum = 0;
+								_13Each(_cAnim.chain.split, function(_cspl, i) {
+									if(_splSum + _cspl >= _ap)
+									{
+										_ap -= _splSum;
+										_ap /= _cspl;
+					
+										_cAnim.chain.trans[i](_frSkel, _ap, _ac);
+										
+										return true;
+									}
+									else _splSum += _cspl;
+								});
+							}
+							else
+							{
+								_frSkel = _cAnim.trans(_frSkel, _ap, _ac);
+							}
+						}
+					}
+				}
+			
+				// for smoother transitions, frames are averaged with the last frame played
+				if(this.lastFrame != null && timePassed > 0) _13SkelAverage(_frSkel, this.lastFrame, 1 - Math.pow(0.3, timePassed / 30));
+				this.lastFrame = _frSkel;
+			},
+			render: function(tContext, posX, posY) {
+				if(this.trail != null) { // trail effect for reversed player
+					_13SkelDraw(_fxctx, this.lastFrame);
+					
+					_fxctx.save();
+					_fxctx.fillStyle = this.trail;
+					_fxctx.globalAlpha = 0.65;
+					_fxctx.globalCompositeOperation = 'source-in';
+					_fxctx.fillRect(0, 0, _fxCanv.width, _fxCanv.height);
+					_fxctx.restore();
+
+					tContext.drawImage(_fxCanv, posX + _13RandBetween(-3, 3), posY + _13RandBetween(-3, 3));
+				}
+
+				if(this.skip > 0)
+				{
+					// skip frames on player reverse (only the trail effect is visible)
+					this.skip--;
+				}
+				else
+				{
+					tContext.save();
+					tContext.translate(posX, posY);
+					_13SkelDraw(tContext, this.lastFrame);
+					tContext.restore();
+				}
+			}
+		})
+	}
+}
+
+function _13Body(_world, bName, bW, bH) {
+	// base class for physics stuff
+	if(typeof bName == 'string')
+	{
+		var bTexture = _13Sprite(_13MediaTextures[bName]); // don't use new, always return empty object if function returns null
+	}
+	else {
+		var bTexture = bName;
+		bName = '';
+	}
+	
+	var _cCanvas = bTexture;
+	
+	if(bW == null || bH == null)
+	{
+		if(bTexture == null)
+		{
+			bW = 0;
+			bH = 0;
+		}
+		else {
+			bW = bTexture.width;
+			bH = bTexture.height;
+		}
+	}
+	else if(bTexture != null) { // repeat texture on size, used for walls with rounded corners regardless of wall's size
+		var _cCanvas = _13Canv(bW, bH);
+		
+		var _cContext = _cCanvas.getContext('2d');
+		
+		_cContext.drawImage(bTexture, 0, 0, 50, 50, 0, 0, 50, 50);
+		_cContext.drawImage(bTexture, bTexture.width - 50, 0, 50, 50, _cCanvas.width - 50, 0, 50, 50);
+		
+		for(var i = 50; i < _cCanvas.width - 50; i += 50)
+		{
+			_cContext.drawImage(bTexture, 50, 0, 50, 50, i, 0, 50, 50);
+		}
+		
+		for(var i = 0; i < _cCanvas.width; i += 50)
+		{
+			for(var j = 50; j < _cCanvas.height; j += 50)
+			{
+				_cContext.drawImage(bTexture, 50, 50, 50, 50, i, j, 50, 50);
+			}
+		}
+	}
+
+	var lightC = [_13MediaLights[bName], _13MediaLights['rev_' + bName]];
+	
+	_13Rep(2, function(i) {
+		// creating light textures from color value
+		if(lightC[i] != null)
+		{
+			lightC[i] = _13Gradient(lightC[i].r, lightC[i].c, null, 80, 2, 0);
+		}
+	});
+	
+	var revTexture = _13Sprite(_13MediaTextures['rev_' + bName]);
+	if(revTexture != null) {
+		revTexture.anim = _cCanvas.anim;
+	}
+
+	var _retObj = {
+		name: bName,
+		texture: _cCanvas,
+		light: lightC[0],
+		w: bW,
+		h: bH,
+		pos: [0, 0],
+		vel: [0, 0],
+		acc: [0, 0],
+		rot: 0,
+		rotvel: 0,
+		fixed: true,
+		facing: true,
+		bounce: 0,
+		frict: 1,
+		grav: 1,
+		collide: false,
+		overlap: false,
+		onCollide: function () {},
+		onOverlap: function () {},
+		dead: false,
+		lifespan: null,
+		die: function(bullet) {
+			this.dead = true;
+			this.onDie(bullet);
+		},
+		undie: function(ls) {
+			this.dead = false;
+			this.lifespan = ls;
+		},
+		onDie: function () {
+		},
+		block: {
+			u: false,
+			d: false,
+			l: false,
+			r: false
+		},
+		beforeUpdate: function() {},
+		afterUpdate: function() {},
+		beforeCollide: function() { return true; },
+		afterRefresh: function() {},
+		scale: 1,
+		alpha: 1,
+		autorot: false, // if true body texture is rotated according to moving speed, ie: blood or rain
+		canrev: true,
+		revved: false,
+		rev: function () {
+			this.revved = !this.revved;
+
+			if(this.revved) {
+				this.texture = this.baserev.texture[1];
+				if(this.texture) this.texture.skip = 5;
+				this.light = this.baserev.light[1];
+			}
+			else
+			{
+				this.texture = this.baserev.texture[0];
+				this.light = this.baserev.light[0];
+			}
+			
+			if(this.onRev != null) this.onRev();
+		},
+		baserev: {
+			texture: [_cCanvas, revTexture],
+			light: lightC
+		}
+	};
+	
+	_world.bodies.push(_retObj);
+	
+	return _retObj;
+}
+
+function _13LimVal(maxval, cval)
+{
+	// helper class for limited valued (health, revpower)
+	if(cval == null) cval = maxval;
+	
+	return {
+		c: cval,
+		max: maxval,
+		perc: cval / maxval,
+		add: function(aval) {
+			this.c = _13Max(0, _13Min(this.c + aval, this.max));
+			this.perc = this.c / this.max;
+		}
+	}
+}
+</script>
+		<script>
+/** class for particle effects **/
+
+function _13Particles(_world, bName, maxNum) {
+	var _pList = [];
+	for(var i = 0; i < maxNum; i++)
+	{
+		var _cBody = _world.addBody(bName);
+		_cBody.fixed = false;
+		_cBody.die();
+		_pList.push(_cBody);
+	}
+	
+	var _retObj = {
+		pos: [0, 0],
+		vel: [0, 0],
+		rot: 0,
+		rotvel: 0,
+		scale: 1, 
+		alpha: 1,
+		list: _pList,
+		rnd: { // rnd props gets multiplied by -1 < random < 1 and summed with the base ones
+			pos: [0, 0],
+			vel: [0, 0],
+			rot: 0,
+			rotvel: 0,
+			scale: 0, // all rnd props get summed with base, so i need 0 here
+			alpha: 0
+		},
+		grav: 1,
+		lifespan: 350,
+		bounce: 1,
+		freq: 0,
+		on: false,
+		fx: {}, // used for changing props according to lifespan remaining
+		update: function(timePassed)
+		{
+			if(this.link) // linked to some body (ie: wisps)
+			{				
+				this.on = !this.link.dead;
+
+				if(this.on)
+				{
+					for(var i in this.pos)
+					{
+						this.pos[i] = this.link.pos[i];
+						this.vel[i] = this.link.vel[i] * 0.65;
+					}
+					
+					this.alpha = this.link.alpha;	
+				}				
+			}
+			
+			if(this.on)
+			{
+				// if on is a number: emit that number of particles
+				// if on is boolean: emit continously/explode all particles if freq == 0
+				var _pnum = 0;
+				var _em = this;
+				
+				if(this.freq <= 0) // explosion
+				{
+					if(typeof this.on == 'number') _pnum = this.on;
+					else _pnum = this.list.length;
+					this.on = false;
+				}
+				else{
+					if(this._lastEmit == null) this._lastEmit = 0;
+					this._lastEmit += timePassed;
+				
+					_pnum = Math.floor(this._lastEmit / this.freq);
+					this._lastEmit = this._lastEmit % this.freq;
+					
+					if(typeof this.on == 'number') {
+						if(this.on <= _pnum) {
+							_pnum = this.on;
+							this.on = false;
+						}
+						else this.on -= _pnum;
+					}
+				}
+
+				_13Rep(_pnum, function () {
+					_13Each(_em.list, function (_cP) {
+						if(_cP.dead)
+						{
+							_13ObjExtend(_cP, {
+								dead: false,
+								lifespan: _em.lifespan,
+								grav: _em.grav,
+								collide: _em.collide,
+								bounce: _em.bounce,
+								autorot: _em.autorot,
+								start: {},
+								beforeUpdate: function () {
+									for(var i in _em.fx)
+									{
+										var _bp = this.lifespan / _em.lifespan; // 1 to 0
+										this[i] = this.start[i] * Math.pow(_bp, 0.5);
+									}
+								},
+								onCollide: function() {
+									if(_em.diecoll) this.die();
+								}
+							});
+							
+							for(var i in _em.rnd)
+							{
+								if(_cP[i].length != null)
+								{
+									_13Rep(2, function(j) {
+										_cP[i][j] = _em[i][j] + _13RandBetween(-1, 1) * _em.rnd[i][j];
+									});
+								}
+								else {
+									_cP[i] = _em[i] + _13RandBetween(-1, 1) * _em.rnd[i];
+									_cP.start[i] = _cP[i];
+								}
+							}
+							
+							return true;
+						}
+					});
+				});
+			}
+		}
+	}
+	
+	_world.particles.push(_retObj);
+	
+	return _retObj;
+}
+
+</script>
+		<script>
+/** base class for actors **/
+
+function _13Actor(_world, bName, bW, bH, bType) {
+	var _retObj = _world.addBody(bName, bW, bH);
+	
+	var _isMelee = bType == 'melee';
+	
+	var _spnam = (_isMelee ? 'sparks' : 'sparks_' + bName);
+	var _pgrav = (_isMelee ? 1 : 0);
+	
+	var _sparks = _13Particles(_world, _spnam, 10); // particles for blocked attacks
+	_13ObjExtend(_sparks, {
+		grav: _pgrav,
+		collide: 'wall',
+		fx: { scale: 1, alpha: 1 }
+	});
+	
+	_sparks.rnd.vel = [350, 350]
+
+	var _blood = _13ObjExtend(_13Particles(_world, 'blood_' + bName, 5), { // particles when it gets hit
+		grav: _pgrav,
+		fx: { scale: 1 }
+	});
+	
+	_blood.rnd.scale = 0.5;
+
+	if(bName == 'player' || bName == 'rev_player') {
+		_blood.autorot = true;
+	}
+	else {
+		_blood.rnd.rot = PI;
+		_blood.rnd.rotvel = 10;
+	}
+	
+	_blood.rnd.vel = [200, 200]
+	
+	if(!_isMelee) {
+		_blood.fx.alpha = 1;
+	}
+	
+	_retObj.bullets = [];
+	_13Rep(_isMelee ? 15 : 2, function() {
+		var _cbul = _world.addBody('bullet_' + bName);
+		_13ObjExtend(_cbul, {
+			fixed: false,
+			grav: 0,
+			w: 25,
+			h: 25,
+			dead: true,
+			overlap: true,
+			owner: _retObj,
+			scale: (_isMelee ? 0.5 : 1), // to avoid creating different size textures based on type... space limit :<
+			dammod: 1, // useful for damage normalization for different speed swing animations
+			onOverlap: function (tbod) {
+				_retObj.onHit(tbod, this);
+			}
+		});
+		
+		_retObj.bullets.push(_cbul);
+	});
+	
+	var _lev = bName.match(/\d$/);
+	if(_lev != null) _lev = parseInt(_lev[0], 10);
+	
+	var _maxHealth = (_isMelee ? 100 + 100 * _lev : 10 + 80 * _lev)
+	
+	_13ObjExtend(_retObj, {
+		fixed: false,
+		type: bType,
+		level: _lev,
+		lastai: 0, // last AI check
+		faction: (bName == 'player' ? 0 : 1),
+		awake: false,
+		stopatk: false,
+		didatk: 0,
+		health: _13LimVal(_maxHealth), // should go in melee-actor
+		damval: (_isMelee ? 2 : 25),
+		atkspeed: 1,
+		speed: 400,
+		revmult: 1, // originally used to store the bonus when reversed, i planned to change the bonus according to hps of the player
+					// now it's just a general multiplier used for moving speed, attack speed, damage also for mobs
+		collide: true,
+		damage: function(bullet) {		
+			// SUSTAIN DAMAGE
+			if(!this.dead)
+			{
+				var _cdam = bullet.owner.damval * bullet.owner.revmult * bullet.dammod;
+				var _this = this;
+				
+				if(this.revved) {
+					var _maxh = _13Min(this.revpow.c, _cdam); // maximum convertible damage is current rewpow
+					this.revpow.add(-_maxh); 
+					this.health.add(_maxh);
+					this.health.add(_maxh - _cdam); // apply exceeding damage
+				}
+				else this.health.add(-_cdam);
+				
+				_13Rep(2, function(i) {
+					_blood.pos[i] = (bullet.pos[i] + _this.pos[i] * 2) / 3;
+
+					_blood.vel[i] = _this.vel[i] * 1.5;
+				});
+				
+				_blood.on = 3;
+				
+				if(this.health.c <= 0) {
+					this.die(bullet);
+				}
+				else this.onDamage(bullet);
+			}
+		},
+		pushback: function (tbod, _pushc) {
+			// PUSHBACK
+			if(_isMelee)
+			{
+				this.vel[0] = (this.pos[0] > tbod.pos[0]) ? (300) : (-300) * _pushc;
+				this.vel[1] = -120 * _pushc;
+			}
+			else{
+				var _pusha = _13Ang(this.pos, tbod.pos);
+				this.vel[0] = _13Cos(_pusha) * 300 * _pushc;
+				this.vel[1] = _13Sin(_pusha) * 300 * _pushc;
+			}
+		},
+		onHit: function(tbod, bullet)
+		{
+			// HITTING SOMETHING
+			var _stopped = false;
+			if(tbod.name == 'wall')
+			{
+				_stopped = true;
+			}
+			else if(tbod.faction != null && tbod.faction != this.faction)
+			{
+				bullet.die();
+				
+				var _atkbod = bullet;
+				if(_isMelee) _atkbod = this;
+
+				if(tbod.isshield) {
+					var _watchang = Math.atan2(tbod.action.watch[1], tbod.action.watch[0]);
+					
+					// the parry angle is different from _watchang
+					// basically, i don't want the player to parry to the ground
+					// watch up is - PI / 2, so let's make it zero
+					
+					_watchang = (_watchang + PI * 4.5) % (PI2); // now angle is 0 to PI * 2
+						
+					if(_watchang > PI) _watchang = _watchang - PI2; // now it's - PI to PI
+					
+					// now let's reduce the difference
+					
+					_watchang *= 0.8;
+					var _bonusAngle = Math.abs(_watchang * 0.6); // bigger horizontal shield
+					
+					// and back
+					
+					_watchang -= PI / 2;
+					
+					var _pang = 1.4 + _bonusAngle;
+					
+					var _atkang = _13Ang(_atkbod.pos, tbod.pos);
+
+					// let's not mess up with angles. hit is parried if is in watch +- _pang / 2
+					// so _watchang - _pang / 2 is my zero and _atkang must be > 0 and < _pang
+					
+					_watchang -= _pang / 2;
+
+					_atkang = (_atkang - _watchang + PI * 4) % (PI2);
+
+					
+					if(_atkang > 0 && _atkang < _pang) { // BLOCKED
+						_stopped = true;
+						
+						tbod.shnrg.add(-1);
+						tbod.pushback(_atkbod, 0.3 * this.revmult);
+						
+						if(_isMelee) this.pushback(tbod, 0.7 * tbod.revmult);
+					}
+				}
+				
+				if(!_stopped) {
+					tbod.pushback(_atkbod, this.revmult);
+					tbod.damage(bullet);
+				
+					if(_isMelee)
+					{
+						if(!bullet.owner._sndatk.hit) {
+							bullet.owner._sndatk.hit = true;
+							_13MediaSounds.hit.play();
+						}
+					}
+					else _13MediaSounds.hit.play();
+				}
+			}
+			
+			if(_stopped)
+			{
+				_sparks.on = 5;
+				bullet.die();
+				
+				this.stopatk = true;
+				
+				_sparks.pos = _13ObjClone(bullet.pos);
+				
+				if(_isMelee) {
+					if(!bullet.owner._sndatk.block) {
+						bullet.owner._sndatk.block = true;
+						_13MediaSounds.block.play();
+					}
+				}
+				else _13MediaSounds.miss.play();
+			}
+		},
+		beforeCollide: function (tbod) {
+			// removed collision with the player
+			// so there's a way to escape insta-killing sandwiches
+			return tbod.type != this.type;
+		},
+		onDamage: function() {},
+		onDie: function() {}
+	});
+	
+	_world.actors.push(_retObj);
+	
+	return _retObj;
+}
+</script>
+		<script>
+/** class for melee actors (the player, the skeletons and the nemesis **/
+
+function _13ActorMelee(_world, bName, bW, bH) {
+	var _retObj = _13Actor(_world, bName, bW, bH, 'melee');
+
+	_retObj.w *= 0.17;
+	_retObj.h *= 0.45;
+	
+	var _bulFrames = 3;
+	
+	_13Each(_retObj.bullets, function(_cbul) {
+		_cbul.afterUpdate = function (timePassed) {
+			var _bulLife = timePassed * _bulFrames;
+			this.lifespan = _13Min(this.lifespan, _bulLife);
+			this.alpha = 0; // glow effect on sword requires that bullets get hidden after the first frame
+		}
+	});
+	
+	var _didJump = false;
+	var _plSpeed;
+	var _plJump = 600;
+	
+	var _atkType;
+	var _atkTime;
+	var _preAtkTime;
+	var _atkSpeed;
+
+	if(bName == 'player')
+	{
+		_13ObjExtend(_retObj, {
+			atkspeed: 1.2,
+			damval: 5,
+			health: _13LimVal(300),
+			revpow: _13LimVal(100, 0), // curse energy (reverse power)
+			onRev: function() { // when it is reversed, also the bullets get reversed
+				_13Each(this.bullets, function(_cbul) {
+					_cbul.rev();
+				});
+			}
+		});
+	}
+
+	return _13ObjExtend(_retObj, {
+		onDie: function() {
+			_13Each(this.bullets, function(_cbul) {
+				_cbul.die();
+			});
+
+			var _vx = this.vel[0] * 0.5;
+			var _mob = this;
+			
+			_13SkelAllBones(this.texture.skel, function (tb) {		
+				if(tb.texture != null && tb.alpha != 0)
+				{
+					// creating the pieces
+					_13ObjExtend(_world.addBody(tb.texture), {
+						name: 'bone',
+						fixed: false,
+						w: tb.size * 0.5,
+						h: tb.size * 0.5,
+						bounce: 0.5,
+						collide: 'wall',
+						lifespan: 20000,
+						afterUpdate: function() {
+							if(this.block.d) this.frict = 7;
+							else this.frict = 1;
+							
+							if(this.lifespan <= 2500) this.alpha = this.lifespan / 2500;
+						},
+						vel: [
+							_13RandBetween(_vx - 50, _vx + 50), 
+							_13RandBetween(-100, 0)
+						],
+						pos: [
+							_mob.pos[0] + _13RandBetween(-0.5, 0.5) * _mob.w,
+							_mob.pos[1] + _13RandBetween(-0.5, 0.5) * _mob.h
+						],
+						rot: _13RandBetween(0, 2.8),
+						rotvel: _13RandBetween(-10, 10)
+					});
+				}
+			});			
+		},
+		action: {
+			move: 0,
+			jump: false,
+			watch: [0, 0],
+			attack: false,
+			block: false
+		},
+		lastgy: 0, // last y value when the player was on the ground. needed for wisps height
+		isattack: false,
+		isshield: false,
+		canshield: _retObj.level != 0,
+		shnrg: _13LimVal(3), // shield energy: AI monsters decrase parry chance when they parry something
+		_sndatk: {}, // ugly property to avoid spamming attack sounds
+		beforeUpdate: function(timePassed) {
+			// REV CHECK
+			
+			if(this.revpow != null)
+			{
+				if(this.revved)
+				{
+					if(this.revpow.perc == 0) {
+						this.rev();
+						_13MediaSounds.rev.play();
+					}
+				}
+				else
+				{
+					this.revpow.add(timePassed / 300);
+					if(this.revpow.perc == 1) {
+						this.rev();
+						_13MediaSounds.rev.play();
+					}
+				}
+				
+				this.revmult = (this.revved ? 1.3 : 1);
+			}			
+
+			_plSpeed = this.speed * this.revmult;
+		
+			var _act = this.action;
+			
+			if(this.block.d) this.lastgy = this.pos[1];
+
+			if(_act.jump) {
+				if(!_didJump)
+				{
+					if(this.block.d) { // JUMP
+						_didJump = true;
+						this.vel[1] = -_plJump;
+					}
+				}
+			}
+			else if(this.block.d) _didJump = false;
+			
+			var _vx = this.vel[0];
+			
+			var _cPVel = ((!this.isshield && ((_vx > 0 && this.facing) || (_vx < 0 && !this.facing))) ? (1) : (0.5)) * _plSpeed;
+				
+			var _brakeTo = _cPVel; // TOO FAST
+			if(this.block.d && (_act.move == 0 || _act.move * _vx < 0)) _brakeTo = 0; // STOPPING
+
+			// MOVING
+			_vx += _act.move * timePassed;
+
+			var _absx = Math.abs(_vx);
+			
+			if(_absx > _brakeTo)
+			{
+				var _brakeM = _13Max(_brakeTo, _absx - timePassed * 2);
+				_vx = (_vx < 0 ? -_brakeM : _brakeM);
+			}
+			
+			this.vel[0] = _vx;
+		},
+		afterUpdate: function(timePassed) {
+			var _act = this.action;
+
+			// always change facing instatly regardless of attacks because AI sometimes gets stuck
+			
+			/*if(!this.isattack) */ this.facing = _act.watch[0] > 0;
+
+			var _wxabs = Math.abs(_act.watch[0]); // need abs on this because of facing handling
+			
+			var _hbrot = Math.atan2(_act.watch[1], _wxabs) * 0.2; // watch direction
+
+			if(!this.block.d)
+			{
+				this.texture.play('jump', this.revmult);
+			}
+			else
+			{
+				var _vx = this.vel[0]
+				
+				if(_vx == 0) this.texture.play('stand', this.revmult);
+				else {
+					var _animSpeed = (((this.facing && _vx > 0) || (!this.facing && _vx < 0)) ? (1) : (-1));
+					this.texture.play('run', _animSpeed * this.revmult, _13Max(0.2, Math.abs(_vx) / _plSpeed));
+				}
+			}
+			
+			// WATCH
+			
+			_13Each(this.baserev.texture, function (_csk) {
+				
+				if(_csk != null)
+				{
+					var _headbone = _csk.skel.bones.head[0];
+				
+					_headbone.rot = PI + _hbrot;
+					
+					if(_act.watch[1] > 0)
+					{
+						_headbone.x = -_hbrot * 15;
+					}
+					else _headbone.x = 0;
+					
+					var _bbone =  _csk.skel.bones.body;
+					_13Each(_bbone, function(_cb) {
+						_cb.rot = _headbone.rot;
+					});
+				}
+			});
+			
+			// ATTACK
+			
+			this.didatk -= timePassed;
+			
+			_atkSpeed = this.atkspeed * this.revmult;
+			
+			var _animatk = this.texture.anim.attack;
+			_atkTime = _animatk.dur / _atkSpeed;
+			_preAtkTime = _animatk.dur * _animatk.chain.split[0] / _atkSpeed;
+			
+			if(this.didatk <= -_atkTime * 0.2) { // attack delay
+				this._sndatk = {};
+				this.isattack = false;
+				if(_act.attack) {
+					this.didatk = _atkTime;
+					this.stopatk = false;
+
+					if(_hbrot < (_didJump ? 0 : -0.20)) _atkType = 1; // high swing
+					else { // middle/low thrust
+						_atkType = _hbrot;
+					}
+				
+					this.texture.play('attack', _atkSpeed, _atkType);
+					
+					this.isattack = true;
+				}
+			}
+			
+			if(this.didatk > 0 && this.stopatk)
+			{
+				this.texture.stop('attack');
+				this.isattack = false;
+			}
+			
+			// BLOCK
+			
+			if(_act.shield && this.didatk <= 0) {
+				this.texture.play('block', this.revmult, _hbrot);
+				this.isshield = true;
+			}
+			else {
+				this.texture.stop('block');
+				this.isshield = false;
+			}
+		},
+		afterRefresh: function(timePassed) {
+			var _this = this;
+			
+			if(this.didatk > timePassed && !this.stopatk && 
+				this.didatk < _atkTime - _preAtkTime) { // let the attack telegraph end
+				
+				if(!this._sndatk.swing) {
+					_13MediaSounds.swing.play();
+					this._sndatk.swing= true;
+				}
+				
+				// spamming bullets along the weapon
+				
+				var _bulnum = 3;
+				
+				var _cSkel = this.texture.lastFrame;
+				var _rotSum = _cSkel.rot;
+				var _pds = [0, 0]; // starting sword point
+				var _pde = [0, 0]; // ending sword point
+				
+				var _dn = ((this.facing) ? (-1) : (1));
+				_13Rep(4, function() {
+					_pds = _13ObjClone(_pde);					
+					
+					_cSkel = _cSkel.link[0];
+					_rotSum += _cSkel.rot;
+					
+					_pde[0] += _dn * (_cSkel.x + _13Sin(_rotSum) * _cSkel.size);
+					_pde[1] += _cSkel.y + _13Cos(_rotSum) * _cSkel.size;
+				})
+						
+				_13Each(this.bullets, function(_cbul) {
+					if(_cbul.dead)
+					{
+						_cbul.undie(timePassed * _bulFrames); // they must stay alive for some time to avoid missed collisions
+						_cbul.alpha = 1;
+						
+						_13Rep(2, function(i) {
+							var _pdd = (_pde[i] - _pds[i]) * (0.1 + 0.3 * _bulnum); // _bulnum is 3 to 1
+							_cbul.pos[i] = _this.pos[i] + _pds[i] + _pdd;
+							
+							/*** 
+							now i have this problem:
+							an attack does damage for each animation frame
+							slower attacks last more frames, so overall they do more damage
+							it shouln't be this way, usually you expect the same damage per attack
+							so i have to normalize damage to get the same damage per attack
+							***/
+							
+							_cbul.dammod = _atkSpeed * timePassed / 30;
+						});
+
+						if(--_bulnum <= 0) return true;
+					}
+				});
+			}
+			
+			_13Each(this.bullets, function(_cbul) {
+				_cbul.vel = _13ObjClone(_this.vel);
+			});
+		}
+	});
+}
+
+</script>
+		<script>
+/** class for ranged enemies (wisps) **/
+
+function _13ActorRanged(_world, bName, bW, bH) {
+	
+	var _auraProps = {
+		grav: -0.5,
+		lifespan: 600,
+		freq: 60,
+		on: true,
+		fx: { scale: 1, alpha: 1 }
+	}
+	
+	var _aura = _13Particles(_world, 'aura_' + bName, 10);	
+	_13ObjExtend(_aura, _auraProps);
+	
+	_aura.rnd.pos = [ 5, 5 ]
+	_aura.rnd.vel[1] = 10;
+
+	// it has no texture, just particles
+	var _retObj = _13Actor(_world, bName, bW, bH, 'ranged');
+	_aura.link = _retObj;
+	
+	_13Each(_retObj.bullets, function(_cbul) {
+		_cbul.w = 20;
+		_cbul.h = 20;
+		
+		var _aura = _13Particles(_world, 'aura_bullet_' + bName, 5);	
+		_13ObjExtend(_aura, _auraProps);
+		_aura.lifespan = 300;
+		_aura.rnd.vel[1] = 50;
+	
+		_aura.link = _cbul;
+	})
+	
+	var _atkTime = 2200;
+	
+	return _13ObjExtend(_retObj, {
+		w: 60,
+		h: 60,
+		grav: 0,
+		collide: 'bullet_player',
+		action: {
+			move: null,
+			watch: [0, 0],
+			attack: false
+		},
+		didatk: 0,
+		onDie: function() {
+		},
+		afterUpdate: function(timePassed) {
+			var _act = this.action;
+			var _this = this;
+			
+			this.facing = _act.watch[0] > 0;
+			
+			var _wdir = Math.atan2(_act.watch[1], _act.watch[0]);
+			
+			this.didatk -= timePassed;
+			
+			 // MOVING
+			var _maxSpeed = 1000 * this.revmult;
+			
+			_13Rep(2, function(i) {
+				if(_act.move != null && Math.abs(_this.vel[i]) < _maxSpeed) 
+					_this.acc[i] = timePassed * _this.revmult * 0.15 * (_act.move[i] - _this.pos[i] - _this.vel[i] / 2);
+				else {
+					_this.acc[i] = 0;
+					_this.vel[i] *= 0.99;
+				}
+			});
+
+			this.alpha = 1 - _13Min(this.level, _13Dist(this.vel, [0, 0]) / 600); // fade effect on wisp 2
+			
+			if(this.didatk <= 0 && _act.attack)
+			{
+				this.didatk = _atkTime / this.revmult; // RANGED ATTACK
+
+				_13Each(this.bullets, function (_cbul) {
+					if(_cbul.dead)
+					{
+						var _adir = _wdir;
+						
+						_cbul.undie(2500);
+
+						_cbul.pos = _13ObjClone(_this.pos);
+						
+						_cbul.vel[0] = _13Cos(_adir) * 600;
+						_cbul.vel[1] = _13Sin(_adir) * 600;
+						
+						return true;
+					}
+				});
+				
+				_13MediaSounds.shoot.play();
+			}
+		}
+	});
+}
+</script>
+		<script>
+/** class handling physics (collisions, movement) and rendering */
+
+function _13World() {	
+
+	function _calcPoints(cBody) {
+		cBody.left = cBody.pos[0] - cBody.w / 2;
+		cBody.right = cBody.pos[0] + cBody.w / 2;
+		cBody.top = cBody.pos[1] - cBody.h / 2;
+		cBody.bottom = cBody.pos[1] + cBody.h / 2;
+	}
+
+	var _lastUpdate = 0;
+
+	var _livebod = [];
+	var _mirror;
+	var _player;
+	
+	return {
+		status: 0,
+		bodies: [],
+		actors: [],
+		particles: [],
+		sttime: 0,
+		setst: function(stnum) {
+			this.status = stnum;
+			this.sttime = 0;
+			_13MediaSounds[(stnum == 1 ? 'rev': 'over')].play();
+		},
+	
+		/*	SEQUENCE EXPLAINED:
+			
+			beforeUpdate: input handling
+			update: movement & collisions
+			afterUpdate: animations setting
+			refresh: skeletons refresh
+			afterRefresh: stuff needing refreshed skeletons
+			render: texture is rendered */
+
+		/*** UPDATE ***/
+	
+		update: function (timePassed) {
+			_lastUpdate += timePassed;
+
+			/* PARTICLES */
+			_13Each(this.particles, function(_cParticles) {
+				_cParticles.update(timePassed);
+			});
+			
+			/* BODIES */
+			_livebod = [];
+
+			_13Each(this.bodies, function(_cBody) {
+				// killing stuff that must die
+				
+				if(_cBody.lifespan != null) {
+					_cBody.lifespan -= timePassed;
+					if(_cBody.lifespan <= 0) {
+						_cBody.lifespan = null;
+						_cBody.die();
+					}
+				}
+				
+				if(!_cBody.dead)
+				{
+					_cBody.beforeUpdate(timePassed);
+					_livebod.push(_cBody);
+				}
+			});
+			
+			_13Each(_livebod, function(_cBody) {
+				
+				// MOVEMENT
+				var _timePassedSec = timePassed / 1000;
+
+				if(!_cBody.fixed)
+				{
+					var _cgrav = _cBody.grav * timePassed; // gravity
+					
+					_cBody.vel[0] += _cBody.acc[0] * _timePassedSec;
+					_cBody.vel[1] += _cBody.acc[1] * _timePassedSec + _cgrav;
+					
+					var _velang = Math.atan2(_cBody.vel[1], _cBody.vel[0]);
+					var _frict = [
+						_cBody.frict * _13Cos(_velang) * timePassed * 0.1, 
+						_cBody.frict * _13Sin(_velang) * timePassed * 0.1
+					]
+					
+					_13Rep(2, function (i) {
+						if(Math.abs(_frict[i]) > Math.abs(_cBody.vel[i])) _cBody.vel[i] = 0;
+						else _cBody.vel[i] -= _frict[i];
+						
+						_cBody.pos[i] += _cBody.vel[i] * _timePassedSec;
+					});
+					
+					if(_cBody.autorot)
+					{
+						_cBody.rot = _velang;
+					}
+					else{
+						var _frict = _cBody.frict * _timePassedSec * (_cBody.rotvel > 0 ? 1 : -1);
+						
+						if(Math.abs(_frict) > Math.abs(_cBody.rotvel)) _cBody.rotvel = 0;
+						else _cBody.rotvel -= _frict;
+					}
+					
+					_cBody.rot += _cBody.rotvel * _timePassedSec;
+					
+					for(var i in _cBody.block) _cBody.block[i] = false;
+				}
+				
+				_calcPoints(_cBody);
+			});
+			
+			// COLLISIONS - incomplete implementation, just for the game's purposes
+			
+			for(var k = 0; k < _livebod.length; k++)
+			{
+				var _r1 = _livebod[k];
+				
+				for(var j = k + 1; j < _livebod.length; j++)
+				{
+					var _r2 = _livebod[j];
+					
+					if((!_r1.fixed || !_r2.fixed) &&
+					((_r1.overlap || _r1.collide == true || _r1.collide == _r2.name) && (_r2.overlap || _r2.collide == true || _r2.collide == _r1.name)) &&
+					(_r1.beforeCollide(_r2) && _r2.beforeCollide(_r1))) {
+					
+						var _overlap = [
+							_13Max(0, _13Min(_r1.right,_r2.right) - _13Max(_r1.left,_r2.left)),
+							_13Max(0, _13Min(_r1.bottom,_r2.bottom) - _13Max(_r1.top,_r2.top))
+						]
+				
+						if(_overlap[0] * _overlap[1] > 0)
+						{
+							if(_r1.overlap || _r2.overlap)
+							{
+								_r1.onOverlap(_r2);
+								_r2.onOverlap(_r1);
+							}
+							else {
+								if(!_r1.autorot) _r1.rotvel *= _r1.bounce;
+								if(!_r2.autorot) _r2.rotvel *= _r2.bounce;
+								
+								var _relVel = {};
+								var _bounce = {};
+								
+								for(var i in _overlap)
+								{
+									_relVel[i] = _r1.vel[i] - _r2.vel[i];
+									_bounce[i] = 
+										((_relVel[i] < 0 && _r1.pos[i] > _r2.pos[i]) || 
+										(_relVel[i] > 0 && _r1.pos[i] < _r2.pos[i]));
+								}
+							
+								if(_bounce[0] && _bounce[1]) // is this check right?
+								{
+									if(_overlap[0] < _overlap[1])
+									{
+										_bounce[1] = false;
+									}
+									else
+									{
+										_bounce[0] = false;
+									}
+								}
+								
+								var _sides = [
+									[ 'l', 'r' ],
+									[ 'u', 'd' ]
+								]
+								
+								_13Rep(2, function(i) {
+									if(_bounce[i])
+									{
+										// _r2 is never fixed: all fixed stuff is added first										
+										// after the removal of collision between player and skeletons _r1 is always fixed
+										
+										_r2.vel[i] = -_r2.bounce * _r2.vel[i];
+									
+										if(_relVel[i] > 0) _r2.pos[i] += _overlap[i];
+										else _r2.pos[i] -= _overlap[i];
+										
+										if(_r2.pos[i] < _r1.pos[i]) _r2.block[_sides[i][1]] = true; // left or up
+										else _r2.block[_sides[i][0]] = true; // right or down
+									}
+								});
+
+								_r1.onCollide(_r2);	
+								_r2.onCollide(_r1);									
+							}
+						}
+					}
+				}
+				
+				_calcPoints(_r1);
+				_calcPoints(_r2);
+			}
+			
+			// REFRESHING skeletons
+			_13Each(_livebod, function(_cBody) {
+				
+				_cBody.afterUpdate(timePassed);
+				if(_cBody.texture != null && _cBody.texture.refresh != null)
+				{
+					_cBody.texture.refresh(timePassed);
+					_cBody.afterRefresh(timePassed);
+				}
+			})
+			
+			/* AI */
+
+			_13Each(this.actors, function(_cact) {
+				_13AI(_cact, _player, timePassed);
+			});
+		},
+		render: function (tCtx, cameraPos) {
+			tCtx.save();
+			
+			var _cc = [Math.round(-cameraPos[0] + tCtx.canvas.width / 2), Math.round(-cameraPos[1] + tCtx.canvas.height / 2)];
+		
+			tCtx.clearRect(0, 0, tCtx.canvas.width, tCtx.canvas.height);
+			
+			tCtx.translate(_cc[0], _cc[1]);
+			
+			var _cameraRect = { 
+				pos: cameraPos,
+				w: 2120, // some items have textures larger than body
+				h: 1280  // should be handled in a better way
+			}
+
+			_calcPoints(_cameraRect);
+			
+			var _lscl = -_13Sin((_lastUpdate % 150) / 300 * PI) * 0.07; // flickering lights	
+
+			// MIRROR
+			
+			// i was rendering this stuff on the mirror's texture, but webkit has a huge performace drop
+			// i don't know why, it should be heavier to do such things on a bigger canvas...
+			
+			var _mrrs = _mirror._basetxt.width;
+			
+			tCtx.save();
+			tCtx.translate(_mirror.pos[0], _mirror.pos[1]);
+			
+			tCtx.drawImage(_mirror._basetxt, - _mrrs / 2, - _mrrs / 2);
+
+			if(!_player.dead && _player.revpow != null) {
+				tCtx.save();
+				
+				tCtx.scale(1.4, 1.4);
+				
+				tCtx.translate(_player.pos[0] - _mirror.pos[0], _player.pos[1] - _mirror.pos[1]);
+
+				var _ri = (_player.revved ? 0 : 1);
+
+				var _crev = _player.baserev.texture[_ri];
+				_crev.refresh(0); // this skips smoothing between frames but it's not very noticeable
+
+				if(!_player.facing) tCtx.scale(-1, 1);
+				
+				_crev.render(tCtx,  - _crev.width / 2,  - _crev.height / 2);
+				
+				var _cl = _player.baserev.light[_ri];
+				
+				tCtx.scale(1 - _lscl, 1 - _lscl);
+				tCtx.drawImage(_cl, - _cl.width / 2, - _cl.height / 2);
+				
+				tCtx.restore();
+			}
+			
+			tCtx.globalCompositeOperation = 'destination-in';
+			tCtx.drawImage(_mirror._basetxt, - _mrrs / 2, - _mrrs / 2);
+			
+			tCtx.restore();
+			
+			if(this.thunder) // whiteout thunder effect
+			{
+				this.thunder = false;
+				tCtx.fillStyle = 'white';
+				tCtx.fillRect(-_cc[0], -_cc[1], tCtx.canvas.width, tCtx.canvas.height);
+			}
+			
+			// MAIN RENDER CYCLE
+			
+			_13Each(this.bodies, function(_cBody) {
+				// not just on livebod because during the update stuff something may be added
+				// it's for melee bullets, they get invisible at the first update and they must be rendered right after being added
+				if(!_cBody.dead) _13Each(['texture', 'light'], function (prop) {
+					var _target = _cBody[prop];
+					
+					if(_target != null && _13RectInters(_cBody, _cameraRect))
+					{
+						tCtx.save();
+						tCtx.translate(_cBody.pos[0], _cBody.pos[1]);
+						tCtx.rotate(_cBody.rot);
+						tCtx.scale(_cBody.scale, _cBody.scale);
+						
+						if(prop == 'light') {
+							tCtx.scale(1 - _lscl, 1 - _lscl);
+						}
+						
+						tCtx.globalAlpha = _cBody.alpha;
+						
+						if(!_cBody.facing) tCtx.scale(-1, 1);
+						
+						var _bpos = [ -_target.width / 2, -_target.height / 2 ];
+						
+						if(_target.render != null)
+						{
+							_target.render(tCtx, _bpos[0], _bpos[1]);
+						}
+						else
+						{
+							tCtx.drawImage(_target, _bpos[0], _bpos[1]);
+						}
+						
+						tCtx.restore();
+					}
+				});
+			});
+			
+			// BODY DEBUG
+			// this stuff is for body and block debug
+			
+			/*
+			for(var i = 0; i < this.bodies.length; i++)
+			{
+				var _cBody = this.bodies[i];
+				
+				if(!_cBody.dead && (_cBody.overlap || _cBody.collide))
+				{
+					tCtx.save();
+					tCtx.translate(_cBody.pos[0], _cBody.pos[1]);
+							
+					tCtx.beginPath();
+					tCtx.strokeStyle = 'rgba(255,200,0,0.3)';
+					tCtx.fillStyle = 'rgba(255,0,0,0.15)'
+					tCtx.fillRect(-_cBody.w / 2, -_cBody.h / 2, _cBody.w, _cBody.h);
+					tCtx.strokeRect(-_cBody.w / 2, -_cBody.h / 2, _cBody.w, _cBody.h);
+					tCtx.stroke();
+					
+					if(_cBody.health != null)
+					{
+						tCtx.save();
+					
+						tCtx.translate(0, -_cBody.h / 2 - 5);
+						tCtx.fillStyle = 'white';
+						tCtx.font = '28px monospace';
+						tCtx.textAlign = 'center';
+						tCtx.fillText(Math.round(_cBody.health.c) + '/' + _cBody.health.max, 0, 0);
+						
+						tCtx.restore();
+					}
+					
+					if(_cBody.canshield)
+					{
+						tCtx.save();
+					
+						tCtx.translate(0, -_cBody.h / 2 - 25);
+						tCtx.fillStyle = 'white';
+						tCtx.font = '28px monospace';
+						tCtx.textAlign = 'center';
+						tCtx.fillText(Math.round(_cBody.shnrg.c) + '/' + _cBody.shnrg.max, 0, 0);
+						
+						tCtx.restore();
+					}
+					
+					if(_cBody.isshield)
+					{
+						var _watchang = Math.atan2(_cBody.action.watch[1], _cBody.action.watch[0]);
+					
+						// the parry angle is different from _watchang
+						// basically, i don't want the player to parry to the ground
+						// whatch up is - PI / 2, so let's make it zero
+						
+						_watchang = (_watchang + PI / 2 + PI * 4) % (PI2); // now angle is 0 to PI * 2
+						
+						if(_watchang > PI) _watchang = _watchang - PI2; // now it's - PI to PI
+						
+						// now let's reduce the difference
+						
+						_watchang *= 0.8;
+						var _bonusAngle = Math.abs(_watchang * 0.6);
+						
+						// and back
+						
+						_watchang -= PI / 2;
+						
+						var _pang = 1.4 + _bonusAngle;
+						
+						tCtx.save();
+
+						tCtx.rotate(_watchang - _pang / 2);
+
+						tCtx.fillStyle = 'rgba(127,127,127,0.3)';
+						tCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+						
+						tCtx.beginPath();
+						tCtx.moveTo(0, 0);
+						tCtx.arc(0, 0, 150, 0, _pang);
+						tCtx.closePath();
+						tCtx.fill();
+						tCtx.stroke();
+						
+						tCtx.restore();
+					}
+					
+					tCtx.restore();
+				}
+			}*/
+			
+			tCtx.restore();
+		},
+		
+		// functions adding stuff
+		
+		addBody: function (bName, bW, bH) {
+			var _retObj = _13Body(this, bName, bW, bH);
+			
+			if(bName == 'mirror_inner') {
+				_mirror = _retObj;
+				_mirror._basetxt = _mirror.texture
+				_mirror.texture = null;
+			}
+		
+			return _retObj;
+		},
+		addActor: function(bName) {
+			if(bName.match(/wotw/) != null) return _13ActorRanged(this, bName);
+			else {
+				var _retObj = _13ActorMelee(this, bName);
+				if(bName == 'player') _player = _retObj;
+				return _retObj;
+			}
+		}
+	}
+}
+
+
+</script>
+		<script>
+/** function called to create the action object for enemies **/
+
+function _13AI(mob, player, timePassed)
+{
+	if(mob != player && !mob.dead)
+	{
+		mob.lastai -= timePassed;
+		
+		var _act = mob.action;
+		
+		var _mpos = [];
+
+		_13Rep(2, function(i) {
+			_mpos[i] = player.pos[i] + player.vel[i] / 2;
+			_act.watch[i] = player.pos[i] - mob.pos[i];
+		});
+		
+		if(mob.lastai < 0)
+		{
+			var _pldist = Math.abs(_mpos[0] - mob.pos[0]);
+				
+			if(_pldist < 400) {
+				// awaking mobs in a certain distance. happens only with the final boss
+				mob.awake = true;
+			}
+			
+			if(mob.type == 'ranged')
+			{
+				// RANGED AI
+
+				if(mob.awake && !player.dead) {
+					var _toofar = _pldist > 700;
+					if(mob.didatk > 500 / mob.revmult || _toofar) // attack cooling down
+					{
+						if(_act.move == null || _toofar) _act.move = [ // moving at the back of the player
+							_mpos[0] + (player.facing ? -1 : 1) * (375 + _13RandBetween(0, 100)), 
+							player.lastgy + _13RandBetween(-275, -230)
+						]
+						_act.attack = false;
+					}
+					else 
+					{
+						_act.move = null;
+						_act.attack = true;
+					}
+				}
+				else {
+					_act.move = null;
+					_act.attack = false;
+				}
+			}
+			else {
+				// MELEE AI
+				
+				_13ObjExtend(_act, {
+					move: 0,
+					shield: false,
+					attack: false,
+					jump: false
+				});
+
+				if(mob.awake && !player.dead) {
+					var _pldir = (_mpos[0] < mob.pos[0]) ? (-1) : (1);
+			
+					if(_pldist > 200) _act.move = _pldir;
+					else if(_pldist < 150) _act.move = -_pldir;
+					
+					// big block chance if ahead
+
+					if(_pldist < 350) {
+						if(mob.canshield && player.facing != mob.facing) {  
+							//if mob can use shield and player is facing mob
+							var _basech = (mob.revmult > 1.1 ? 0.85 : 0.93) - mob.shnrg.c * 0.15;
+							// base chance based on revmult and shield energy left
+							if((player.isattack && mob.isshield) || // shield already up and player attacking
+								(player.isattack && _13Rand() > _basech) || // extra chance if player is attacking
+								(mob.isshield && _13Rand() > 0.4) || // extra change to keep shield up if already blocking
+								_13Rand() > _basech) _act.shield = true; // chance to raise shield at any time
+						}
+						
+						if(!_act.shield && _13Rand() > 0.7) _act.attack = true;
+					}
+					
+					if(_act.move == -1 && mob.block.l || _act.move == 1 && mob.block.r) {
+						_act.jump = true;
+						_act.move = 0;
+					}
+				}
+			}
+			
+			mob.lastai = 150 / mob.revmult;
+		}
+	}
+}
+</script>
+		<script>
+/** function that populates the level: creates terrain, decorative stuff, enemies...
+also handles stage progress (enemies spawning, clouds and rain, tree animation) **/
+
+function _13WorldGen(_world) {
+	var _walls = [
+	]
+	
+	var _spawnp = [
+	]
+	
+	_13Each([-1, 1], function(_dir) {
+		// randomly creating walls
+		var _cy = 370;
+		var _cx = 250 * _dir;
+		
+		_13Rep(3, function(i) {
+			var _cw = (i % 2 == 0 ? 700 : 300) + 50 * Math.round(_13Rand() * 4);
+			// alternating a log and a short one
+			
+			_walls.push({x: _cx +_cw / 2 * _dir, y: _cy, w: _cw, h: 500, furn: true });
+			
+			_cx += _dir * (_cw - 50);
+			_cy += _13RandPick([-1, 1, 1.5]) * 50;
+		});
+		
+		_walls.push({x: _cx + 500 *_dir, y: _cy, w: 1000, h: 500}); // spawn point on this
+		_walls.push({x: _cx + 1450 *_dir, y: _cy + 50, w: 1000, h: 500, furn: true}); // beyond the spawn point
+		_spawnp.push([ _cx + 500 *_dir, _cy -390 ]);
+	});
+
+	_13Rep(3, function(i) {
+		_walls.push({ x : 0, y: 225 + 50 * i, w: 150 + 100 * i * i, h: 500 }); // under the mirror
+	});
+
+	// FIXED STUFF MUST BE ADDED FIRST!
+
+	_13Each(_walls, function(_bw) {
+		_13ObjExtend(_world.addBody('wall', _bw.w, _bw.h), {
+			pos: [_bw.x, _bw.y],
+			collide: true
+		});
+	});
+	
+	var _treeArray = [];
+	
+	// graves and trees
+	_13Each([ 't0', 't1', 'g' ], function(i) {
+		var _mutcount = 0;
+		var _furncount = 0;
+		_13Each(_walls, function(_bw) {
+			if(_bw.furn)
+			{
+				var _toadd = Math.floor(_bw.w / 200);
+				
+				if(i != 'g') {
+					var _treeType = i.match(/\d$/)[0];
+					_toadd = _bw.w > 650 || _treeType == 0;
+				}
+				
+				_13Rep(_toadd, function(j) {
+
+					var _rVal = _13RandBetween(0.15, 0.55);
+					var _cOffY = 50;
+					var _cName = 'grave_';
+
+					if(i != 'g')
+					{						
+						_rVal =  _13Rand() * 0.45 + (_treeType == _furncount % 2 ? 0 : 0.55);
+						_cOffY = 250;
+						_cName = 'tree_' + _treeType;
+					}
+					
+					var _rnd = ((j + _rVal) / _toadd) * 2 - 1;
+					
+					var _cbod = _13ObjExtend(_world.addBody(_cName + _mutcount), {
+						pos: [
+							_bw.x + _rnd * _bw.w / 3.1, 
+							_bw.y - _bw.h / 2 - _cOffY
+						]
+					});
+					
+					if(i != 'g')  {
+						_treeArray.push(_cbod);
+					}
+					
+					_mutcount = (_mutcount + 1) % 10;
+				});
+				
+				_furncount++;
+			}
+		});
+	})
+
+	_13ObjExtend(_world.addBody('mirror_inner'), {
+		pos: [0, -150]
+	});
+	
+	_13ObjExtend(_world.addBody('mirror'), {
+		pos: [0, -150]
+	});
+	
+	_13Each(_spawnp, function(_spp, i) {
+		_13ObjExtend(_world.addBody('bone_pile_' + i), {
+			pos: _spp,
+			collide: 'player',
+			w: 300,
+			h:400
+		});
+	})
+	
+	var _spawner = _world.addBody('spawner');
+	_spawner.fixed = true;
+	_spawner.collide = false;
+	
+	var _waveTime = 0;
+	var _waveStep = 0; 
+	var _nextStep = 4000;
+	
+	var _endWave = 69;
+	var _finalRound = false;
+	var _finalBoss = null;
+	
+		
+	var _player = _13ObjExtend(_world.addActor('player'), {
+		pos: [0, -100]
+	});
+	
+	var _spawnList = [];
+	
+	_13Rep(_endWave, function(i) {
+		var _mobLvl = i % 10;
+						
+		// 0: miniboss, 1+: popcorn spawn
+		// starts with 1
+
+		_mobLvl = _13Max(0, 1 - _mobLvl);
+
+		_spawnList[i] = _13ObjExtend(_world.addActor(_13RandPick(['enemy_skel_', 'enemy_wotw_']) + _mobLvl), {
+			pos: _13ObjClone(_13RandPick(_spawnp)),
+			awake: true,
+			dead: true,
+			revmult: (_mobLvl == 0 ? 0.8 : 1.1)
+		});
+	});
+		
+	var _rain = _13ObjExtend(_13Particles(_world, 'rain', 40), {
+		freq: 60,
+		lifespan: 2000,
+		collide: 'wall',
+		diecoll: true,
+		autorot: true,
+		grav: 0
+	});
+	
+	var _clouds = _world.addBody('clouds');
+	
+	_spawner.beforeUpdate = function(timePassed) { 
+	// must be before update because if i add mobs after update they will be rendered without a skeleton refresh
+		if(_world.status == 1)
+		{
+			_waveTime += timePassed;
+			
+			var _adv = (_waveStep - 1) / _endWave;
+			
+			var _liveEnemies = 0;
+			
+			_13Each(_world.actors, function(_cact) {
+				if(_cact.name != 'player' && !_cact.dead)
+				{
+					_liveEnemies++;
+				}
+			});
+			
+			_world._wadv = _waveStep / _endWave;
+			_world._wlive = _liveEnemies / _endWave;
+
+			if(_waveTime % 101 == 0 && _13Rand() < (_waveStep - 35) / _endWave) {
+				// 101 is a prime number, % 101 means that this check will be done every 101 updates
+				// this doesn't work well if you change the refresh rate
+				_13MediaSounds.thunder.play();
+				_world.thunder = true;
+			}
+			
+			if(_finalRound)
+			{
+				if(_finalBoss == null)
+				{
+					if(_liveEnemies == 0)
+					{
+						_finalBoss = _13ObjExtend(_world.addActor('rev_player'), {
+							pos: [0, -100],
+							health: _13LimVal(600),
+							revmult: 1.3
+						});
+						
+						if(_player.revved) _player.rev();
+						
+						_13MediaSounds.rev.play();
+						
+						_player.health.add(_player.health.max);
+						_player.revpow = null;
+						_player.revmult = 1.3;
+						_player.texture.trail = '#aabbff';
+						_player.texture.skip = 5;
+					}
+				}
+				else {
+					_world._wadv = 1;
+					_world._wlive = _finalBoss.health.perc;
+					if(_finalBoss.dead) _world.setst(3); // finish status
+				}
+			}
+			else {
+				if(_waveTime > _nextStep) {	
+					_waveStep++;
+				
+					if(_waveStep >= _endWave)
+					{
+						_finalRound = true;
+					}
+					else
+					{
+						var _cMob = _spawnList[_waveStep];
+						
+						_cMob.undie();
+						
+						_waveTime = 0;
+						_nextStep = (4500 - 2500 * _adv) * (_cMob.level * 2 + 1);
+					}				
+				}
+			}
+		}
+	}
+	
+	_spawner.afterUpdate = function() {
+		// must be done after update to align clouds and player before rendering
+		var _wp = (_waveStep + _waveTime / _nextStep) / _endWave;
+		var _ccp = Math.log(_wp + 0.3);
+		if(_ccp > 0) _ccp /= 2;
+		
+		_13ObjExtend(_clouds, {
+			pos: [
+				_player.pos[0] + 1920 * _ccp,
+				_player.pos[1] - 700
+			]
+		})
+		
+		if(_waveStep > 30)
+		{
+			_13ObjExtend(_rain, { 
+				pos: [
+					_13RandBetween(-960, 960) + _player.pos[0] + _player.vel[0] / 2 - _wp * 250,
+					_player.pos[1] - 800
+				],
+				vel: [_wp * 500, 1200],
+				on: true,
+				freq: _13Max(1000 / (_waveStep - 29), 30)
+			})
+		}
+		
+		_13Each(_treeArray, function(_ctree) {
+			_ctree.texture.play('stand', 1 + _wp, _wp);
+		});
+	}
+	
+	return _player;
+}
+</script>
+		<script>
+/** game init and main cycle **/
+
+function _13Game() {
+	
+	var _allCanvas = [];
+	
+	_13Rep(2, function() {
+		var _canvas = _13Canv(1920, 1080);
+		_allCanvas.push(_canvas);
+		
+		document.body.appendChild(_canvas);
+	});
+	
+	var _bgCanv = _allCanvas[0];
+	var _mainCanv = _allCanvas[1];
+	
+	// SCALE HANDLING
+	
+	var _scaleRatio = 1;
+	
+	window.onresize = function () {
+		_scaleRatio = window.innerHeight / 1080;
+		
+		_13Each(_allCanvas, function(_cvs) {
+			_cvs.style.height = 1080 * _scaleRatio + 'px'; // store copy: units added
+			_cvs.style.width = 1920 * _scaleRatio + 'px';
+			_cvs.style.left = (window.innerWidth / 2 - _cvs.offsetWidth / 2) + 'px';
+		});
+	}
+	
+	window.onresize();
+	
+	// INPUT HANDLING
+
+	var _keyPressed = [];
+	var _mousePos = [0, 0];
+	var _mousePressed = { l: false, r: false };
+	
+	document.body.addEventListener('keydown', function(eventObj){
+		_keyPressed[eventObj.keyCode] = true;
+	});
+	
+	document.body.addEventListener('keyup', function(eventObj){
+		_keyPressed[eventObj.keyCode] = false;
+	});
+	
+	document.body.addEventListener('mousemove', function(eventObj){
+		_mousePos = [
+			(eventObj.clientX - _mainCanv.offsetLeft) / _scaleRatio,
+			(eventObj.clientY - _mainCanv.offsetTop) / _scaleRatio
+		]
+	});
+	
+	document.body.addEventListener('mousedown', function(eventObj){
+		switch(eventObj.button)
+		{
+			case 0: _mousePressed.l = true; break;
+			case 2: _mousePressed.r = true; break;
+		}
+	});
+	
+	document.body.addEventListener('mouseup', function(eventObj){
+		switch(eventObj.button)
+		{
+			case 0: _mousePressed.l = false; break;
+			case 2: _mousePressed.r = false; break;
+		}
+	});
+	
+	_mainCanv.addEventListener('click', function() {
+		if(_world.status == 0) {
+			_world.setst(1);
+		}
+	});
+	
+	var _camOffset = [0, -150];
+	
+	// WORLD INIT
+	
+	_13MediaGen();
+	
+	var _ctx = _bgCanv.getContext('2d');
+	_ctx.drawImage(_13MediaTextures.landscape, 0, 0);
+
+	var _ctx = _mainCanv.getContext('2d');
+	
+	var _world = _13World(); // physics init
+	
+	var _player = _13WorldGen(_world); // populates stage
+	
+	// MAIN CYCLE
+	
+	var _updTime = 30;
+
+	_13HUD(_ctx, _player, _world); // pain the title screen now or you see a glimpse of the background
+	
+	setInterval(function () {
+		if(_world.status > 0) // title ended
+		{
+			var _act = {
+				move: 0,
+				jump: _keyPressed[38] || _keyPressed[87],
+				attack: _mousePressed.l,
+				shield: _mousePressed.r,
+				watch: [
+					_mousePos[0] / 1920 - 0.5,
+					(_mousePos[1] + _camOffset[1]) / 1080 - 0.5
+				]
+			}
+			
+			if(_keyPressed[37] || _keyPressed[65]) {
+				_act.move --;
+			}
+			if(_keyPressed[39] || _keyPressed[68]) {
+				_act.move ++;
+			}
+			
+			// player gets his action object from the controls
+			// mobs get a similar one from the AI
+			
+			_player.action = _act;
+			
+			var _wasalive = !_player.dead;
+		
+			_world.update(_updTime * (_world.status == 1 ? 1 : 0.2));
+
+			var _camPos = [ _player.pos[0] + _camOffset[0], _player.pos[1] + _camOffset[1] - _player.h * 0.5 ]; // adding player height to center on player
+			
+			_world.render(_ctx, _camPos);
+			
+			if(_player.dead && _wasalive) _world.setst(2); // game over state
+		}
+		
+		_world.sttime += _updTime; // needed to let the game over an finish screens fade in after a certain amount of time
+		
+		_13HUD(_ctx, _player, _world); // painting HUD and title/game over/finish screens
+	}, _updTime);
+}
+</script>
+	</head>
+	<style>
+	body { background-color: black; margin: 0; }
+	canvas { position: absolute; }
+	</style>
+	<body onload="_13Game();" oncontextmenu="return false">
+	<script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body>
+</html>

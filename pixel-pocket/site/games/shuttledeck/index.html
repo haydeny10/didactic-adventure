@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+
+<title>SHUTTLEDECK</title>
+<link rel="shortcut icon"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0">
+<!-- SHUTTLEDECK by Ariel Wexler (arikwex), js13kGames 2021. MIT licence, see LICENSE.txt.
+     Store copy: sources bundled into one page; sound wakes up on the first tap. Nothing else changed. -->
+<style>canvas{width:100%;height:100%;display:block}body{margin:0;background:#000;overflow:hidden}</style>
+</head>
+<body>
+<canvas></canvas>
+<script>
+(() => {
+  // src/canvas.js
+  var canvas = document.getElementsByTagName("canvas")[0];
+  var ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  var w;
+  var h;
+  function width() {
+    return w;
+  }
+  function height() {
+    return h;
+  }
+  function resize() {
+    canvas.width = window.innerWidth * 1;
+    canvas.height = window.innerHeight * 1;
+    w = canvas.width;
+    h = canvas.height;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // src/gameobjects.js
+  var g = [];
+  function get() {
+    return g;
+  }
+  function add(obj) {
+    g.push(obj);
+  }
+  function remove(obj) {
+    g = g.filter((x) => x != obj);
+  }
+  function clear(obj) {
+    g = [];
+  }
+
+  // src/eventemitter.js
+  function eventemitter_default() {
+    var HANDLES = {};
+    return {
+      clear: () => HANDLES = {},
+      on: (e, handler) => (HANDLES[e] || (HANDLES[e] = [])).push(handler),
+      off: (e, handler) => HANDLES[e] = (HANDLES[e] || []).filter((x) => x != handler),
+      emit: (e, data) => (HANDLES[e] || []).forEach((handler) => handler(data))
+    };
+    return;
+  }
+
+  // src/bus.js
+  b = new eventemitter_default();
+  var bus_default = b;
+
+  // src/animations.js
+  function pulse(fn, min, max, period) {
+    var anim = 0;
+    return (dT) => {
+      anim += dT;
+      fn((Math.sin(anim / period * 6.3) + 1) / 2 * (max - min) + min);
+    };
+  }
+  function transition(duration, fadeOut) {
+    var anim = 0;
+    this.update = (dT) => {
+      anim += dT / duration;
+      if (anim > 1 && fadeOut) {
+        this.destroyed = true;
+        bus_default.emit("txn-done");
+      }
+    };
+    this.render = (ctx2) => {
+      var w2 = width();
+      var h2 = height();
+      var tf = 0;
+      if (fadeOut) {
+        tf = Math.max(1 - anim * anim, 0);
+      } else {
+        tf = Math.pow(Math.max(anim - 0.3, 0) * 1.3, 2);
+      }
+      ctx2.save();
+      ctx2.fillStyle = "#443";
+      ctx2.translate(0, -h2 * 0.6 * tf);
+      ctx2.fillRect(0, 0, w2, h2 / 2);
+      ctx2.strokeStyle = "#b94";
+      ctx2.fillStyle = "#b94";
+      ctx2.lineWidth = w2 * 0.03;
+      ctx2.fillRect(0, h2 / 2, w2, h2 * 0.05);
+      ctx2.strokeRect(w2 * 0.25, h2 * 0.2, w2 * 0.5, h2 * 0.2);
+      ctx2.textAlign = "center";
+      ctx2.textBaseline = "middle";
+      ctx2.font = `${w2 * 0.06}px monospace`;
+      ctx2.fillText("SHUTTLEDECK", w2 * 0.5, h2 * 0.3);
+      ctx2.restore();
+      ctx2.save();
+      ctx2.fillStyle = "#443";
+      ctx2.translate(0, h2 * 0.6 * tf);
+      ctx2.fillRect(0, h2 / 2, w2, h2 / 2);
+      ctx2.fillStyle = "#b94";
+      ctx2.fillRect(0, h2 * 0.55, w2, -h2 * 0.05);
+      ctx2.restore();
+    };
+  }
+
+  // src/gfx.js
+  function drawStars(ctx2, x, y, vx, vy) {
+    const w2 = width();
+    const h2 = height();
+    const N = Math.sqrt(w2 * h2) / 10;
+    ctx2.beginPath();
+    ctx2.strokeStyle = "#aaa";
+    ctx2.fillStyle = "#ddd";
+    ctx2.lineWidth = 0.5;
+    for (let i = 0; i < N; i++) {
+      let s = 1 + (Math.sin(i * i * 1217 + i * i * i * 983) * 0.5 + 0.5) * 5;
+      let ax = (1234918 * i * i + i * i * i * i * 2291722 + x * s) % (w2 + 100) - 50;
+      let ay = (3000182 * i * i * i * i + i * i * i * i * i * 500291 + y * s) % (h2 + 100) - 50;
+      ctx2.moveTo(ax, ay);
+      ctx2.lineTo(ax + vx * s, ay + vy * s);
+      ctx2.fillRect(ax - 1, ay - 1, 2, 2);
+    }
+    ctx2.stroke();
+  }
+  function drawCard(ctx2, x, y, cs, card, hovering, opacity) {
+    ctx2.save();
+    if (hovering) {
+      cs *= 1.04;
+    }
+    var netColor = `rgba(${card.color[0]},${card.color[1]},${card.color[2]},${opacity})`;
+    var csw = cs / 2;
+    var csh = csw * 1.5;
+    ctx2.translate(x, y);
+    if (hovering) {
+      ctx2.fillStyle = `rgb(80,80,80,${0.7 * opacity})`;
+    } else {
+      ctx2.fillStyle = `rgb(50,50,50,${0.7 * opacity})`;
+    }
+    ctx2.fillRect(-csw, -csh, csw * 2, csh * 2);
+    ctx2.save();
+    ctx2.beginPath();
+    ctx2.rect(-csw, -csh, csw * 2, csh * 2);
+    ctx2.clip();
+    ctx2.fillStyle = `rgba(220,230,250,${0.3 * opacity})`;
+    ctx2.rotate(-0.3);
+    ctx2.translate(cs / 2, Date.now() % 2e3 / 1e3 * (cs * 5) - cs * 1.2);
+    ctx2.fillRect(-cs * 2, 0, cs * 4, cs * 0.2);
+    ctx2.fillRect(-cs * 2, -cs * 0.2, cs * 4, cs * 0.05);
+    ctx2.restore();
+    ctx2.beginPath();
+    ctx2.lineWidth = cs / 20;
+    ctx2.lineJoin = "round";
+    ctx2.strokeStyle = netColor;
+    ctx2.moveTo(-csw, -csh);
+    ctx2.lineTo(csw, -csh);
+    ctx2.lineTo(csw, csh);
+    ctx2.lineTo(-csw, csh);
+    ctx2.closePath();
+    ctx2.stroke();
+    ctx2.save();
+    ctx2.translate(0, -cs * 0.15);
+    card.glyph(ctx2, cs);
+    ctx2.translate(0, -cs * 0.52);
+    ctx2.fillStyle = `rgba(255,255,51,${opacity})`;
+    var es = cs * 0.12;
+    for (let i = 0; i < card.cost; i++) {
+      ctx2.fillRect((i - (card.cost - 1) / 2) * es * 1.1 - es * 0.45, 0, es * 0.9, es * 0.9);
+    }
+    ctx2.restore();
+    ctx2.fillStyle = netColor;
+    ctx2.textBaseline = "middle";
+    ctx2.font = `${cs / 6}px monospace`;
+    ctx2.textAlign = "center";
+    var lines = card.title;
+    for (let i = 0; i < lines.length; i++) {
+      ctx2.fillText(lines[i], 0, csh * 0.65 + (i - (lines.length - 1) / 2) * csh * 0.2);
+    }
+    ctx2.restore();
+  }
+  function drawMineral(ctx2, x, y, angle, s) {
+    ctx2.save();
+    ctx2.translate(x, y);
+    ctx2.fillStyle = "#f3f";
+    ctx2.rotate(angle);
+    ctx2.fillRect(-s, -s, 2 * s, 2 * s);
+    s *= 0.6;
+    ctx2.fillStyle = "#fbf";
+    ctx2.fillRect(-s, -s, 2 * s, 2 * s);
+    ctx2.restore();
+  }
+  function drawShield(ctx2, x, y, r, isFull) {
+    ctx2.fillStyle = "#333";
+    ctx2.beginPath();
+    ctx2.arc(x, y, r, 0, 6.28);
+    ctx2.fill();
+    if (isFull) {
+      ctx2.fillStyle = "#3ff";
+      ctx2.beginPath();
+      ctx2.arc(x, y, r * 0.65, 0, 6.28);
+      ctx2.fill();
+    }
+  }
+  function drawEnergy(ctx2, x, y, r, isFull) {
+    ctx2.fillStyle = "#333";
+    ctx2.fillRect(x, y, r * 0.8, r);
+    if (isFull) {
+      ctx2.fillStyle = "#ff3";
+      ctx2.fillRect(x + r * 0.175, y + r * 0.175, r * 0.45, r * 0.65);
+    }
+  }
+  function drawDeck(ctx2, x, y, s) {
+    ctx2.save();
+    ctx2.strokeStyle = "#ccc";
+    ctx2.fillStyle = "#222";
+    ctx2.lineWidth = s * 0.1;
+    var step = s * 0.5;
+    ctx2.translate(x - step, y + step);
+    ctx2.fillRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.strokeRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.translate(step, -step);
+    ctx2.fillRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.strokeRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.translate(step, -step);
+    ctx2.fillRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.strokeRect(-s, -s * 1.5, 2 * s, 3 * s);
+    ctx2.restore();
+  }
+  function drawCharPlayer(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(s * 1.2, h2 + Math.sin(Date.now() * 3e-3) * s * 0.1);
+    ctx2.fillStyle = "#bbb";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.1, s * 0.1, s * 1.4, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#eee";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 1.9, s, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#3af";
+    ctx2.fillRect(-s * 0.1, -s * 2.1, s, s * 0.4);
+    ctx2.restore();
+  }
+  function drawCharZoren(ctx2, col = "#3b5") {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1);
+    ctx2.fillStyle = col;
+    ctx2.fillRect(-s * 0.5, -s * 1.5, s * 1.4, s * 2);
+    ctx2.fillStyle = "#666";
+    ctx2.fillRect(-s * 0.2, -s * 1.5, s * 0.1, s * 2);
+    ctx2.fillRect(-s * 0.35, -s * 0.8, s * 0.1, s * 0.1);
+    ctx2.fillRect(-s * 0.35, -s * 0.6, s * 0.1, s * 0.1);
+    ctx2.fillStyle = "#fdb";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 1.8, s, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#333";
+    ctx2.fillRect(-s * 1, -s * 1.95, s * 1.6, s * 0.1);
+    ctx2.fillStyle = col;
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.8, -s * 1.8, s * 0.3, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.1, -s * 1.8, s * 0.3, 0, 6.29);
+    ctx2.fill();
+    ctx2.restore();
+  }
+  function drawCharWeaponTech(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1);
+    ctx2.fillStyle = "#d72";
+    ctx2.beginPath();
+    ctx2.ellipse(s * 0.1, s * 0.1, s * 1, s * 1.4, 0, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#f94";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 1.9, s, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillRect(-s * 0.8, -s * 2.3, s * 0.4, -s);
+    ctx2.fillRect(s * 0.4, -s * 2.4, s * 0.4, -s);
+    ctx2.fillStyle = "#fff";
+    ctx2.beginPath();
+    ctx2.ellipse(-s * 0.3, -s * 2, s * 0.5, s * 0.3, 0, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#222";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.4, -s * 2, s * 0.2, 0, 6.29);
+    ctx2.fill();
+    ctx2.restore();
+  }
+  function drawCharShipMech(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1);
+    ctx2.fillStyle = "#77b";
+    ctx2.fillRect(-s * 1.1, -s * 1.5, s * 2.2, s * 2);
+    ctx2.fillStyle = "#669";
+    ctx2.fillRect(s * 0.9, -s * 1.5, s * 0.2, s * 2);
+    ctx2.fillStyle = "#338";
+    ctx2.fillRect(s * 0.5, -s * 2.7, s * 0.3, s * 1.25);
+    ctx2.fillRect(-s * 0.2, -s * 2.7, s * 0.1, -s * 0.8);
+    ctx2.fillStyle = "#55a";
+    ctx2.fillRect(-s * 0.8, -s * 2.7, s * 1.3, s * 1.25);
+    ctx2.fillStyle = "#ff4";
+    ctx2.fillRect(-s * 0.25, -s * 3.4, s * 0.2, -s * 0.2);
+    ctx2.fillRect(-s * 0.7, -s * 2.5, s * 0.4, s * 0.2);
+    ctx2.fillRect(-s * 0.2, -s * 2.5, s * 0.4, s * 0.2);
+    ctx2.restore();
+  }
+  function drawCharMerchant(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1);
+    ctx2.fillStyle = "#b31";
+    ctx2.beginPath();
+    ctx2.ellipse(s * 0.4, s * 0.1, s * 0.8, s * 1.8, 0, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#d74";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 1.6, s * 0.6, 0, 6.29);
+    ctx2.fill();
+    ctx2.strokeStyle = "#d74";
+    ctx2.beginPath();
+    ctx2.lineWidth = s * 0.1;
+    ctx2.moveTo(-s * 0.4, -s * 2);
+    ctx2.lineTo(-s * 0.7, -s * 3);
+    ctx2.moveTo(-s * 0.1, -s * 2);
+    ctx2.lineTo(-s * 0.1, -s * 3.2);
+    ctx2.moveTo(s * 0.2, -s * 2);
+    ctx2.lineTo(s * 0.4, -s * 3);
+    ctx2.stroke();
+    ctx2.fillStyle = "#eee";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.7, -s * 3, s * 0.2, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.1, -s * 3.2, s * 0.2, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(s * 0.4, -s * 3, s * 0.2, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#611";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.78, -s * 3, s * 0.1, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.18, -s * 3.2, s * 0.1, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(s * 0.32, -s * 3, s * 0.1, 0, 6.29);
+    ctx2.fill();
+    ctx2.restore();
+  }
+  function drawCharSmuggler(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1);
+    ctx2.fillStyle = "#343";
+    ctx2.beginPath();
+    ctx2.arc(s * 0.2, 0, s * 0.6, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#353";
+    ctx2.beginPath();
+    ctx2.arc(s * 0.5, -s * 0.7, s * 0.6, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#363";
+    ctx2.beginPath();
+    ctx2.arc(s * 0.4, -s * 1.4, s * 0.6, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#474";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 1.9, s * 0.8, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#3f3";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.6, -s * 2.1, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.4, -s * 2.08, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.65, -s * 1.9, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.45, -s * 1.88, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.62, -s * 1.7, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.42, -s * 1.68, s * 0.07, 0, 6.29);
+    ctx2.fill();
+    ctx2.restore();
+  }
+  function drawCharTemplar(ctx2) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    ctx2.save();
+    ctx2.translate(w2 - s * 1.2, h2 + Math.sin(Date.now() * 21e-4 + 3) * s * 0.1 - s * 0.5);
+    ctx2.fillStyle = "#46c";
+    ctx2.beginPath();
+    ctx2.arc(-s * 0.2, -s * 1.5, s * 0.4, 0, 6.29);
+    ctx2.fill();
+    ctx2.beginPath();
+    ctx2.arc(s * 0.2, -s * 1.4, s * 0.3, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "rgba(100,100,255,0.3)";
+    ctx2.beginPath();
+    ctx2.arc(0, -s * 0.95, s * 1.1, -3.14, 0);
+    ctx2.fill();
+    ctx2.fillStyle = "#db3";
+    ctx2.fillRect(-s * 1.2, -s, s * 2.4, s * 0.3);
+    ctx2.fillRect(-s * 0.6, -s * 0.55, s * 1.2, s * 0.2);
+    ctx2.fillRect(-s * 0.3, -s * 0.2, s * 0.6, s * 0.1);
+    ctx2.restore();
+  }
+  var lineBreaks = (ctx2, txt, maxWidth) => {
+    var str = "";
+    var lines = [];
+    for (let i = 0; i < txt.length; i++) {
+      str += txt[i];
+      if (ctx2.measureText(str).width > maxWidth) {
+        var ls = str.lastIndexOf(" ");
+        var ps = str.substring(0, ls);
+        lines.push(ps.trim());
+        str = str.substring(ls);
+      }
+    }
+    if (str.trim().length > 0) {
+      lines.push(str.trim());
+    }
+    return lines;
+  };
+  var getTextLines = (ctx2, txt, w2, h2, maxWidth) => {
+    var r = textLineMap[txt];
+    if (r) {
+      if (r.w == w2 && r.h == h2) {
+        return r.lines;
+      }
+    }
+    var l = lineBreaks(ctx2, txt, maxWidth);
+    textLineMap[txt] = { w: w2, h: h2, lines: l };
+    return l;
+  };
+  var textLineMap = {};
+  function drawDialogBox(ctx2, title, txt) {
+    var w2 = width();
+    var h2 = height();
+    var s = Math.min(h2 * 0.075, w2 * 0.1);
+    var ts = Math.max(w2 * 0.09, h2 * 0.08);
+    ctx2.save();
+    ctx2.fillStyle = "#236";
+    ctx2.strokeStyle = "#3af";
+    ctx2.lineWidth = s * 0.1;
+    ctx2.beginPath();
+    ctx2.moveTo(s * 2.8, h2 * 0.75);
+    ctx2.lineTo(w2 - s * 2.8, h2 * 0.75);
+    ctx2.lineTo(w2 - s * 2.8, h2 - s * 1.8);
+    ctx2.lineTo(w2 - s * 2.5, h2 - s * 1.6);
+    ctx2.lineTo(w2 - s * 2.8, h2 - s * 1.4);
+    ctx2.lineTo(w2 - s * 2.8, h2 - s * 0.2);
+    ctx2.lineTo(s * 2.8, h2 - s * 0.2);
+    ctx2.closePath();
+    ctx2.fill();
+    ctx2.stroke();
+    ctx2.fillStyle = "#ff3";
+    ctx2.textAlign = "left";
+    ctx2.font = `${ts * 0.3}px monospace`;
+    ctx2.fillText(title, s * 3, h2 * 0.75 + ts * 0.25);
+    ctx2.fillStyle = "#fff";
+    ctx2.textAlign = "left";
+    ctx2.font = `${ts * 0.25}px monospace`;
+    var lines = getTextLines(ctx2, txt, w2, h2, w2 - s * 6);
+    for (let i = 0; i < lines.length; i++) {
+      ctx2.fillText(lines[i], s * 3, h2 * 0.75 + ts * (2.1 + i) * 0.3);
+    }
+    ctx2.restore();
+  }
+  function drawItemShell(ctx2, x, y, s) {
+    ctx2.save();
+    ctx2.translate(x, y);
+    s /= 2;
+    ctx2.fillStyle = "#333";
+    ctx2.strokeStyle = "#666";
+    ctx2.lineWidth = s * 0.1;
+    ctx2.beginPath();
+    ctx2.arc(0, 0, s, 0, 6.29);
+    ctx2.fill();
+    ctx2.stroke();
+    ctx2.restore();
+  }
+  function drawItemXeno(ctx2, x, y, s) {
+    ctx2.save();
+    ctx2.translate(x, y);
+    s /= 2;
+    ctx2.fillStyle = "#ccd";
+    ctx2.fillRect(s * 0.07, -s * 0.7, s * 0.15, s * 0.7);
+    ctx2.beginPath();
+    ctx2.arc(s * 0.1, -s * 0.54, s * 0.24, 0, 6.29);
+    ctx2.fill();
+    ctx2.fillStyle = "#b94";
+    ctx2.fillRect(-s * 0.6, -s * 0.1, s * 1.2, s * 0.7);
+    ctx2.fillRect(s * 0.3, -s * 0.3, s * 0.4, s * 0.5);
+    ctx2.fillStyle = "#aaa";
+    ctx2.textAlign = "center";
+    ctx2.textBaseline = "bottom";
+    ctx2.font = `${s * 0.2}px monospace`;
+    ctx2.fillText("Xenotransponder", 0, s * 1.4);
+    ctx2.restore();
+  }
+
+  // src/startbutton.js
+  function StartButton(txt = "Liftoff") {
+    var hovering = false;
+    var fn = ({ x, y }) => {
+      var w2 = width();
+      var uiScale = w2 * 0.1;
+      if (x > w2 * 0.97 - uiScale * 2 && x < w2 * 0.97 && y > 0 && y < w2 * 0.02 + uiScale * 0.8) {
+        bus_default.emit("start");
+        bus_default.off("tap", fn);
+      }
+    };
+    bus_default.on("tap", fn);
+    this.render = (ctx2) => {
+      var w2 = width();
+      var uiScale = w2 * 0.1;
+      ctx2.save();
+      ctx2.translate(w2 * 0.97 - uiScale, w2 * 0.02 + uiScale * 0.4);
+      var p = Date.now() % 500 / 500;
+      var s = (1 - (1 - p) * (1 - p)) * 0.4 + 0.8;
+      ctx2.scale(s, s * 1.1);
+      ctx2.strokeStyle = "#0a0";
+      ctx2.lineWidth = uiScale * 0.1 * (1 - p);
+      ctx2.strokeRect(-uiScale, -uiScale * 0.4, uiScale * 2, uiScale * 0.8);
+      ctx2.restore();
+      ctx2.fillStyle = "#0a0";
+      ctx2.fillRect(w2 * 0.97, w2 * 0.02, -uiScale * 2, uiScale * 0.8);
+      ctx2.fillStyle = "#fff";
+      ctx2.font = `${uiScale * 0.35}px monospace`;
+      ctx2.textAlign = "center";
+      ctx2.textBaseline = "middle";
+      ctx2.fillText(txt, w2 * 0.97 - uiScale * 1, w2 * 0.02 + uiScale * 0.4);
+    };
+  }
+  var startbutton_default = StartButton;
+
+  // src/audio.js
+  function Audio() {
+    var audioCtx = null;
+    var sampleRate = null;
+    var gateCloseSound;
+    var gateOpenSound;
+    var buySound;
+    var mineralSound;
+    var collisionSound;
+    var laneSound;
+    var missileSound;
+    var laserSound;
+    var pulseBreakerSound;
+    var hopSound;
+    var dashSound;
+    var hyperSound;
+    var healSound;
+    var musicBuffer;
+    var rocketBuffer;
+    var sin = (i) => Math.min(Math.max(Math.sin(i), -1), 1);
+    var saw = (i) => (i % 6.28 - 3.14) / 6.28;
+    var sqr = (i) => Math.min(Math.max(Math.sin(i) * 1e3, -1), 1);
+    var win = (i, ts, te) => {
+      if (i < ts * 44100 || i > te * 44100) {
+        return 0;
+      }
+      return 1 - (i / 44100 - ts) / (te - ts);
+    };
+    var note = (i, tone, time, dur) => 0.01 * sqr(i / (80 / Math.pow(2, tone / 12))) * win(i, time, time + dur);
+    var hhat = (i, time) => 0.02 * Math.random() * win(i, time, time + 0.06);
+    var generate = (duration, fn, fading = true) => {
+      var audioBuffer = audioCtx.createBuffer(1, sampleRate * duration, sampleRate);
+      var buffer = audioBuffer.getChannelData(0);
+      var N = audioBuffer.length;
+      var anim = 0;
+      for (var i = 0; i < N; i++) {
+        var p = i / N;
+        var envelope = 1 - p;
+        if (!fading) {
+          envelope = 1;
+        }
+        buffer[i] = fn(i * 44100 / sampleRate) * envelope;
+      }
+      return audioBuffer;
+    };
+    this.init = () => {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      sampleRate = audioCtx.sampleRate;
+      gateCloseSound = generate(0.6, (i) => {
+        return 0.05 * sqr(i / 250) * (sin(i / 300) + 0);
+      });
+      gateOpenSound = generate(1, (i) => {
+        return 0.05 * sqr(i / 250) * (sin(i / 300) + 0) + 0.1 * Math.random() * win(i, 0, 1);
+      });
+      buySound = generate(0.7, (i) => {
+        return 0.07 * (saw(i / 19) * win(i, 0, 0.15) + saw(i / 11) * win(i, 0.1, 0.7));
+      });
+      mineralSound = generate(0.15, (i) => {
+        return 0.04 * sin(i / (15 - i / 2e3));
+      });
+      collisionSound = generate(0.8, (i) => {
+        return 0.1 * Math.random() * win(i, 0, 0.8) * (sqr(i / 200) + 1);
+      });
+      laneSound = generate(0.4, (i) => {
+        return 0.04 * (1 + Math.random() / 3) * win(i, 0, 0.4) * sin(i / 50);
+      });
+      missileSound = generate(0.7, (i) => {
+        return 0.04 * Math.random() * win(i, 0, 0.7) * (sqr(i / 100) + 1);
+      });
+      laserSound = generate(1.5, (i) => {
+        return 0.08 * (sin(i / (30 - i / 400)) * win(i, 0, 0.15) * 3 + saw(i / 60) * (sqr(i / 400) + 1) / 2 * win(i, 0.1, 1.5));
+      });
+      pulseBreakerSound = generate(1, (i) => {
+        return 0.04 * sin(i / 50) * (sqr(i / 800 + 1) + 1);
+      });
+      hopSound = generate(0.7, (i) => {
+        return 0.1 * (saw(i / 30) * win(i, 0, 0.1) + saw(i / 50) * win(i, 0.1, 0.2) + saw(i / 40) * win(i, 0.2, 0.3) + saw(i / 20) * win(i, 0.3, 0.4) + saw(i / 10) * win(i, 0.4, 0.5));
+      });
+      dashSound = generate(0.7, (i) => {
+        var acc = 0;
+        for (let q = 0; q < 10; q++) {
+          acc += sin(i / (10 + q * q / 20)) * win(i, q / 10, (q + 1) / 10);
+        }
+        return 0.05 * acc;
+      });
+      hyperSound = generate(1.5, (i) => {
+        var acc = 0;
+        for (let q = 0; q < 13; q++) {
+          acc += sqr(i / (10 - q * q / 15)) * win(i, q / 15, (q + 1) / 15);
+          acc += sqr(i / (40 - q * q / 3)) * win(i, q / 15 + 0.03, (q + 1) / 15);
+        }
+        return 0.05 * acc;
+      });
+      healSound = generate(0.6, (i) => {
+        return 0.04 * sin(i / (50 - i / 2e3)) * (sqr(i / 700 + 1) + 1);
+      });
+      musicBuffer = generate(0.2 * 48, (i) => {
+        var d = 0.2;
+        var acc = 0;
+        for (let q = 0; q < 48; q += 8) {
+          acc += hhat(i, d * (q + 0)) + hhat(i, d * (q + 1)) + hhat(i, d * (q + 2)) * 3 + hhat(i, d * (q + 3)) + hhat(i, d * (q + 4)) + hhat(i, d * (q + 6)) * 3;
+        }
+        acc += note(i, 12, d * 8, d * 1) + note(i, 7, d * 11, d * 1) + note(i, 10, d * 14, d * 1.5) + note(i, 9, d * 16, d * 1.5) + note(i, 3, d * 18, d * 1.5) + // Phrase 2
+        note(i, 6, d * 32, d * 1) + note(i, 3, d * 35, d * 1) + note(i, 5, d * 38, d * 1.5) + note(i, 3, d * 40, d * 1.5) + note(i, 0, d * 42, d * 1.5);
+        return acc;
+      }, false);
+      rocketBuffer = generate(3, (i) => {
+        return 0.01 * (saw(i / 300) * sqr(i / 130) + 1);
+      }, false);
+    };
+    var play = (audioBuffer) => {
+      var source = audioCtx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioCtx.destination);
+      source.start();
+    };
+    this.setup = () => {
+      if (audioCtx == null) {
+        this.init();
+      }
+      bus_default.on("txn", () => {
+        play(gateCloseSound);
+      });
+      bus_default.on("txn-done", () => {
+        play(gateOpenSound);
+      });
+      bus_default.on("buy", () => {
+        play(buySound);
+      });
+      bus_default.on("mineral", () => {
+        play(mineralSound);
+      });
+      bus_default.on("mine", () => {
+        play(mineralSound);
+      });
+      bus_default.on("hit", () => {
+        play(collisionSound);
+      });
+      bus_default.on("boom", () => {
+        play(collisionSound);
+      });
+      bus_default.on("lane", () => {
+        play(laneSound);
+      });
+      bus_default.on("hop", () => {
+        play(hopSound);
+      });
+      bus_default.on("dash", () => {
+        play(dashSound);
+      });
+      bus_default.on("hyper", () => {
+        play(hyperSound);
+      });
+      bus_default.on("heal", () => {
+        play(healSound);
+      });
+      bus_default.on("projectile", (t) => {
+        if (t == 1 || t == 4 || t == 5) {
+          play(missileSound);
+        }
+        if (t == 2) {
+          play(laserSound);
+        }
+        if (t == 3) {
+          play(pulseBreakerSound);
+        }
+      });
+    };
+    var musicSource = null;
+    this.music = () => {
+      if (audioCtx == null) {
+        this.init();
+      }
+      musicSource = audioCtx.createBufferSource();
+      musicSource.buffer = musicBuffer;
+      musicSource.loop = true;
+      musicSource.connect(audioCtx.destination);
+      musicSource.start();
+    };
+    this.bgRocket = () => {
+      if (audioCtx == null) {
+        this.init();
+      }
+      musicSource = audioCtx.createBufferSource();
+      musicSource.buffer = rocketBuffer;
+      musicSource.loop = true;
+      musicSource.connect(audioCtx.destination);
+      musicSource.start();
+    };
+    this.wake = () => {
+      try {
+        if (audioCtx) {
+          audioCtx.resume();
+        }
+      } catch (e) {
+      }
+    };
+    this.stopMusic = () => {
+      try {
+        if (musicSource != null) {
+          musicSource.stop();
+        }
+      } catch (e) {
+      }
+    };
+  }
+  var audio = new Audio();
+  var audio_default = audio;
+  window.addEventListener("pointerdown", audio.wake);
+  window.addEventListener("touchstart", audio.wake);
+  window.addEventListener("keydown", audio.wake);
+
+  // src/steam.js
+  function Steam(x, y) {
+    var ttl = Math.random() * 0.4 + 0.2;
+    var size = (Math.random() + 1) * width() * 0.02;
+    var vy = (Math.random() - 0.5) * height() * 0.08 * size;
+    this.update = (dT) => {
+      ttl -= dT;
+      if (ttl < 0) {
+        this.destroyed = false;
+      }
+      size += size * ttl * dT;
+      y += vy * dT;
+      vy -= vy * dT * 2;
+      x -= (Math.random() - 0.5) * size * dT * 5;
+    };
+    this.render = (ctx2) => {
+      var w2 = width();
+      var opacity = ttl;
+      ctx2.fillStyle = `rgba(255,255,255,${opacity})`;
+      ctx2.beginPath();
+      ctx2.arc(x, y, Math.max(size, 1), 0, 6.29);
+      ctx2.fill();
+    };
+  }
+
+  // src/text.js
+  function Text(str, x, y, color = "#fff", size = "1", align = "left") {
+    this.str = str;
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    this.size = size;
+    this.render = (ctx2) => {
+      var uiScale = width() * 0.08;
+      ctx2.textAlign = align;
+      ctx2.textBaseline = "middle";
+      ctx2.fillStyle = this.color;
+      ctx2.font = `${this.size * uiScale}px monospace`;
+      ctx2.fillText(this.str, this.x(), this.y());
+    };
+  }
+  var text_default = Text;
+
+  // src/mainmenu.js
+  function MainMenu() {
+    this.render = (ctx2) => drawStars(ctx2, -Date.now() * 0.03, 0, 3, 0);
+    add(new text_default("SHUTTLEDECK", () => width() / 2, () => height() * 0.4, "#fff", 1, "center"));
+    var pushToStart = new text_default("[ Press to start ]", () => width() / 2, () => height() * 0.6, "#777", 0.5, "center");
+    pushToStart.ecs = [pulse((x) => {
+      pushToStart.size = x;
+    }, 0.45, 0.55, 1)];
+    add(pushToStart);
+    add(new text_default("by Ariel Wexler", () => width() / 2, () => height() * 0.8, "#f3f", 0.35, "center"));
+    var fn = () => {
+      transition2(1);
+      bus_default.off("tap", fn);
+    };
+    bus_default.on("tap", fn);
+  }
+
+  // src/cards.js
+  var cards = [
+    {
+      color: [255, 51, 51],
+      title: ["Rho", "Channel"],
+      cost: 1,
+      price: 5,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.beginPath();
+        ctx2.arc(0, -cs / 6, cs / 7, 0, 6.29);
+        ctx2.stroke();
+        ctx2.strokeRect(-cs / 6, cs / 10, cs / 3, 0);
+        ctx2.strokeRect(-cs / 6, cs / 4, cs / 3, 0);
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("lane", 0);
+      }
+    },
+    {
+      color: [51, 255, 51],
+      title: ["Gamma", "Sector"],
+      cost: 1,
+      price: 5,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 7, 0, 6.29);
+        ctx2.stroke();
+        ctx2.strokeRect(-cs / 6, -cs / 4, cs / 3, 0);
+        ctx2.strokeRect(-cs / 6, cs / 4, cs / 3, 0);
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("lane", 1);
+      }
+    },
+    {
+      color: [51, 51, 255],
+      title: ["Beta", "Stream"],
+      cost: 1,
+      price: 5,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.beginPath();
+        ctx2.arc(0, cs / 6, cs / 7, 0, 6.29);
+        ctx2.stroke();
+        ctx2.strokeRect(-cs / 6, -cs / 10, cs / 3, 0);
+        ctx2.strokeRect(-cs / 6, -cs / 4, cs / 3, 0);
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("lane", 2);
+      }
+    },
+    {
+      // Basic missile that destroys first target in direct line of fire
+      color: [255, 160, 30],
+      title: ["Kepler", "Missile"],
+      cost: 2,
+      price: 10,
+      glyph: function(ctx2, cs, ls = 0.05) {
+        ctx2.save();
+        ctx2.translate(cs / 20, 0);
+        ctx2.rotate(0.6);
+        ctx2.lineWidth = cs * ls;
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 18, -cs / 6);
+        ctx2.lineTo(0, -cs / 4);
+        ctx2.lineTo(cs / 18, -cs / 6);
+        ctx2.lineTo(cs / 18, cs / 4);
+        ctx2.lineTo(-cs / 18, cs / 4);
+        ctx2.closePath();
+        ctx2.moveTo(-cs / 8, cs / 4);
+        ctx2.lineTo(-cs / 6, cs / 4);
+        ctx2.lineTo(-cs / 8, cs / 10);
+        ctx2.closePath();
+        ctx2.moveTo(cs / 8, cs / 4);
+        ctx2.lineTo(cs / 6, cs / 4);
+        ctx2.lineTo(cs / 8, cs / 10);
+        ctx2.closePath();
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("projectile", 1);
+      }
+    },
+    {
+      // Powerful beam that destroys all content on this channel (good and bad)
+      color: [255, 160, 30],
+      title: ["Sigma", "Cannon"],
+      cost: 3,
+      price: 15,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.translate(cs / 12, cs / 15);
+        ctx2.rotate(0.6);
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 4, -cs / 4);
+        ctx2.lineTo(-cs / 14, -cs / 4);
+        ctx2.lineTo(-cs / 14, -cs / 10);
+        ctx2.lineTo(cs / 10, -cs / 10);
+        ctx2.lineTo(cs / 10, cs / 4);
+        ctx2.lineTo(-cs / 4, cs / 4);
+        ctx2.closePath();
+        ctx2.moveTo(-cs / 6, 0);
+        ctx2.lineTo(0, 0);
+        ctx2.lineTo(-cs / 12, cs / 12);
+        ctx2.lineTo(0, cs / 6);
+        ctx2.lineTo(-cs / 6, cs / 6);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("projectile", 2);
+      }
+    },
+    {
+      // 3 parallel pulses that break the first obstacle on each channel
+      color: [255, 160, 30],
+      title: ["Pulse", "Breaker"],
+      cost: 3,
+      price: 15,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.translate(-cs / 30, 0);
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 16, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 5, -1, 1);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 3, -0.8, 0.8);
+        ctx2.stroke();
+        ctx2.rotate(0.5);
+        ctx2.strokeRect(-cs / 8, -cs / 30, -cs / 8, cs / 15);
+        ctx2.rotate(-1);
+        ctx2.strokeRect(-cs / 8, -cs / 30, -cs / 8, cs / 15);
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("projectile", 3);
+      }
+    },
+    {
+      // Twin rockets that will destroy two random obstacles
+      color: [255, 160, 30],
+      title: ["Crazy", "Rockets"],
+      cost: 2,
+      price: 10,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        for (let i = 0; i < 2; i++) {
+          ctx2.beginPath();
+          ctx2.moveTo(-cs / 4, cs / 8);
+          ctx2.lineTo(-cs / 6, -cs / 8);
+          ctx2.lineTo(cs / 14, cs / 20);
+          ctx2.lineTo(cs / 8, -cs / 6);
+          ctx2.stroke();
+          ctx2.beginPath();
+          ctx2.moveTo(cs / 8 + cs / 12, -cs / 6);
+          ctx2.lineTo(cs / 8 - cs / 12, -cs / 6);
+          ctx2.lineTo(cs / 8, -cs / 6 - cs / 8);
+          ctx2.closePath();
+          ctx2.stroke();
+          ctx2.translate(cs / 16, cs / 5);
+          ctx2.rotate(0.2);
+        }
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("projectile", 4);
+      }
+    },
+    {
+      // Blows up everything on the screen
+      color: [255, 160, 30],
+      title: ["Tactical", "Nuke"],
+      cost: 4,
+      price: 20,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 3, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 20, 0, 6.29);
+        ctx2.stroke();
+        ctx2.rotate(0.5);
+        for (let i = 0; i < 3; i++) {
+          ctx2.beginPath();
+          ctx2.arc(0, 0, cs / 4, -0.4, 0.4, false);
+          ctx2.arc(0, 0, cs / 8, 0.4, -0.4, true);
+          ctx2.closePath();
+          ctx2.stroke();
+          ctx2.rotate(2.1);
+        }
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("projectile", 5);
+      }
+    },
+    {
+      // Move to a new random channel
+      color: [255, 70, 255],
+      title: ["Quantum", "Hopper"],
+      cost: 1,
+      price: 5,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.arc(0, cs / 5, cs / 14, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 14, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, -cs / 5, cs / 14, 0, 6.29);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("hop", 2);
+      }
+    },
+    {
+      // Jump through obstacle in front of you
+      color: [255, 70, 255],
+      title: ["Shadow", "Dash"],
+      cost: 2,
+      price: 10,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.translate(-cs / 20, cs / 10);
+        ctx2.rotate(0.6);
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 10, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.moveTo(0, -cs / 6);
+        ctx2.lineTo(0, -cs / 3);
+        ctx2.moveTo(0, cs / 6);
+        ctx2.lineTo(0, cs / 4);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 12, -cs / 3);
+        ctx2.lineTo(cs / 12, -cs / 3);
+        ctx2.lineTo(0, -cs / 2);
+        ctx2.closePath();
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("dash");
+      }
+    },
+    {
+      // Regenerate one shield
+      color: [255, 70, 255],
+      title: ["Shield", "Charger"],
+      cost: 3,
+      price: 15,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 4, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 7, 0);
+        ctx2.lineTo(cs / 7, 0);
+        ctx2.moveTo(0, -cs / 7);
+        ctx2.lineTo(0, cs / 7);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("heal");
+      }
+    },
+    {
+      // Siphon all minerals on screen toward you
+      color: [255, 70, 255],
+      title: ["Mineral", "Siphon"],
+      cost: 3,
+      price: 15,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        for (let i = 0; i < 3; i++) {
+          ctx2.save();
+          ctx2.translate((1 - (i - 1) * (i - 1)) * cs / 5, (i - 1) * cs / 5);
+          ctx2.beginPath();
+          ctx2.moveTo(-cs / 12, 0);
+          ctx2.lineTo(0, -cs / 10);
+          ctx2.lineTo(cs / 12, 0);
+          ctx2.lineTo(0, cs / 10);
+          ctx2.closePath();
+          ctx2.stroke();
+          ctx2.restore();
+        }
+        ctx2.beginPath();
+        ctx2.moveTo(0, 0);
+        ctx2.lineTo(-cs / 3, 0);
+        ctx2.moveTo(-cs / 8, cs / 10);
+        ctx2.lineTo(-cs / 3, 0);
+        ctx2.moveTo(-cs / 8, -cs / 10);
+        ctx2.lineTo(-cs / 3, 0);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("mine");
+      }
+    },
+    {
+      // Advance 15% of the journey with no damage
+      color: [255, 70, 255],
+      title: ["Hyper", "Drive"],
+      cost: 4,
+      price: 20,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 6, -cs / 4);
+        ctx2.lineTo(cs / 6, -cs / 4);
+        ctx2.lineTo(-cs / 6, cs / 4);
+        ctx2.lineTo(cs / 6, cs / 4);
+        ctx2.closePath();
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        bus_default.emit("hyper");
+      }
+    },
+    {
+      // Increase max shield
+      color: [0, 255, 255],
+      title: ["Defense", "Blessing"],
+      cost: 0,
+      price: 25,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 3, 0, 6.29);
+        ctx2.stroke();
+        ctx2.beginPath();
+        ctx2.arc(0, 0, cs / 7, 0, 6.29);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        persist_default.setMaxShield(persist_default.getMaxShield() + 1);
+      }
+    },
+    {
+      // Increase max energy
+      color: [255, 255, 0],
+      title: ["Strength", "Blessing"],
+      cost: 0,
+      price: 25,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.translate(0, -cs / 10);
+        ctx2.strokeRect(-cs / 4, -cs / 6, cs / 2, cs * 0.6);
+        ctx2.strokeRect(-cs / 10, -cs / 4, cs / 5, -cs / 8);
+        ctx2.translate(0, cs / 7);
+        ctx2.beginPath();
+        ctx2.moveTo(-cs / 10, -cs / 6);
+        ctx2.lineTo(cs / 10, -cs / 6);
+        ctx2.lineTo(-cs / 20, 0);
+        ctx2.lineTo(cs / 20, 0);
+        ctx2.lineTo(0, cs / 6);
+        ctx2.stroke();
+        ctx2.restore();
+      },
+      use: () => {
+        persist_default.setMaxEnergy(persist_default.getMaxEnergy() + 1);
+      }
+    },
+    {
+      // Increase max hand size
+      color: [200, 200, 200],
+      title: ["Vision", "Blessing"],
+      cost: 0,
+      price: 25,
+      glyph: function(ctx2, cs) {
+        ctx2.save();
+        ctx2.lineWidth = cs * 0.05;
+        ctx2.lineCap = "round";
+        ctx2.strokeRect(-cs * 0.25, 0, cs * 0.2, cs * 0.3);
+        ctx2.strokeRect(cs * 0.05, 0, cs * 0.2, cs * 0.3);
+        ctx2.strokeRect(-cs * 0.1, -cs * 0.4, cs * 0.2, cs * 0.3);
+        ctx2.restore();
+      },
+      use: () => {
+        persist_default.setHandSize(persist_default.getHandSize() + 1);
+      }
+    }
+  ];
+  var cards_default = cards;
+
+  // src/persist.js
+  var persist_default = (() => {
+    var minerals = 0;
+    var level = 0;
+    var handSize = 3;
+    var maxEnergy = 5;
+    var maxShield = 3;
+    var deck = [];
+    var a = {
+      reset: () => {
+        minerals = 0;
+        level = 0;
+        handSize = 3;
+        maxEnergy = 5;
+        maxShield = 3;
+        deck = [
+          cards_default[0],
+          cards_default[0],
+          cards_default[0],
+          cards_default[1],
+          cards_default[1],
+          cards_default[1],
+          cards_default[2],
+          cards_default[2],
+          cards_default[2]
+        ];
+      },
+      getMinerals: () => minerals,
+      addMineral: (m) => minerals += m,
+      getLevel: () => level,
+      setLevel: (l) => level = l,
+      getHandSize: () => handSize,
+      setHandSize: (e) => handSize = e,
+      getMaxEnergy: () => maxEnergy,
+      setMaxEnergy: (e) => maxEnergy = e,
+      getMaxShield: () => maxShield,
+      setMaxShield: (e) => maxShield = e,
+      getDeck: () => deck,
+      addToDeck: (c) => deck.push(c)
+    };
+    a.reset();
+    return a;
+  })();
+
+  // src/intro.js
+  function Intro() {
+    add(new text_default("Professor Zorn's Lab", () => width() * 0.03, () => width() * 0.05, "#fff", 0.5, "left"));
+    add(new startbutton_default());
+    bus_default.on("start", () => {
+      persist_default.reset();
+      transition2(2);
+    });
+    this.render = (ctx2) => {
+      var uiScale = height() * 0.3;
+      drawCharPlayer(ctx2);
+      drawCharZoren(ctx2);
+      drawDialogBox(
+        ctx2,
+        "Professor Zorn",
+        "Hey there Courier, I need your help getting this Xenotransponder to Korva-6. It's only a few planets away."
+      );
+      drawItemShell(ctx2, width() * 0.5, height() * 0.4, uiScale);
+      drawItemXeno(ctx2, width() * 0.5, height() * 0.4, uiScale);
+    };
+  }
+
+  // src/playedcard.js
+  function PlayedCard(x, y, card, cs) {
+    var anim = 0;
+    this.update = (dT) => {
+      y -= 500 * (0.5 - anim) * dT;
+      cs += cs * 3 * (0.5 - anim) * dT;
+      anim += dT * 1.2;
+      if (anim > 0.5) {
+        this.destroyed = true;
+      }
+    };
+    this.render = (ctx2) => {
+      drawCard(ctx2, x, y, cs, card, false, (0.5 - anim) * 2);
+    };
+  }
+  var playedcard_default = PlayedCard;
+
+  // src/pullcard.js
+  function PullCard(engine, x, y, card, cs, slot) {
+    var anim = -0.5;
+    this.update = (dT) => {
+      anim += dT * 3;
+      if (anim > 1) {
+        this.destroyed = true;
+        bus_default.emit("place", { slot, card });
+      }
+    };
+    this.render = (ctx2) => {
+      var maxOp = 0.15;
+      if (engine.hasEnergy(card)) {
+        maxOp = 1;
+      }
+      var p = Math.min(Math.max(anim, 0), 1);
+      drawCard(
+        ctx2,
+        x * p * p + width() / 2 * (1 - p * p),
+        y * p * p + height() * (1 - p * p),
+        cs * p,
+        card,
+        false,
+        p * maxOp
+      );
+    };
+  }
+  var pullcard_default = PullCard;
+
+  // src/asteroid.js
+  function Asteroid(engine, tick, slot) {
+    var anim = Math.random() * 100;
+    this.x = 0;
+    this.y = 0;
+    this.obstacle = true;
+    this.update = (dT) => {
+      anim += dT * 0.1;
+      this.x = engine.laneX(tick);
+      this.y = engine.laneY(slot);
+      if (engine.getTick() > tick + 6) {
+        this.destroyed = true;
+      }
+      if (engine.closeToShip(engine.laneX(tick), engine.laneY(slot), 2)) {
+        this.destroyed = true;
+        bus_default.emit("hit", 1);
+      }
+    };
+    this.render = (ctx2) => {
+      ctx2.save();
+      ctx2.translate(this.x, this.y);
+      var s = engine.laneScale() * 1;
+      ctx2.fillStyle = "#963";
+      for (let i = 0; i < 8; i++) {
+        ctx2.beginPath();
+        ctx2.arc(
+          (i + 0.7) * s * 0.3 + Math.sin(anim * 3 + i * i * 4) * s * 0.6,
+          Math.sin(anim * 5 + i * i * 4) * s * 0.7,
+          s * 0.6 / (1 + i * 1),
+          0,
+          6.29
+        );
+        ctx2.fill();
+      }
+      ctx2.beginPath();
+      ctx2.arc(0, 0, s, 0, 6.29);
+      ctx2.fill();
+      ctx2.restore();
+    };
+  }
+  var asteroid_default = Asteroid;
+
+  // src/mineral.js
+  function Mineral(engine, tick, slot, type) {
+    var anim = Math.random() * 100;
+    this.x = 0;
+    this.y = 0;
+    var homing = false;
+    var ht = 0;
+    var value = 1;
+    if (Math.random() > 0.6) {
+      value = 3;
+      if (Math.random() > 0.6) {
+        value = 7;
+      }
+    }
+    var mineFn = () => {
+      homing = true;
+      bus_default.emit("poof", { x: this.x, y: this.y, color: [255, 130, 255], size: 0.6, t: 0.3 });
+      bus_default.off("mine", mineFn);
+    };
+    bus_default.on("mine", mineFn);
+    this.update = (dT) => {
+      anim += dT * 1;
+      if (homing) {
+        var dx = engine.getShipX() - this.x;
+        var dy = engine.getShipY() - this.y;
+        var m = Math.sqrt(dx * dx + dy * dy);
+        var s = width() * ht;
+        ht += dT;
+        this.x += dx / m * s * dT;
+        this.y += dy / m * s * dT;
+      } else {
+        this.x = engine.laneX(tick);
+        this.y = engine.laneY(slot);
+      }
+      if (engine.getTick() > tick + 6 && !homing) {
+        this.destroyed = true;
+        bus_default.off("mine", mineFn);
+      }
+      if (engine.closeToShip(this.x, this.y, 1.4)) {
+        this.destroyed = true;
+        bus_default.off("mine", mineFn);
+        bus_default.emit("mineral", value);
+      }
+    };
+    this.render = (ctx2) => {
+      var s = engine.laneScale();
+      if (value == 1) {
+        drawMineral(ctx2, this.x, this.y, anim, s * 0.4);
+      } else if (value == 3) {
+        drawMineral(ctx2, this.x - s / 3, this.y, anim, s * 0.3);
+        drawMineral(ctx2, this.x + s / 3, this.y - s / 2, anim, s * 0.3);
+        drawMineral(ctx2, this.x + s / 3, this.y + s / 2, anim, s * 0.3);
+      } else if (value == 7) {
+        for (let i = 0; i < 6; i++) {
+          drawMineral(ctx2, this.x + Math.sin(i * 1.04) * s * 0.8, this.y + Math.cos(i * 1.04) * s * 0.8, anim, s * 0.25);
+        }
+        drawMineral(ctx2, this.x, this.y, anim, s * 0.3);
+      }
+    };
+  }
+  var mineral_default = Mineral;
+
+  // src/projectile.js
+  function Projectile(engine, x, y, targetLane, projectileType) {
+    var anim = 0;
+    this.x = x;
+    this.y = y;
+    var trail = [];
+    this.update = (dT) => {
+      anim += dT * 1;
+      if (projectileType == 5) {
+        this.x += dT * width() * (1 - anim / 0.35);
+        if (anim > 0.35) {
+          get().forEach((g2) => {
+            if (g2.obstacle) {
+              g2.destroyed = true;
+              bus_default.emit("poof", { x: g2.x, y: g2.y, color: [255, 50, 50], size: 1, t: 0.5 });
+            }
+          });
+          var w2 = width(), h2 = height(), n = Math.sqrt(w2 * h2) / 20;
+          for (let i = 0; i < n; i++) {
+            bus_default.emit("poof", { x: Math.random() * w2, y: Math.random() * h2, color: [255, 244, 50], size: Math.random() * 1 + 1, t: Math.random() * 0.4 + 0.4 });
+          }
+          bus_default.emit("boom");
+          this.destroyed = true;
+        }
+      } else if (projectileType != 2) {
+        if (projectileType != 4) {
+          this.x += dT * width() / 2;
+        } else {
+          var angle = Math.sin(Date.now() / 30) * 0.4;
+          if (this.homing && !this.homing.destroyed) {
+            angle += Math.atan2(this.homing.y - this.y, this.homing.x - this.x);
+          }
+          this.y += dT * width() * 0.8 * Math.sin(angle);
+          this.x += dT * width() * 0.8 * Math.cos(angle);
+        }
+        if (anim > 4) {
+          this.destroyed = true;
+        }
+        if (engine.collideTargets(this.x, this.y, 1.5)) {
+          this.destroyed = true;
+          bus_default.emit("boom");
+          if (projectileType == 1) {
+            bus_default.emit("poof", { x: this.x, y: this.y, color: [255, 200, 100], size: 1, t: 0.5 });
+          }
+          if (projectileType == 3) {
+            bus_default.emit("poof", { x: this.x, y: this.y, color: [100, 255, 100], size: 1, t: 0.5 });
+          }
+          if (projectileType == 4) {
+            bus_default.emit("poof", { x: this.x, y: this.y, color: [255, 200, 140], size: 0.6, t: 0.5 });
+          }
+        }
+      } else {
+        var s = engine.laneScale();
+        var ly = engine.getShipY();
+        var lx = engine.getShipX();
+        get().forEach((g2) => {
+          if (g2.obstacle) {
+            var dy = ly - g2.y;
+            if (dy * dy < s * s && g2.x > lx && !g2.destroyed) {
+              g2.destroyed = true;
+              bus_default.emit("poof", { x: g2.x, y: ly, color: [50, 130, 255], size: 0.7, t: 0.5 });
+            }
+          }
+        });
+        if (anim > 1) {
+          this.destroyed = true;
+        }
+      }
+    };
+    this.render = (ctx2) => {
+      ctx2.save();
+      var s = engine.laneScale();
+      if (projectileType == 1) {
+        ctx2.fillStyle = "#fff";
+        ctx2.translate(this.x, this.y);
+        ctx2.fillRect(-s * 0.2, -s * 0.2, s * 1.2, s * 0.4);
+        ctx2.fillRect(-s * 0.4, -s * 0.35, s * 0.4, s * 0.2);
+        ctx2.fillRect(-s * 0.4, s * 0.15, s * 0.4, s * 0.2);
+        ctx2.fillStyle = "#fa3";
+        if (Math.sin(Date.now() / 14) > 0) {
+          ctx2.fillRect(-s * 0.3, -s * 0.05, -s * 0.8, s * 0.1);
+        }
+      }
+      if (projectileType == 2) {
+        ctx2.translate(engine.getShipX(), engine.getShipY());
+        ctx2.fillStyle = "#338";
+        ctx2.fillRect(s * 0.8, -s * 0.3, s * 0.6, s * 0.6);
+        ctx2.fillRect(s * 0.9, -s * 0.2, width(), s * 0.4);
+        ctx2.fillStyle = "#3af";
+        if (Math.sin(Date.now() / 14) > 0) {
+          ctx2.fillRect(s, -s * 0.1, width(), s * 0.2);
+          ctx2.fillRect(s * 0.9, -s * 0.2, s * 0.4, s * 0.4);
+        }
+      }
+      if (projectileType == 3) {
+        ctx2.fillStyle = "#383";
+        ctx2.translate(this.x, this.y);
+        ctx2.beginPath();
+        ctx2.arc(0, 0, s * 0.6, 0, 6.29);
+        ctx2.fill();
+        if (Math.sin(Date.now() / 14) > 0) {
+          ctx2.fillStyle = "#8f8";
+          ctx2.beginPath();
+          ctx2.arc(0, 0, s * 0.4, 0, 6.29);
+          ctx2.fill();
+        }
+      }
+      if (projectileType == 4) {
+        ctx2.fillStyle = "#fa4";
+        ctx2.beginPath();
+        ctx2.arc(this.x, this.y, s * 0.3, 0, 6.29);
+        ctx2.fill();
+        trail.unshift({ x: this.x, y: this.y });
+        if (trail.length > 14) {
+          trail.pop();
+        }
+        ctx2.lineWidth = s * 0.1;
+        ctx2.strokeStyle = "#fa4";
+        ctx2.beginPath();
+        ctx2.moveTo(this.x, this.y);
+        for (let i = 0; i < trail.length; i++) {
+          ctx2.lineTo(trail[i].x, trail[i].y);
+        }
+        ctx2.stroke();
+      }
+      if (projectileType == 5) {
+        ctx2.fillStyle = "#ff0";
+        ctx2.translate(this.x, this.y);
+        ctx2.beginPath();
+        ctx2.arc(0, 0, s * 0.4, 0, 6.29);
+        ctx2.fill();
+        ctx2.fillStyle = "#333";
+        ctx2.fillRect(-s * 0.2, -s * 0.2, s * 0.4, s * 0.4);
+      }
+      ctx2.restore();
+    };
+  }
+  var projectile_default = Projectile;
+
+  // src/poof.js
+  function Poof(engine, x, y, color, size, duration) {
+    var anim = 0;
+    this.update = (dT) => {
+      anim += dT * 1;
+      if (anim > duration) {
+        this.destroyed = true;
+      }
+    };
+    this.render = (ctx2) => {
+      ctx2.save();
+      var s = engine.laneScale();
+      ctx2.translate(x, y);
+      ctx2.beginPath();
+      var opacity = 1 - anim / duration;
+      var p = 0.5 + 1.5 * (1 - Math.exp(-anim / duration * 3));
+      ctx2.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${opacity})`;
+      ctx2.arc(0, 0, size * s * p, 0, 6.29);
+      ctx2.fill();
+      ctx2.restore();
+    };
+  }
+  var poof_default = Poof;
+
+  // src/engine.js
+  function Engine() {
+    var currLevel = persist_default.getLevel();
+    var cloneCard = (card) => Object.assign({}, card);
+    var shuffle = (d) => d.sort(() => Math.random() - 0.5);
+    var removeFromHand = (idx) => {
+      discardPile.push(hand[idx]);
+      hand[idx] = null;
+    };
+    var pullFromDeckToSlot = (slot) => {
+      var idx = parseInt(Math.random() * deck.length);
+      var pulledCard = deck[idx];
+      deck.splice(idx, 1);
+      var w2 = width();
+      var h2 = height();
+      var cs = getCardScale(w2, h2);
+      var x = getCardPosX(slot, cs, w2);
+      var y = getCardPosY(h2);
+      add(new pullcard_default(this, x, y, pulledCard, cs, slot));
+      if (deck.length == 0) {
+        deck = discardPile;
+        shuffle(deck);
+        discardPile = [];
+      }
+    };
+    var getCardScale = (w2, h2) => Math.min(w2 * (0.95 / (1 + handSize)), h2 * 0.185);
+    var getCardPosX = (q, cs, w2) => w2 * 0.5 + (q - (handSize - 1) / 2) * cs * 1.17;
+    var getCardPosY = (h2) => h2 * 0.735;
+    var deck = persist_default.getDeck().map(cloneCard);
+    var discardPile = [];
+    shuffle(deck);
+    var handSize = persist_default.getHandSize();
+    var hand = [];
+    for (let i = 0; i < handSize; i++) {
+      pullFromDeckToSlot(i);
+    }
+    var hovering = -1;
+    var currentLane = 1;
+    var laneAnim = 1;
+    var shipAngle = 0;
+    var dashing = 0;
+    var dashSpeed = 0;
+    var maxShield = persist_default.getMaxShield();
+    var shield = maxShield;
+    var maxEnergy = persist_default.getMaxEnergy();
+    var energy = maxEnergy;
+    var energyRefill = 0;
+    var energyRefillRate = 0.75;
+    var totalTicks = 20 + currLevel * 2;
+    var currentTick = 0;
+    var tickAnim = 0;
+    var anim = 0;
+    const getHoverIndex = (evt) => {
+      const w2 = width();
+      const h2 = height();
+      const mx = evt.x, my = evt.y;
+      var hov = -1;
+      var cardsInHand = hand.length;
+      var cs = Math.min(w2 * (0.95 / (1 + cardsInHand)), h2 * 0.185);
+      for (let q = 0; q < cardsInHand; q++) {
+        var x = w2 * 0.5 + (q - (cardsInHand - 1) / 2) * cs * 1.17;
+        var y = h2 * 0.735;
+        if (mx > x - cs / 2 && mx < x + cs / 2 && my > y - cs * 3 / 4 && my < y + cs * 3 / 4) {
+          hov = q;
+        }
+      }
+      return hov;
+    };
+    bus_default.on("tap", (evt) => {
+      var hov = getHoverIndex(evt);
+      if (hov >= 0 && hand[hov] != null) {
+        cost = hand[hov].cost;
+        if (energy >= cost) {
+          energy -= cost;
+          hand[hov].use();
+          var w2 = width();
+          var h2 = height();
+          var cs = getCardScale(w2, h2);
+          var x = getCardPosX(hov, cs, w2);
+          var y = getCardPosY(h2);
+          add(new playedcard_default(x, y, hand[hov], cs));
+          removeFromHand(hov);
+          pullFromDeckToSlot(hov);
+        }
+      }
+    });
+    bus_default.on("move", (evt) => {
+      hovering = getHoverIndex(evt);
+    });
+    bus_default.on("lane", (lane) => {
+      currentLane = lane;
+    });
+    bus_default.on("hop", () => {
+      var newLane = currentLane;
+      while (newLane == currentLane) {
+        newLane = parseInt(Math.random() * 3);
+      }
+      var sx = this.getShipX();
+      var sc = this.laneScale();
+      for (let i = 0; i < 3; i++) {
+        sz = 0.3;
+        var col = [255, 0, 255];
+        if (i == newLane) {
+          sz = 1;
+          col = [100, 255, 100];
+        }
+        add(new poof_default(this, sx + sc * 2, this.laneY(i), col, sz, 0.7));
+      }
+      currentLane = newLane;
+    });
+    bus_default.on("dash", () => {
+      dashing = 0.5;
+      dashSpeed = 2;
+    });
+    bus_default.on("hyper", () => {
+      dashing = 0.4;
+      dashSpeed = 10;
+    });
+    bus_default.on("heal", () => {
+      shield = Math.min(shield + 1, maxShield);
+      add(new poof_default(this, this.getShipX(), this.getShipY(), [0, 255, 0], 1, 0.5));
+    });
+    bus_default.on("poof", ({ x, y, color, size, t }) => {
+      add(new poof_default(this, x, y, color, size, t));
+    });
+    bus_default.on("projectile", (projectileType) => {
+      if (projectileType == 1 || projectileType == 2 || projectileType == 5) {
+        add(new projectile_default(this, this.getShipX(), this.getShipY(), currentLane, projectileType));
+      }
+      if (projectileType == 3) {
+        add(new projectile_default(this, this.getShipX(), this.laneY(0), 0, projectileType));
+        add(new projectile_default(this, this.getShipX(), this.laneY(1), 1, projectileType));
+        add(new projectile_default(this, this.getShipX(), this.laneY(2), 2, projectileType));
+      }
+      if (projectileType == 4) {
+        var s = this.laneScale();
+        var p1 = new projectile_default(this, this.getShipX(), this.getShipY() - s / 2, currentLane, projectileType);
+        var p2 = new projectile_default(this, this.getShipX(), this.getShipY() + s / 2, currentLane, projectileType);
+        var targets = get().filter((g2) => g2.obstacle && g2.x > s * 3);
+        var idx = parseInt(Math.random() * targets.length);
+        p1.homing = targets[idx];
+        targets.splice(idx, 1);
+        var idx = parseInt(Math.random() * targets.length);
+        p2.homing = targets[idx];
+        targets.splice(idx, 1);
+        add(p1);
+        add(p2);
+      }
+    });
+    bus_default.on("place", ({ slot, card }) => {
+      hand[slot] = card;
+    });
+    bus_default.on("hit", (dmg) => {
+      shield -= dmg;
+      if (shield <= 0) {
+        transition2(4);
+      }
+      bus_default.emit("poof", { x: this.getShipX(), y: this.getShipY(), color: [255, 255, 255], size: 1, t: 0.5 });
+    });
+    bus_default.on("mineral", (m) => {
+      persist_default.addMineral(m);
+    });
+    var generateContent = () => {
+      if (currentTick > totalTicks - 7 || dashSpeed > 4) {
+        return;
+      }
+      var lanes = {};
+      for (let q = 0; q < 0.1 + currLevel * 0.15; q++) {
+        if (Math.random() > 0.7 / (1 + currLevel * 0.04)) {
+          var lane = parseInt(Math.random() * 3);
+          if (!lanes[lane]) {
+            lanes[lane] = 1;
+            add(new asteroid_default(this, currentTick, lane));
+          }
+        }
+      }
+      if (Math.random() > 0.6) {
+        var lane = parseInt(Math.random() * 3);
+        if (!lanes[lane]) {
+          lanes[lane] = 1;
+          add(new mineral_default(this, currentTick, lane, 1));
+        }
+      }
+    };
+    this.hasEnergy = (card) => energy >= card.cost;
+    this.laneY = (slot) => {
+      var h2 = height();
+      if (slot == 0) return h2 * 0.18;
+      if (slot == 1) return h2 * 0.34;
+      return h2 * 0.5;
+    };
+    this.laneX = (tick) => {
+      var w2 = width(), h2 = height();
+      var ticksInView = 5;
+      var shipX = 50 + w2 / 40 + this.laneScale();
+      return shipX + (1 - (currentTick + tickAnim - tick) / ticksInView) * (w2 + shipX);
+    };
+    this.laneScale = () => {
+      var w2 = width(), h2 = height();
+      const ph = h2 * 0.16;
+      return Math.min(ph, w2 / 8) * 0.3;
+    };
+    this.getTick = () => currentTick;
+    this.getShipX = () => {
+      var w2 = width();
+      return 50 + w2 / 40 + this.laneScale();
+    };
+    this.getShipY = () => {
+      var h2 = height();
+      return h2 * 0.18 + laneAnim * h2 * 0.16;
+    };
+    this.closeToShip = (x, y, dist) => {
+      if (dashing > 0) return false;
+      var s = this.laneScale();
+      var dx = x - this.getShipX();
+      var dy = y - this.getShipY();
+      return dx * dx + dy * dy < s * s * dist;
+    };
+    this.collideTargets = (x, y, dist) => {
+      var s = this.laneScale();
+      var hit = false;
+      get().forEach((g2) => {
+        if (g2.obstacle) {
+          var dx = x - g2.x;
+          var dy = y - g2.y;
+          if (dx * dx + dy * dy < s * s * dist) {
+            hit = true;
+            g2.destroyed = true;
+          }
+        }
+      });
+      return hit;
+    };
+    this.update = (dT) => {
+      anim += dT;
+      if (anim > 1) {
+        if (dashing > 0) {
+          dashing -= dT;
+          tickAnim += dT * dashSpeed;
+          anim += dT * dashSpeed * 2;
+        } else {
+          dashSpeed = 0;
+        }
+        tickAnim += dT * 2;
+      }
+      if (tickAnim > 1) {
+        tickAnim--;
+        currentTick++;
+        generateContent();
+        if (currentTick > totalTicks) {
+          if (currLevel == 13) {
+            transition2(5);
+          } else {
+            transition2(3);
+          }
+        }
+      }
+      if (energy < maxEnergy) {
+        energyRefill += energyRefillRate * dT;
+        if (energyRefill >= 1) {
+          energyRefill -= 1;
+          energy++;
+        }
+      } else {
+        energyRefill = 0;
+      }
+      shipAngle += ((currentLane - laneAnim) * 0.5 - shipAngle) * 7 * dT;
+      laneAnim += (currentLane - laneAnim) * 5 * dT;
+    };
+    this.render = (ctx2) => {
+      const w2 = width();
+      const h2 = height();
+      const pw = w2 / 40;
+      const ph = h2 * 0.16;
+      const th = h2 * 0.1;
+      const mh = th + ph;
+      const bh = mh + ph;
+      const s = Math.min(ph, w2 / 8) * 0.3;
+      drawStars(ctx2, -anim * 20, 0, 3 + dashSpeed, 0);
+      var r = h2 * 0.3;
+      ctx2.fillStyle = "#224";
+      ctx2.beginPath();
+      ctx2.arc(-(currentTick + tickAnim) / 10 * w2, h2 * 0.34, r, 0, 6.28);
+      ctx2.fill();
+      ctx2.beginPath();
+      ctx2.arc(-(currentTick + tickAnim - totalTicks) / 10 * w2 + w2 * 0.4, h2 * 0.34, r, 0, 6.28);
+      ctx2.fill();
+      var pr = h2 * 0.02;
+      ctx2.fillStyle = "#446";
+      ctx2.fillRect(15 + pw, th / 2, w2 - 30 - 2 * pw, 1);
+      ctx2.fillStyle = "#446";
+      ctx2.beginPath();
+      ctx2.arc(15 + pr, th / 2, pr, 0, 6.28);
+      ctx2.fill();
+      ctx2.fillStyle = "#446";
+      ctx2.beginPath();
+      ctx2.arc(w2 - 15 - pr, th / 2, pr, 0, 6.28);
+      ctx2.fill();
+      ctx2.fillStyle = "#fff";
+      var px = 15 + pw + (w2 - 30 - 2 * pw) * ((currentTick + tickAnim) / (totalTicks + 1));
+      ctx2.beginPath();
+      ctx2.moveTo(px + pw / 3, th / 2);
+      ctx2.lineTo(px - pw / 3, th / 2 - pw / 3);
+      ctx2.lineTo(px - pw / 3, th / 2 + pw / 3);
+      ctx2.closePath();
+      ctx2.fill();
+      ctx2.fillStyle = "#f33";
+      ctx2.fillRect(15, th, pw, ph);
+      ctx2.fillStyle = "#3f3";
+      ctx2.fillRect(15, mh, pw, ph);
+      ctx2.fillStyle = "#33f";
+      ctx2.fillRect(15, bh, pw, ph);
+      ctx2.fillStyle = "#f33";
+      ctx2.fillRect(w2 - 15, th, -pw, ph);
+      ctx2.fillStyle = "#3f3";
+      ctx2.fillRect(w2 - 15, mh, -pw, ph);
+      ctx2.fillStyle = "#33f";
+      ctx2.fillRect(w2 - 15, bh, -pw, ph);
+      ctx2.fillStyle = "rgba(100,100,100,0.4)";
+      ctx2.fillRect(15, th, w2 - 30, 1);
+      ctx2.fillRect(15, mh, w2 - 30, 1);
+      ctx2.fillRect(15, bh, w2 - 30, 1);
+      ctx2.fillRect(15, bh + ph, w2 - 30, 1);
+      ctx2.save();
+      ctx2.translate(50 + pw + s, th + ph / 2 + laneAnim * ph);
+      ctx2.rotate(shipAngle);
+      for (let i = 5; i >= 0; i--) {
+        if (i < 1) {
+          ctx2.fillStyle = "#fd6";
+        } else if (i < 3) {
+          ctx2.fillStyle = "#fa1";
+        } else {
+          ctx2.fillStyle = "#a41";
+        }
+        ctx2.beginPath();
+        var spot = Math.sin(anim * (i + 1) * 20) * 0.2 + 0.5;
+        ctx2.arc(-s - s * i * 0.1, Math.sin(-anim * 40 + i) * i * s / 30, s * spot / (1.5 + i * 0.3), 0, 6.29);
+        ctx2.fill();
+      }
+      ctx2.translate(Math.sin(anim * 30) * s / 60, Math.sin(anim * 35) * s / 40);
+      ctx2.fillStyle = "#fff";
+      ctx2.beginPath();
+      ctx2.moveTo(s, 0);
+      ctx2.lineTo(-s * 0.65, -s * 0.8);
+      ctx2.lineTo(-s * 0.65, -s * 0.3);
+      ctx2.lineTo(-s, -s * 0.5);
+      ctx2.lineTo(-s, s * 0.5);
+      ctx2.lineTo(-s * 0.65, s * 0.3);
+      ctx2.lineTo(-s * 0.65, s * 0.8);
+      ctx2.closePath();
+      if (dashing > 0) {
+        ctx2.lineWidth = s * 0.1;
+        ctx2.strokeStyle = "#fff";
+        ctx2.stroke();
+      } else {
+        ctx2.fill();
+      }
+      ctx2.fillRect(-s * 0.4, s * 0.4, s, s * 0.15);
+      ctx2.fillRect(-s * 0.4, -s * 0.4, s, -s * 0.15);
+      ctx2.restore();
+      var uiScale = Math.min(h2 * 0.025, w2 * 0.035);
+      var shieldTextLevel = h2 - uiScale;
+      ctx2.textBaseline = "bottom";
+      ctx2.font = `${uiScale}px monospace`;
+      ctx2.textAlign = "right";
+      ctx2.fillStyle = "#ff3";
+      ctx2.fillText("Energy", w2 - pw, shieldTextLevel);
+      ctx2.textAlign = "right";
+      ctx2.fillText(energy, w2 - (pw + uiScale * 6), shieldTextLevel);
+      ctx2.textAlign = "left";
+      ctx2.fillStyle = "#888";
+      ctx2.font = `${uiScale * 0.8}px monospace`;
+      ctx2.fillText(`/ ${maxEnergy}`, w2 - (pw + uiScale * 5.7), shieldTextLevel);
+      var cellWidth = uiScale * 1.2;
+      for (let i = 0; i < maxEnergy; i++) {
+        var sx = w2 - (pw + i * (cellWidth * 0.8 + 4) + cellWidth);
+        var sy = shieldTextLevel - cellWidth * 2.4;
+        drawEnergy(ctx2, sx, sy, cellWidth, i < energy);
+      }
+      ctx2.fillStyle = "#333";
+      var fillMeterScale = (cellWidth * 0.8 + 4) * maxEnergy;
+      ctx2.fillRect(w2 - pw, shieldTextLevel - cellWidth * 1.07, -fillMeterScale, 2);
+      ctx2.fillStyle = "#ff3";
+      ctx2.fillRect(w2 - pw, shieldTextLevel - cellWidth * 1.07, -energyRefill * fillMeterScale, 2);
+      var cellRadius = uiScale * 0.6;
+      var energyTextLevel = h2 - uiScale;
+      ctx2.textBaseline = "bottom";
+      ctx2.font = `${uiScale}px monospace`;
+      ctx2.textAlign = "left";
+      ctx2.fillStyle = "#3ff";
+      ctx2.fillText("Shield", pw, energyTextLevel);
+      ctx2.textAlign = "right";
+      ctx2.fillText(shield, pw + uiScale * 5.3, energyTextLevel);
+      ctx2.textAlign = "left";
+      ctx2.fillStyle = "#888";
+      ctx2.font = `${uiScale * 0.8}px monospace`;
+      ctx2.fillText(`/ ${maxShield}`, pw + uiScale * 5.6, energyTextLevel);
+      for (let i = 0; i < maxShield; i++) {
+        var sx = pw + i * (cellRadius * 2.5 + 4) + cellRadius;
+        var sy = energyTextLevel - cellRadius * 4;
+        drawShield(ctx2, sx, sy, cellRadius, i < shield);
+      }
+      var mineralTextLevel = h2 - uiScale;
+      ctx2.textBaseline = "bottom";
+      ctx2.font = `${uiScale}px monospace`;
+      ctx2.textAlign = "center";
+      ctx2.fillStyle = "#f3f";
+      ctx2.fillText(persist_default.getMinerals(), w2 * 0.4, mineralTextLevel);
+      drawMineral(ctx2, w2 * 0.4, mineralTextLevel - uiScale * 2.1, 0.785, uiScale * 0.5);
+      ctx2.fillStyle = "#aaa";
+      ctx2.fillText(deck.length, w2 * 0.6, mineralTextLevel);
+      drawDeck(ctx2, w2 * 0.6, mineralTextLevel - uiScale * 2.1, uiScale * 0.4);
+      var cardsInHand = hand.length;
+      var cs = getCardScale(w2, h2);
+      for (let q = 0; q < cardsInHand; q++) {
+        if (hand[q] == null) continue;
+        var x = getCardPosX(q, cs, w2);
+        var y = getCardPosY(h2);
+        var opacity = 1;
+        if (energy < hand[q].cost) {
+          opacity = 0.15;
+        }
+        drawCard(ctx2, x, y, cs, hand[q], hovering == q, opacity);
+      }
+    };
+  }
+
+  // src/utils.js
+  function pick(l) {
+    return l[parseInt(Math.random() * l.length)];
+  }
+  var planets = [
+    "Tenadu",
+    "Nurosto Prime",
+    "Worlax",
+    "Mektrov Zero",
+    "Cytoxia",
+    "Broggendor",
+    "Voitec",
+    "Helion",
+    "Earth (Remnants)",
+    "Yonzi Mata",
+    "Streva Gateway",
+    "Lumatorr",
+    "Desela",
+    "Korva-6"
+  ];
+
+  // src/planetevent.js
+  function PlanetEvent() {
+    var currLevel = persist_default.getLevel();
+    add(new text_default(
+      `Planet ${planets[currLevel]}`,
+      () => width() * 0.03,
+      () => width() * 0.05,
+      "#fff",
+      0.5,
+      "left"
+    ));
+    add(new startbutton_default());
+    bus_default.on("start", () => {
+      persist_default.setLevel(persist_default.getLevel() + 1);
+      transition2(2);
+    });
+    onTapCard = ({ x, y }) => {
+      var w2 = width();
+      var h2 = height();
+      var m = persist_default.getMinerals();
+      var cs = Math.min(h2 * 0.2, w2 * 0.25);
+      for (let i = 0; i < items.length; i++) {
+        var bx = w2 / 2 + (i - (items.length - 1) / 2) * w2 * 0.3;
+        if (items[i] != null && m >= items[i].price) {
+          if (x > bx - cs / 2 && x < bx + cs / 2 && y > h2 * 0.4 - cs * 3 / 4 && y < h2 * 0.4 + cs * 3 / 4) {
+            add(new playedcard_default(bx, h2 * 0.4, items[i], cs));
+            persist_default.addMineral(-items[i].price);
+            bus_default.emit("buy");
+            if (evtType == 4) {
+              items[i].use();
+            } else {
+              persist_default.addToDeck(items[i]);
+            }
+            items[i] = null;
+          }
+        }
+      }
+    };
+    var evtType = [];
+    if (currLevel == 0) {
+      evtType = pick([0, 2]);
+    } else {
+      evtType = pick([0, 1, 2, 3, 4]);
+    }
+    var items = [];
+    var merchantName = "";
+    var merchantGfx = drawCharWeaponTech;
+    var merchantText = "";
+    if (evtType == 0) {
+      merchantName = "Weapon Tech";
+      merchantGfx = drawCharWeaponTech;
+      merchantText = pick([
+        "Stop staring human! Either buy something or leave.",
+        "Rockets! Laser beams! What are you looking for? I've got it all.",
+        "Hey hey, don't touch the merchandise! You might hurt yourself..."
+      ]);
+      var selection = [cards_default[3], cards_default[4], cards_default[5], cards_default[6], cards_default[7]];
+      var numCardsInShop = parseInt(Math.random() * 2) + 2;
+      for (let i = 0; i < numCardsInShop; i++) {
+        items.push(selection[parseInt(Math.random() * selection.length)]);
+      }
+      bus_default.on("tap", onTapCard);
+    }
+    if (evtType == 1) {
+      merchantName = "Ship Mechanic";
+      merchantGfx = drawCharShipMech;
+      merchantText = pick([
+        "Beep Boop - May I assist you with upgrades for that spacefaring vessel?",
+        "Zip Zap - Your shield generator looks a bit flimsy. I can help with that.",
+        "Wrrrrr - Do you call that piece of scrap metal a ship?"
+      ]);
+      var selection = [cards_default[8], cards_default[9], cards_default[10], cards_default[11], cards_default[12]];
+      var numCardsInShop = parseInt(Math.random() * 2) + 2;
+      for (let i = 0; i < numCardsInShop; i++) {
+        items.push(selection[parseInt(Math.random() * selection.length)]);
+      }
+      bus_default.on("tap", onTapCard);
+    }
+    if (evtType == 2) {
+      merchantName = "Street Merchant";
+      merchantGfx = drawCharMerchant;
+      merchantText = pick([
+        "Pssst. Yeah you. You look like you could use a pumpjack for that ship.",
+        "Only the best mechatronics here. Forged from the finest Worlax Steel.",
+        "Got this stuff from the Gateway District... You're not a cop right?"
+      ]);
+      var selection = [cards_default[3], cards_default[4], cards_default[8], cards_default[9]];
+      var numCardsInShop = parseInt(Math.random() * 2) + 2;
+      for (let i = 0; i < numCardsInShop; i++) {
+        items.push(selection[parseInt(Math.random() * selection.length)]);
+      }
+      bus_default.on("tap", onTapCard);
+    }
+    if (evtType == 3) {
+      merchantName = "Cytox Smuggler";
+      merchantGfx = drawCharSmuggler;
+      merchantText = pick([
+        "Sssseems like you need ssssome black market tech. Letssss sssee what I've got...",
+        "Elzo Mineralsss are in short sssupply these daysss. My pricing hasss to ssslither up.",
+        "This lot isn't my normal sssset of ssssuplies, but itsss much sssafer than the cccytox trade."
+      ]);
+      var selection = [cards_default[5], cards_default[6], cards_default[10], cards_default[11]];
+      var numCardsInShop = parseInt(Math.random() * 2) + 2;
+      for (let i = 0; i < numCardsInShop; i++) {
+        items.push(selection[parseInt(Math.random() * selection.length)]);
+      }
+      bus_default.on("tap", onTapCard);
+    }
+    if (evtType == 4) {
+      merchantName = "Neuro-Templar";
+      merchantGfx = drawCharTemplar;
+      merchantText = pick([
+        "I sense your journey has experienced rough patches. A blessing will surely aid you.",
+        "The Great Consciousness has a gift for you, but an exchange of minerals must be made.",
+        "Words from The Cortex will pave your road to enlightenment... for a small fee."
+      ]);
+      var selection = [cards_default[13], cards_default[14], cards_default[15]];
+      for (let i = 0; i < 2; i++) {
+        var opt = parseInt(Math.random() * selection.length);
+        items.push(selection[opt]);
+        selection.splice(opt, 1);
+      }
+      bus_default.on("tap", onTapCard);
+    }
+    this.drawCost = (ctx2, txt, x, y, s, canAfford) => {
+      ctx2.fillStyle = "#f3f";
+      ctx2.font = `${s * 0.25}px monospace`;
+      ctx2.textAlign = "left";
+      ctx2.textBaseline = "middle";
+      var tw = ctx2.measureText(txt).width;
+      var mw = s * 0.061;
+      var cx = (tw + mw * 2) / 2;
+      ctx2.fillText(txt, x + mw * 3 - cx, y + s);
+      drawMineral(ctx2, x + mw / 2 - cx, y + s, 0.785, s * 0.08);
+      if (!canAfford) {
+        ctx2.save();
+        ctx2.fillStyle = "rgba(255,0,0,0.7)";
+        ctx2.translate(x, y + s);
+        ctx2.rotate(0.1);
+        ctx2.fillRect(-s * 0.5, -1, s, 3);
+        ctx2.rotate(-0.2);
+        ctx2.fillRect(-s * 0.5, -1, s, 3);
+        ctx2.restore();
+      }
+    };
+    this.render = (ctx2) => {
+      var w2 = width();
+      var h2 = height();
+      var m = persist_default.getMinerals();
+      var hs = persist_default.getHandSize();
+      var me = persist_default.getMaxEnergy();
+      var ms = persist_default.getMaxShield();
+      drawCharPlayer(ctx2);
+      merchantGfx(ctx2);
+      drawDialogBox(ctx2, merchantName, merchantText);
+      var us = Math.min(h2 * 0.04, w2 * 0.04);
+      ctx2.textAlign = "left";
+      ctx2.textBaseline = "middle";
+      ctx2.font = `${us}px monospace`;
+      drawMineral(ctx2, us, h2 * 0.75, 0.785, us * 0.3);
+      ctx2.fillStyle = "#f3f";
+      ctx2.fillText(m, us * 1.7, h2 * 0.75);
+      drawDeck(ctx2, us, h2 * 0.75 - us, us * 0.2);
+      ctx2.fillStyle = "#999";
+      ctx2.fillText(hs, us * 1.7, h2 * 0.75 - us);
+      drawShield(ctx2, us, h2 * 0.75 - us * 2, us * 0.4, true);
+      ctx2.fillStyle = "#3ff";
+      ctx2.fillText(ms, us * 1.7, h2 * 0.75 - us * 2);
+      drawEnergy(ctx2, us - us * 0.325, h2 * 0.75 - us * 3.45, us * 0.8, true);
+      ctx2.fillStyle = "#ff3";
+      ctx2.fillText(me, us * 1.7, h2 * 0.75 - us * 3);
+      var cs = Math.min(h2 * 0.2, w2 * 0.25);
+      for (let i = 0; i < items.length; i++) {
+        if (items[i] != null) {
+          var bx = w2 / 2 + (i - (items.length - 1) / 2) * w2 * 0.3;
+          drawCard(ctx2, bx, h2 * 0.4, cs, items[i], false, 1);
+          this.drawCost(ctx2, `${items[i].price}`, bx, h2 * 0.4, cs, m >= items[i].price);
+        }
+      }
+    };
+  }
+
+  // src/gameover.js
+  function GameOver() {
+    var currLevel = persist_default.getLevel();
+    add(new text_default("SHUTTLEDECK", () => width() / 2, () => height() * 0.2, "#fff", 1, "center"));
+    add(new text_default("Game Over", () => width() / 2, () => height() * 0.35, "#f55", 1, "center"));
+    add(new text_default(`Exploded approaching planet ${planets[currLevel]}`, () => width() / 2, () => height() * 0.6, "#f55", 0.4, "center"));
+    add(new text_default("[ Press to retry ]", () => width() / 2, () => height() * 0.8, "#777", 0.5, "center"));
+    var fn = () => {
+      transition2(1);
+      bus_default.off("tap", fn);
+    };
+    bus_default.on("tap", fn);
+    this.render = (ctx2) => {
+      var w2 = width();
+      var h2 = height();
+      var uiScale = Math.min(h2 * 0.03, w2 * 0.03);
+      drawStars(ctx2, -Date.now() * 0.03, 0, 3, 0);
+      ctx2.lineWidth = uiScale * 0.2;
+      ctx2.strokeStyle = "#555";
+      ctx2.beginPath();
+      ctx2.moveTo(w2 / 2 - w2 * 14 / 36, h2 / 2);
+      ctx2.lineTo(w2 / 2 + w2 * 14 / 36, h2 / 2);
+      ctx2.stroke();
+      for (let i = 0; i < planets.length + 1; i++) {
+        var x = (i - 7) * w2 / 18 + w2 / 2;
+        if (i <= currLevel) {
+          ctx2.beginPath();
+          ctx2.arc(x, h2 * 0.5, uiScale * 0.6, 0, 6.29);
+          ctx2.fillStyle = "#fff";
+          ctx2.fill();
+        } else {
+          ctx2.beginPath();
+          ctx2.arc(x, h2 * 0.5, uiScale * 0.5, 0, 6.29);
+          ctx2.fillStyle = "#000";
+          ctx2.strokeStyle = "#f55";
+          ctx2.fill();
+          ctx2.stroke();
+        }
+      }
+    };
+  }
+
+  // src/win.js
+  function Win() {
+    add(new text_default("Planet Korva-6", () => width() * 0.03, () => width() * 0.05, "#fff", 0.5, "left"));
+    add(new text_default("Package Delivered!", () => width() / 2, () => height() / 2, "#5f5", 0.6, "center"));
+    add(new startbutton_default("Main Menu"));
+    bus_default.on("start", () => {
+      transition2(0);
+    });
+    this.render = (ctx2) => {
+      var uiScale = height() * 0.3;
+      drawCharPlayer(ctx2);
+      drawCharZoren(ctx2, "#f55");
+      drawDialogBox(
+        ctx2,
+        "Professor Quinn",
+        "Is that a Xenotransponder?? My brother Zorn must have sent this. Thank you, Courier!"
+      );
+    };
+  }
+
+  // src/scene.js
+  function init() {
+    bus_default.emit("scene", 0);
+  }
+  function transition2(s) {
+    bus_default.emit("txn");
+    bus_default.on("txn-done", () => {
+      bus_default.emit("scene", s);
+      add(new transition(0.9, false));
+      for (let i = 0; i < width(); i += width() * 0.01) {
+        add(new Steam(i, height() / 2));
+      }
+    });
+    get().forEach((go) => {
+      go.update = void 0;
+    });
+    add(new transition(0.4, true));
+  }
+  (() => {
+    var scene = 0;
+    var sceneConfig = (sceneNum) => {
+      scene = sceneNum;
+      bus_default.clear();
+      bus_default.on("scene", sceneConfig);
+      audio_default.stopMusic();
+      audio_default.setup();
+      clear();
+      if (scene == 0) {
+        add(new MainMenu());
+      }
+      if (scene == 1) {
+        add(new Intro());
+        audio_default.music();
+      }
+      if (scene == 2) {
+        add(new Engine());
+        audio_default.bgRocket();
+      }
+      if (scene == 3) {
+        add(new PlanetEvent());
+        audio_default.music();
+      }
+      if (scene == 4) {
+        add(new GameOver());
+      }
+      if (scene == 5) {
+        add(new Win());
+      }
+    };
+    bus_default.on("scene", sceneConfig);
+  })();
+
+  // src/input.js
+  isMobile = () => /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  window.addEventListener("touchstart", (evt) => {
+    evt.stopPropagation();
+    bus_default.emit("tap", { x: evt.touches[0].clientX, y: evt.touches[0].clientY });
+  });
+  window.addEventListener("mousedown", (evt) => {
+    evt.preventDefault();
+    evt.stopPropagation();
+    if (!isMobile()) {
+      bus_default.emit("tap", { x: evt.x, y: evt.y });
+    }
+  });
+  window.addEventListener("mousemove", (evt) => {
+    evt.preventDefault();
+    evt.stopPropagation();
+    if (isMobile()) {
+      bus_default.emit("move", { x: -1, y: -1 });
+    } else {
+      bus_default.emit("move", { x: evt.x, y: evt.y });
+    }
+  });
+
+  // src/main.js
+  init();
+  (() => {
+    var canvas2 = document.createElement("canvas");
+    canvas2.width = 64;
+    canvas2.height = 64;
+    document.body.appendChild(canvas2);
+    var ctx2 = canvas2.getContext("2d");
+    ctx2.fillStyle = "#000";
+    ctx2.fillRect(0, 0, 64, 64);
+    ctx2.strokeStyle = "#fa3";
+    ctx2.lineWidth = 2;
+    ctx2.lineJoin = "round";
+    ctx2.lineCap = "round";
+    ctx2.strokeRect(0, 0, 64, 64);
+    ctx2.translate(31, 29);
+    cards_default[3].glyph(ctx2, 82, 0.05);
+    var link = document.querySelector("link[rel~='icon']");
+    link.href = canvas2.toDataURL();
+    document.body.removeChild(canvas2);
+  })();
+  (() => {
+    var lastTime = Date.now();
+    var removeQueue = [];
+    var noop = () => {
+    };
+    var gameloop = () => {
+      var currTime = Date.now();
+      var dT = (currTime - lastTime) * 1e-3;
+      if (dT > 0.3) {
+        dT = 0.3;
+      }
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width(), height());
+      removeQueue.length = 0;
+      get().forEach((g2) => {
+        (g2.ecs || []).forEach((u) => u(dT));
+        (g2.update || noop)(dT);
+        (g2.render || noop)(ctx);
+        if (g2.destroyed) {
+          removeQueue.push(g2);
+        }
+      });
+      removeQueue.forEach((x) => remove(x));
+      lastTime = currTime;
+      requestAnimationFrame(gameloop);
+    };
+    gameloop();
+  })();
+})();
+
+</script>
+</body>
+</html>

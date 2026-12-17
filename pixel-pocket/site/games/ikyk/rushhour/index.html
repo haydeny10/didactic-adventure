@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>rushhour</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+ :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+ *{box-sizing:border-box}
+ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+ .wrap{width:100%;max-width:380px;text-align:center}
+ header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+ h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+ .hud{display:flex;gap:12px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+ canvas{display:block;width:100%;border-radius:16px;background:#1b1436;border:1px solid var(--line);touch-action:none;cursor:pointer}
+ .msg{min-height:20px;font-size:13px;font-weight:750;margin-top:10px}
+ .bar{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+ .bar button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:999px;padding:8px 15px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink)}
+ .bar .primary{background:linear-gradient(135deg,#ffc23d,#ff7a4d);color:#2b1400;border-color:transparent}
+ .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.45;padding:0 6px}
+
+</style></head><body>
+<main class="wrap">
+ <header><h1>Gridlock</h1><div class="hud"><span>LV <span id="lvl">1</span>/8</span><span>MOVES <span id="mv">0</span></span></div></header>
+ <canvas id="c" width="360" height="360"></canvas>
+ <div class="msg" id="msg"></div>
+ <div class="bar"><button type="button" id="retry">Restart</button><button type="button" class="primary" id="next">Skip level</button></div>
+ <p class="hint">Drag a car along its own direction · clear a path and slide the red car out on the right</p>
+</main>
+<script>
+(function(){
+
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+  return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+  catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+ const cv=$('c'), ctx=cv.getContext('2d');
+ const N=6, CS=cv.width/N, EXIT_ROW=2;
+ // [row, col, len, horizontal?]  first entry is always the red car
+ const LEVELS=[
+  [[2, 0, 2, 1], [0, 4, 3, 0], [1, 3, 2, 0], [0, 1, 2, 0], [3, 3, 2, 0], [5, 0, 3, 1]],
+  [[2, 1, 2, 1], [2, 4, 2, 0], [2, 3, 3, 0], [2, 5, 2, 0], [1, 1, 3, 1], [0, 3, 2, 1]],
+  [[2, 0, 2, 1], [1, 5, 3, 0], [2, 3, 3, 0], [2, 4, 3, 0], [0, 2, 2, 1], [3, 2, 2, 0], [5, 1, 3, 1]],
+  [[2, 0, 2, 1], [1, 5, 2, 0], [0, 4, 3, 0], [3, 4, 2, 1], [2, 3, 3, 0], [0, 0, 3, 1]],
+  [[2, 0, 2, 1], [1, 5, 2, 0], [0, 4, 3, 0], [3, 3, 3, 0], [0, 1, 2, 1], [3, 2, 2, 0], [3, 4, 2, 1]],
+  [[2, 1, 2, 1], [1, 4, 3, 0], [0, 3, 3, 0], [1, 5, 2, 0], [0, 4, 2, 1], [4, 3, 3, 1], [5, 1, 3, 1], [3, 2, 2, 0]],
+  [[2, 1, 2, 1], [1, 3, 2, 0], [0, 4, 3, 0], [3, 2, 2, 0], [5, 4, 2, 1], [3, 3, 2, 1], [4, 3, 3, 1], [2, 0, 2, 0]],
+  [[2, 1, 2, 1], [1, 4, 3, 0], [2, 3, 2, 0], [2, 5, 2, 0], [4, 3, 2, 1], [3, 2, 3, 0], [0, 0, 2, 0], [3, 1, 2, 0]]
+ ];
+ let lvl, cars, moves, drag, won;
+
+ function load(n){
+  lvl=n;
+  cars=LEVELS[n].map((c,i)=>({r:c[0],c:c[1],len:c[2],h:!!c[3],id:i}));
+  moves=0; drag=null; won=false;
+  $('lvl').textContent=n+1; $('mv').textContent='0'; $('msg').textContent='';
+  draw();
+ }
+ function occupied(){
+  const g=Array.from({length:N},()=>Array(N).fill(-1));
+  for(const car of cars) for(let k=0;k<car.len;k++){
+   const r=car.h?car.r:car.r+k, c=car.h?car.c+k:car.c;
+   if(r>=0&&r<N&&c>=0&&c<N) g[r][c]=car.id;
+  }
+  return g;
+ }
+ function canPlace(car,nr,nc){
+  const g=occupied();
+  for(let k=0;k<car.len;k++){
+   const r=car.h?nr:nr+k, c=car.h?nc+k:nc;
+   if(r<0||c<0||r>=N||c>=N) return false;
+   if(g[r][c]!==-1 && g[r][c]!==car.id) return false;
+  }
+  return true;
+ }
+ function move(car,dr,dc){
+  if(won) return false;
+  const nr=car.r+dr, nc=car.c+dc;
+  if(!canPlace(car,nr,nc)) return false;
+  car.r=nr; car.c=nc; moves++; $('mv').textContent=moves;
+  check(); draw(); return true;
+ }
+ function check(){
+  const red=cars[0];
+  if(red.h && red.r===EXIT_ROW && red.c+red.len>=N){
+   won=true;
+   const key='grid.best.'+lvl, prev=store.get(key);
+   let nb='';
+   if(prev===null||prev===undefined||moves<prev){ store.set(key,moves); nb=' · best!'; }
+   $('msg').textContent='Out in '+moves+' moves'+nb;
+   if(lvl<LEVELS.length-1) setTimeout(()=>load(lvl+1),1100);
+   else $('msg').textContent='All 8 levels cleared! 🎉';
+  }
+ }
+
+ function draw(){
+  const c=ctx;
+  c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle='#1b1436'; c.fillRect(0,0,cv.width,cv.height);
+  // grid
+  c.strokeStyle='rgba(255,255,255,.09)'; c.lineWidth=1;
+  for(let i=0;i<=N;i++){
+   c.beginPath(); c.moveTo(i*CS,0); c.lineTo(i*CS,cv.height); c.stroke();
+   c.beginPath(); c.moveTo(0,i*CS); c.lineTo(cv.width,i*CS); c.stroke();
+  }
+  // exit
+  c.fillStyle='rgba(141,255,90,.22)';
+  c.fillRect(cv.width-5,EXIT_ROW*CS+4,5,CS-8);
+  c.fillStyle='#8dff5a'; c.font='700 10px Outfit,system-ui,sans-serif'; c.textAlign='right';
+  c.fillText('EXIT',cv.width-8,EXIT_ROW*CS+CS/2+3);
+  // cars
+  cars.forEach((car,i)=>{
+   const x=car.c*CS+4, y=car.r*CS+4;
+   const w=(car.h?car.len:1)*CS-8, h=(car.h?1:car.len)*CS-8;
+   const hue = i===0? 350 : (i*67)%360;
+   const g=c.createLinearGradient(x,y,x+w,y+h);
+   g.addColorStop(0,'hsl('+hue+' '+(i===0?92:64)+'% '+(i===0?62:56)+'%)');
+   g.addColorStop(1,'hsl('+((hue+24)%360)+' '+(i===0?88:60)+'% '+(i===0?44:38)+'%)');
+   c.fillStyle=g;
+   rr(c,x,y,w,h,7); c.fill();
+   if(drag&&drag.car===car){ c.strokeStyle='#fff'; c.lineWidth=2.4; c.stroke(); }
+   c.fillStyle='rgba(255,255,255,.28)';
+   if(car.h) rr(c,x+7,y+5,w-14,h*0.26,4); else rr(c,x+5,y+7,w*0.26,h-14,4);
+   c.fill();
+   if(i===0){
+    c.fillStyle='#fff'; c.font='800 12px Outfit,system-ui,sans-serif'; c.textAlign='center';
+    c.fillText('→',x+w/2,y+h/2+4);
+   }
+  });
+ }
+ function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+ function cellAt(e){
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)*(cv.width/r.width), y=(e.clientY-r.top)*(cv.height/r.height);
+  return {c:Math.floor(x/CS), r:Math.floor(y/CS)};
+ }
+ cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const p=cellAt(e);
+  const g=occupied();
+  if(p.r<0||p.c<0||p.r>=N||p.c>=N) return;
+  const id=g[p.r][p.c];
+  if(id===-1) return;
+  drag={car:cars[id], start:p, last:p};
+  try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  draw();
+ });
+ cv.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const p=cellAt(e);
+  const car=drag.car;
+  if(car.h){
+   let d=p.c-drag.last.c;
+   while(d!==0){ const step=d>0?1:-1; if(!move(car,0,step)) break; drag.last={r:drag.last.r,c:drag.last.c+step}; d-=step; }
+  } else {
+   let d=p.r-drag.last.r;
+   while(d!==0){ const step=d>0?1:-1; if(!move(car,step,0)) break; drag.last={r:drag.last.r+step,c:drag.last.c}; d-=step; }
+  }
+ });
+ function endDrag(){ if(drag){ drag=null; draw(); } }
+ cv.addEventListener('pointerup',endDrag);
+ cv.addEventListener('pointercancel',endDrag);
+ window.addEventListener('pointerup',endDrag);
+
+ $('retry').addEventListener('click',()=>load(lvl));
+ $('next').addEventListener('click',()=>load(Math.min(LEVELS.length-1,lvl+1)));
+ load(0);
+
+})();
+</script>
+</body></html>

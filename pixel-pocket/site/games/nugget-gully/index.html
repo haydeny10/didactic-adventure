@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Nugget Gully by Pixel Pocket. An original Pixel Pocket game.
+-->
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#5a3a1e">
+<title>Nugget Gully</title>
+<meta name="claude:search" content="Nugget Gully is a pixel-art idle clicker game set on a gold rush creek. Tap the water to pan for gold, hire prospectors, build cradles, sluices, mine shafts and banks, and grow a tent camp into a boom town, tram town and modern city. Includes upgrades, missions and offline earnings, in a portrait layout made for phones.">
+
+<style>
+:root{--wood:#5a3a1e;--wood2:#7a5230;--dark:#2b1d14;--gold:#ffd23f;--cream:#f4e4c1;--green:#3b7a35}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:#1b120c;color:var(--cream);font:bold 13px/1.3 ui-monospace,Consolas,"Courier New",monospace;overflow:hidden}
+#app{max-width:480px;height:100%;margin:0 auto;display:flex;flex-direction:column;background:#24170f}
+header{padding:8px 10px;background:var(--wood);border-bottom:4px solid var(--dark);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#gold{font-size:22px;color:var(--gold);text-shadow:2px 2px 0 var(--dark)}
+#gold::before{content:"";display:inline-block;width:14px;height:12px;margin-right:6px;background:var(--gold);box-shadow:inset -3px -3px 0 #c98a1a,2px 2px 0 var(--dark);vertical-align:1px}
+#gps{font-size:11px;opacity:.85}
+#era{font-size:11px;background:var(--dark);padding:5px 8px;border:2px solid var(--wood2);color:var(--gold);text-align:center}
+#sceneWrap{position:relative;border-bottom:4px solid var(--dark);cursor:pointer;touch-action:manipulation;overflow:hidden}
+#scene{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.float{position:absolute;pointer-events:none;color:var(--gold);font-size:16px;text-shadow:2px 2px 0 var(--dark);animation:up .9s ease-out forwards;white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-44px);opacity:0}}
+#hint{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:var(--cream);color:var(--dark);padding:5px 9px;border:3px solid var(--dark);font-size:12px;white-space:nowrap;pointer-events:none;animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translate(-50%,-4px)}}
+nav{display:flex;background:var(--dark);gap:2px}
+nav button{flex:1;padding:10px 0;background:var(--wood);color:var(--cream);border:0;font:inherit;position:relative}
+nav button.on{background:var(--wood2);color:var(--gold)}
+nav .badge{position:absolute;top:4px;right:8px;width:9px;height:9px;background:#e4572e;border:2px solid var(--dark);display:none}
+#list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.row{display:flex;align-items:center;gap:8px;padding:8px;background:var(--wood);border:3px solid var(--dark);box-shadow:inset 0 0 0 2px var(--wood2);cursor:pointer}
+.row.can{box-shadow:inset 0 0 0 2px var(--gold)}
+.row.off{opacity:.45;cursor:default}
+.row.era{background:#6b4a14;box-shadow:inset 0 0 0 2px var(--gold)}
+.row .ic{width:40px;height:40px;flex:none;background:#3d2a1a;border:2px solid var(--dark);image-rendering:pixelated}
+.info{flex:1;min-width:0}
+.nm{color:var(--gold);font-size:13px}
+.ds{font-size:10.5px;opacity:.85}
+.own{font-size:20px;opacity:.55;min-width:30px;text-align:right}
+.cost{font-size:12px;color:var(--gold);white-space:nowrap;margin-top:2px}
+.row.off .cost,.cost.no{color:#c9a98a}
+.bar{height:7px;background:var(--dark);margin-top:5px}.bar i{display:block;height:100%;background:var(--gold)}
+.btn{background:var(--green);border:3px solid var(--dark);color:#fff;font:inherit;padding:6px 10px;cursor:pointer}
+.btn:disabled{background:#555;color:#aaa;cursor:default}
+.note{text-align:center;font-size:11px;opacity:.6;padding:8px}
+.reset{background:none;border:0;color:#c9a98a;font:inherit;font-size:11px;text-decoration:underline;padding:10px;cursor:pointer}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--cream);color:var(--dark);border:3px solid var(--dark);padding:8px 12px;display:none;max-width:90%;text-align:center;z-index:9;box-shadow:3px 3px 0 var(--dark)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div><div id="gold">0</div><div id="gps">0 gold / sec</div></div>
+    <div id="era">GOLD RUSH</div>
+  </header>
+  <div id="sceneWrap"><canvas id="scene" width="160" height="110"></canvas><div id="hint">Tap the creek to pan for gold!</div></div>
+  <nav>
+    <button data-tab="build" class="on">BUILD</button>
+    <button data-tab="ups">UPGRADES<span class="badge" id="bU"></span></button>
+    <button data-tab="missions">MISSIONS<span class="badge" id="bM"></span></button>
+  </nav>
+  <div id="list"></div>
+</div>
+<div id="toast"></div>
+<script>
+(() => {
+// ---------- pixel art ----------
+const PAL={k:'#2b1d14',s:'#f2c29b',b:'#3d5a9e',B:'#2c4373',h:'#7a4a22',H:'#5a3418',y:'#ffd23f',o:'#c98a1a',w:'#ffffff',W:'#cfcfcf',
+g:'#5aa04a',G:'#3b7a35',r:'#b5452f',R:'#8a3020',t:'#ece1bf',T:'#b8a77a',m:'#a3a3a3',M:'#5f5f66',d:'#8a5a30',D:'#5a3a1e',
+c:'#efe0bd',e:'#2f6b4f',E:'#1f4a36',l:'#9fd8fb',L:'#4a9ad0',n:'#3d4250',N:'#2a2e38',p:'#e4572e',f:'#ff9f1c'};
+const RAW={
+miner:["..hhh..",".hhhhh.","..sss..","..sss..",".bbbbb.","s.bbb.s","..bbb..","..B.B..","..k.k..",".kk.kk."],
+miner2:["..hhh..",".hhhhh.","..sss..","..sss..",".bbbbb.","s.bbb.s","..bbb..","...BB..","...kk..","..kk..."],
+panner:[".......",".hhh...","hhhhh..",".sss...",".sssb..","bbbbbb.","bbbbmmm","BBkmyym",".kk.mm."],
+panner2:[".......",".......",".hhh...","hhhhh..",".sss...",".sssb..","bbbbbbm","BBkmyym",".kk.mm."],
+tent:[".....dd.....","....tttT....","...ttttTT...","..tttttTTT..",".ttttttTTTT.","tttttkkTTTTT","tttttkkTTTTT","d..........d"],
+cradle:["d.........","dd.......d","dDDDDDDDDd","dmmmmmmmmd","dDDDDDDDDd",".D......D.","DDD....DDD"],
+sluice:["d...............","dllllllllllllll.","dDDDDDDDDDDDDDDd",".D....D....D...D",".D....D....D...D","DDD..DDD..DDD.DD"],
+shaft:["....kkkkk....","...kMmmmMk...","...km...mk...","...kMmmmMk...","....dkkkd....","....d...d....","...d.....d...","...d.....d...","..dd.....dd..","..d.ddddd.d..",".d.........d.",".d..kkkkk..d.","d...k...k...d","d...k...k...d","ddddkkkkkdddd"],
+battery:["...........kk...","...........MM...","...........MM...","..mmmmmmmmmMMm..",".mMmMmMmMmMmMmm.","mMmMmMmMmMmMmMmm","dddddddddddddddd","dDDDDDDDDDDDDDDd","dDlLDDDDDDDDlLDd","dDLLDDDDDDDDLLDd","dDDDDDkkkDDDDDDd","dDDDDDk.kDDDDDDd","dDDDDDk.kDDDDDDd","dddddddddddddddd"],
+bank:["......mmmm......","....mmmmmmmm....","..mmmmmmmmmmmm..","mmmmmmmmmmmmmmmm","MMMMMMMMMMMMMMMM","cWccWccWccWccWcc","cWccWccWccWccWcc","cWccWccWccWccWcc","cWccWckkkcWccWcc","cWccWck.kcWccWcc","cWccWck.kcWccWcc","MMMMMMMMMMMMMMMM"],
+tram:[".......k........","....kkkkkkkk....","kkkkkkkkkkkkkkkk","keeeeeeeeeeeeeek","kellelleellellek","kellelleellellek","keeeeeeeeeeeeeek","kccccccccccccccc","keeeeeeeeeeeeeek","kkkkkkkkkkkkkkkk","..kk........kk.."],
+mall:["nnnnnnnnnnnnnn","nNNNNNNNNNNNNn","nllnllnllnllnn","nLLnLLnLLnLLnn","nnnnnnnnnnnnnn","nllnllnllnllnn","nLLnLLnLLnLLnn","nnnnnnnnnnnnnn","nllnllnllnllnn","nLLnLLnLLnLLnn","nnnnnnnnnnnnnn","nllnllnllnllnn","nLLnLLnLLnLLnn","nnnnnnnnnnnnnn","ppppppppppppppp","nnnnnkkkknnnnn","nlln.k..k.nlln","nnnnnkkkknnnnn"],
+nugget:[".yy..","yyyo.","yyoo.",".oo.."],
+pan:["..mmmm..",".mMMMMm.","mMyyyyMm","mMyoyyMm",".mmmmmm."],
+lamp:["..kk..",".kMMk.","kfyyfk","kyywyk","kfyyfk",".kMMk.","kkkkkk"],
+star:["...y...","...y...","yyyyyyy",".yyyyy.","..yyy..",".yy.yy.","y.....y"],
+flag:["kpppp","kpppp","kpp..","k....","k....","k....","kk..."],
+};
+const SPR={};
+for(const [n,rows] of Object.entries(RAW)){
+  const w=Math.max(...rows.map(r=>r.length)),h=rows.length,c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,j,1,1)}}));
+  SPR[n]=c;
+}
+function icon(name){
+  const c=document.createElement('canvas');c.width=20;c.height=20;c.className='ic';
+  const s=SPR[name],x=c.getContext('2d');x.drawImage(s,Math.floor((20-s.width)/2),Math.floor((20-s.height)/2));return c;
+}
+
+// ---------- game data ----------
+const GENS=[
+ {id:'pan',name:'Prospector',desc:'Pans the creek by hand',base:15,rate:.3,era:0,ic:'miner'},
+ {id:'cradle',name:'Rocker Cradle',desc:'Rocks gravel to find flakes',base:110,rate:2,era:0,ic:'cradle'},
+ {id:'sluice',name:'Sluice Box',desc:'Washes whole loads of dirt',base:900,rate:12,era:0,ic:'sluice'},
+ {id:'shaft',name:'Mine Shaft',desc:'Digs deep for quartz reefs',base:7500,rate:70,era:1,ic:'shaft'},
+ {id:'battery',name:'Stamp Battery',desc:'Crushes quartz to free gold',base:60000,rate:420,era:1,ic:'battery'},
+ {id:'bank',name:'Gold Bank',desc:'Buys gold and lends it out',base:5e5,rate:2600,era:2,ic:'bank'},
+ {id:'tram',name:'Tramway',desc:'Brings workers into town',base:4e6,rate:16000,era:2,ic:'tram'},
+ {id:'mall',name:'City Block',desc:'Shops, offices and apartments',base:4e7,rate:110000,era:3,ic:'mall'},
+];
+const ERAS=[
+ {name:'Gold Rush',need:0,cost:0},
+ {name:'Boom Town',need:3000,cost:2000,desc:'Sink shafts into the quartz reefs'},
+ {name:'Tram Town',need:4e5,cost:2.5e5,desc:'Banks open and trams arrive'},
+ {name:'Modern City',need:4e7,cost:2.5e7,desc:'The camp becomes a city'},
+];
+const own=id=>S.owned[id]||0;
+const UPS=[
+ {id:'pan1',name:'Iron Pan',desc:'Taps find 2x gold',cost:50,ic:'pan',req:()=>true,tapMult:2},
+ {id:'g_pan1',name:'Gold Fever',desc:'Prospectors work 2x faster',cost:300,ic:'miner',req:()=>own('pan')>=5,gen:'pan'},
+ {id:'pan2',name:'Steel Pan',desc:'Taps find 2x gold',cost:1500,ic:'pan',req:()=>S.taps>=150,tapMult:2},
+ {id:'g_cradle1',name:'Better Rockers',desc:'Rocker Cradles 2x',cost:2500,ic:'cradle',req:()=>own('cradle')>=5,gen:'cradle'},
+ {id:'lamp1',name:"Miner's Lantern",desc:'Taps also earn 5% of gold/sec',cost:6000,ic:'lamp',req:()=>S.era>=1,tapPct:.05},
+ {id:'g_sluice1',name:'Steel Riffles',desc:'Sluice Boxes 2x',cost:18000,ic:'sluice',req:()=>own('sluice')>=5,gen:'sluice'},
+ {id:'g_pan2',name:'Lucky Strike',desc:'Prospectors 3x',cost:40000,ic:'nugget',req:()=>own('pan')>=25,gen:'pan',x:3},
+ {id:'g_shaft1',name:'Steam Winch',desc:'Mine Shafts 2x',cost:120000,ic:'shaft',req:()=>own('shaft')>=5,gen:'shaft'},
+ {id:'g_cradle2',name:'Puddling Machines',desc:'Rocker Cradles 3x',cost:200000,ic:'cradle',req:()=>own('cradle')>=25,gen:'cradle',x:3},
+ {id:'g_battery1',name:'Heavier Stamps',desc:'Stamp Batteries 2x',cost:9e5,ic:'battery',req:()=>own('battery')>=5,gen:'battery'},
+ {id:'lamp2',name:'Electric Lights',desc:'Taps also earn +10% of gold/sec',cost:2.5e6,ic:'lamp',req:()=>S.era>=2,tapPct:.10},
+ {id:'g_sluice2',name:'Hydraulic Hoses',desc:'Sluice Boxes 3x',cost:4e6,ic:'sluice',req:()=>own('sluice')>=25,gen:'sluice',x:3},
+ {id:'g_bank1',name:'Compound Interest',desc:'Gold Banks 2x',cost:8e6,ic:'bank',req:()=>own('bank')>=5,gen:'bank'},
+ {id:'g_shaft2',name:'Deep Leads',desc:'Mine Shafts 3x',cost:2e7,ic:'shaft',req:()=>own('shaft')>=25,gen:'shaft',x:3},
+ {id:'g_tram1',name:'Cable Trams',desc:'Tramways 2x',cost:6e7,ic:'tram',req:()=>own('tram')>=5,gen:'tram'},
+ {id:'g_mall1',name:'Late-night Trading',desc:'City Blocks 2x',cost:5e8,ic:'mall',req:()=>own('mall')>=5,gen:'mall'},
+ {id:'gold1',name:'Town Pride',desc:'Everything earns 50% more',cost:1e9,ic:'star',req:()=>S.era>=3,all:1.5},
+];
+const totalOwned=()=>GENS.reduce((a,g)=>a+own(g.id),0);
+const MISSIONS=[
+ {t:'Tap the creek 30 times',p:()=>S.taps,g:30,r:30},
+ {t:'Hire 3 Prospectors',p:()=>own('pan'),g:3,r:40},
+ {t:'Buy the Iron Pan',p:()=>S.ups.pan1?1:0,g:1,r:60},
+ {t:'Build 2 Rocker Cradles',p:()=>own('cradle'),g:2,r:200},
+ {t:'Find 2,000 gold in total',p:()=>S.total,g:2000,r:400},
+ {t:'Reach Boom Town',p:()=>S.era,g:1,r:1500},
+ {t:'Sink 3 Mine Shafts',p:()=>own('shaft'),g:3,r:8000},
+ {t:'Earn 100 gold per second',p:()=>gps(),g:100,r:20000},
+ {t:'Build a Stamp Battery',p:()=>own('battery'),g:1,r:40000},
+ {t:'Reach Tram Town',p:()=>S.era,g:2,r:2e5},
+ {t:'Open 3 Gold Banks',p:()=>own('bank'),g:3,r:1.5e6},
+ {t:'Earn 10K gold per second',p:()=>gps(),g:1e4,r:6e6},
+ {t:'Reach Modern City',p:()=>S.era,g:3,r:3e7},
+ {t:'Own 150 buildings',p:totalOwned,g:150,r:2e8},
+ {t:'Find 1 billion gold in total',p:()=>S.total,g:1e9,r:1e9},
+];
+
+// ---------- state ----------
+const KEY='nuggetGully.v1';
+let S={gold:0,total:0,taps:0,owned:{},ups:{},era:0,mission:0,last:Date.now()};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d)S=Object.assign(S,d)}catch(e){}
+const save=()=>{S.last=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const genMult=g=>UPS.reduce((m,u)=>S.ups[u.id]&&u.gen===g.id?m*(u.x||2):m,1);
+const allMult=()=>(1+S.era*.5)*UPS.reduce((m,u)=>S.ups[u.id]&&u.all?m*u.all:m,1);
+const gps=()=>GENS.reduce((a,g)=>a+g.rate*own(g.id)*genMult(g),0)*allMult();
+const tapVal=()=>{let m=1,p=0;UPS.forEach(u=>{if(S.ups[u.id]){if(u.tapMult)m*=u.tapMult;if(u.tapPct)p+=u.tapPct}});return m*(1+S.era)+gps()*p};
+const cost=g=>Math.ceil(g.base*Math.pow(1.15,own(g.id)));
+function fmt(n){
+  if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));
+  const u=['K','M','B','T','Qa','Qi','Sx'];let i=-1;while(n>=1000&&i<u.length-1){n/=1000;i++}
+  return (n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+u[i];
+}
+function earn(v){S.gold+=v;S.total+=v}
+
+// offline earnings
+{const away=Math.min((Date.now()-S.last)/1000,8*3600);if(away>30&&gps()>0){const v=gps()*away;earn(v);setTimeout(()=>toast(`While you were away your town found ${fmt(v)} gold!`),300)}}
+
+// ---------- scene ----------
+const cv=document.getElementById('scene'),cx=cv.getContext('2d'),W=160,H=110;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const dither=[];for(let i=0;i<260;i++)dither.push([Math.floor(rnd()*W),58+Math.floor(rnd()*32),rnd()<.5?'#6aa84f':'#8cc466']);
+const flowers=[];for(let i=0;i<14;i++)flowers.push([Math.floor(rnd()*W),62+Math.floor(rnd()*26),rnd()<.5?PAL.p:PAL.y]);
+const walkers=[],parts=[];let t=0,tramX=-20;
+const SKY=[['#7ec8ef','#a9dcf5'],['#78bfe8','#a6d6f2'],['#8fb8e0','#c3d9ee'],['#f2a65a','#f8d39a']];
+function draw(){
+  t++;
+  const era=S.era,sky=SKY[era];
+  cx.fillStyle=sky[0];cx.fillRect(0,0,W,24);cx.fillStyle=sky[1];cx.fillRect(0,24,W,36);
+  // sun
+  cx.fillStyle=era===3?'#ffe08a':'#fff3a0';cx.fillRect(130,8,10,10);cx.fillRect(128,10,14,6);cx.fillRect(132,6,6,14);
+  // clouds
+  cx.fillStyle='#fff';for(let i=0;i<3;i++){const x=((t*.05+i*60)%200)-30;cx.fillRect(x,12+i*7,16,3);cx.fillRect(x+3,10+i*7,9,2)}
+  // hills
+  for(let x=0;x<W;x++){const h=Math.round(44+5*Math.sin(x/17)+3*Math.sin(x/7+1));cx.fillStyle='#5f9a4c';cx.fillRect(x,h,1,60-h)}
+  for(let x=0;x<W;x++){const h=Math.round(52+3*Math.sin(x/11+2));cx.fillStyle='#4f8a40';cx.fillRect(x,h,1,60-h)}
+  // ground
+  cx.fillStyle='#7cb85a';cx.fillRect(0,58,W,34);
+  dither.forEach(([x,y,c])=>{cx.fillStyle=c;cx.fillRect(x,y,1,1)});
+  flowers.forEach(([x,y,c])=>{cx.fillStyle=c;cx.fillRect(x,y,1,1)});
+  if(era>=2){cx.fillStyle='#6b6b6b';cx.fillRect(0,80,W,6);cx.fillStyle='#ddd';for(let x=(t>>1)%1;x<W;x+=10)cx.fillRect(x,82,5,1);cx.fillStyle='#4a4a4a';cx.fillRect(0,79,W,1);cx.fillRect(0,86,W,1)}
+  // bank + creek
+  cx.fillStyle='#c9a96e';cx.fillRect(0,90,W,4);cx.fillStyle='#b08f55';for(let x=0;x<W;x+=3)cx.fillRect(x,93,1,1);
+  cx.fillStyle=PAL.L;cx.fillRect(0,94,W,16);
+  cx.fillStyle=PAL.l;for(let y=96;y<110;y+=3)for(let x=0;x<W;x++)if(((x+Math.floor(t*.25)+y*5)%13)===0)cx.fillRect(x,y,3,1);
+  cx.fillStyle='#e7c54a';for(let i=0;i<6;i++){const x=(i*29+7)%W,y=101+(i*5)%8;if((t>>4)%6!==i)cx.fillRect(x,y,1,1)}
+  // buildings
+  const put=(spr,n,xs,yb)=>{for(let i=0;i<Math.min(n,xs.length);i++){const s=SPR[spr];cx.drawImage(s,xs[i],yb-s.height)}};
+  put('mall',own('mall'),[2,18,34,50],58);
+  put('shaft',own('shaft'),[96,110,124,82],60);
+  put('tent',Math.ceil(own('pan')/3),[3,17,31,45,59],70);
+  put('battery',own('battery'),[74,92],72);
+  put('bank',own('bank'),[112,130],72);
+  put('cradle',own('cradle'),[3,15,27,39],90);
+  put('sluice',own('sluice'),[56,74],90);
+  if(era>=1){cx.drawImage(SPR.flag,150,58-SPR.flag.height)}
+  if(own('tram')>0&&era>=2){tramX+=.35;if(tramX>W+10)tramX=-20;cx.drawImage(SPR.tram,Math.round(tramX),87-SPR.tram.height)}
+  // panners at the creek
+  const np=Math.min(own('pan'),5);for(let i=0;i<np;i++){const f=((t>>3)+i)%4<2?'panner':'panner2';cx.drawImage(SPR[f],100+i*11,95-SPR[f].height)}
+  // walkers
+  const want=Math.min(1+Math.floor(totalOwned()/4),10);
+  while(walkers.length<want)walkers.push({x:rnd()*W,y:74+Math.floor(rnd()*14),d:rnd()<.5?-1:1,s:.15+rnd()*.2});
+  walkers.sort((a,b)=>a.y-b.y).forEach(w=>{w.x+=w.d*w.s;if(w.x<-8||w.x>W+1){w.d*=-1}
+    const f=(Math.floor(w.x*.8)%2)?'miner':'miner2';cx.save();if(w.d<0){cx.translate(Math.round(w.x)+7,0);cx.scale(-1,1);cx.drawImage(SPR[f],0,w.y-10)}else cx.drawImage(SPR[f],Math.round(w.x),w.y-10);cx.restore()});
+  // particles
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l--;cx.drawImage(SPR.nugget,Math.round(p.x),Math.round(p.y));if(p.l<=0)parts.splice(i,1)}
+  requestAnimationFrame(draw);
+}
+
+// ---------- tapping ----------
+const wrap=document.getElementById('sceneWrap'),hint=document.getElementById('hint');
+if(S.taps>=10)hint.style.display='none';
+wrap.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),v=tapVal();earn(v);S.taps++;
+  const sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;
+  for(let i=0;i<3;i++)parts.push({x:sx-2,y:sy-2,vx:(Math.random()-.5)*2,vy:-1.5-Math.random()*1.5,l:30});
+  const f=document.createElement('div');f.className='float';f.textContent='+'+fmt(v);f.style.left=(e.clientX-r.left)+'px';f.style.top=(e.clientY-r.top-10)+'px';f.style.transform='translateX(-50%)';
+  wrap.appendChild(f);setTimeout(()=>f.remove(),900);
+  if(S.taps===10)hint.style.display='none';
+  refresh();
+});
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id),list=$('list');let tab='build',sig='';
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));sig='';list.scrollTop=0;refresh()});
+function toast(m){const el=$('toast');el.textContent=m;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',3500)}
+function row({ic,nm,ds,right,cls,onclick}){
+  const r=document.createElement('div');r.className='row '+(cls||'');r.appendChild(icon(ic));
+  const i=document.createElement('div');i.className='info';i.innerHTML=`<div class="nm">${nm}</div><div class="ds">${ds}</div>`;r.appendChild(i);
+  if(right)r.appendChild(right);if(onclick)r.onclick=onclick;return r;
+}
+const visUps=()=>UPS.filter(u=>!S.ups[u.id]&&u.req());
+const nextEra=()=>ERAS[S.era+1];
+function build(){
+  list.innerHTML='';
+  if(tab==='build'){
+    const ne=nextEra();
+    if(ne&&S.total>=ne.need){
+      const b=document.createElement('button');b.className='btn';b.dataset.k='era';b.textContent='GO';
+      b.onclick=e=>{e.stopPropagation();if(S.gold<ne.cost)return;S.gold-=ne.cost;S.era++;toast(`Welcome to ${ne.name}! Everything earns +50%.`);sig='';refresh();save()};
+      const r=row({ic:'flag',nm:`Advance to ${ne.name}`,ds:`${ne.desc}. +50% to all income.<div class="cost" data-c="era">${fmt(ne.cost)} gold</div>`,right:b,cls:'era'});list.appendChild(r);
+    }
+    GENS.forEach(g=>{
+      if(g.era>S.era+1)return;
+      if(g.era>S.era){list.appendChild(row({ic:g.ic,nm:g.name,ds:`Unlocks in ${ERAS[g.era].name}`,cls:'off'}));return}
+      const o=document.createElement('div');o.className='own';o.dataset.o=g.id;
+      list.appendChild(row({ic:g.ic,nm:g.name,ds:`${g.desc} · <span data-r="${g.id}"></span><div class="cost" data-c="${g.id}"></div>`,right:o,onclick:()=>{const c=cost(g);if(S.gold<c)return;S.gold-=c;S.owned[g.id]=own(g.id)+1;refresh()}}));
+    });
+  } else if(tab==='ups'){
+    const v=visUps();
+    if(!v.length)list.innerHTML='<div class="note">No upgrades available yet.<br>Keep building to unlock more.</div>';
+    v.forEach(u=>list.appendChild(row({ic:u.ic,nm:u.name,ds:`${u.desc}<div class="cost" data-c="u_${u.id}">${fmt(u.cost)} gold</div>`,onclick:()=>{if(S.gold<u.cost)return;S.gold-=u.cost;S.ups[u.id]=1;toast(`${u.name} bought!`);sig='';refresh()}})));
+    const locked=UPS.filter(u=>!S.ups[u.id]&&!u.req()).length;
+    if(locked)list.insertAdjacentHTML('beforeend',`<div class="note">${locked} more upgrades to discover</div>`);
+  } else {
+    const m=MISSIONS[S.mission];
+    if(!m)list.innerHTML='<div class="note">Every mission done. Your town is a legend!</div>';
+    else{
+      const b=document.createElement('button');b.className='btn';b.dataset.k='claim';b.textContent='CLAIM';
+      b.onclick=e=>{e.stopPropagation();if(m.p()<m.g)return;earn(m.r);S.mission++;toast(`Mission done! +${fmt(m.r)} gold`);sig='';refresh();save()};
+      list.appendChild(row({ic:'star',nm:m.t,ds:`Reward: ${fmt(m.r)} gold<div class="bar"><i data-bar></i></div>`,right:b}));
+      const up=MISSIONS.slice(S.mission+1,S.mission+3);
+      up.forEach(x=>list.appendChild(row({ic:'star',nm:x.t,ds:`Reward: ${fmt(x.r)} gold`,cls:'off'})));
+    }
+    list.insertAdjacentHTML('beforeend',`<div class="note">Mission ${Math.min(S.mission+1,MISSIONS.length)} of ${MISSIONS.length}</div>`);
+    const rs=document.createElement('button');rs.className='reset';rs.textContent='Start a new game';
+    rs.onclick=()=>{if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='Tap again to wipe your town and start over';setTimeout(()=>{delete rs.dataset.sure;rs.textContent='Start a new game'},4000);return}
+      {try{localStorage.removeItem(KEY)}catch(e){}S={gold:0,total:0,taps:0,owned:{},ups:{},era:0,mission:0,last:Date.now()};walkers.length=0;sig='';hint.style.display='';refresh()}};
+    list.appendChild(rs);
+  }
+}
+function refresh(){
+  const ne=nextEra();
+  const s=tab+'|'+S.era+'|'+(ne&&S.total>=ne.need)+'|'+visUps().map(u=>u.id).join()+'|'+S.mission;
+  if(s!==sig){sig=s;build()}
+  $('gold').textContent=fmt(S.gold);
+  $('gps').textContent=fmt(gps())+' gold / sec';
+  $('era').textContent=ERAS[S.era].name.toUpperCase();
+  list.querySelectorAll('[data-c]').forEach(el=>{
+    const k=el.dataset.c;let c;
+    if(k==='era')c=ne?ne.cost:0;else if(k.startsWith('u_'))c=UPS.find(u=>u.id===k.slice(2)).cost;else{const g=GENS.find(g=>g.id===k);c=cost(g);el.textContent=fmt(c)+' gold'}
+    const ok=S.gold>=c;el.classList.toggle('no',!ok);const r=el.closest('.row');if(r&&!r.classList.contains('era'))r.classList.toggle('can',ok);
+  });
+  list.querySelectorAll('[data-o]').forEach(el=>el.textContent=own(el.dataset.o));
+  list.querySelectorAll('[data-r]').forEach(el=>{const g=GENS.find(g=>g.id===el.dataset.r);el.textContent='+'+fmt(g.rate*genMult(g)*allMult())+'/s each'});
+  const eb=list.querySelector('[data-k=era]');if(eb)eb.disabled=S.gold<(ne?ne.cost:0);
+  const m=MISSIONS[S.mission];
+  if(m){const p=Math.min(m.p()/m.g,1);const bar=list.querySelector('[data-bar]');if(bar)bar.style.width=(p*100)+'%';const cb=list.querySelector('[data-k=claim]');if(cb)cb.disabled=p<1}
+  $('bM').style.display=m&&m.p()>=m.g?'block':'none';
+  $('bU').style.display=visUps().some(u=>S.gold>=u.cost)?'block':'none';
+}
+
+// ---------- loop ----------
+let lastT=performance.now();
+setInterval(()=>{const now=performance.now(),dt=(now-lastT)/1000;lastT=now;earn(gps()*dt);refresh()},200);
+setInterval(save,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+window.addEventListener('pagehide',save);
+refresh();draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3859 @@
+<!DOCTYPE html>
+
+<html>
+	
+	<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Roll Tanks by David Durham (2020), MIT licence (see LICENSE.txt).
+ https://github.com/daviddurham/roll-tanks
+ Changes for this store: source files inlined into one page; localStorage shim;
+ the iPhone "swipe up" overlay was removed; clicking the game gives it keyboard
+ focus; a typo in one hint was fixed.
+-->
+
+		
+		<title>Roll Tanks</title>
+		
+		<meta name="language" content="en" />
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1">
+		<meta name="apple-mobile-web-app-capable" content="yes" /> 
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		
+		<style type="text/css">
+		
+			html, body { font-family: sans-serif; margin:0; width:100%; height:100%; overflow:hidden; background-color:#000; color: #fff;}
+			#game {	display:block; background-color:#000; margin-left:auto; margin-right:auto; outline:none;}
+
+			#rotate { position:absolute; top: 0; left:0; width: 100%; height: 100%; display: none;}
+			#sp { position: absolute; top: 0; left: 0; width: 100%; height: 999999px; z-index: 999999; background-color: #000; } 
+			.sp_text { text-align: center; position: absolute; top: 100px; left: 0; right: 0; font-size: 28px;}
+			.sp_disabled .sp_text { display: none; }
+			
+		</style>
+		
+	</head>
+	
+	<body>
+
+		<div style="display:none"><img id="img_shadow" width="100" height="100" src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20image-rendering%3D%22auto%22%20width%3D%22920%22%20height%3D%22560%22%3E%3Cpath%20d%3D%22M85%2085Q100%2071%20100%2050%20100%2029%2085%2015%2071%200%2050%200%2029%200%2015%2015%200%2029%200%2050%200%2071%2015%2085%2029%20100%2050%20100%2071%20100%2085%2085%22%20fill-opacity%3D%220.2%22%2F%3E%3C%2Fsvg%3E'></div>
+		<div id="rotate"><p class="sp_text">ROTATE YOUR DEVICE</p></div>
+		<div id="holder" class="sp_disabled">
+			<canvas id="game" width="1680" height="720" tabindex="1"></canvas>
+			
+		</div>
+
+		
+	<script>
+Const = {
+	
+	STATE_INIT: 0,
+	STATE_GAME: 3,
+	
+	W: 1680,
+	H: 720,
+	
+	FPS: 30,
+
+	D2R: 0.0174532925,
+	R2D: 57.295779513,
+	PI2: 6.2831853,
+
+	G: 9.81
+};
+;
+Col = {
+	
+	circle : function(ax, ay, ar, bx, by, br) {
+		
+		var dx = bx - ax;
+		var dy = by - ay;
+		
+		return ((dx * dx) + (dy * dy) - (ar + br) * (ar + br));
+	},
+	
+	aabb : function(ax, ay, aw, ah, bx, by, bw, bh) {
+		
+		// bounding values of A
+		var aMinX = ax - (0.5 * aw);
+		var aMaxX = ax + (0.5 * aw);
+		var aMinY = ay - (0.5 * ah);
+		var aMaxY = ay + (0.5 * ah);
+		
+		// bounding values of B
+		var bMinX = bx - (0.5 * bw);
+		var bMaxX = bx + (0.5 * bw);
+		var bMinY = by - (0.5 * bh);
+		var bMaxY = by + (0.5 * bh);
+		
+		// bounds are not in contact - no collision
+		if (aMinX > bMaxX || aMaxX < bMinX || aMinY > bMaxY || aMaxY < bMinY) {
+			
+			return false;
+		}
+		
+		return true;
+	}
+};
+;
+var Button = function(x, y, s, text, col) {
+
+	this.x = x || 0;
+	this.y = y || 0;
+	
+	this.w = this.h = s;
+
+	this.hw = s / 2;
+
+	this.vis = true;
+	this.isOv = false;
+
+	this.alpha = 1;
+
+	if (col == '') this.col = '';
+	else this.col = col || '#666';
+
+	// text label?
+	this.t = text || '';
+}
+
+Button.prototype = {
+	
+	click : function(mx, my) {
+		
+		if (!this.vis) return false;
+
+		return mx > this.getX() && mx < this.getX() + this.getW() && my > this.getY() && my < this.getY() + this.getH() ? true : false;
+	},
+
+	press : function(mx, my) {
+
+		if (!this.vis) return false;
+
+		if (mx > this.getX() && mx < this.getX() + this.getW() && my > this.getY() && my < this.getY() + this.getH()) {
+			
+			this.isDn = true;
+		}
+	},
+
+	release : function() {
+
+		this.isDn = false;
+	},
+	
+	getX : function() {
+		
+		return this.x * scale;
+	},
+	
+	getY : function() {
+		
+		return this.y * scale;
+	},
+	
+	getW : function() {
+		
+		return this.w * scale;
+	},
+	
+	getH : function() {
+		
+		return this.h * scale;
+	},
+	
+	update : function(mx, my) {
+		
+		if (!this.isOv) {
+			
+			// rolling over?
+			if (mx > this.getX() && mx < this.getX() + this.getW() && my > this.getY() && my < this.getY() + this.getH()) {
+				
+				this.isOv = true;
+			}
+		}
+		else {
+			
+			// rolled out?
+			if (mx < this.getX() || mx > this.getX() + this.getW() || my < this.getY() || my > this.getY() + this.getH()) {
+			
+				this.isOv = false;
+				this.isDn = false;
+			}
+		}
+	},
+	
+	draw : function() {
+		
+		if (this.vis) {
+			
+			var oy = this.isOv ? 4 : 0;
+
+			if (!this.isOv) {
+			
+				// shadow
+				ctx.globalAlpha = 0.25;
+				ctx.beginPath();
+				ctx.arc(Math.floor((this.x + this.hw) * scale), Math.floor((this.y + (this.hw + 4)) * scale), Math.floor(this.hw * scale), 0, Const.PI2);
+				ctx.strokeStyle = "#000";
+				ctx.lineWidth = Math.floor(this.hw * 0.2 * scale);
+				ctx.stroke();
+				ctx.globalAlpha = 1;
+			}
+			
+
+			ctx.globalAlpha = this.alpha;
+
+			ctx.beginPath();
+			ctx.arc(Math.floor((this.x + this.hw) * scale), Math.floor((this.y + this.hw + oy) * scale), Math.floor(this.hw * scale), 0, Const.PI2);
+			
+			if (this.col != '') {
+				
+				ctx.fillStyle = this.col;
+				ctx.fill();
+			}
+			
+			ctx.strokeStyle = "#fff";
+			ctx.fillStyle = "#fff";
+			ctx.lineWidth = Math.floor(this.hw * 0.2 * scale);
+			ctx.stroke();
+
+			if (this.t == '>' || this.t == 'X' || this.t == 'II') {
+
+				ctx.save();
+            	ctx.translate(Math.floor((this.x + this.hw) * scale), Math.floor((this.y + oy + this.hw) * scale));	
+				
+				if (this.t == '>') {
+					
+					ctx.scale(0.5 * scale, 0.5 * scale);
+					ctx.fill(new Path2D(d="M50 0L-30-50-30 50 50 0"));
+				}
+				else if (this.t == 'X') {
+					
+					ctx.scale(0.55 * scale, 0.55 * scale);
+					ctx.fill(new Path2D(d="M25-46L0-21-25-46-46-25-21 0-46 25-25 46 0 21 25 46 46 25 21 0 46-25 25-46"));
+				}
+				else if (this.t == 'II') {
+
+					ctx.scale(0.3 * scale, 0.3 * scale);				
+					ctx.fill(new Path2D(d="M40-45L10-45 10 45 40 45 40-45"));
+					ctx.fill(new Path2D(d="M-10-45L-40-45-40 45-10 45-10-45"));
+				}
+
+            	ctx.restore();
+			}
+			else if (this.t != '') {
+		
+				ctx.font = Math.floor(this.hw * scale) + "px Arial";
+				ctx.textAlign = "center";
+				ctx.fillText(this.t, Math.floor((this.x + this.hw) * scale), Math.floor((this.y + oy + (this.w * 0.66)) * scale));
+			}
+
+			ctx.globalAlpha = 1;
+		}
+	}
+}
+;
+var Transition = function() {
+	
+	this.v = false;
+	this.w = false;
+	
+	// position - start at the bottom
+	this.p = Const.H;
+	
+	this.speed = 60;
+	this.isTop = true;
+}
+
+Transition.prototype = {
+	
+	start : function() {
+		
+		this.p = Const.H;
+		this.v = true;
+		this.w = false;
+		this.isTop = true;
+	},
+	
+	onComplete : function() {
+		
+		this.v = false;
+	},
+	
+	onHidden : function() {
+		
+		this.w = true;
+		var scope = this;
+
+		setTimeout(function() {scope.w = false; transFunc();}, 100);
+	},
+	
+	update : function() {
+		
+		if (this.v) {
+
+			if (!this.w) {
+			
+				this.p -= this.speed;
+				
+				if (this.p <= 0 && this.isTop) {
+					
+					this.onHidden();
+					this.isTop = false;
+				}
+				else if (this.p <= (Const.H) * -1) {
+					
+					this.onComplete();
+				}
+			}	
+
+			// clear between
+			var px = 0, py = 0;
+			if (this.p > 0) py = (this.p) * scale;
+			
+			//ctx.clearRect(px, py, cv.width, (this.p + Const.H) * scale);
+
+			ctx.fillStyle = "#000";
+			ctx.fillRect(px, py, cv.width, (this.p + (Const.H + 50)) * scale);
+		}
+	}
+}
+;
+var Shadow = function() {
+
+    // position and render position
+    this.x = this.y = this.z = this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+	this.scale = 1;
+	
+    this.vis = true;
+    this.hid = true;
+
+    this.ptO = [];
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    this.locSc = 1;
+
+    // shadow
+    addQuad(this, [30, -50, 30], [-30, -50, 30], [-30, -50, -30], [30, -50, -30], 'img_shadow', -1);
+
+    for (i = 0; i < this.pt.length; i++) {
+
+        this.ptO.push({x: this.pt[i].x, y: this.pt[i].y, z: this.pt[i].z});
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+    }
+}
+
+Shadow.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    setVisible : function(flag) {
+
+        for (var i = 0; i < this.pt.length; i++) this.pt[i].hid = !flag;
+    },
+
+    update : function(obj) {
+
+        this.locSc = (obj.pt[0].y / 250) == 0 ? 1 : 1 / (obj.pt[0].y / 250);
+
+        this.x = obj.pt[0].x;
+        this.z = obj.pt[0].z;
+
+        for (n = 0; n < this.pt.length; n++) {
+
+            this.pt[n].x = (this.yR[n].x * this.locSc) + this.x;
+            this.pt[n].y = (this.yR[n].y) + this.y;
+            this.pt[n].z = (this.yR[n].z * this.locSc) + this.z;
+        }
+    }
+}
+;
+var PausePanel = function(x, y) {
+
+	this.x = x || 0;
+	this.y = y || 0;
+	
+	this.w = 480;
+    this.h = 240;
+    
+    this.ox = this.w / 2;
+    this.oy = this.h / 2;
+	
+	this.vis = false;
+
+	this.bResume = new Button((this.x - 50) + 80, this.y - 25, 100, ">");
+	this.bQuit = new Button((this.x - 50) - 80, this.y - 25, 100, "X");
+}
+
+PausePanel.prototype = {
+	
+	click : function(mx, my) {
+		
+		if (this.bQuit.click(mx, my)) {
+			
+			//game.music.stop();
+			quitGame();
+		}
+		
+		if (this.bResume.click(mx, my)) {
+
+			game.isRunning = true;
+			this.vis = false;
+
+			game.hud.bPause.vis = true;
+		}
+	},
+	
+	draw : function() {
+		
+		if (this.vis) {
+            
+            ctx.globalAlpha = 0.25;
+            ctx.fillStyle = "#000";
+            ctx.fillRect(Math.floor((this.x - this.ox) * scale), Math.floor((this.y - this.oy + 10) * scale), Math.floor(this.w * scale), Math.floor(this.h * scale));
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = "#444";
+            ctx.fillRect(Math.floor((this.x - this.ox) * scale), Math.floor((this.y - this.oy) * scale), Math.floor(this.w * scale), Math.floor(this.h * scale));
+
+			drawText('PAUSED', this.x, this.y - 60, 48, 0);
+
+			this.bQuit.draw();
+			this.bResume.draw();
+		}
+	},
+
+	update : function(mx, my) {
+		
+		this.bQuit.update(mx, my);
+		this.bResume.update(mx, my);
+	}
+}
+;
+var TouchControls = function() {
+
+	var rt = Math.min(1680, (window.innerWidth - originX) * (1 / scale));
+	var lf = Math.max(0, (0 - originX) * (1 / scale));
+
+	this.left = new Button(lf + 125, 720 - 300, 80, "");
+	this.right = new Button(lf + 275, 720 - 300, 80, "");
+	this.up = new Button(lf + 200, 720 - 375, 80, "");
+	this.down = new Button(lf + 200, 720 - 225, 80, "");
+	
+	this.confirm = new Button(rt - 225, 720 - 300, 100, "A");
+	
+	// visible?
+	this.v = isTouch;
+
+	this.btns = [this.left, this.right, this.up, this.down, this.confirm];
+}
+
+TouchControls.prototype = {
+	
+	click : function(mx, my) {
+
+		if (this.confirm.click(mx, my)) game.action();
+	},
+
+	press : function(mx, my) {
+
+		for (var i = 0; i < this.btns.length; i++) this.btns[i].press(mx, my);
+	},
+
+	release : function() {
+
+		for (var i = 0; i < this.btns.length; i++) this.btns[i].release();
+	},
+
+	update : function(mx, my) {
+		
+		for (var i = 0; i < this.btns.length; i++) this.btns[i].update(mx, my);
+	},
+	
+	draw : function() {
+		
+		if (this.v && !game.isMapCam && game.turn == 1) {
+
+			for (var i = 0; i < this.btns.length; i++) this.btns[i].draw();
+		}
+	}
+}
+;
+var HUD = function() {
+	
+	this.paused = new PausePanel(840, 320);
+	
+	var rt = Math.min(1680, (window.innerWidth - originX) * (1 / scale));
+	//var lf = Math.max(0, (0 - originX) * (1 / scale));
+
+	// pause button
+	this.bPause = new Button(rt - 94, 30, 64, 'II');
+
+	this.touch = new TouchControls();
+
+	this.turnMessage = ['PLAYER TURN', 'ENEMY TURN'];
+	this.winMsg = ['DEFEAT', 'VICTORY!'];
+	this.prompt = ['', 'Click on a RED tank to select it', 'Click on a dice to set FUEL level', 'Click on a dice to set firing INACCURACY', 'Click on a dice to set SHIELD strength', 'Move with ARROW KEYS then press SPACEBAR', 'Aim then fire with the SPACEBAR'];
+	this.promptT = ['', 'Tap on a RED tank to select it', 'Tap a dice to set FUEL level', 'Tap a dice to set firing INACCURACY', 'Tap a dice to set SHIELD strength', 'Move with DIRECTION buttons then press ACTION button', 'Aim then fire with the ACTION button'];
+	this.currPrompt = 0;
+
+	this.t = 0;
+	this.t2 = 5;
+}
+
+HUD.prototype = {
+	
+	setScore : function(val) {
+		
+		this.score = val;
+	},
+	
+	click : function(mx, my) {
+
+		if (this.bPause.click(mx, my)) {
+
+			game.isRunning = false;
+			this.paused.vis = true;
+			this.bPause.vis = false;
+		}
+
+		if (this.paused.vis) {
+
+			this.paused.click(mx, my);
+		}
+
+		if (this.touch.v) {
+
+			this.touch.click(mx, my);
+		}
+	},
+
+	press : function(mx, my) {
+
+		if (this.touch.v) {
+
+			this.touch.press(mx, my);
+		}
+	},
+
+	release : function() {
+
+		this.bPause.release();
+		this.touch.release();
+	},
+	
+	setPrompt : function(p) {
+
+		this.currPrompt = p;
+	},
+
+	draw : function() {
+		
+		if (this.paused.vis) {
+
+			this.paused.draw();
+		}
+		else {
+		
+			this.bPause.draw();
+			this.touch.draw();
+		}
+
+		if (this.t > 1) {
+
+			if (this.t <= 3) {
+
+				var h = Math.min((8 - (this.t * 3)) * 260, 260);
+
+				if (h > 0) {
+					
+					ctx.fillStyle = "#000";
+					ctx.fillRect(0, (360 - (h / 2)) * scale, Math.min(1680, (this.t - 1) * 4000) * scale, h * scale);
+				}
+
+				if (this.t > 1.5 && this.t < 2.5) {
+				
+					drawText(this.turnMessage[game.turn - 1], 840, 360, 96, 0);
+					drawText('Round ' + game.round, 840, 440, 48, 0);
+				}
+			}
+			else if (this.t < 4) {
+
+				this.t = 5;
+				game.roll();
+			}
+		}
+
+		// victory/defeat message
+		if (this.t2 > 1) {
+
+			if (this.t2 <= 3) {
+
+				var h = Math.min((8 - (this.t2 * 3)) * 260, 260);
+
+				if (h > 0) {
+					
+					ctx.fillStyle = "#000";
+					ctx.fillRect(0, (360 - (h / 2)) * scale, Math.min(1680, (this.t2 - 1) * 4000) * scale, h * scale);
+				}
+
+				if (this.t2 > 1.5 && this.t2 < 2.5) {
+				
+					drawText(this.winMsg[game.win], 840, 400, 128, 0);
+				}
+			}
+			else if (this.t2 < 4) {
+
+				this.t2 = 5;
+				quitGame();
+			}
+		}
+
+		if (game.p != null) {
+
+			var lf = Math.max(0, (0 - originX) * (1 / scale));
+
+			ctx.font = 'bold ' + (36 * scale) + 'px Arial';
+	    	ctx.textAlign = 'left';
+	    	ctx.fillStyle = '#fff';
+			
+        	ctx.fillText('INACCURACY ' + game.stats[1], (lf + 20) * scale, (50) * scale);
+			
+			if (game.stats[0] > 0/* && game.gS < 2 && game.p != null*/) {
+
+				drawText(Math.floor(game.stats[0]), lf + 20, 680, 200, 0, '#fff', 'left');
+				drawText((1 * game.stats[0]).toFixed(2).toString().substring(1), lf + 130, 680, 100, 0, '#fff', 'left')
+			}
+		}
+
+		if (game.round == 1 && game.turn == 1) {
+			
+			var ty = this.currPrompt < 5 ? 460 : 120;
+
+			if (isTouch) drawText(this.promptT[this.currPrompt], 840, ty, 36);
+			else drawText(this.prompt[this.currPrompt], 840, ty, 36);
+		}
+	},
+	
+	update : function(mx, my) {
+		
+		this.paused.update(mx, my);
+		this.bPause.update(mx, my);
+		this.touch.update(mx, my);
+
+		if (this.t < 5) {
+
+			if (!game.title && game.isMapCam) {
+
+				this.t += 0.0333;
+			}
+		}
+
+		if (this.t2 < 5) {
+
+			this.t2 += 0.0333;
+		}
+	}
+}
+;
+var Vector2D = function(x, y) {
+	
+	this.x = x || 0;
+	this.y = y || 0;
+};
+
+Vector2D.prototype = {
+	
+	magnitude : function() {
+		
+		return Math.sqrt((this.x * this.x) + (this.y * this.y));
+	},
+	
+	normalise : function() {
+		
+		// catch zero divided by zero as it returns NaN
+		if (this.x == 0 && this.y == 0) {
+			
+			return this;
+		}
+		
+		var m = this.magnitude();
+		
+		this.x = this.x / m;
+		this.y = this.y / m;
+		
+		return this;
+	},
+	
+	angle : function(useRadians) {
+		
+		return Math.atan2(this.y,this.x) * (useRadians ? 1 : Const.R2D);
+		
+	},
+	
+	vector : function(ang) {
+		
+		this.x = Math.sin(ang * Const.D2R);
+		this.y = -Math.cos(ang * Const.D2R);
+	}
+};
+;
+var SceneObject = function(col, s, img) {
+
+    this.col = col;
+    this.w = this.h = s / 2;
+
+    this.img = img || null;
+
+    if (this.img) {
+
+        this.w = this.img.width;
+        this.h = this.img.height;
+    }
+
+    // actual position, render position and texture co-ords
+	this.x = this.y = this.z = this.px = this.py = this.u = this.v = 0;
+
+    // distance from camera
+    this.dist = 0;
+
+	this.scale = 1;
+	this.ox = this.w * -0.5;
+    this.oy = this.h * -0.5;
+    
+    this.locSc = 1;
+    
+    this.lr = 0;
+    this.a = 1;
+    
+    // hide states
+    this.vis = this.hid = false;
+}
+
+SceneObject.prototype = {
+	
+	setScale : function(s, sy) {
+		
+        this.scale = s;
+        
+        this.scaleY = sy || s;
+		
+		this.ox = (this.w * this.scale) * -0.5;
+		this.oy = (this.h * this.scaleY) * -0.5;
+	},
+	
+	draw : function() {
+		
+		if (this.vis && this.w * this.scale * scale > 0) {
+        
+            if (this.img) {
+            
+                ctx.drawImage(this.img, (this.px + this.ox) * scale, (this.py + this.oy) * scale, this.img.width * this.scale * scale, this.img.height * this.scaleY * scale);
+            }
+            else if (this.col != '') {
+            
+                if (this.a < 1) ctx.globalAlpha = this.a;
+                
+                ctx.beginPath();
+                ctx.arc(this.px * scale, this.py * scale, this.w * this.scale * scale, 0, Const.PI2);    
+                ctx.fillStyle = this.col;
+                ctx.fill();
+                ctx.closePath();
+
+                if (this.a < 1) ctx.globalAlpha = 1;
+            }
+        }
+	}
+}
+;
+var Cloud = function(s) {
+
+    // actual position and render position
+	this.x = this.y = this.z = this.px = this.py = 0;
+
+    // distance from camera
+    this.dist = 0;
+
+    this.w = this.h = s / 2;
+    this.h = s / 2;
+
+	this.scale = 1;
+	this.ox = this.w * -0.5;
+    this.oy = this.h * -0.5;
+
+    this.locSc = 1;
+    
+    this.lr = -4;
+}
+
+Cloud.prototype = {
+	
+	setScale : function(s, sy) {
+		
+        this.scale = s;
+        
+        this.scaleY = sy || s;
+
+        this.ox = (this.w * this.scale) * -0.5;
+		this.oy = (this.h * this.scaleY) * -0.5;
+	},
+	
+	draw : function() {
+        
+        this.py += 30;
+
+        if (this.w * this.scale * scale > 0 && (this.px < Const.W + 100 && this.px > -100)) {
+
+            ctx.beginPath();
+            ctx.arc((this.px + this.ox) * scale, (this.py + this.oy - 32) * scale, this.w * this.scale * scale, 0.9 * Math.PI, 2.1 * Math.PI);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+        }
+	}
+}
+;
+var Sky = function() {
+
+    this.w = 1;
+    this.h = 1024;
+    
+    // render position
+    this.px = this.py = 0;
+
+    this.scale = 1;
+	this.ox = this.w * -0.5;
+	this.oy = this.h * -0.5;
+}
+
+Sky.prototype = {
+	
+	setScale : function(s, sy) {
+		
+        this.scale = s;
+        
+        this.scaleY = sy || s;
+		
+		this.ox = (this.w * this.scale) * -0.5;
+		this.oy = (this.h * this.scaleY) * -0.5;
+	},
+	
+	draw : function() {
+		
+		if (this.vis) {
+        
+            var grd = ctx.createLinearGradient((this.px + this.ox) * scale, (this.py + this.oy) * scale, (this.px + this.ox) * scale, ((this.py + this.ox) + (this.h * this.scaleY)) * scale);
+            grd.addColorStop(0, '#2A00F7');
+            grd.addColorStop(0.25, '#5D92F9');
+            grd.addColorStop(0.45, '#fff');
+            grd.addColorStop(0.5, '#fff');
+            grd.addColorStop(0.5, '#3D81C0');
+            grd.addColorStop(1, '#3D81C0');
+
+            ctx.fillStyle = grd;
+            ctx.fillRect((this.px + this.ox) * scale, (this.py + this.oy) * scale, this.w * this.scale * scale, this.h * this.scaleY * scale);
+        }
+	}
+}
+;
+var Health = function(x, z) {
+
+    // position
+    this.x = x;
+    this.y = -100;
+    this.z = z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+    this.scale = 1;
+    this.locSc = 1;
+	
+    this.vis = true;
+    this.enabled = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = this.ry = this.rz = 0;
+
+    addBox(this, 0, -20, 0, 80, 80, 40, ['#fff', '', '#ddd', '#ddd', '#ddd', '#ddd'], 0);
+    addBox(this, 0, -20, 0, 80, 80, 40, ['', '', '+', '+', '', ''], 0);
+    
+    // shadow
+    addQuad(this, [40, 50, 20], [-40, 50, 20], [-40, 50, -20], [40, 50, -20], '#000', -1, 0.2);
+    
+    // using actual img textures
+    //addBox(this, 0, 0, 0, 200, 200, 200, ['#fff', '', 'img_dice1', 'img_dice3', '#ddd', '#ddd']);
+    
+    for (var i = 0; i < this.pt.length; i++) {
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+    }
+}
+
+Health.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+    
+    setVisible : function(flag) {
+
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].hid = !flag;
+        }
+
+        this.enabled = flag;
+    },
+
+    setPosition : function(x, z) {
+
+        this.x = x;
+        this.z = z;
+    },
+
+    update : function() {
+        
+        this.ry += 2;
+
+        rotate(this, this.rx * Const.D2R, this.ry * Const.D2R, this.rz * Const.D2R);
+
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].x = this.yR[i].x + this.x;
+            this.pt[i].y = this.yR[i].y + this.y;
+            this.pt[i].z = this.yR[i].z + this.z;
+        }
+    }
+}
+;
+var Clouds = function(x, z) {
+
+    // position
+    this.x = x;
+    this.z = z;
+
+    // radius
+    this.r = 50000
+    
+    // possible to turn off
+    this.vis = true;
+    this.hid = false;
+
+    this.sky = null;
+    this.clouds = [];
+}
+
+Clouds.prototype = {
+
+    init : function(sceneObjects) {
+
+        this.sky = new Sky();
+        this.sky.vis = true;
+        this.sky.px = 840;
+		this.sky.setScale(1680, 1.5);
+        
+        var step = 2 * Math.PI / 40;
+		var i;
+
+		for (i = 0; i < 40; i++) {
+
+            var size = 8000 + Math.floor(rnd() * 10000);
+			var cloud = new Cloud(size);
+			cloud.x = Math.cos(step * i) * this.r;
+			cloud.y = 0
+			cloud.z = -Math.sin(step * i) * this.r;
+			
+            this.clouds.push(cloud);
+            sceneObjects.push(cloud);
+		}
+    },
+
+    update : function(px, pz) {
+
+        var step = 2 * Math.PI / 40;
+
+        var closest = 0;
+        var cDist = 999999;
+
+        for (var i = 0; i < this.clouds.length; i++) {
+
+            if (game.isLkDn) this.clouds[i].hid = true;
+            else this.clouds[i].hid = false;
+
+			this.clouds[i].x = px + (Math.cos(step * i) * this.r);
+            this.clouds[i].z = pz - (Math.sin(step * i) * this.r);
+            
+            if (this.clouds[i].vis) {
+
+                // find the cloud closest to px = this.sky.px
+                var dist = Math.abs(this.clouds[i].px - this.sky.px);
+                
+                if (dist < cDist) {
+                    
+                    cDist = dist;
+                    closest = i;
+                }
+            }
+        }
+    
+        this.sky.py = this.clouds[closest].py;
+    }
+}
+;
+var Dice = function(x, y, z) {
+
+    // position
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+    this.scale = 1;
+    this.locSc = 1;
+	
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = this.ry = this.rz = 0;
+
+    // rotations for each number (0 - 4)
+    this.numbers = [{x:0, y:90, z: 0}, {x:-90, y:90, z:0}, {x:0, y:180, z:90}, {x:90, y:90, z:0}, {x:180, y:90, z:0}];
+
+    this.value = 0;
+    this.rC = -1;
+    this.enabled = false;
+
+    this.dy = 50;
+
+    this.btn = new Button(0, 0, 160, '');
+
+    addBox(this, 0, 0, 0, 300, 300, 300, ['#F29AC0', '#F29AC0', '#FEDDB4', '#FEDDB4', '#EDEDA5', '#EDEDA5'], 2);
+    addBox(this, 0, 0, 0, 300, 300, 300, ['0', '4', '1', '-3', '-2', '2'], 2);
+    
+    // using actual img textures
+    //addBox(this, 0, 0, 0, 200, 200, 200, ['img_dice0', 'img_dice4', 'img_dice1', 'img_dice3', '-img_dice2', 'img_dice2']);
+    
+    for (var i = 0; i < this.pt.length; i++) {
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+    }
+}
+
+Dice.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    click : function(mx, my) {
+
+        if (this.hid || !this.enabled) return;
+
+		if (this.btn.click(mx, my)) {
+
+            this.setVisible(false);
+            this.enabled = false;
+
+            game.setStat(this.value);
+		}
+    },
+    
+    setVisible : function(flag) {
+
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].hid = !flag;
+        }
+    },
+
+    roll : function() {
+
+        this.setVisible(true);
+
+        this.value = Math.floor(rnd() * 5);
+
+        this.rx = this.numbers[this.value].x;
+        this.ry = this.numbers[this.value].y + (rnd() * 40) - 20;
+        this.rz = this.numbers[this.value].z;
+
+        // drop from height
+        this.y = -2000;
+        //this.z = -1000;
+
+        // roll it back
+        this.rx -= (10 * 50);
+        this.ry -= (5 * 50);
+
+        this.rC = 0;
+    },
+    
+    update : function(mx, my) {
+        
+        if (this.rC >= 0 && this.rC < 50) {
+
+            this.rx += 10;
+            this.ry += 5;
+
+            this.rC++;
+        }
+        else {
+
+            if (this.rC != -1) game.enableTanks();
+            this.rC = -1;
+        }
+
+        this.y += this.dy;
+        this.dy += 5;
+
+        if (this.y > -200) {
+
+            this.y = -200;
+            this.dy *= -0.25;
+
+            if (this.dy < 0 && this.dy > -0.1) this.dy = 0;
+            //else this.z += 10;
+        }
+
+        rotate(this, this.rx * Const.D2R, this.ry * Const.D2R, this.rz * Const.D2R);
+
+        var i;
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].x = this.yR[i].x + this.x;
+            this.pt[i].y = this.yR[i].y + this.y;
+            this.pt[i].z = this.yR[i].z + this.z;
+        }
+
+        this.btn.x = this.px - 80;
+        this.btn.y = this.py - 80;
+        this.btn.update(mx, my);
+    }
+}
+;
+var Arc = function(pt) {
+
+    this.anc = pt;
+
+    // position
+    this.x = pt.x;
+    this.y = pt.y;
+    this.z = pt.z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+	this.scale = this.locSc = 1;
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = this.ry = this.rz = 0;
+
+    var i;
+
+    for (i = 0; i < 20; i++) {
+
+        addSprite(this, 0, 0, i * 100, '#FF0000', 48);
+    }
+
+    for (i = 0; i < this.pt.length; i++) {
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+
+        this.pt[i].hid = true;
+    }
+}
+
+Arc.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    setVisible : function(flag) {
+
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].hid = !flag;
+        }
+    },
+    
+    update : function(rx, ry, rz) {
+
+        var n;
+
+        this.x = this.anc.x;
+        this.y = this.anc.y;
+        this.z = this.anc.z;
+
+        for (n = 0; n < this.pt.length; n++) {
+
+            var p = getProjectilePos((-rx * Const.D2R), (n + 1));
+
+            this.uR[n].z = p.x;
+            this.uR[n].y = p.y;
+
+            if (p.y + this.y > -50) this.pt[n].hid = true;
+            else this.pt[n].hid = false;
+        }
+
+        rotate(this, (this.rx) * Const.D2R, (this.ry + ry) * Const.D2R, (this.rz + rz) * Const.D2R);
+
+        for (n = 0; n < this.pt.length; n++) {
+
+            this.pt[n].x = this.yR[n].x + this.x;
+            this.pt[n].y = this.yR[n].y + this.y;
+            this.pt[n].z = this.yR[n].z + this.z;
+        }
+    }
+}
+;
+var Shell = function() {
+
+    // position and render position
+    this.x = this.y = this.z = this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = this.locSc = 1;
+	
+    this.vis = true;
+    this.hid = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    this.startX = this.startY = this.startZ = 0;
+    this.rx = this.ry = 0;
+
+    this.firing = false;
+    this.hit = false;
+
+    addSprite(this, 0, 0, 0, '#333', 64);
+
+    for (i = 0; i < this.pt.length; i++) {
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+    }
+
+    this.pt[0].hid = true;
+}
+
+Shell.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    fire : function(x, y, z, rx, ry) {
+
+        this.x = this.startX = x;
+        this.y = this.startY = y;
+        this.z = this.startZ = z;
+
+        this.rx = rx;
+        this.ry = ry;
+
+        this.t = 0;
+        this.firing = true;
+        this.hit = false;
+        
+        this.pt[0].hid = false;
+    },
+    
+    update : function() {
+
+        if (this.firing) {
+            
+            var p = getProjectilePos((-this.rx * Const.D2R), this.t);
+            p.y -= 30;
+
+            this.yR[0].y = p.y;
+
+            /// hmmm...
+            this.yR[0].x = p.x * Math.sin(this.ry * Const.D2R);
+            this.yR[0].z = p.x * Math.cos(this.ry * Const.D2R);
+
+            this.t += 0.333;
+
+            if (p.y > -30 && this.t > 0.5 && !this.hit) {
+
+                this.hit = true;
+                this.pt[0].hid = true;
+
+                // EXPLODE
+                game.explode(this.yR[0].x + this.x, this.yR[0].y + this.y, this.yR[0].z + this.z);
+            }
+
+            if (p.y > 1000) {
+                
+                // reset
+                this.t = 0;
+                this.firing = false;
+
+                game.onShot();
+            }
+            else if (p.y > 500) {
+
+                game.exp.setVisible(false);
+            }
+
+            for (n = 0; n < this.pt.length; n++) {
+
+                this.pt[n].x = this.yR[n].x + this.x;
+                this.pt[n].y = this.yR[n].y + this.y;
+                this.pt[n].z = this.yR[n].z + this.z;
+            }
+        }
+    }
+}
+;
+var Explosion = function() {
+
+    // position and render position
+    this.x = this.y = this.z = this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = this.locSc = 1;
+    this.vis = this.hid = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    this.exploding = false;
+
+    addSprite(this, 0, 0, 0, '#fff', 512, 0, 0, 0, 0.5);
+    //addBox(this, 0, 0, 0, 200, 200, 200, ['#eeeeee', '#eeeeee', '#dddddd', '#dddddd', '#cccccc', '#cccccc']);
+
+    for (i = 0; i < this.pt.length; i++) {
+
+        var vx = this.pt[i].x - this.x;
+        var vy = this.pt[i].y - this.y;
+        var vz = this.pt[i].z - this.z;
+
+        this.uR.push({x: vx, y: vy, z: vz});
+        this.zR.push({x: vx, y: vy, z: vz});
+        this.yR.push({x: vx, y: vy, z: vz});
+        this.xR.push({x: vx, y: vy, z: vz});
+    }
+
+    this.setVisible(false);
+}
+
+Explosion.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    setVisible : function(flag) {
+
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].hid = !flag;
+        }
+    },
+
+    explode : function(x, y, z) {
+
+        this.x = x;
+        this.y = y;
+        this.z = z;
+
+        for (n = 0; n < this.pt.length; n++) {
+
+            this.pt[n].x = this.yR[n].x + this.x;
+            this.pt[n].y = this.yR[n].y + this.y;
+            this.pt[n].z = this.yR[n].z + this.z;
+        }
+
+        this.t = 0;
+        this.exploding = true;
+
+        this.setVisible(true);
+    },
+    
+    update : function() {
+
+        if (this.exploding) {
+            
+            this.t += 0.333;
+
+            if (t > 10) {
+
+                this.exploding = false;
+            }
+
+            for (var n = 0; n < this.pt.length; n++) {
+
+                this.pt[n].x = this.yR[n].x + this.x;
+                this.pt[n].y = this.yR[n].y + this.y;
+                this.pt[n].z = this.yR[n].z + this.z;
+            }
+        }
+    }
+}
+;
+var TankTurret = function(point) {
+
+    this.anc = point;
+    
+    // position
+    this.x = point.x;
+    this.y = point.y;
+    this.z = point.z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = 1;
+    this.locSc = 1;
+	
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = this.ry = this.rz = 0;
+
+    this.gun = null;
+
+    this.init();
+}
+
+TankTurret.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+    
+    init : function() {
+
+        var gunPoint = addSprite(this, 0, -108, 16, '', 50);
+
+        // turret
+        addBox(this, 0, -108, 0, 64, 48, 64, ['#999', '', '#888', '#888', '#888', '#888']);
+
+        for (var i = 0; i < this.pt.length; i++) {
+
+            var vx = this.pt[i].x - this.x;
+            var vy = this.pt[i].y - this.y;
+            var vz = this.pt[i].z - this.z;
+
+            this.uR.push({x: vx, y: vy, z: vz});
+            this.zR.push({x: vx, y: vy, z: vz});
+            this.yR.push({x: vx, y: vy, z: vz});
+            this.xR.push({x: vx, y: vy, z: vz});
+        }
+
+        this.gun = new TankGun(gunPoint);
+    },
+    
+    update : function(inX, inY, rx, ry, rz) {
+
+        this.x = this.anc.x;
+        this.y = this.anc.y;
+        this.z = this.anc.z;
+
+        rotate(this, (this.rx + rx) * Const.D2R, (this.ry + ry) * Const.D2R, (this.rz + rz) * Const.D2R);
+
+        for (var n = 0; n < this.pt.length; n++) {
+
+            this.pt[n].x = this.yR[n].x + this.x;
+            this.pt[n].y = this.yR[n].y + this.y;
+            this.pt[n].z = this.yR[n].z + this.z;
+        }
+
+        this.gun.update(inY, this.rx + rx, this.ry + ry, this.rz + rz);
+    }
+}
+;
+var TankGun = function(point) {
+
+    this.anc = point;
+    
+    // position
+    this.x = point.x;
+    this.y = point.y;
+    this.z = point.z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = this.locSc = 1;
+	
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = (game.title) ? 10 : 60;
+    this.ry = 0;
+    this.rz = 0;
+
+    this.firePoint = null;
+
+    this.init();
+}
+
+TankGun.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+    
+    init : function() {
+
+        this.firePoint = addSprite(this, 0, 0, 0, '', 50);
+
+        // gun
+        addBox(this, 0, 0, 32, 32, 32, 32, ['#666', '#666', '', '#444444', '#666', '#666']);
+
+        for (var i = 0; i < this.pt.length; i++) {
+
+            var vx = this.pt[i].x - this.x;
+            var vy = this.pt[i].y - this.y;
+            var vz = this.pt[i].z - this.z;
+
+            this.uR.push({x: vx, y: vy, z: vz});
+            this.zR.push({x: vx, y: vy, z: vz});
+            this.yR.push({x: vx, y: vy, z: vz});
+            this.xR.push({x: vx, y: vy, z: vz});
+        }
+    },
+    
+    update : function(inY, rx, ry, rz) {
+
+        this.x = this.anc.x;
+        this.y = this.anc.y;
+        this.z = this.anc.z;
+
+        if (this.rx < 0) this.rx = 0;
+        else if (this.rx > 80) this.rx = 80;
+
+        rotate(this, (this.rx + rx) * Const.D2R, (this.ry + ry) * Const.D2R, (this.rz + rz) * Const.D2R);
+
+        for (var n = 0; n < this.pt.length; n++) {
+
+            this.pt[n].x = this.yR[n].x + this.x;
+            this.pt[n].y = this.yR[n].y + this.y;
+            this.pt[n].z = this.yR[n].z + this.z;
+        }
+    }
+}
+;
+var Tank = function(x, y, z, col) {
+
+    // position
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = 1;
+    this.locSc = 1;
+	
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // unrotated points
+    this.uR = [];
+
+    // z-rotated
+    this.zR = [];
+    this.yR = [];
+    this.xR = [];
+
+    // rotation
+    this.rx = this.ry = this.rz = 0;
+
+    this.vx = new Vector2D();
+    this.vy = new Vector2D();
+
+    this.damp = 0.95;
+    this.accel = this.speed = 0;
+    this.turnSpeed = 2;
+    this.moveSpeed = 5;
+
+    this.tur = null;
+
+    this.btn = new Button(0, 0, 80, '', '');
+    this.enabled = false;
+    this.selected = false;
+
+    this.hp = 1;
+    this.sd = 0;
+
+    this.hudAnc = null;
+
+    this.init(col);
+}
+
+Tank.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    setVisible : function(flag) {
+
+        var i;
+
+        for (i = 0; i < this.pt.length; i++) this.pt[i].hid = !flag;
+        for (i = 0; i < this.tur.pt.length; i++) this.tur.pt[i].hid = !flag;
+        for (i = 0; i < this.tur.gun.pt.length; i++) this.tur.gun.pt[i].hid = !flag;
+    },
+    
+    init : function(col) {
+
+        var turretPoint = addSprite(this, 0, 0, 24, '', 50);
+        var c1 = '#666';
+        var c2 = '#333';
+        var c3 = '#444444';
+
+        // body
+        addBox(this, 0, -64, 0, 88, 40, 104, [col, '', col, col, col, col]);
+        addBox(this, 0, -36, 0, 88, 16, 104, ['', '', c1, c1, c1, c1]);
+
+        // tracks
+        addBox(this, 64, -40, 36, 32, 40, 56, [c2, '', c2, c2, c2, c3]);
+        addBox(this, 64, -40, -36, 32, 40, 56, [c2, '', c2, c2, c2, c3]);
+
+        addBox(this, -64, -40, 36, 32, 40, 56, [c2, '', c2, c2, c3, c2]);
+        addBox(this, -64, -40, -36, 32, 40, 56, [c2, '', c2, c2, c3, c2]);
+
+        // shadow
+        addQuad(this, [80, -20, 80], [-80, -20, 80], [-80, -20, -80], [80, -20, -80], '#000', -1, 0.2);
+
+        this.hudAnc = addSprite(this, 0, -150, 0, '', 50);
+
+        for (var i = 0; i < this.pt.length; i++) {
+
+            var vx = this.pt[i].x - this.x;
+            var vy = this.pt[i].y - this.y;
+            var vz = this.pt[i].z - this.z;
+
+            this.uR.push({x: vx, y: vy, z: vz});
+            this.zR.push({x: vx, y: vy, z: vz});
+            this.yR.push({x: vx, y: vy, z: vz});
+            this.xR.push({x: vx, y: vy, z: vz});
+        }
+
+        this.tur = new TankTurret(turretPoint);
+    },
+    
+    click : function(mx, my) {
+
+        if (!this.enabled) return;
+        
+		if (this.btn.click(mx, my)) {
+
+            this.selected = true;
+            game.selectTank(this);
+		}
+    },
+
+    update : function(mx, my, inX, inY) {
+
+        if (game.gS == 1 || game.title) {
+
+            if (game.stats[0] > 0 || game.title) {
+
+                if (inX > 0) {
+                        
+                    this.ry += 1;
+
+                    if (this.ry >= 360) {
+                        
+                        this.ry -= 360;
+                        game.cam.ry -= 360 * Const.D2R * 2;
+                    }
+
+                    game.stats[0] -= 0.005;
+                }
+                else if (inX < 0) {
+
+                    this.ry -= 1;
+                    if (this.ry < 0) {
+                        
+                        this.ry += 360;
+                        game.cam.ry += 360 * Const.D2R * 2;
+                    }
+
+                    game.stats[0] -= 0.005;
+                }
+
+                if (inY > 0) {
+
+                    this.accel = -0.1;
+                    this.damp = 0.95;
+
+                    game.stats[0] -= 0.005;
+                }
+                else if (inY < 0) {
+
+                    this.accel = 0.1;
+                    this.damp = 0.95;
+
+                    game.stats[0] -= 0.005;
+                }
+                else {
+
+                    this.accel = 0;
+                    this.damp = 0.85;
+                }
+            }
+            else {
+
+                game.stats[0] = 0;
+
+                game.gS = 2;
+                game.setArcVisible(true);
+            }
+        }
+        else if (game.gS == 2) {
+
+            this.accel = 0;
+            this.damp = 0.85;
+
+            if (inX > 0) {
+                
+                this.tur.ry += 2;
+                if (this.tur.ry > 360) this.tur.ry -= 360;
+            }
+            else if (inX < 0) {
+    
+                this.tur.ry -= 2;
+                if (this.tur.ry < 0) this.tur.ry += 360;
+            }
+
+            if (inY > 0) {
+                
+                this.tur.gun.rx += 1;
+            }
+            else if (inY < 0) {
+    
+                this.tur.gun.rx -= 1;
+            }
+        }
+
+        this.speed += this.accel;
+        this.speed *= this.damp;
+
+        rotate(this, this.rx * Const.D2R, this.ry * Const.D2R, this.rz * Const.D2R);
+
+        var i;
+        for (var i = 0; i < this.pt.length; i++) {
+    
+            this.pt[i].x = this.yR[i].x + this.x;
+            this.pt[i].y = this.yR[i].y + this.y;
+            this.pt[i].z = this.yR[i].z + this.z;
+        }
+
+        // move!
+        this.vx.vector(this.ry);
+        
+        var dx = this.vx.x * this.speed * this.moveSpeed;
+        var dz = this.vx.y * -this.speed * this.moveSpeed;
+        var dy = 0;
+
+        var canMove = true;
+
+        for (i = 0; i < game.fl.length; i++) {
+
+            if (!Col.aabb(this.x + dx, this.z + dz, 0, 0, game.fl[i].x, game.fl[i].z, 1850, 1850)) {
+
+                canMove = false;
+                break;
+            }
+        }
+
+        /*
+        if (canMove) {
+
+            for (i = 0; i < game.tm1.length; i++) {
+
+                if (game.tm1[i] == game.p) break;
+
+                if (Col.aabb(this.x + dx, this.z + dz, 150, 150, game.tm1[i].x, game.tm1[i].z, game.tm1[i].w, game.tm1[i].d)) {
+
+                    canMove = false;
+                    break;
+                }
+            }
+        }
+
+        if (canMove) {
+
+            for (i = 0; i < game.tm2.length; i++) {
+
+                if (game.tm2[i] == game.p) break;
+                
+                if (Col.aabb(this.x + dx, this.z + dz, 150, 150, game.tm2[i].x, game.tm2[i].z, game.tm2[i].w, game.tm2[i].d)) {
+
+                    canMove = false;
+                    break;
+                }
+            }
+        }
+        */
+
+        if (canMove) {
+
+            for (i = 0; i < game.trees.length; i++) {
+
+                if (Col.aabb(this.x + dx, this.z + dz, 150, 150, game.trees[i].x, game.trees[i].z, 50, 50)) {
+
+                    canMove = false;
+                    break;
+                }
+            }
+        }
+
+        if (canMove) {
+
+            this.x += dx;
+            this.z += dz;
+        }
+
+        if (Col.aabb(this.x, this.z, 150, 150, game.pUp.x, game.pUp.z, 50, 50)) {
+
+            game.collectHealth(this);
+        }
+
+        // offset position of sprites
+        for (var i = 0; i < this.pt.length; i++) {
+
+            this.pt[i].x += dx;
+            this.pt[i].y += dy;
+            this.pt[i].z += dz;
+        }
+
+        this.tur.update(inX, inY, this.rx, this.ry, this.rz);
+
+        this.btn.x = this.px - 40;
+        this.btn.y = this.py - 40;
+        this.btn.update(mx, my);
+    },
+
+    draw : function() {
+
+        if (this.selected && game.isMapCam) {
+
+            ctx.beginPath();
+            ctx.arc(this.px * scale, this.py * scale, 45 * scale, 0, Const.PI2);	
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 10 * scale;
+            ctx.stroke();
+        }
+
+        //this.btn.draw();
+
+        if (!game.title && this.hp > 0) {
+
+            drawText(Math.ceil(this.hp * 10), this.hudAnc.px + 80, this.hudAnc.py, 28, 0, '#fff', 'left');
+            if (this.sd > 0) drawText(Math.ceil(this.sd * 10), this.hudAnc.px + 80, this.hudAnc.py + 40, 28, 0, '#fff', 'left');
+
+            ctx.save();
+            ctx.translate((this.hudAnc.px + 40) * scale, (this.hudAnc.py - 22) * scale);
+            ctx.scale(0.3 * scale, 0.3 * scale);
+            ctx.fillStyle = "#EF5181";
+            ctx.fill(new Path2D(d="M110 35Q110 18 99 8 90 1 79 1 75 1 69 3 61 6 56 12L55 13Q51 7 44 4 37 0 31 0 18 0 9 10 0 20 0 34 0 48 8 57 12 62 19 69 29 77 36 83 47 94 50 96 54 100 56 100 57 100 69 90 84 78 96 65 104 56 107 49 110 43 110 35"));
+            ctx.restore();
+
+            if (this.sd > 0) {
+                
+                ctx.save();
+                ctx.translate((this.hudAnc.px + 40) * scale, (this.hudAnc.py + 16) * scale);
+                ctx.scale(0.3 * scale, 0.3 * scale);
+                ctx.fillStyle = "#8E56A1";
+                ctx.fill(new Path2D(d="M103 12Q94 8 82 4 66 0 55 0 46 0 34 2 18 5 7 12L7 59Q5 73 39 98 44 101 51 107 54 110 56 110 56 110 65 103 78 92 86 86 95 79 100 71 103 64 103 60L103 12"));
+                ctx.restore();
+            }
+        }
+    }
+}
+;
+var Tree = function(x, y, z, h) {
+
+    // position
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = this.locSc = 1;
+	
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    this.init(h);
+}
+
+Tree.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+    
+    init : function(h) {
+
+        var c = '#F58023';
+
+        for (var i = 0; i < h + 3; i++) {
+
+            addSprite(this, 0, -120 - (i * 20), 0, i == 0 ? '#42B59A' : '#46BEA2', 120);    
+        }
+
+        addBox(this, 0, -35, 0, 40, 70, 40, ['', '', c, c, c, c]);
+
+        // shadow
+        addQuad(this, [45, 0, 45], [-45, 0, 45], [-45, 0, -45], [45, 0, -45], 'img_shadow', -1);
+    },
+    
+    update : function() {
+
+        // hide the trunks when viewed from from a high angle
+        for (var i = 0; i < this.qd.length; i++) {
+
+            for (var j = 0; j < this.qd[i].length; j++) {
+
+                if (game.isLkDn) this.qd[i][j].hid = true;
+                else this.qd[i][j].hid = false;
+            }
+        }
+    }
+}
+;
+var Floor = function() {
+    
+    // position
+    this.x = 0;
+    this.y = -50;
+    this.z = 0;
+    
+    // render position
+    this.px = this.py = 0;
+    
+    // distance from camera
+    this.dist = 0;
+
+    this.scale = 1;
+    this.locSc = 1;
+
+    this.vis = true;
+
+    this.pt = [];
+    this.qd = [];
+
+    // start of the edge quads
+    this.edgeStart;
+
+    var col, c1 = '#9CC841', c2 = '#F58023';
+
+    for (var i = -5; i < 5; i ++) {
+
+        for (var j = -5; j < 5; j ++) {
+
+            if ((i + j) % 2 == 0) col = c1;//'test';
+            else col = '#BDD549';
+
+            addQuad(this, [(200 * i) - 0, 0, (200 * j) - 0], [(200 * i) + 200, 0, (200 * j) - 0], [(200 * i) + 200, 0, (200 * j) + 200], [(200 * i) - 0, 0, (200 * j) + 200], col, -2);
+        }
+    }
+
+    // end of the surface quads
+    this.edgeStart = this.qd.length;
+
+    addBox(this, 0, 12.5, 0, 2000, 25, 2000, ['', '', c1, c1, c1, c1], -3);
+    addBox(this, 0, 62.5, 0, 2000, 75, 2000, ['', '', c2, c2, c2, c2], -3);
+
+    //underwater part
+    //addBox(this, 0, 125, 0, 2000, 50, 2000, ['', '', '#644B9E','#644B9E','#644B9E','#644B9E'], -3);
+}
+
+Floor.prototype = {
+
+    setScale : function(s) {
+		
+		this.scale = s;
+    },
+
+    update : function() {
+
+        // hide the edges when viewed from from a high angle
+        for (var i = this.edgeStart; i < this.qd.length; i++) {
+
+            for (var j = 0; j < this.qd[i].length; j++) {
+
+                if (game.isLkDn) this.qd[i][j].hid = true;
+                else this.qd[i][j].hid = false;
+            }
+        }
+    }
+}
+;
+var Game = function(title) {
+
+	// drive a tank around while the title is shown
+	this.title = title;
+	
+	// pause flag
+	this.isRunning = true;
+
+	// create an array to keep track of all the objects in the scene
+	// to position all the objects you just need to loop through it
+	this.objs = [];
+
+	// list of quads (sets of 4 points) in the scene
+	this.qd = [];
+
+	// define the camera with position and rotation
+	this.cam = {x: 0, y: 0, z: 0, ry: 0, rx: 0};
+
+	// is looking down
+	this.isLkDn = false;
+
+	this.isMapCam = true;//false;
+	this.mapCam = {x: 0, y: -2000, z:0, ry: 0, rx: Math.PI / 2};
+	
+	// rotation targets
+	this.rxT = this.ryT = 0;
+
+	// focal length to determine perspective scaling
+	this.focalLength = 800;
+	
+	// tanks
+	this.p = null;
+
+	// dice
+	this.dice = [];
+
+	// stats (move, error, power)
+	this.stats = ['','',''];
+	this.currStat = 0;
+
+	// far background
+	this.clouds = null;
+
+	this.fl = [];
+	this.trees = [];
+	//this.walls = [];
+
+	this.tm1 = [];
+	this.tm2 = [];
+
+	this.arc = null;
+	this.shell = null;
+	this.shad = null;
+	this.exp = null;
+
+	this.pUp = null;
+
+	this.hud = new HUD();
+	//this.music = new Music();
+	
+	// inputs
+	this.inputs = [0, 0, 0, 0, 0];
+	this.inX = this.inY = 0;
+
+	// 0 - waiting/disabled, 1 - moving, 2 - firing 
+	this.gS = 0;
+
+	// the turn number
+	this.round = 1;
+
+	// who's turn (1 = player, 2 = enemy)
+	this.turn = 1;
+	
+	// currently active tank
+	this.currTank = -1;
+
+	// the tank the enemy is targetting
+	this.eTar = -1;
+
+	// AI rotate to angle
+	this.eToR = 0;
+
+	// AI turn direction
+	this.eTD = 1;
+
+	// AI turret elevation
+	this.eToL = 0
+	this.eTL = 1;
+
+	this.eTurn = true;
+	
+	this.tanksOn = false;
+	this.win = -1;
+
+	this.getHealth = false;
+
+	// let the game play itself :)
+	this.autoplay = false;//true;
+}
+
+Game.prototype = {
+	
+	init : function() {
+
+		// add floor squares
+		var f = new Floor();
+		this.fl.push(f);
+		this.addObj(f);
+
+		// add a randomized wall
+		/*
+		var x = Math.floor(rnd() * 500) - 300;
+		var z = Math.floor(rnd() * 500) - 300;
+		var i, w = 500, d = 50, tmp;
+		
+		if (rnd() > 0.5) {
+
+			tmp = d;
+			d = w;
+			w = tmp;
+		}
+
+		var wl = new Wall(x, -50, z, w, d);
+		this.walls.push(wl);
+		this.addObj(wl);
+		*/
+
+		for (i = 0; i < 3; i++) {
+
+			var d = new Dice(-600 + (i * 600), -200, 0);
+			this.dice.push(d);
+			this.addObj(d);
+
+			d.setVisible(false);
+		}
+
+		this.clouds = new Clouds(0, 0);
+		this.clouds.init(this.objs);
+
+		// all the tank positions (first half is player team)
+		var tanks = this.title ? [{x: -500, z: 100, r:0}] : [{x: -500, z: -550, r:20}, {x: 500, z: -550, r:340}, {x: -600, z: 500, r:160}, {x: 600, z: 500, r:200}, {x: 0, z: 700, r:180}];
+		var t, t1 = 2;
+
+		for (i = 0; i < tanks.length; i++) {
+
+			if (i < t1) {
+			
+				t = new Tank(tanks[i].x, -30, tanks[i].z, '#EC1C5A');
+				this.tm1.push(t);
+			}
+			else {
+
+				t = new Tank(tanks[i].x, -30, tanks[i].z, '#644B9E');
+				t.enabled = t.btn.vis = false;
+				this.tm2.push(t);
+			}
+
+			t.ry = tanks[i].r;// * Const.D2R;
+
+			this.addObj(t);
+			this.addObj(t.tur);
+			this.addObj(t.tur.gun);
+		}
+
+		var tr = [{x:-100, z:200}, {x:200, z:-200},{x:-400, z:-700}, {x:-800, z:-200},{x:300, z:700},{x:700, z:-300},{x:0, z:-800},{x:200, z:-700},{x:800, z:800},{x:800, z:600}];
+
+		for (i = 0; i < tr.length; i++) {
+
+			var h = Math.floor(rnd() * 5) + 5;
+			
+			// add a tree
+			t = new Tree(tr[i].x, -50, tr[i].z, h);
+			this.trees.push(t);
+			this.addObj(t);
+		}
+
+		this.arc = new Arc(this.tm1[0].tur.gun.firePoint);
+		this.arc.setVisible(false);
+		this.addObj(this.arc);
+
+		this.shell = new Shell();
+		this.addObj(this.shell);
+
+		this.shad = new Shadow();
+		this.shad.setVisible(false);
+		this.addObj(this.shad);
+
+		this.exp = new Explosion();
+		this.addObj(this.exp);
+
+		this.pUp = new Health(0, 0);
+		this.addObj(this.pUp);
+		
+		if (this.title) {
+			
+			this.pUp.setVisible(false);
+			this.bPlay = new Button(840 - 55, 330, 110, ">");
+		}
+	},
+
+	// objects are made up of points and quads
+	addObj : function(obj) {
+
+		var i;
+
+		for (i = 0; i < obj.pt.length; i++) {
+
+			this.objs.push(obj.pt[i]);
+		}
+
+		if (obj.qd) {
+		
+			for (i = 0; i < obj.qd.length; i++) {
+
+				this.qd.push(obj.qd[i]);
+			}
+		}
+	},
+
+	// set the positions of the point sprites
+	drawObj : function(obj) {
+
+		var x, y, z, tx, ty, tz;
+
+		// shift all coordinates values with the camera
+		x = obj.x - this.cam.x;
+		y = obj.y - this.cam.y;
+		z = obj.z - this.cam.z;
+		
+		// rotation around y axis
+		var angle = this.cam.ry / 2;
+		tx = Math.cos(angle) * x - Math.sin(angle) * z;
+		tz = Math.sin(angle) * x + Math.cos(angle) * z;
+		
+		// the temporary variables are used because x needs 
+		// to be the original x and not the x just calculated
+		x = tx;
+		z = tz;
+		
+		// rotation around x axis
+		angle = this.cam.rx;
+
+		ty = Math.cos(angle) * y - Math.sin(angle) * z;
+		tz = Math.sin(angle) * y + Math.cos(angle) * z;
+		y = ty;
+		z = tz;
+
+		obj.dist = z;
+
+		var scaleRatio = this.focalLength / (this.focalLength + z);
+		
+		if (!obj.lockX) obj.px = (x * scaleRatio) + (840);
+		obj.py = (y * scaleRatio) + (360);
+
+		if (!obj.lockScale) obj.setScale(scaleRatio);
+
+		// 'hidden' is used to turn off things we don't want to render
+		// 'visible' is for active objects that are just out of view etc.
+		if (obj.hid) {
+
+			obj.vis = false;
+		}
+		// check to make sure you're in front of the camera
+		// adding a bit of tolerance for now...
+		else if (z > 0 || Math.abs(z) < 800) {
+
+			// being drawn offscreen? (again a bit of tolerance)
+			obj.vis = obj.px > Const.W + 300 || obj.px < -300 || obj.py > Const.H + 500 || obj.py < -500 ? false : true;
+		}
+		else {
+
+			// if not in front of the camera, hide
+			obj.vis = false;
+		}
+	},
+
+	action : function() {
+
+		// enemy turn - no input
+		if (this.turn == 2) return;
+
+		// if we're in moving state - move to firing state
+		if (this.gS == 1) {
+
+			this.gS = 2;
+
+			this.hud.currPrompt++;
+			this.setArcVisible(true);
+		}
+		// if we're in firing state... FIRE!
+		else if (this.gS == 2) {
+
+			this.hud.currPrompt = 0;
+			this.setArcVisible(false);
+
+			// apply targetting error
+			var err1 = Math.floor(rnd() * this.stats[1] * 2) - this.stats[1];
+			var err2 = Math.floor(rnd() * this.stats[1] * 2) - this.stats[1];
+
+			// fire!
+			this.shell.fire(this.arc.x, this.arc.y, this.arc.z, this.p.rx + this.p.tur.rx + this.p.tur.gun.rx + err1, this.p.ry + this.p.tur.ry + this.p.tur.gun.ry + err2);
+			this.shad.setVisible(true);
+			this.gS = 0;
+		}
+	},
+
+	setArcVisible: function(flag) {
+
+		if (flag) this.arc.anc = this.p.tur.gun.firePoint;
+		this.arc.setVisible(flag);
+	},
+
+	roll : function() {
+
+		this.tanksOn = false;
+		for (var i = 0; i < this.dice.length; i++) this.dice[i].roll();
+
+		this.exp.setVisible(false);
+
+		// clear shields for this team
+		if (this.turn == 1) for (i = 0; i < this.tm1.length; i++) this.tm1[i].sd = 0;
+		else for (i = 0; i < this.tm2.length; i++) this.tm2[i].sd = 0;
+
+		// show health pickup
+		this.pUp.setVisible(true);
+	},
+
+	collectHealth : function(tank) {
+
+		if (tank.hp < 1 && tank.hp > 0) {
+			
+			// boost health
+			tank.hp+=0.1;
+
+			// move pickup
+			var i, hit = true;
+
+			while (hit) {
+
+				this.pUp.x = (rnd() * 1000) - 450;
+				this.pUp.z = (rnd() * 1000) - 450;
+
+				var h = false;
+
+				if (Col.aabb(tank.x, tank.z, 1000, 1000, this.pUp.x, this.pUp.z, 50, 50)) h = true;
+
+				for (i = 0; i < this.fl.length; i++) {
+
+					if (!Col.aabb(this.x, this.z, 0, 0, game.fl[i].x, game.fl[i].z, 1850, 1850)) h = true;
+				}
+
+				for (i = 0; i < this.tm1.length; i++) {
+
+					if (Col.aabb(this.tm1[i].x, this.tm1[i].z, 250, 250, this.pUp.x, this.pUp.z, 50, 50)) h = true;
+				}
+				
+				for (i = 0; i < this.tm2.length; i++) {
+				
+					if (Col.aabb(this.tm2[i].x, this.tm2[i].z, 250, 250, this.pUp.x, this.pUp.z, 50, 50)) h = true;
+				}
+
+				for (i = 0; i < game.trees.length; i++) {
+
+					if (Col.aabb(game.trees[i].x, game.trees[i].z, 50, 50, this.pUp.x, this.pUp.z, 50, 50)) h = true;
+				}
+
+				hit = h;
+			}
+
+			this.pUp.setVisible(false);
+		}
+	},
+
+	onShot : function() {
+
+		// no winner yet?
+		if (this.win < 0) {
+
+			// next player
+			this.p = null;
+			this.stats = ['','',''];
+
+			if (++this.turn > 2) {
+				
+				this.turn = 1;
+				this.round++;
+			}
+
+			this.isMapCam = true;
+			this.hud.t = 0;
+		}
+	},
+
+	explode : function(x, y, z) {
+
+		this.exp.explode(x, y, z);
+
+		// damage tanks
+		this.damage(x, z, this.tm1);
+		this.damage(x, z, this.tm2);
+
+		this.shad.setVisible(false);
+	},
+
+	damage : function(x, z, team) {
+
+		// damage tanks
+		var i, d, dmg;
+
+		for (i = 0; i < team.length; i++) {
+
+			d = Col.circle(team[i].x, team[i].z, 1, x, z, 256);
+
+			// was hit?
+			if (d <= 0) {
+
+				// a direct hit will take 50% HP (n/256/2 = n/512)
+				dmg = Math.sqrt(Math.abs(d)) / 512;
+
+				// shield takes damage first
+				if (team[i].sd > 0) { 
+				
+					team[i].sd -= dmg;
+
+					// if shield depleted, remaining damage take off hp
+					if (team[i].sd < 0) {
+						
+						dmg = -1 * team[i].sd;
+						team[i].sd = 0;
+					}
+
+					team[i].sd = team[i].sd;
+				}
+
+				if (team[i].hp > 0) {
+				
+					// take damage and cap at zero
+					team[i].hp = Math.max(0, team[i].hp - dmg);
+					if (team[i].hp <= 0) this.kill(team[i]);
+				}
+			}
+		}
+	},
+
+	kill : function(tank) {
+
+		tank.setVisible(false);
+
+		// check for win/loss
+		var i, t1 = 0, t2 = 0;
+		
+		for (i = 0; i < this.tm1.length; i++) t1 += this.tm1[i].hp;
+		for (i = 0; i < this.tm2.length; i++) t2 += this.tm2[i].hp;
+
+		if (t1 <= 0) this.result(0);
+		else if (t2 <= 0) this.result(1);
+	},
+
+	result : function(win) {
+
+		this.win = win;
+		this.hud.t2 = 0;
+	},
+	
+	setKey : function(key, state) {
+
+		if (key == 37 || key == 65 || key == 81) {	// 81 is Q
+		
+			// left
+			this.inputs[2] = -state;
+		}
+		else if (key == 39 || key == 68) {
+			
+			// right
+			this.inputs[3] = state;
+		}
+		else if (key == 38 || key == 87 || key == 90) {	// 90 is Z
+		
+			// up
+			this.inputs[0] = -state;
+		}
+		else if (key == 40 || key == 83) {
+			
+			// down
+			this.inputs[1] = state;
+		}
+
+		// action
+		if (key == 32) {
+
+			if (!this.inputs[4]) this.action();
+			this.inputs[4] = state;
+		}
+	},
+
+	setInputs: function() {
+
+		this.inX = this.inputs[2] + this.inputs[3];
+		this.inY = this.inputs[0] + this.inputs[1];
+	},
+
+	keyDn : function(key) {
+		
+		this.setKey(key, 1);
+		this.setInputs();
+	},
+	
+	keyUp : function(key) {
+		
+		this.setKey(key, 0);
+		this.setInputs();
+	},
+	
+	msDn : function() {
+	
+		this.hud.press(mPos.x, mPos.y);
+	},
+	
+	msUp : function() {
+
+		if (this.bPlay) {
+
+			if (this.bPlay.click(mPos.x, mPos.y)) {
+		
+				/*
+				if (audioCtx) {
+
+					// Create empty buffer
+					var b = audioCtx.createBuffer(1, 1, 22050);
+					var s = audioCtx.createBufferSource();
+					
+					s.buffer = b;
+					s.connect(audioCtx.destination);
+		
+					// Play sound
+					if (s.start) {
+		
+						s.start(0);
+					}
+				}
+				*/
+
+				lev = 2;
+				startGame();
+			}
+		}
+
+		this.hud.click(mPos.x, mPos.y);
+		this.hud.release();
+
+		var i;
+		for (i = 0; i < this.dice.length; i++) this.dice[i].click(mPos.x, mPos.y);
+		for (i = 0; i < this.tm1.length; i++) this.tm1[i].click(mPos.x, mPos.y);
+	},
+
+	enableTanks : function() {
+
+		if (this.tanksOn) return;
+
+		// this is called from each dice, so only let it be called once
+		this.tanksOn = true;
+
+		// reset health targetting flag
+		this.getHealth = false;
+
+		var i, j, k, tl = this.tm1.length;
+
+		if (this.turn == 1 && !this.autoplay) {
+
+			// enable tank buttons
+			for (i = 0; i < tl; i++) {
+				
+				if (this.tm1[i].hp > 0) {
+				
+					this.tm1[i].enabled = this.tm1[i].btn.vis = true;
+				}
+			}
+
+			this.hud.currPrompt = 1;
+		}
+		else {
+
+			var en = this.turn == 1 ? this.tm2 : this.tm1;
+			var al = this.turn == 1 ? this.tm1 : this.tm2;
+			
+			tl = en.length;
+
+			// enemy picks target...
+			// which tank on player team has lowest hp
+			this.eTar = Math.floor(rnd() * tl);
+			this.eTurn = true;
+
+			for (i = 0; i < tl; i++) {
+
+				// find the lowest HP (that isn't zero)
+				if (en[i].hp < en[this.eTar].hp || en[this.eTar].hp <= 0) {
+
+					if (en[i].hp > 0) this.eTar = i;
+				}
+			}
+
+			var d1, d2;
+			
+			// enemy tank
+			var et = 0;
+
+			// now target is picked, choose the tank closest to it
+			for (i = 0; i < al.length; i++) {
+
+				// low hp? choose this tank
+				if (al[i].hp <= 0.5 && al[i].hp > 0) {
+
+					et = i;
+					break;
+				}
+				
+				if (al[i].hp > 0) {
+
+					d1 = new Vector2D(al[et].x - en[this.eTar].x, al[et].x - en[this.eTar].x);
+					d2 = new Vector2D(al[i].x - en[this.eTar].x, al[i].x - en[this.eTar].x);
+					
+					if (d2.magnitude() < d1.magnitude() || al[et].hp <= 0) {
+
+						et = i;
+					}
+				}
+			}
+
+			this.p = al[et];
+
+			var done = false;
+
+			// find a bearing
+			for (i = 0; i < 360; i++) {
+
+				var dist = 1500;
+				var v = new Vector2D();
+				v.vector(i);
+
+				var blocked = false;
+
+				for (j = 1; j < dist; j += 50) {
+				
+					var tx = this.p.x + (v.x * j);
+					var tz = this.p.z - (v.y * j);
+
+					for (k = 0; k < this.fl.length; k++) {
+
+						if (!Col.aabb(tx, tz, 50, 50, this.fl[k].x, this.fl[k].z, 1850, 1850)) {
+
+							// break and try next angle...
+							blocked = true;
+							break;
+						}
+					}
+
+					/*
+					for (k = 0; k < game.walls.length; k++) {
+
+						if (Col.aabb(tx, tz, 50, 50, game.walls[k].x, game.walls[k].z, game.walls[k].w, game.walls[k].d)) {
+
+							blocked = true;
+							break;
+						}
+					}
+					*/
+					
+					for (k = 0; k < this.trees.length; k++) {
+
+						if (Col.aabb(tx, tz, 100, 100, this.trees[k].x, this.trees[k].z, 100, 100)) {
+
+							blocked = true
+							//console.log("hit tree");
+							break;
+						}
+					}
+
+					if (!blocked) {
+
+						// go for the health when less than 9
+						if (this.p.hp < 0.9) {
+
+							// still not blocked and target range reached?
+							if (Col.circle(tx, tz, 1, this.pUp.x, this.pUp.z, 100) <= 0) {
+
+								this.eToR = i;
+								
+								// set turn direction
+								this.eTD = this.p.ry > this.eToR ? this.eTD = -1 : 1;
+								
+								this.getHealth = true;
+								done = true;
+								break;
+							}
+						}
+						
+
+						// still not blocked and target range reached?
+						if (Col.circle(tx, tz, 1, en[this.eTar].x, en[this.eTar].z, 400) <= 0) {
+
+							this.eToR = i;
+							
+							// set turn direction
+							this.eTD = this.p.ry > this.eToR ? this.eTD = -1 : 1;
+							
+							this.getHealth = false;
+							done = true;
+							break;
+						}
+					}
+				}
+
+				// has angle been found?
+				if (done) break;
+			}
+
+			if (!done) console.log("path not found");
+
+			// set stats
+			for (i = 0; i < 3; i++) {
+
+				this.selectDice(i);
+			}
+		}
+	},
+
+	selectDice : function(dice) {
+
+		var sc = this;
+
+		var o = [0, 1, 2];
+		o.sort(function(a, b){return sc.dice[a].value - sc.dice[b].value});
+		o.reverse();
+
+		var a = o[2];
+		o[2] = o[1];
+		o[1] = a;
+
+		setTimeout(function() { 
+				
+			sc.setStat(sc.dice[o[dice]].value);
+			sc.dice[o[dice]].setVisible(false);
+
+		}, 500 * (dice + 1));
+	},
+
+	enableDice : function() {
+
+		var i;
+
+		this.tanksOn = false;
+
+		for (i = 0; i < this.dice.length; i++) this.dice[i].enabled = true;
+	},
+
+	selectTank : function(tank) {
+
+		// here's where we set the active tank
+		this.p = tank;
+
+		// disable tank buttons
+		for (var i = 0; i < this.tm1.length; i++) {
+			
+			this.tm1[i].enabled = this.tm1[i].btn.vis = false;
+		}
+
+		this.enableDice();
+		this.hud.setPrompt(2);
+	},
+
+	setStat : function(val) {
+
+		var i;
+
+		this.stats[this.currStat] = val;
+		
+		// set shield
+		if (this.currStat == 2) this.p.sd = val * 0.1;
+		
+		this.currStat++;
+
+		this.hud.currPrompt = this.currStat + 2;
+
+		// all stats set?
+		if (this.currStat > 2) {
+
+			// go to tank
+			game.isMapCam = false;
+			game.gS = 1;
+			this.currStat = 0;
+
+			for (i = 0; i < this.tm1.length; i++) this.tm1[i].selected = false;
+			for (i = 0; i < this.tm2.length; i++) this.tm2[i].selected = false;
+
+			this.hud.setPrompt(5);
+		}
+	},
+
+	// the function making it all happen
+	updateScene : function () {
+
+		var i, j, k, l;
+
+		// use the mouse to rotate the camera left and right
+		//this.cam.ry += (mPos.x - (840 * scale)) / 2000;
+		
+		// use the mouse to rotate the camera up and down
+		//this.cam.rx += (mPos.y - (360 * scale)) / 10000;
+
+		// distant clouds (lock centre to camera position)
+		this.clouds.update(0, 0);
+
+		// update objects in scene (their root positions - don't remove!)
+		for (i = 0; i < this.objs.length; i++) this.drawObj(this.objs[i]);
+
+		// update root positions of objects?
+		// i'm not sure why i need to do this anymore!?
+		for (i = 0; i < this.tm1.length; i++) this.drawObj(this.tm1[i]);
+		for (i = 0; i < this.tm2.length; i++) this.drawObj(this.tm2[i]);
+		for (i = 0; i < this.dice.length; i++) this.drawObj(this.dice[i]);
+
+		this.drawObj(this.arc);
+		this.drawObj(this.shell);
+		this.drawObj(this.shad);
+		this.drawObj(this.exp);
+		this.drawObj(this.pUp);
+
+		// draw sky first (updated based on cloud position)
+		if (this.cam.rx < 0.5) this.clouds.sky.draw();
+
+		// sort based on distance from camera
+		this.objs.sort(this.zSort);
+
+		// check for quads
+		var quadsDrawn = [];
+
+		// draw 3D objects
+		for (i = 0; i < this.objs.length; i++) {
+
+			var isQuad = false;
+
+			// is this point part of a quad?
+			for (j = 0; j < this.qd.length; j++) {
+
+				// already drawn quad?
+				var isQuadDrawn = false;
+
+				for (k = 0; k < 4; k++) {
+
+					// is this sprite any of the points on this quad?
+					if (this.objs[i] == this.qd[j][k]) {
+
+						for (l = 0; l < quadsDrawn.length; l++) {
+
+							if (j == quadsDrawn[l]) {
+								
+								isQuadDrawn = true;
+								isQuad = true;
+								break;
+							}
+						}
+
+						if (isQuadDrawn) break;
+
+						// draw the quad
+						this.drawQuad(this.qd[j], false);
+
+						// mark this quad as drawn
+						quadsDrawn.push(j);
+						isQuad = true;
+						break;
+					}
+				}
+			}
+
+			if (!isQuad) {
+				
+				this.objs[i].draw();
+			}
+		}
+	},
+
+	drawQuad : function(quad) {
+
+		var i;
+
+		// don't draw the quad if any points are not visible;
+		for (i = 0; i < 4; i++) {
+			
+			if (!quad[i].vis) return;
+		}
+
+		if (quad[0].col.charAt(0) != '#') {
+
+			this.drawTexturedQuad(quad);
+			return;
+		}
+
+		ctx.fillStyle = quad[0].col;
+
+		if (quad[0].a < 1) ctx.globalAlpha = quad[0].a;
+
+		ctx.beginPath();
+		ctx.moveTo(Math.floor((quad[3].px + quad[3].ox) * scale), Math.floor((quad[3].py + quad[3].ox) * scale));
+		
+		for (i = 0; i < 4; i++) {
+
+			ctx.lineTo(Math.floor((quad[i].px + quad[i].ox) * scale), Math.floor((quad[i].py + quad[i].ox) * scale));
+		}
+
+		ctx.fill();
+		ctx.closePath();
+
+		if (quad[0].a < 1) ctx.globalAlpha = 1;
+	},
+
+	drawTexturedQuad : function(quad) {
+
+		var i, tex, t = quad[0].col, xFlip = 0;
+		var w = 128, h = 128;
+
+		// split the quad into triangles
+		var tris = [[0, 1, 2], [2, 3, 0]];
+
+		// flipped?
+		if (t.charAt(0) == "-") {
+
+			t = t.substr(1);
+			xFlip = 1;
+		}
+
+		// number texture? render as text
+		if (!isNaN(t)) {
+
+			ctx.font = "bold " + w + "px sans-serif";
+			ctx.textAlign = "center";
+			ctx.fillStyle = "#333";
+		}
+		else if (t == '+')
+		{
+			ctx.font = "bold " + w + "px sans-serif";
+			ctx.textAlign = "center";
+			ctx.fillStyle = "#46BEA2";
+		}
+		else {
+		
+			// define texture in color value of the points in the quad
+			tex = document.getElementById(t);
+			w = tex.width;
+			h = tex.height;
+		}
+	
+		for (i = 0; i < 2; i++) {
+		
+			var pp = tris[i];
+
+			var x0 = (quad[pp[0]].px + quad[pp[0]].ox) * scale;
+			var y0 = (quad[pp[0]].py + quad[pp[0]].oy) * scale;
+			var x1 = (quad[pp[1]].px + quad[pp[1]].ox) * scale;
+			var y1 = (quad[pp[1]].py + quad[pp[1]].oy) * scale;
+			var x2 = (quad[pp[2]].px + quad[pp[2]].ox) * scale;
+			var y2 = (quad[pp[2]].py + quad[pp[2]].oy) * scale;
+
+			var u0 = Math.abs(quad[pp[0]].u - xFlip) * w, u1 = Math.abs(quad[pp[1]].u - xFlip) * w, u2 = Math.abs(quad[pp[2]].u - xFlip) * w;
+			var v0 = quad[pp[0]].v * h, v1 = quad[pp[1]].v * h, v2 = quad[pp[2]].v * h;
+
+        	// set clipping area so that only pixels inside the triangle will
+        	// be affected by the image drawing operation
+			ctx.save();
+			ctx.beginPath();
+			ctx.moveTo(Math.floor(x0), Math.floor(y0));
+			ctx.lineTo(Math.floor(x1), Math.floor(y1));
+			ctx.lineTo(Math.floor(x2), Math.floor(y2)); 
+			ctx.closePath();
+			ctx.clip();
+
+        	// compute matrix transform... thanks stack overflow :)
+        	var d = u0 * v1 + v0 * u2 + u1 * v2 - v1 * u2 - v0 * u1 - u0 * v2;
+        	var da = x0 * v1 + v0 * x2 + x1 * v2 - v1 * x2 - v0 * x1 - x0 * v2;
+        	var db = u0 * x1 + x0 * u2 + u1 * x2 - x1 * u2 - x0 * u1 - u0 * x2;
+        	var dc = u0 * v1 * x2 + v0 * x1 * u2 + x0 * u1 * v2 - x0 * v1 * u2 - v0 * u1 * x2 - u0 * x1 * v2;
+        	var dd = y0 * v1 + v0 * y2 + y1 * v2 - v1 * y2 - v0 * y1 - y0 * v2;
+        	var de = u0 * y1 + y0 * u2 + u1 * y2 - y1 * u2 - y0 * u1 - u0 * y2;
+        	var df = u0 * v1 * y2 + v0 * y1 * u2 + y0 * u1 * v2 - y0 * v1 * u2 - v0 * u1 * y2 - u0 * y1 * v2;
+
+        	// draw the transformed image
+        	ctx.transform(da / d, dd / d, db / d, de / d, dc / d, df / d);
+			
+			// number or texture?
+			if (!isNaN(t) || t == '+') ctx.fillText(t, w / 2, h - 16);
+			else ctx.drawImage(tex, 0, 0);
+
+        	ctx.restore();
+    	}
+	},
+
+	zSort : function(a, b) {
+
+		if (a.lr < b.lr) return -1;
+		else if (a.lr > b.lr) return 1;
+
+		return b.dist - a.dist;
+	},
+
+	update : function(mx, my) {
+
+		var i, j;
+		var s = this;
+
+		// background - change colour if looking down/up
+		ctx.fillStyle = s.cam.rx > 0 ? '#3D81C0' : '#2A00F7';
+		ctx.fillRect(0, 0, 1680 * scale, 720 * scale);
+
+		s.hud.update(mx, my);
+
+		if (s.title) {
+
+			s.tm1[0].update(mx, my, 1, -1);
+		}
+		else if (s.hud.touch.v) {
+		
+			s.inX = s.inY = 0;
+
+			// test touch controls
+			if (s.hud.touch.up.isDn) s.inY = -1;
+			if (s.hud.touch.down.isDn) s.inY = 1;
+			if (s.hud.touch.left.isDn) s.inX = -1;
+			if (s.hud.touch.right.isDn) s.inX = 1;
+		}
+
+		if (s.isRunning) {
+
+			var eInX = 0, eInY = 0;
+
+			// which is the enemy team?
+			var en = s.turn == 1 ? s.tm2 : s.tm1;
+
+			if (s.turn == 2 || s.autoplay) {
+
+				if (s.gS == 1) {
+				
+					// turning
+					if (s.eTurn) { 
+					
+						eInX = s.eTD;
+
+						// turn to target then move
+						if (s.p.ry >= s.eToR - 1 && s.p.ry <= s.eToR + 1) {
+
+							eInX = 0;
+							s.eTurn = false;
+						} 
+					}
+					// moving
+					else {
+
+						eInY = -1;
+
+						var reached = false;
+
+						if (s.getHealth) reached = Col.circle(s.p.x, s.p.z, 1, s.pUp.x, s.pUp.z, 120) <= 0;
+						else reached = Col.circle(s.p.x, s.p.z, 1, en[s.eTar].x, en[s.eTar].z, 500) <= 0;
+
+						// no fuel
+						if (s.stats[0] <= 0) reached = true;
+
+						// move to within range of target (or fuel runs out) then aim
+						if (reached) {
+						
+							// set elevation...
+							// get dist between tanks
+							var v = new Vector2D(-1*(s.p.x - en[s.eTar].x), s.p.z - en[s.eTar].z);
+							
+							s.eToR = Math.round(v.angle() + 90);
+							if (s.eToR < 360) s.eToR += 360;
+							if (s.eToR >= 360) s.eToR -= 360;
+
+							if (s.eToR % 2 != 0) s.eTor++;
+
+							var rot = s.p.tur.ry + s.p.ry;
+							if (rot >= 360) rot -= 360;
+							else if (rot < 0) rot += 360;
+										
+							s.eTD = rot > s.eToR ? -1 : 1;
+
+							var test = 99999;
+							s.eToL = 0;
+							
+							for (i = 15; i < 80; i++) {
+
+								var r = Math.abs(getProjectileRange(i) - v.magnitude());
+
+								if (r < test) {
+
+									test = r;
+									s.eToL = i;
+								}
+							}
+
+							s.eTL = s.p.rx + s.p.tur.rx + s.p.tur.gun.rx > s.eToL ? -1 : 1;
+							s.setArcVisible(true);
+
+							// start moving turret
+							s.gS = 2;
+						}
+					}
+				}
+				else if (s.gS == 2) {
+
+					eInX = s.eTD;
+					eInY = s.eTL;
+
+					var rot = s.p.tur.ry + s.p.ry;
+					if (rot >= 360) rot -= 360;
+					else if (rot < 0) rot += 360;
+
+					var elev = s.p.rx + s.p.tur.rx + s.p.tur.gun.rx;
+
+					if (rot > s.eToR - 2 && rot < s.eToR + 2) eInX = s.eTD = 0
+					if (elev == s.eToL) eInY = s.eTL = 0;
+
+					// turn turret to target then fire
+					if (rot >= s.eToR - 2 && rot <= s.eToR + 2 && elev == s.eToL) {
+						
+						eInX = eInY = 0;
+
+						s.setArcVisible(false);
+						s.gS = 0;
+
+						// fire (after a short delay)
+						var sc = this;
+
+						setTimeout(function() { 
+							
+							// apply targetting error
+							var err1 = Math.floor(rnd() * sc.stats[1] * 2) - sc.stats[1];
+							var err2 = Math.floor(rnd() * sc.stats[1] * 2) - sc.stats[1];
+
+							sc.shell.fire(sc.arc.x, sc.arc.y, sc.arc.z, sc.p.rx + sc.p.tur.rx + sc.p.tur.gun.rx + err1, sc.p.ry + sc.p.tur.ry + sc.p.tur.gun.ry + err2);
+							sc.shad.setVisible(true);
+
+						}, 750);
+					}
+				}
+			}
+
+			if (!s.title) {
+
+				// update tanks
+				for (i = 0; i < s.tm2.length; i++) {
+					
+					if (s.p == s.tm2[i]) s.tm2[i].update(mx, my, eInX, eInY);
+					else s.tm2[i].update(mx, my, 0, 0);
+				}
+
+				for (i = 0; i < s.tm1.length; i++) {
+					
+					if (s.p == s.tm1[i]) {
+						
+						if (s.autoplay) s.tm1[i].update(mx, my, eInX, eInY);
+						else s.tm1[i].update(mx, my, s.inX, s.inY);
+					}
+					else s.tm1[i].update(mx, my, 0, 0);
+				}
+			}
+
+			if (s.gS == 2) {
+
+				s.arc.update(s.p.rx + s.p.tur.rx + s.p.tur.gun.rx, s.p.ry + s.p.tur.ry + s.p.tur.gun.ry, s.p.rz + s.p.tur.rz + s.p.tur.gun.rz);
+			}
+			
+			s.shell.update();
+			s.shad.update(s.shell);
+
+			s.pUp.update();
+
+			// update tree visibility
+			for (i = 0; i < s.trees.length; i++) s.trees[i].update();
+			for (i = 0; i < s.dice.length; i++) s.dice[i].update(mx, my);
+
+			// update floor visibility
+			for (i = 0; i < s.fl.length; i++) s.fl[i].update();
+
+			if (s.title) {
+
+				s.xT = s.tm1[0].x + (Math.sin(s.tm1[0].ry * Const.D2R) );
+				s.yT = s.tm1[0].y - 260;
+				s.zT = s.tm1[0].z + (Math.cos(s.tm1[0].ry * Const.D2R) );
+
+				s.ryT = (s.tm1[0].ry + 235) * Const.D2R;
+				s.rxT = 10 * Const.D2R;
+				
+			}
+			else if (s.isMapCam) {
+
+				s.xT = s.mapCam.x;
+				s.yT = s.mapCam.y;
+				s.zT = s.mapCam.z;
+
+				s.rxT = s.mapCam.rx;
+				s.ryT = s.mapCam.ry;
+			}
+			else {
+
+				// higher angle for firing stage
+				if (s.gS == 1) {
+
+					// camera follow
+					s.xT = s.p.x + (Math.sin(s.p.ry * Const.D2R) * -100);//0
+					s.yT = s.p.y - 300;//-500
+					s.zT = s.p.z + (Math.cos(s.p.ry * Const.D2R) * -100);//-500
+
+					s.ryT = s.p.ry * Const.D2R * 2;	//0	<-- no idea where this x2 comes from :)
+					s.rxT = -s.p.rx * Const.D2R;//Math.PI * 0.05
+				}
+				else {
+
+					// camera follow
+					s.xT = s.p.x + (Math.sin(s.p.ry * Const.D2R) * -400);
+					s.yT = s.p.y - 800;
+					s.zT = s.p.z + (Math.cos(s.p.ry * Const.D2R) * -400);
+
+					s.ryT = s.p.ry * Const.D2R * 2;
+					s.rxT = 45 * Const.D2R;
+				}
+			}
+
+			// damped movement
+			s.cam.x += (s.xT - s.cam.x) / 10;
+			s.cam.y += (s.yT - s.cam.y) / 10;
+			s.cam.z += (s.zT - s.cam.z) / 10;
+
+			// i've been using this crazy angle damping function so long i can't remember how it works 
+			s.cam.ry += Const.R2D * Math.atan2((Math.cos(s.cam.ry * Const.D2R) * Math.sin(s.ryT * Const.D2R) - Math.sin(s.cam.ry * Const.D2R) * Math.cos(s.ryT * Const.D2R)), (Math.sin(s.cam.ry * Const.D2R) * Math.sin(s.ryT * Const.D2R) + Math.cos(s.cam.ry * Const.D2R) * Math.cos(s.ryT * Const.D2R))) / 10;
+			s.cam.rx += Const.R2D * Math.atan2((Math.cos(s.cam.rx * Const.D2R) * Math.sin(s.rxT * Const.D2R) - Math.sin(s.cam.rx * Const.D2R) * Math.cos(s.rxT * Const.D2R)), (Math.sin(s.cam.rx * Const.D2R) * Math.sin(s.rxT * Const.D2R) + Math.cos(s.cam.rx * Const.D2R) * Math.cos(s.rxT * Const.D2R))) / 10;
+
+			// this is used as a visibility flag for some elements
+			s.isLkDn = s.cam.rx > Math.PI * 0.375 ? true : false;
+		}
+
+		s.updateScene();
+
+		for (i = 0; i < s.tm1.length; i++) s.tm1[i].draw();
+		for (i = 0; i < s.tm2.length; i++) s.tm2[i].draw();
+		
+		if (s.title) {
+
+			drawText('ROLL', 840, 205, 128, 0, '#EC1C5A');
+			drawText('TANKS', 840, 305, 100);
+			drawText('2020 | David Durham | JS13K', 840, 700, 24);
+
+			s.bPlay.update(mx, my);
+			s.bPlay.draw();
+		}
+		else s.hud.draw();
+	}
+}
+;
+// sections
+var menu, game;
+
+// screen transition
+var trans, transFunc;
+
+var cv = null;
+var cvRect = null;
+var ctx = null;
+
+var audioCtx = null;
+
+// game state
+var state;
+
+// scaling
+var scale, ratio, originX;
+
+var isMsDn = false;
+var mPos;
+var buttons = [];
+
+// run init on load
+window.onload = init;
+window.addEventListener('resize', resize, false);
+
+// mode
+var isTouch = false;
+var isPortrait = false;
+
+var bg = null;
+
+var lev = 1;
+
+// fps
+var ts = 0, frame = 0;
+
+
+/* Initialisation */
+
+function init() {
+	
+	window.AudioContext = window.AudioContext || window.webkitAudioContext;
+
+	if (window.AudioContext) audioCtx = new window.AudioContext();
+
+	state = Const.STATE_INIT;
+	
+	cv = document.getElementById('game');
+	cvRect = cv.getBoundingClientRect();
+	ctx = cv.getContext('2d', { alpha: false });
+	ctx.webkitImageSmoothingEnabled = false;
+	
+	bg = ctx.createLinearGradient(0, 0, 0, 720);
+	bg.addColorStop(0, "#9DDAEC");
+	bg.addColorStop(1, "#3D81C0");
+
+	ratio = cv.width / cv.height;
+	
+	resize();
+	
+	// handle mouse behavior
+	mPos = {x:0, y:0};
+	cv.addEventListener('mousemove', msMv, false);
+	cv.addEventListener('mousedown', msDn, false);
+	cv.addEventListener('mousedown', function () { window.focus(); cv.focus(); }, false);
+	cv.addEventListener('mouseup', msUp, false);
+
+	cv.addEventListener('touchmove', tMv, false);
+	cv.addEventListener('touchstart', tDn, false);
+	cv.addEventListener('touchend', tUp, false);
+	
+	cv.addEventListener('keydown', onKeyDown, false);
+	cv.addEventListener('keyup', onKeyUp, false);
+	
+	// main update loop
+	setInterval(update, 1000 / Const.FPS);
+
+	//menu = new Menu();
+	game = new Game(true);
+	game.init();
+
+	trans = new Transition();
+	state = Const.STATE_GAME;
+
+}
+
+function resize() {
+
+	cv.height = window.innerHeight;
+	cv.width = cv.height * ratio; 
+
+	originX = ((window.innerWidth - cv.width) / 2);
+
+	cv.style.left = originX + "px";
+	cv.style.position = "absolute";
+	
+	// set the scale (fixed ratio)
+	scale = cv.width / Const.W;
+
+	// check for device rotation
+	var rot = document.getElementById("rotate");
+	var holder = document.getElementById("holder");
+
+	// device is portrait
+	if (window.innerWidth < window.innerHeight) {
+		
+		rot.style.display = "block";
+		holder.style.display = "none";
+		
+		isPortrait = true;
+
+		// PAUSE GAMEPLAY?
+	}
+	// landscape
+	else {
+
+		rot.style.display = "none";
+		holder.style.display = "block";
+
+		// was portrait?
+		//if (isPortrait) {
+
+			//GAME.resize();
+		//}			
+
+		isPortrait = false;
+	}
+}
+
+/* Keyboard */
+
+function onKeyDown(event) {
+	
+	if (state == Const.STATE_GAME) {
+		
+		game.keyDn(event.keyCode);
+	}
+}
+
+function onKeyUp(event) {
+	
+	if (state == Const.STATE_GAME) {
+		
+		game.keyUp(event.keyCode);
+	}
+}
+
+
+/* Mouse Handling */
+
+function msMv(event) {
+	
+	mPos = getmPos(cv, event);
+
+	if (isMsDn) {
+	
+		if (state == Const.STATE_GAME) {
+
+			game.hud.touch.press(mPos.x, mPos.y);
+		}
+	}
+}
+
+function msDn(event) {
+	
+	isMsDn = true;
+
+	if (state == Const.STATE_GAME) game.msDn();
+}
+
+function msUp(event) {
+	
+	isMsDn = false;
+
+	if (state == Const.STATE_GAME) game.msUp();
+}
+
+
+/* Touch Handling */
+
+function tMv(event) {
+	
+	event.preventDefault();
+	
+	mPos = tPos(cv, event);
+
+	if (isMsDn) {
+	
+		if (state == Const.STATE_GAME) {
+		
+			game.hud.touch.press(mPos.x, mPos.y)
+		}
+	}
+}
+
+function tDn(event) {
+	
+	event.preventDefault();
+	mPos = tPos(cv, event);
+
+	isMsDn = true;
+	
+	if (state == Const.STATE_GAME) {
+		
+		if (mPos.x < Const.W * 0.5 * scale) game.msDn(1);
+		else game.msDn(2);
+	}
+}
+
+function tUp(event) {
+	
+	isMsDn = false;
+
+	event.preventDefault();
+	mPos = tPos(cv, event);
+	
+	if (state == Const.STATE_GAME) {
+	
+		isTouch = true;
+		
+		if (mPos.x < Const.W * 0.5 * scale) game.msUp(1);
+		else game.msUp(2);
+	}
+}
+
+function tPos(cv, event) {
+	
+	return { x: event.changedTouches[0].pageX - cv.offsetLeft, y: event.changedTouches[0].pageY - cv.offsetTop };
+}
+
+function getmPos(cv, event) {
+	
+	return { x: event.pageX - cv.offsetLeft, y: event.pageY - cv.offsetTop };
+}
+
+function startGame() {
+	
+	transFunc = onTransGame;
+	trans.start();
+}
+
+function quitGame() {
+	
+	transFunc = onTransQuit;
+	trans.start();
+}
+
+function onTransQuit() {
+
+	game = new Game(true);
+	game.init();
+}
+
+function onTransGame() {
+	
+	game = new Game(false);
+	game.init();
+}
+
+/* Maths */
+
+function rnd() {
+
+	return Math.random();
+}
+
+function getProjectilePos(angle, time) {
+
+	var speed = 160;
+	var mass = 2;
+
+	return {
+
+		x: speed * time * Math.cos(angle),
+		y: speed * time * Math.sin(angle) - 0.5 * Const.G * (time * time) * -mass
+	};
+}
+
+function getProjectileRange(angle) {
+
+	var speed = 160;
+	var mass = 2;
+
+	return ((speed * speed) * Math.sin(2 * angle * Const.D2R)) / (Const.G * mass);
+}
+
+
+/* 3D Objects */
+
+function addBox(obj, x, y, z, w, h, d, fc, lr, tw, th, td) {
+
+	tW = tw || w;
+	tH = th || h;
+	tD = td || d;
+
+	var b = [	[x - (tW / 2), y - (h / 2), z - (tD / 2)],
+				[x + (tW / 2), y - (h / 2), z - (tD / 2)],
+				[x + (tW / 2), y - (h / 2), z + (tD / 2)],
+				[x - (tW / 2), y - (h / 2), z + (tD / 2)],
+
+				[x - (w / 2), y + (h / 2), z - (d / 2)],
+				[x + (w / 2), y + (h / 2), z - (d / 2)],
+				[x + (w / 2), y + (h / 2), z + (d / 2)],
+				[x - (w / 2), y + (h / 2), z + (d / 2)]];
+
+	// if not all faces are defined, go to defaults
+	if (fc.length < 6) {
+	
+		var col = '#fff';
+		if (fc.length > 0) col = fc[0];
+		fc = [col, col, col, col, col, col];
+	}
+
+	if (fc[0] != '') addQuad(obj, b[0], b[1], b[2], b[3], fc[0], lr);	//top
+	if (fc[1] != '') addQuad(obj, b[4], b[5], b[6], b[7], fc[1], lr);	//bottom
+	if (fc[2] != '') addQuad(obj, b[0], b[1], b[5], b[4], fc[2], lr);	//front
+	if (fc[3] != '') addQuad(obj, b[3], b[2], b[6], b[7], fc[3], lr);	//back
+	if (fc[4] != '') addQuad(obj, b[0], b[3], b[7], b[4], fc[4], lr);	//left
+	if (fc[5] != '') addQuad(obj, b[1], b[2], b[6], b[5], fc[5], lr);	//right
+}
+
+function addQuad(obj, v1, v2, v3, v4, col, lr, a) {
+
+	obj.qd.push([ addSprite(obj, v1[0], v1[1], v1[2], col, 10, 1, 0, lr, a),
+					addSprite(obj, v2[0], v2[1], v2[2], col, 10, 1, 1, lr, a),
+					addSprite(obj, v3[0], v3[1], v3[2], col, 10, 0, 1, lr, a),
+					addSprite(obj, v4[0], v4[1], v4[2], col, 10, 0, 0, lr, a)]);
+}
+
+function addSprite(object, x, y, z, col, size, u, v, lr, a) {
+
+	var obj = new SceneObject(col, size);
+	obj.x = x + object.x;
+	obj.y = y + object.y;
+	obj.z = z + object.z;
+
+	obj.u = u || 0;
+	obj.v = v || 0;
+
+	obj.lr = lr || 0;
+	obj.a = a || 1;
+
+	object.pt.push(obj);
+
+	return obj;
+}
+
+function rotate(object, xTheta, yTheta, zTheta) {
+
+	var len = object.uR.length;
+	var x, y, n;
+
+	// do rotation in specific order
+	// Z
+	var sinTheta = Math.sin(zTheta);
+	var cosTheta = Math.cos(zTheta);
+	
+	for (n = 0; n < len; n++) {
+	
+		x = object.uR[n].x;
+		y = object.uR[n].y;
+
+		object.zR[n].x = (x * cosTheta - y * sinTheta);
+		object.zR[n].y = (y * cosTheta + x * sinTheta);
+		
+		object.zR[n].z = object.uR[n].z;
+	}
+
+	// X
+	sinTheta = Math.sin(xTheta);
+	cosTheta = Math.cos(xTheta);
+	
+	for (n = 0; n < len; n++) {
+	
+		y = object.zR[n].y;
+		z = object.zR[n].z;
+
+		object.xR[n].x = object.zR[n].x;
+		object.xR[n].y = (y * cosTheta - z * sinTheta);
+		object.xR[n].z = (z * cosTheta + y * sinTheta);
+	}
+
+	// Y
+	sinTheta = Math.sin(yTheta);
+	cosTheta = Math.cos(yTheta);
+	
+	for (n = 0; n < len; n++) {
+	
+		x = object.xR[n].x;
+		z = object.xR[n].z;
+
+		object.yR[n].x = (x * cosTheta + z * sinTheta);
+		object.yR[n].y = object.xR[n].y;
+		object.yR[n].z = (z * cosTheta - x * sinTheta);
+	}
+}
+
+/* Main Loop */
+
+function update() {
+	
+	// clear the screen
+	ctx.clearRect(0, 0, cv.width, cv.height);
+	
+	if (game) game.update(mPos.x, mPos.y);	
+	if (trans) trans.update();
+
+	//fps();
+}
+
+function drawText(text, x, y, size, drop, col, align) {
+
+	ctx.font = 'bold ' + Math.floor(size * scale) + 'px Arial';
+	ctx.textAlign = align || 'center';
+	
+	if (drop > 0) {
+	
+		ctx.fillStyle = '#000';
+		ctx.fillText(text, Math.floor(x * scale), Math.floor((y + drop) * scale));
+	}
+
+	ctx.fillStyle = col || '#fff';		
+	ctx.fillText(text, Math.floor(x * scale), Math.floor(y * scale));
+}
+/*
+function fps() {
+	
+	frame++;
+	
+	var d = new Date().getTime(); 
+	var tc = (d - ts) / 1000;
+	var res = Math.floor((frame / tc));
+	var lf = Math.max(0, (0 - originX) * (1 / scale));
+
+	if (tc > 1) {
+	
+		ts = new Date().getTime();
+		frame = 0;
+	}		
+	
+	ctx.font = (18 * scale) + "px Arial";
+	ctx.fillStyle = "#000";
+	ctx.textAlign = "left";
+	ctx.fillText(res + ' FPS', (lf + 10) * scale, 20 * scale);
+
+	return res;
+}
+*/
+</script>
+</body>
+</html>

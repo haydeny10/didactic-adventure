@@ -1,0 +1,3709 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Invertagon by Jeremy de Reuck (PixelJerry), js13k 2014 — MIT licence (scaled to fit the window)
+-->
+
+<html>
+    <head>
+        <title>Colour Hex</title>
+
+        <style>
+            body {
+                padding: 0px;
+                margin: 0px;
+                background: rgb(22,23,27); overflow: hidden;
+            }
+            #Hex {
+                background-color: rgb(22,23,27);
+                margin-left: auto;
+                margin-right: auto;
+
+                -webkit-user-select: none; /* Chrome/Safari */        
+                -moz-user-select: none; /* Firefox */
+                -ms-user-select: none; /* IE10+ */
+            }
+        </style>
+    </head>
+    <body>
+        <div id="Hex">
+        </div>
+
+        <script>
+// Utilities.js
+
+var requestAnimation = window.requestAnimationFrame || window.mozRequestAnimationFrame || window.webkitRequestAnimationFrame || window.msRequestAnimationFrame || window.oRequestAnimationFrame;
+
+function createCanvas(width, heigth, canvasID, elementID){
+    console.log ("Creating a new canvas element named " + canvasID);
+    var newCanvas = document.createElement('canvas');
+    //Making sure the canvas will render ontop of other canvases
+    newCanvas.style.position = "absolute";
+    
+    newCanvas.id     = canvasID;
+    newCanvas.width  = width;
+    newCanvas.height = heigth;
+    newCanvas.style.top = "0px";
+
+    if (typeof elementID !== 'undefined')
+    {
+        document.getElementById(elementID).appendChild(newCanvas);
+    }
+    else
+    {
+        document.body.appendChild(newCanvas);
+    }
+}
+
+function deleteCanvas(canvasID){
+    if (canvasID !== null && document.getElementById(canvasID) !== null) //Will be null on startup
+    {
+        console.log ("Deleting the " + canvasID + " canvas element.");
+        document.getElementById(canvasID).parentNode.removeChild(document.getElementById(canvasID));
+    }
+}
+
+function rgbaStringToSet(rgbString) {
+    var cleanString = rgbString.substring(rgbString.indexOf("(") +1, rgbString.lastIndexOf(")"));
+    var rgbaValues = cleanString.split(",");
+
+    var rgbaSet ={
+        r: parseInt(rgbaValues[0]),
+        g: parseInt(rgbaValues[1]),
+        b: parseInt(rgbaValues[2]),
+        a: parseFloat(rgbaValues[3])
+    };
+
+    return rgbaSet;
+}
+
+function rgbaSetToString(rgbaSet) {
+    return "rgba(" + rgbaSet.r + "," + rgbaSet.g + "," + rgbaSet.b + "," + rgbaSet.a + ")";
+}
+
+function keepWithinRange(value, min, max)
+{
+    if (value < min)
+    {
+        value = min;
+    }
+    else if (value > max)
+    {
+        value = max;
+    }
+
+    return value;
+}
+
+var Point = function(pX, pY)
+{
+    if (typeof pX === "undefined")
+    {
+        this.x = null;
+    }
+    else
+    {
+        this.x = pX;
+    }
+
+    if (typeof pY === "undefined")
+    {
+        this.y = null;
+    }
+    else
+    {
+        this.y = pY;
+    }
+};
+
+Point.prototype = {
+    equals: function(otherPoint)
+    {
+        this.x = otherPoint.x;
+        this.y = otherPoint.y;
+    },
+    set: function(pX, pY)
+    {
+        this.x = pX;
+        this.y = pY;
+    },
+    distance: function(otherPoint)
+    {
+        return (Math.sqrt(Math.pow((this.x - otherPoint.x), 2) + Math.pow((this.y - otherPoint.y), 2)));
+    }
+};
+</script>
+        <script>
+// Colours.js
+
+var Colours = {
+	white: "rgba(206,211,207,1)",
+	lightGrey: "rgba(76,76,79,1)",
+	grey: "rgba(131,131,141,1)",
+	darkGrey: "rgba(43,43,47,1)",
+	black: "rgba(22,23,27,1)",
+	red: "rgba(251,72,102,1)",
+	darkRed: "rgba(176,45,67,1)",
+	green: "rgba(84,254,67,1)",
+	darkGreen: "rgba(52,182,39,1)",
+	blue: "rgba(51,195,251,1)",
+	darkBlue: "rgba(29,125,163,1)",
+	cyan: "rgba(86,248,199,1)",
+	darkCyan: "rgba(30,157,119,1)",
+	purple: "rgba(246,92,246,1)",
+	darkPurple: "rgba(157,33,157,1)",
+	yellow: "rgba(248,211,111,1)",
+	darkYellow: "rgba(130,103,31,1)",
+	burntGreen: "rgba(6,65,44,1)",
+	lightBurntGreen: "rgba(9,103,73,1)",
+	burntRed: "rgba(48,8,17,1)",
+	burntCyan: "rgba(10,112,117,1)",
+	burntBlue: "rgba(25,33,75,1)",
+	none: "rgba(0, 0, 0, 0)",
+	colourPulse: {
+		lightening: true,
+		pulsing: false,
+		timer: null,
+		white: "rgba(0,0,0,0)",
+		grey: "rgba(0,0,0,0)",
+
+		pulse: function(tile, colour){
+			if (tile.pulsing && this.pulsing)
+			{
+				return this[colour];
+			}
+			
+			return tile.getFill();
+		}
+	},
+
+	init:function(){
+		this.colourPulse.white = this.white;
+		this.colourPulse.grey = this.grey;
+	},
+	// Fix these 2 functions - Inefective use of alpha!
+	darken: function (colourValue){
+		var colour = rgbaStringToSet(colourValue);
+		var alpha = colour.a;
+
+		for (var cValue in colour)
+		{
+			if (colour[cValue] > 128)
+			{
+				colour[cValue] -= 80;
+			}
+			else
+			{
+				colour[cValue] -= 40;
+			}
+		}
+
+		colour.a = alpha;
+
+		return rgbaSetToString(colour);
+	},
+	// Fix these 2 functions - Inefective use of alpha!
+	lighten: function (colourValue){
+		var colour = rgbaStringToSet(colourValue);
+		var alpha = colour.a;
+
+		for (var cValue in colour)
+		{
+			if (colour[cValue] > 128)
+			{
+				colour[cValue] += 25;
+			}
+			else
+			{
+				colour[cValue] += 35;
+			}
+		}
+
+		colour.a = alpha;
+
+		return rgbaSetToString(colour);
+	},
+	invertColour: function(colourValue){
+		for (var col in this)
+		{
+			if (this[col] === colourValue)
+			{
+				var retCol = null;
+
+				switch (col) {
+				    case "red":
+				        retCol = "cyan";
+				        break;
+				    case "cyan":
+				        retCol = "red";
+				        break;
+				    case "green":
+				        retCol = "purple";
+				        break;
+				    case "purple":
+				        retCol = "green";
+				        break;
+				    case "blue":
+				        retCol = "yellow";
+				        break;
+				    case "yellow":
+				        retCol = "blue";
+				        break;
+				    default:
+				    	retCol = "black";
+				    	break;
+				}
+				return this[retCol];
+			}
+		}
+		console.log ("ERROR: " + colourValue + " could not be inverted.");
+	},
+	setAlpha: function(colour, alpha){
+		var colourIn = rgbaStringToSet(colour);
+		
+		colourIn.a = keepWithinRange(alpha, 0, 1);
+
+		return rgbaSetToString(colourIn);
+	},
+	getAlpha: function(colour){
+		var colourIn = rgbaStringToSet(colour);
+
+		return colourIn.a;
+	},
+	startPulse: function(){
+		if (!this.colourPulse.pulsing)
+		{
+			this.colourPulse.pulsing = true;
+			this.colourPulse.timer = MainGame.timeNow();
+			this.colourPulse.lightening = true;
+		}
+	},
+	stopPulse: function(){
+		this.colourPulse.pulsing = false;
+		this.colourPulse.timer = null;
+	},
+	pulse: function(time){
+		// if (!this.colourPulse.pulsing)
+		// {
+		// 	return;
+		// }
+
+		if (MainGame.timeNow() - this.colourPulse.timer > time)
+		{
+			if (this.colourPulse.lightening) // should be lightest
+			{
+				this.colourPulse.white = this.lighten(this.white);
+				this.colourPulse.grey = this.lighten(this.grey);
+			}
+			else
+			{
+				this.colourPulse.white = this.darken(this.white);
+				this.colourPulse.grey = this.darken(this.grey);
+			}
+			this.colourPulse.lightening = !this.colourPulse.lightening;
+			this.colourPulse.timer = MainGame.timeNow();
+		}
+
+		if (this.colourPulse.lightening)
+		{
+			this.colourPulse.white = Motion.adjustColour(this.colourPulse.white, this.darken(this.white), this.lighten(this.white), time);
+			this.colourPulse.grey = Motion.adjustColour(this.colourPulse.grey, this.darken(this.grey), this.lighten(this.grey), time);
+		}
+		else
+		{
+			this.colourPulse.white = Motion.adjustColour(this.colourPulse.white, this.lighten(this.white), this.darken(this.white), time);
+			this.colourPulse.grey = Motion.adjustColour(this.colourPulse.grey, this.lighten(this.grey), this.darken(this.grey), time);
+		}
+	}
+};
+</script>
+        <script>
+// Motion.js
+
+// TODO: This class needs some serious optimisation and refactoring
+var Motion = {
+    // TODO: New function - Need to test and optimize!!
+    fillFade: function(objectToAnimate, colourToFadeTo, time)
+    {
+        if (objectToAnimate.requestId)
+        {
+            window.cancelAnimationFrame(objectToAnimate.requestId);
+            objectToAnimate.requestId = undefined;
+        }
+
+        if (typeof time === "undefined")
+        {
+            time = 400;
+        }
+
+        objectToAnimate.animating = true;
+
+        var start = null;
+
+        var adjustmentRGB = rgbaStringToSet(objectToAnimate.getFill());
+        var startRGB = rgbaStringToSet(objectToAnimate.getFill());
+        var endRGB = rgbaStringToSet(colourToFadeTo);
+
+        function step()
+        {
+            var progress;
+
+            if (start === null)
+            {
+                start = MainGame.timeNow();
+            }
+            progress = MainGame.timeNow() - start;
+
+            // ANIMATION IN HERE
+
+            adjustmentRGB.r += Math.round(Motion.adjustValue(startRGB.r, endRGB.r, time));
+            adjustmentRGB.g += Math.round(Motion.adjustValue(startRGB.g, endRGB.g, time));
+            adjustmentRGB.b += Math.round(Motion.adjustValue(startRGB.b, endRGB.b, time));
+            
+            objectToAnimate.setFill(rgbaSetToString(adjustmentRGB));
+
+            // ANIMATION FRAME END
+
+            if (progress < time)
+            {
+                // Animation incomplete
+                objectToAnimate.requestId = requestAnimation(step);
+            }
+            else
+            {
+                // Animation complete
+                objectToAnimate.animating = false;
+                objectToAnimate.setFill(colourToFadeTo);
+                window.cancelAnimationFrame(objectToAnimate.requestId);
+                objectToAnimate.requestId = undefined;
+            }
+        }
+
+        objectToAnimate.requestId = requestAnimation(step);
+    },
+    strokeFade: function(objectToAnimate, colourToFadeTo, time)
+    {
+        if (objectToAnimate.requestId)
+        {
+            window.cancelAnimationFrame(objectToAnimate.requestId);
+            objectToAnimate.requestId = undefined;
+        }
+
+        if (typeof time === "undefined")
+        {
+            time = 400;
+        }
+
+        objectToAnimate.animating = true;
+
+        var start = null;
+
+        var adjustmentRGB = rgbaStringToSet(objectToAnimate.getStrokeColour());
+        var startRGB = rgbaStringToSet(objectToAnimate.getStrokeColour());
+        var endRGB = rgbaStringToSet(colourToFadeTo);
+
+        function step()
+        {
+            var progress;
+
+            if (start === null)
+            {
+                start = MainGame.timeNow();
+            }
+            progress = MainGame.timeNow() - start;
+
+            // ANIMATION IN HERE
+
+            adjustmentRGB.r += Math.round(Motion.adjustValue(startRGB.r, endRGB.r, time));
+            adjustmentRGB.g += Math.round(Motion.adjustValue(startRGB.g, endRGB.g, time));
+            adjustmentRGB.b += Math.round(Motion.adjustValue(startRGB.b, endRGB.b, time));
+            
+            objectToAnimate.setStroke(rgbaSetToString(adjustmentRGB), objectToAnimate.getStrokeWidth());
+
+            // ANIMATION FRAME END
+
+            if (progress < time)
+            {
+                // Animation incomplete
+                objectToAnimate.requestId = requestAnimation(step);
+            }
+            else
+            {
+                // Animation complete
+                objectToAnimate.animating = false;
+                objectToAnimate.setStroke(colourToFadeTo,  objectToAnimate.getStrokeWidth());
+                window.cancelAnimationFrame(objectToAnimate.requestId);
+                objectToAnimate.requestId = undefined;
+            }
+        }
+
+        objectToAnimate.requestId = requestAnimation(step);
+    },
+    tileFade: function(objectToAnimate, fillColourToFadeTo, strokeColourToFadeTo, time)
+    {
+        if (objectToAnimate.requestId)
+        {
+            window.cancelAnimationFrame(objectToAnimate.requestId);
+            objectToAnimate.requestId = undefined;
+        }
+
+        if (typeof time === "undefined")
+        {
+            time = 400;
+        }
+
+        objectToAnimate.animating = true;
+
+        var start = null;
+
+        var fillAdjustmentRGB = rgbaStringToSet(objectToAnimate.getFill());
+        var fillStartRGB = rgbaStringToSet(objectToAnimate.getFill());
+        var fillEndRGB = rgbaStringToSet(fillColourToFadeTo);
+
+        var strokeAdjustmentRGB = rgbaStringToSet(objectToAnimate.getStrokeColour());
+        var strokeStartRGB = rgbaStringToSet(objectToAnimate.getStrokeColour());
+        var strokeEndRGB = rgbaStringToSet(strokeColourToFadeTo);
+
+        function step()
+        {
+            var progress;
+
+            if (start === null)
+            {
+                start = MainGame.timeNow();
+            }
+            progress = MainGame.timeNow() - start;
+
+            // ANIMATION IN HERE
+
+            fillAdjustmentRGB.r += Math.round(Motion.adjustValue(fillStartRGB.r, fillEndRGB.r, time));
+            fillAdjustmentRGB.g += Math.round(Motion.adjustValue(fillStartRGB.g, fillEndRGB.g, time));
+            fillAdjustmentRGB.b += Math.round(Motion.adjustValue(fillStartRGB.b, fillEndRGB.b, time));
+            
+            objectToAnimate.setFill(rgbaSetToString(fillAdjustmentRGB));
+
+            strokeAdjustmentRGB.r += Math.round(Motion.adjustValue(strokeStartRGB.r, strokeEndRGB.r, time));
+            strokeAdjustmentRGB.g += Math.round(Motion.adjustValue(strokeStartRGB.g, strokeEndRGB.g, time));
+            strokeAdjustmentRGB.b += Math.round(Motion.adjustValue(strokeStartRGB.b, strokeEndRGB.b, time));
+            
+            objectToAnimate.setStroke(rgbaSetToString(strokeAdjustmentRGB), objectToAnimate.getStrokeWidth());
+
+            // ANIMATION FRAME END
+
+            if (progress < time)
+            {
+                // Animation incomplete
+                objectToAnimate.requestId = requestAnimation(step);
+            }
+            else
+            {
+                // Animation complete
+                objectToAnimate.animating = false;
+                objectToAnimate.setFill(fillColourToFadeTo);
+                objectToAnimate.setStroke(strokeColourToFadeTo,  objectToAnimate.getStrokeWidth());
+                window.cancelAnimationFrame(objectToAnimate.requestId);
+                objectToAnimate.requestId = undefined;
+            }
+        }
+
+        objectToAnimate.requestId = requestAnimation(step);
+    },
+    adjustValue: function(startValue, endValue, time)
+    {
+        return (endValue - startValue) * (MainGame.lastFrameTime / time); 
+    },
+    adjustColour: function(currentValue, startValue, endValue, time){
+        var adjustValue = rgbaStringToSet(currentValue); // How to adjust the colour
+        var startColour = rgbaStringToSet(startValue);
+        var endColour = rgbaStringToSet(endValue);
+
+        adjustValue.r += Math.round(Motion.adjustValue(startColour.r, endColour.r, time));
+        adjustValue.g += Math.round(Motion.adjustValue(startColour.g, endColour.g, time));
+        adjustValue.b += Math.round(Motion.adjustValue(startColour.b, endColour.b, time));
+
+        return rgbaSetToString(adjustValue);
+    }
+};
+</script>
+        <script>
+//Hexagon.js
+
+// http://www.redblobgames.com/grids/hexagons/
+var Hexagon = function(radius, centerX, centerY)
+{
+    this.SIDES = 6;
+
+    this.radius = radius;
+    this.center = new Point(centerX, centerY);
+    this.mouseOver = false;
+    this.selected = false;
+    this.pulsing = false;
+    this.visible = true;
+
+    this.width = this.radius * 2;
+    this.height = (Math.sqrt(3) / 2) * this.width;
+
+    this.strokeColour = "rgba(0,0,0,1)";
+    this.fillColour = "rgba(128,128,128,1)";
+    this.strokeWidth = 0.5;
+
+    this.invertAnimTime = 150;
+
+    this.tileData = {
+        primaryColour: Colours.white,
+        pulseType: "grey",
+        inverted: false,
+
+        changerType: -1,
+        changerPoint: new Point(999, 999),
+        changerActive: false
+    };
+
+    this.animationTime = 150;
+};
+
+Hexagon.prototype = {
+    draw: function(canvasID)
+    {
+        if (!this.visible)
+        {
+            return;
+        }
+
+        var ctx = document.getElementById(canvasID).getContext("2d");
+
+        ctx.beginPath();
+        var angle = 2 * Math.PI / this.SIDES * 0;
+
+        ctx.moveTo(this.center.x + this.radius * Math.cos(angle), this.center.y + this.radius * Math.sin(angle));
+
+        for (var i = 1; i <= this.SIDES; i++)
+        {
+            angle = 2 * Math.PI / this.SIDES * i;
+            ctx.lineTo(this.center.x + this.radius * Math.cos(angle), this.center.y + this.radius * Math.sin(angle));
+        }
+
+        ctx.strokeStyle = this.strokeColour;
+        ctx.fillStyle = Colours.colourPulse.pulse(this, this.tileData.pulseType);
+        ctx.lineWidth = this.strokeWidth;
+
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    },
+    setStroke: function(colour, lineWidth)
+    {
+        this.strokeColour = colour;
+        this.strokeWidth = lineWidth;
+    },
+    setFill: function(colour)
+    {
+        this.fillColour = colour;
+    },
+    setColour: function(colour)
+    {
+        this.setFill(colour);
+        this.setStroke(Colours.darken(colour), this.strokeWidth);
+    },
+    setRadius: function(newRadius) {
+        this.radius = newRadius;
+    },
+    setCenter: function(newX, newY) {
+        this.center.x = newX;
+        this.center.y = newY;
+    },
+    setCenterFromPoint: function(newPoint) {
+        this.setCenter(newPoint.x, newPoint.y);
+    },
+    setTileData: function(colour, invert){
+        this.tileData.primaryColour = colour;
+        this.tileData.inverted = invert;
+    },
+    invertColour: function(){
+        if (this.visible)
+        {
+            this.tileData.inverted = !this.tileData.inverted;
+
+            var newColour = this.tileData.primaryColour;
+            if (this.tileData.inverted)
+            {
+                newColour = Colours.invertColour(this.tileData.primaryColour);
+            }
+
+            Motion.tileFade(this, newColour, Colours.darken(newColour), this.invertAnimTime);
+
+            // this.fillColour = Colours.invertColour(this.fillColour);
+            // this.strokeColour = Colours.darken(this.fillColour);
+        }
+    },
+    getFill: function()
+    {
+        return this.fillColour;
+    },
+    getStrokeColour: function()
+    {
+        return this.strokeColour;
+    },
+    getStrokeWidth: function()
+    {
+        return this.strokeWidth;
+    },
+    calculateDimentions: function()
+    {
+        this.width = this.radius * 2;
+        this.height = (Math.sqrt(3) / 2) * this.width;
+    },
+    getHeight: function()
+    {
+        return this.height;
+    },
+    getWidth: function()
+    {
+        return this.width;
+    }
+};
+</script>
+        <script>
+// HexagonalGridSystem.js
+
+//http://www.redblobgames.com/grids/hexagons
+var HexagonalGridSystem = {
+    calculateHexagonWidth: function(radius) {
+        return radius * 2;
+    },
+    calculateHexagonHeight: function(radius) {
+        return (Math.sqrt(3) / 2) * this.calculateHexagonWidth(radius);
+    },
+    gridCoordToPixelCoord: function(gridPoint, gridCenterPoint, radius) {
+        return this.externalGridCoordToPixelCoord(gridPoint, gridCenterPoint, radius);
+    },
+    pixelCoordToGridCoord: function(pixelPoint, gridCenterPosition, radius) {
+        return this.externalPixelCoordToGridCoord(pixelPoint, gridCenterPosition, radius);
+    },
+    externalGridCoordToPixelCoord: function(gridPoint, gridCenterPoint, radius) {
+        if (typeof gridCenterPoint === "undefined")
+        {
+            gridCenterPoint = new Point(0, 0);
+        }
+        
+        //http://www.redblobgames.com/grids/hexagons/#hex-to-pixel
+        var pixelX = 0;
+        var pixelY = 0;
+
+        pixelX = radius * 3/2 * gridPoint.x;
+        pixelY = radius * Math.sqrt(3) * (gridPoint.y + gridPoint.x / 2);
+
+        return new Point(pixelX + gridCenterPoint.x, pixelY + gridCenterPoint.y);
+    },
+    externalPixelCoordToGridCoord: function(pixelPoint, gridCenterPosition, radius)
+    {
+        if (typeof gridCenterPosition === "undefined")
+        {
+            gridCenterPosition = new Point(0, 0);
+        }
+
+        pPoint = new Point(pixelPoint.x, pixelPoint.y);
+        
+        pPoint.x -= gridCenterPosition.x;
+        pPoint.y -= gridCenterPosition.y;
+        
+        var axialPoint = new Point(0, 0);
+        // Step 1: find Approximate Location
+        axialPoint.x = (2 / 3) * pPoint.x / radius;
+        axialPoint.y = ((1 / 3) * Math.sqrt(3) * pPoint.y - (1/3) * pPoint.x) / radius;
+        
+        // Step 2: Find the nearest hex (using hex rounding)
+        // http://www.redblobgames.com/grids/hexagons/#rounding
+        var roundedCoords = this.hexRound(this.convertAxialToCube(axialPoint));
+        
+        return this.convertCubeToAxial(roundedCoords);
+    },
+    distance: function(pointA, pointB){
+        var cubeA = this.convertAxialToCube(pointA);
+        var cubeB = this.convertAxialToCube(pointB);
+
+        return this.cubeDistance(cubeA, cubeB);
+    },
+    cubeDistance: function(cubePointA, cubePointB){
+        return (Math.abs(cubePointA.x - cubePointB.x) + Math.abs(cubePointA.y - cubePointB.y) + Math.abs(cubePointA.z - cubePointB.z)) / 2;
+    },
+    hexRound: function(inputCubePoint)
+    {
+        // http://www.redblobgames.com/grids/hexagons/#rounding
+        var roundedPoint = {x: Math.round(inputCubePoint.x), y: Math.round(inputCubePoint.y), z: Math.round(inputCubePoint.z)};
+        var pointDiff = {x: Math.abs(roundedPoint.x - inputCubePoint.x), y: Math.abs(roundedPoint.y - inputCubePoint.y), z: Math.abs(roundedPoint.z - inputCubePoint.z)};
+        
+        if (pointDiff.x > pointDiff.y && pointDiff.x > pointDiff.z)
+        {
+            roundedPoint.x = -roundedPoint.y - roundedPoint.z;
+        }
+        else if (pointDiff.y > pointDiff.z)
+        {
+            roundedPoint.y = -roundedPoint.x - roundedPoint.z;
+        }
+        else
+        {
+            roundedPoint.z = -roundedPoint.x - roundedPoint.y;
+        }
+        
+        return roundedPoint;
+    },
+    convertAxialToCube: function(axialCoord){
+        // Returns a cube coordinate point
+        return {x: axialCoord.x, y: axialCoord.y, z: -axialCoord.x - axialCoord.y};
+    },
+    convertCubeToAxial: function(cubeCoord){
+        // Returns an axial coordinate point
+        return new Point(cubeCoord.x, cubeCoord.y);
+    }
+};
+</script>
+        <script>
+// Input.js
+
+var Input = {
+    mouseEnabled: true,
+    mouseOffset: new Point(0, 0),
+    mousePosition: new Point(0, 0),
+    mouseHexaGridPos: new Point(999, 999),
+    startDragPosition: new Point(0, 0),
+    mouseOver: false,
+    mouseDown: false,
+    dragStartTime: 0,
+    dragStartTimer: 1000,
+    dragStartMouseMoveDistance: 12,
+    dragging: false,
+
+    createInput: function() {
+        console.log("Creating input.");
+
+        this.addMouseListeners(MainGame.currentState);
+    },
+    addMouseListeners: function(canvasID)
+    {
+        console.log ("Adding mouse listiners to " + canvasID);
+        if (canvasID === null || document.getElementById(canvasID) === null)
+        {
+            return;
+        }
+        document.getElementById(canvasID).addEventListener('mousedown', this.onMouseDown, false);
+        document.getElementById(canvasID).addEventListener('mouseup', this.onMouseUp, false);
+        document.getElementById(canvasID).addEventListener('mouseover', this.onMouseOver, false);
+        document.getElementById(canvasID).addEventListener('mouseout', this.onMouseOut, false);
+        document.getElementById(canvasID).addEventListener('mousemove', this.updateMousePosition, false);
+    },
+    removeMouseListeners: function(canvasID)
+    {
+        console.log ("Removing mouse event listiners from " + canvasID);
+        if (canvasID === null || document.getElementById(canvasID) === null)
+        {
+            return;
+        }
+        document.getElementById(canvasID).removeEventListener('mousedown', this.onMouseDown, false);
+        document.getElementById(canvasID).removeEventListener('mouseup', this.onMouseUp, false);
+        document.getElementById(canvasID).removeEventListener('mouseover', this.onMouseOver, false);
+        document.getElementById(canvasID).removeEventListener('mouseout', this.onMouseOut, false);
+        document.getElementById(canvasID).removeEventListener('mousemove', this.updateMousePosition, false);
+    },
+    onClick: function(event){
+        if (Input.dragging)
+        {
+            Input.onMouseDragStop(event);
+        }
+        else
+        {
+            if (typeof MainGame.states[MainGame.currentState].onClick !== "undefined")
+            {
+                MainGame.states[MainGame.currentState].onClick();
+            }
+        }
+    },
+    onMouseDragStart: function(event){
+        Input.dragging = true;
+        if (typeof MainGame.states[MainGame.currentState].onMouseDragStart !== "undefined")
+        {
+            MainGame.states[MainGame.currentState].onMouseDragStart();
+        }
+    },
+    onMouseDragStop: function(event){
+        //Drag here
+        if (typeof MainGame.states[MainGame.currentState].onMouseDragStop !== "undefined")
+        {
+            MainGame.states[MainGame.currentState].onMouseDragStop();
+        }
+    },
+    onMouseDown: function(event){
+        Input.dragStartTime = MainGame.timeNow();
+        Input.mouseDown = true;
+        Input.startDragPosition.equals(Input.mousePosition);
+    },
+    onMouseUp: function(event){
+        if ((MainGame.timeNow() - Input.dragStartTime) <= Input.dragStartTimer)
+        {
+            Input.onClick(event);
+        }
+        else
+        {
+            Input.onMouseDragStop(event);
+        }
+
+        Input.mouseDown = false;
+        Input.dragging = false;
+    },
+    updateMousePosition: function(event){
+        if (Input.mouseEnabled)
+        {
+            if (Input.mouseOver)
+            {
+                // store copy: map the mouse through the fit-to-window scaling
+                var r = document.getElementById(MainGame.currentState).getBoundingClientRect();
+                Input.mousePosition.x = (event.clientX - r.left) * MainGame.stageWidth / r.width;
+                Input.mousePosition.y = (event.clientY - r.top) * MainGame.stageHeight / r.height;
+                Input.mouseHexaGridPos = HexagonalGridSystem.pixelCoordToGridCoord(Input.mousePosition, GameMap.gridCenter, GameMap.hexRadius);
+            }
+
+            if (Input.mouseDown && !Input.dragging)
+            {
+                if ((MainGame.timeNow() - Input.dragStartTime) > Input.dragStartTimer || 
+                Input.startDragPosition.distance(Input.mousePosition) > Input.dragStartMouseMoveDistance)
+                {
+                    console.log (Input.startDragPosition.distance(Input.mousePosition));
+                    Input.onMouseDragStart();
+                }
+            }
+
+            if (Input.dragging)
+            {
+                // mouseDrag
+                if (typeof MainGame.states[MainGame.currentState].onMouseDrag !== "undefined")
+                {
+                    MainGame.states[MainGame.currentState].onMouseDrag();
+                }
+            }
+        }
+    },
+    disableMouse: function(){
+        if (Input.mouseEnabled)
+        {
+            Input.mouseEnabled = false;
+
+            Input.mousePosition.x = -999;
+            Input.mousePosition.y = -999;
+
+            Input.mouseHexaGridPos.x = -999;
+            Input.mouseHexaGridPos.y = -999;
+        }
+    },
+    enableMouse: function(){
+        if (!Input.mouseEnabled)
+        {
+            Input.mouseEnabled = true;
+            // Input.updateMousePosition();
+        }
+    },
+    onMouseOver: function(){
+        Input.mouseOver = true;
+        Input.calculateOffset();
+    },
+    onMouseOut: function(){
+        Input.mouseOver = false;
+    },
+    calculateOffset: function(){
+        this.mouseOffset.x = document.getElementById(MainGame.currentState).offsetLeft;
+        this.mouseOffset.y = document.getElementById(MainGame.currentState).offsetTop;
+    }
+};
+</script>
+        <script>
+// Tutorial.js
+
+var Tutorial = {
+	boxTopLeft: new Point(25, 501),
+	boxWidth: 974,
+	boxHeight: 50,
+
+	completed: false,
+	currentMessage: 1,
+
+	messages: ["Click on the tile in the middle to place an inverter there",
+			   "Click on the left button in the menu to select a line inverter",
+			   "Click on the middle button in the menu to select a circle inverter",
+			   "Click on the right button in the menu to select a ring inverter",
+			   "Click and drag on the inverter to change the tile colours",
+			   "Try to change tile colours to match the hint button colour"],
+
+	draw: function(){
+		if (!this.completed)
+		{
+			this.drawBlock(MainGame.currentState);
+			this.drawText(MainGame.currentState);
+		}
+	},
+	drawBlock: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		// Menu block
+		ctx.strokeStyle = Colours.setAlpha(Colours.grey, 0.3);
+        ctx.fillStyle = Colours.setAlpha(Colours.darkGrey, 0.5);
+        ctx.lineWidth = 2;
+
+        ctx.fillRect(this.boxTopLeft.x, this.boxTopLeft.y, this.boxWidth, this.boxHeight);
+        ctx.strokeRect(this.boxTopLeft.x, this.boxTopLeft.y, this.boxWidth, this.boxHeight);
+	},
+	drawText: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.font = "25px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "center";
+		ctx.textBaseline = 'middle';
+
+		ctx.fillText(this.messages[this.currentMessage - 1], MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 2));
+	},
+	nextMessage: function(){
+		//
+		if (!this.completed)
+		{
+			if (this.currentMessage === 1 && Changers.active)
+			{
+				if (LevelBuilder.currentLevel === 1)
+				{
+					this.currentMessage = 2;
+				}
+				else if (LevelBuilder.currentLevel === 2)
+				{
+					this.currentMessage = 3;
+				}
+				else if (LevelBuilder.currentLevel === 3)
+				{
+					this.currentMessage = 4;
+				}
+			}
+			if ((this.currentMessage === 2 || this.currentMessage === 3 || this.currentMessage === 4) && Changers.placedChangers.length > 0)
+			{
+				this.currentMessage = 5;
+			}
+			else if (this.currentMessage === 5 && Changers.placedChangers.length > 0)
+			{
+				this.currentMessage = 6;
+			}
+		}
+	},
+	resetMessage: function(){
+		if (LevelBuilder.currentLevel <= 3)
+		{
+			this.currentMessage = 1;
+		}
+		else
+		{
+			this.completed = true;
+		}
+	}
+};
+</script>
+        <script>
+// Message.js
+
+var Message = {
+	active: false,
+	boxTopLeft: new Point(162, 170),
+	boxWidth: 700,
+	boxHeight: 200,
+	nextLevel: false,
+	partTwo: false,
+
+	displayMessage: function(messageString){
+		// 
+		if (!this.active)
+		{
+			this.active = true;
+		}
+	},
+	destroyMessage: function(){
+		if (!this.partTwo)
+		{
+			this.partTwo = true;
+			return;
+		}
+		if (this.active)
+		{
+			this.active = false;
+
+			if (this.nextLevel)
+			{
+				GameMap.loadNextLevel();
+				this.nextLevel = false;
+			}
+		}
+	},
+	completeMessage: function(){
+		this.displayMessage();
+
+		this.nextLevel = true;
+	},
+	startMessage: function(){
+		// Show this message at stage one
+		if (LevelBuilder.currentLevel <= 4)
+		{
+			this.displayMessage();
+		}
+	},
+	draw: function(){
+		if (this.active)
+		{
+			this.drawBlock(MainGame.currentState);
+			
+			if (this.nextLevel)
+			{
+				if (LevelData.validLevel(LevelBuilder.currentLevel + 1))
+				{
+					this.drawLevelCompleteText(MainGame.currentState);
+				}
+				else
+				{
+					// Draw game complete message
+					this.drawGameCompleteText(MainGame.currentState);
+				}
+			}
+			else
+			{
+				this.drawStartMessage(MainGame.currentState);
+			}
+			
+			this.drawClickNextText(MainGame.currentState);
+		}
+	},
+	drawBlock: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		// Grey background
+		ctx.fillStyle = Colours.setAlpha(Colours.black, 0.7);
+		ctx.fillRect(0, 0, MainGame.stageWidth, MainGame.stageWidth);
+
+		// Menu block
+		ctx.strokeStyle = Colours.setAlpha(Colours.grey, 0.5);
+        ctx.fillStyle = Colours.setAlpha(Colours.darkGrey, 0.8);
+        ctx.lineWidth = 3;
+
+		ctx.fillRect(this.boxTopLeft.x, this.boxTopLeft.y, this.boxWidth, this.boxHeight);
+		ctx.strokeRect(this.boxTopLeft.x, this.boxTopLeft.y, this.boxWidth, this.boxHeight);
+	},
+	drawLevelCompleteText: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.font = "60px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "center";
+		ctx.textBaseline = 'bottom';
+
+		ctx.fillText("Well done!", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 2.5));
+
+		ctx.font = "40px Arial";
+		ctx.fillText("You have completed the level", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 3));
+	},
+	drawGameCompleteText: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.font = "60px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "center";
+		ctx.textBaseline = 'bottom';
+
+		ctx.fillText("Congratulations!", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 2.5));
+
+		ctx.font = "40px Arial";
+		ctx.fillText("You have completed invertagon", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 3));
+	},
+	drawStartMessage: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		// How to play
+		ctx.font = "30px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "center";
+		ctx.textBaseline = 'bottom';
+
+		if (LevelBuilder.currentLevel === 1 && !this.partTwo)
+		{
+			ctx.fillText("Welcome to invertagon", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 4));
+
+			ctx.font = "20px Arial";
+			ctx.fillText("Note the colour of the hint button in the top right corner", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2));
+			ctx.fillText("Match all tiles to the hint button colour to complete the level", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2.75));
+		}
+		else if (LevelBuilder.currentLevel === 1 && this.partTwo)
+		{
+			ctx.fillText("The line inverter", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 4));
+
+			ctx.font = "20px Arial";
+			ctx.fillText("The line inverter inverts all tiles in a straight line", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2));
+			ctx.fillText("It can be pointed in any direction perpendicular to the hexagon's sides", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2.75));
+		}
+		else if (LevelBuilder.currentLevel === 2)
+		{
+			ctx.fillText("The circle inverter", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 4));
+
+			ctx.font = "20px Arial";
+			ctx.fillText("The circle inverter inverts all the tiles around it", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2));
+			ctx.fillText("It can affect tiles around it up to two tiles away", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2.75));
+		}
+		else if (LevelBuilder.currentLevel === 3)
+		{
+			ctx.fillText("The ring inverter", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 4));
+
+			ctx.font = "20px Arial";
+			ctx.fillText("The ring inverter inverts tiles in a ring around it", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2));
+			ctx.fillText("It can not affect the tiles directly next to it, but it has unlimited range", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2.75));
+		}
+		else if (LevelBuilder.currentLevel === 4)
+		{
+			ctx.fillText("Interacting with inverters", MainGame.stageWidth / 2, this.boxTopLeft.y + (this.boxHeight / 4));
+
+			ctx.font = "20px Arial";
+			ctx.fillText("Click on a placed inverter to remove or replace it", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2));
+			ctx.fillText("For help, click on the hint button to show where an inverter should be placed", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 2.75));
+			ctx.fillText("Good luck and have fun", MainGame.stageWidth / 2, this.boxTopLeft.y + ((this.boxHeight / 4) * 3.5));
+		}
+	},
+	drawClickNextText: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.font = "20px Arial";
+		ctx.fillStyle = Colours.grey;
+		ctx.textAlign = "right";
+		ctx.textBaseline = 'bottom';
+
+		ctx.fillText("Click to continue", this.boxTopLeft.x + this.boxWidth - 10, this.boxTopLeft.y + this.boxHeight - 10);
+	}
+};
+</script>
+        <script>
+// Level.js
+
+var LevelData = {
+	_1: {
+		changers: [1, 0, 0],
+		tiles: [0, 0, 0, 1, 0, -3, 0, -2, 0, -1, 1, 0, 1, -3, 1, -2, 1, -1, 2, -3, 2, -2, 2, -1, -2, 0, -2, 1, -2, -1, -1, 0, -1, 1, -1, -2, -1, -1],
+		colours: [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0],
+		hints: [0, -1]
+	},
+	_2: {
+		changers: [0, 1, 0],
+		tiles: [0, 0, 0, 1, 0, 2, 0, 3, 0, -3, 0, -2, 0, -1, 1, 0, 1, 1, 1, 2, 1, -3, 1, -2, 1, -1, 2, 0, 2, 1, 2, -3, 2, -2, 2, -1, 3, 0, 3, -3, 3, -2, 3, -1, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 0, -1, 1, -1, 2, -1, 3, -1, -2, -1, -1],
+		colours: [2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1],
+		hints: [0, 0]
+	},
+	_3: {
+		changers: [0, 0, 1],
+		tiles: [0, 0, 0, 1, 0, 2, 0, 3, 0, -3, 0, -2, 0, -1, 1, 0, 1, 1, 1, 2, 1, -3, 1, -2, 1, -1, 2, 0, 2, 1, 2, -3, 2, -2, 2, -1, 3, 0, 3, -3, 3, -2, 3, -1, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 0, -1, 1, -1, 2, -1, 3, -1, -2, -1, -1],
+		colours: [3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0],
+		hints: [0, 0]
+	},
+	_4: {
+		changers: [3, 0, 0],
+		tiles: [0, 0, 0, 1, 0, 2, 0, -2, 0, -1, 1, 0, 1, 1, 1, 2, 1, -2, 1, -1, 2, 0, 2, 1, 2, -1, 3, 0, 3, -2, 3, -1, 4, -2, 4, -1, -4, 2, -4, 3, -3, 1, -3, 2, -3, 3, -2, 1, -2, 2, -2, 3, -1, 0, -1, 1, -1, 2, -1, 3, -1, -1],
+		colours: [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0],
+		hints: [0, 1, -1, 2, 1, 1]
+	},
+	_5: {
+		changers: [0, 2, 0],
+		tiles: [0, 0, 0, 1, 0, 2, 0, 3, 0, -3, 0, -2, 0, -1, 1, 0, 1, 1, 1, 2, 1, -3, 1, -2, 1, -1, 2, 0, 2, 1, 2, -3, 2, -2, 2, -1, 3, 0, 3, -3, 3, -2, 3, -1, 4, -3, 4, -2, 4, -1, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 0, -1, 1, -1, 2, -1, 3, -1, -2, -1, -1],
+		colours: [2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 0, 2, 0, 2, 1, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 1, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1],
+		hints: [0, 0, 2, -1]
+	},
+	_6: {
+		changers: [0, 0, 2],
+		tiles: [0, 0, 0, 1, 0, 2, 0, -2, 0, -1, 1, 0, 1, 1, 1, 2, 1, -3, 1, -2, 1, -1, 2, 0, 2, 1, 2, 2, 2, -4, 2, -3, 2, -2, 2, -1, 3, 0, 3, 1, 3, -4, 3, -3, 3, -2, 3, -1, 4, 0, 4, -4, 4, -3, 4, -2, 4, -1, 5, -4, 5, -3, 5, -2, 5, -1, -5, 2, -5, 3, -4, 1, -4, 2, -4, 3, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 0, -1, 1, -1, 2, -1, -1],
+		colours: [3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 0, 3, 1, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0],
+		hints: [2, -1, -2, 1]
+	},
+	_7: {
+		changers: [1, 0, 1],
+		tiles: [0, 0, 0, 1, 0, 2, 0, 3, 0, -3, 0, -1, 1, 0, 1, 2, 1, -3, 1, -1, 2, 1, 2, -3, 2, -2, 3, 0, 3, -3, 3, -2, 3, -1, 4, -4, 5, -5, -5, 5, -4, 4, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 3, -2, -1, -1, 0, -1, 1, -1, 3, -1, -2],
+		colours: [1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1],
+		hints: [0, 0, -4, 4]
+	},
+	_8: {
+		changers: [2, 0, 2],
+		tiles: [0, 0, 0, 2, 0, -2, 1, 0, 1, 1, 1, -2, 1, -1, 2, 0, 2, 1, 2, -3, 2, -2, 3, 0, 3, 1, 3, -4, 3, -3, 4, 0, 4, -4, 4, -2, -4, 0, -4, 2, -4, 4, -3, 0, -3, 3, -3, 4, -3, -1, -2, 0, -2, 2, -2, 3, -2, -1, -1, 0, -1, 1, -1, 2, -1, -1],
+		colours: [2, 0, 2, 0, 2, 0, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1],
+		hints: [-4, 2, 4, -2, -3, 3, 3, 0]
+	},
+	_9: {
+		changers: [2, 2, 1],
+		tiles: [0, 0, 0, 1, 0, 2, 0, -2, 0, -1, 1, 0, 1, 1, 1, -2, 1, -1, 4, 0, 4, -4, 5, 0, 5, -5, -5, 0, -5, 5, -4, 0, -4, 4, -1, 0, -1, 1, -1, 2, -1, -1],
+		colours: [3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1],
+		hints: [0, 0, 0, -2, 0, 2, -5, 5, 5, 0]
+	},
+	_10: {
+		changers: [1, 1, 1],
+		tiles: [0, 0, 0, 1, 0, 2, 0, -2, 0, -1, 1, -2, 2, -4, 2, -2, 2, -1, 3, -4, 4, -4, 4, -3, 4, -2, -4, 2, -4, 3, -4, 4, -3, 4, -2, 1, -2, 2, -2, 4, -1, 2],
+		colours: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
+		hints: [0, 0, -4, 4, 4, -4]
+	},
+	_11: {
+		changers: [2, 1, 1],
+		tiles: [0, 1, 0, -1, 1, -2, 2, -3, 3, 0, 3, -4, 3, -1, 4, -3, 4, -2, 4, -1, 5, -4, 5, -3, -4, 1, -4, 3, -3, 0, -3, 2, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 0, -1, 2],
+		colours: [2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 0, 2, 0, 2, 1, 2, 1],
+		hints: [-2, 1, 4, -2, -2, 3, 2, -3]
+	},
+	_12: {
+		changers: [2, 1, 1],
+		tiles: [0, 1, 0, -1, 1, 0, 1, 1, 1, -2, 1, -1, 2, -3, 2, -1, 3, -2, 3, -1, 4, -1, -5, 1, -5, 2, -5, 3, -5, 4, -4, 0, -4, 1, -4, 3, -4, 4, -3, 0, -3, 3, -3, 4, -3, -1, -2, 1, -1, 0, -1, 1],
+		colours: [3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1],
+		hints: [-2, 1, -4, 1, -4, 3, 2, -1]
+	},
+	_13: {
+		changers: [2, 2, 1],
+		tiles: [0, 0, 0, 1, 0, -1, 1, 0, 1, 1, 1, -2, 1, -1, 2, 0, 2, -2, 2, -1, 3, 1, 3, -4, 4, 0, 4, -4, 4, -3, 4, -1, -4, 0, -4, 1, -4, 3, -4, 4, -3, 4, -3, -1, -2, 0, -2, 1, -2, 2, -1, 0, -1, 1, -1, 2, -1, -1],
+		colours: [1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
+		hints: [0, 0, -2, 1, 2, -1, -4, 0, 4, -4]
+	},
+	_14: {
+		changers: [0, 1, 3],
+		tiles: [0, 0, 0, 1, 0, 2, 0, 3, 0, -3, 1, 1, 1, 2, 1, -3, 1, -2, 1, -1, 2, 1, 2, -3, 2, -2, 2, -1, 3, 0, 3, -3, 3, -2, 3, -1, -3, 0, -3, 1, -3, 2, -3, 3, -2, 0, -2, 1, -2, 3, -2, -1, -1, 0, -1, 2, -1, 3, -1, -2, -1, -1],
+		colours: [2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1],
+		hints: [0, 0, -3, 0, 3, -3, 0, 3]
+	},
+	_15: {
+		changers: [2, 2, 1],
+		tiles: [0, 0, 0, 2, 0, 3, 0, -3, 0, -2, 1, 1, 1, -2, 2, 0, 2, 1, 2, -3, 2, -2, 2, -1, 3, 0, 3, -3, 4, 1, 4, -5, 5, 0, 5, -5, 5, -4, 5, -1, -5, 0, -5, 1, -5, 4, -5, 5, -4, 5, -4, -1, -3, 0, -3, 3, -2, 0, -2, 1, -2, 2, -2, 3, -2, -1, -1, 2, -1, -1],
+		colours: [3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 1, 3, 1, 3, 0, 3, 1, 3, 1, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1, 3, 0, 3, 0, 3, 0, 3, 1, 3, 1, 3, 1, 3, 1],
+		hints: [0, 0, 0, -2, 0, 2, -5, 5, 5, 0]
+	},
+
+
+	getLevel: function(level){
+		if (this.validLevel(level))
+		{
+			return this["_" + level];
+		}
+		else
+		{
+			console.log ("Level " + level + " does not exist, loading level 1 data.");
+			return this._1;
+		}
+	},
+	validLevel: function(levelNumber){
+		if (typeof this[["_" + levelNumber]] !== "undefined")
+		{
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	},
+	getHintPosition: function(hintNumber){
+		// get current level data
+		var currentLevelData = this.getLevel(LevelBuilder.currentLevel);
+		var hintPosition = new Point(99, 99);
+		var hintIndex = (hintNumber - 1) * 2;
+
+		if (typeof currentLevelData.hints[hintIndex] !== "undefined")
+		{
+			hintPosition.x = currentLevelData.hints[hintIndex];
+			hintPosition.y = currentLevelData.hints[hintIndex +1];
+		}
+
+		return hintPosition;
+	},
+
+};
+
+var LevelBuilder = {
+	editColour: Colours.darkGrey,
+	currentLevel: 1,
+
+	build: function(levelData){
+		// Build the level with this data
+		for (var i = 0; i < levelData.tiles.length; i += 2)
+		{
+			this.setTile({x: levelData.tiles[i], y: levelData.tiles[i + 1]}, {col: levelData.colours[i], inv: levelData.colours[i + 1]});
+		}
+
+		for (var i2 = 0; i2 < 3; i2++)
+		{
+			Changers.availableChangers[i2] = levelData.changers[i2];
+		}
+	},
+	report: function(){
+		// report positions
+		var positions = [];
+		var colours = [];
+
+		for (var row in GameMap.tiles)
+		{
+		    for (var col in GameMap.tiles[row])
+		    {
+		        if (GameMap.tiles[row][col].visible && GameMap.tiles[row][col].getFill() !== Colours.darkGrey)
+		        {
+		            positions[positions.length] = parseInt(row);
+		            positions[positions.length] = parseInt(col);
+
+		            var colourCode = this.getColourCode(GameMap.tiles[row][col].getFill());
+		            colours[colours.length] = colourCode.col;
+		            colours[colours.length] = colourCode.inv;
+		        }
+		    }
+		}
+
+		console.log ("-- Positions --");
+		console.log (positions);
+
+		console.log ("-- Colours --");
+		console.log (colours);
+	},
+	setTile: function(gridPoint, colourCode){
+		if (typeof GameMap.tiles[gridPoint.x] === "undefined")
+		{
+			console.log ("Creating tile array");
+			GameMap.tiles[gridPoint.x] = [];
+		}
+
+		// get the colour from code
+		var colourToSet = Colours.red;
+		var inverted = false;
+
+		if (colourCode.inv === 1)
+		{
+			inverted = true;
+		}
+		
+		if (colourCode.col === 2)
+		{
+			colourToSet = Colours.green;
+		}
+		else if (colourCode.col === 3)
+		{
+			colourToSet = Colours.blue;
+		}
+
+		if (colourCode.inv === 0) // false
+		{
+			GameMap.tiles[gridPoint.x][gridPoint.y].tileData.inverted = false;
+			GameMap.tiles[gridPoint.x][gridPoint.y].setFill(colourToSet);
+			GameMap.tiles[gridPoint.x][gridPoint.y].setStroke(Colours.darken(colourToSet), GameMap.tiles[gridPoint.x][gridPoint.y].strokeWidth);
+		}
+		else
+		{
+			GameMap.tiles[gridPoint.x][gridPoint.y].tileData.inverted = true;
+			GameMap.tiles[gridPoint.x][gridPoint.y].setFill(Colours.invertColour(colourToSet));
+			GameMap.tiles[gridPoint.x][gridPoint.y].setStroke(Colours.darken(Colours.invertColour(colourToSet)), GameMap.tiles[gridPoint.x][gridPoint.y].strokeWidth);
+		}
+
+		// GameMap.tiles[gridPoint.x][gridPoint.y].visible = true;
+		GameMap.tiles[gridPoint.x][gridPoint.y].tileData.primaryColour = colourToSet;
+	},
+	getColourCode: function(colour){
+		// col is colour, RGB represented by 1, 2 and 3
+		// inv is wether or not the colour is inverted. 0 false, 1 true
+		var colourCombo = {col: -1, inv: -1};
+
+		switch (colour){
+			case Colours.red:
+			    colourCombo.col = 1;
+			    colourCombo.inv = 0;
+			    break;
+			case Colours.green:
+			    colourCombo.col = 2;
+			    colourCombo.inv = 0;
+			    break;
+		    case Colours.blue:
+			    colourCombo.col = 3;
+			    colourCombo.inv = 0;
+			    break;
+		    case Colours.cyan:
+			    colourCombo.col = 1;
+			    colourCombo.inv = 1;
+			    break;
+		    case Colours.purple:
+			    colourCombo.col = 2;
+			    colourCombo.inv = 1;
+			    break;
+		    case Colours.yellow:
+			    colourCombo.col = 3;
+			    colourCombo.inv = 1;
+			    break;
+		}
+
+		return colourCombo;
+	},
+	nextLevel: function(){
+		this.currentLevel++;
+
+		if (typeof LevelData["_" + this.currentLevel] === "undefined")
+		{
+			console.log ((this.currentLevel - 1) + " was the last level.");
+			// Go to main menu
+			MainGame.startState("mainMenu");
+		}
+		else
+		{
+			this.build(LevelData.getLevel(LevelBuilder.currentLevel));
+		}
+	}
+};
+</script>
+        <script>
+// MainMenu.js
+
+var MainMenu = {
+	canvasElement: null,
+	boardSize: 3,
+	gridCenter: new Point(0,0),
+	howToPlayCenterPoint: new Point(0,0),
+	hexRadius: 130,
+	tiles: [],
+	buttonHexagons: [],
+	moving: false,
+	atMenu: true,
+	moveSpeed: 75,
+	maxSpeedX: 0,
+
+	create: function() {
+		console.log("Creating the Main Menu");
+		this.canvasElement = document.getElementById(MainGame.currentState);
+
+		this.gridCenter.x = MainGame.stageWidth / 2;
+		this.gridCenter.y = MainGame.stageHeight * (3 / 4);
+
+		GameMap.gridCenter = new Point(this.gridCenter.x, this.gridCenter.y);
+		GameMap.hexRadius = this.hexRadius;
+
+		this.howToPlayCenterPoint.x = this.gridCenter.x - MainGame.stageWidth * 1.1;
+		this.howToPlayCenterPoint.y =  MainGame.stageHeight / 2;
+
+		this.maxSpeedX =  ((this.howToPlayCenterPoint.x - this.gridCenter.x) / 2) + this.gridCenter.x;
+
+		// Create the board for rendering and buttons
+		var fillColour = Colours.none;
+		var lineColour = Colours.setAlpha(Colours.darkGrey, 0.6);
+
+		var hexCount = 0;
+
+		for (var i = -this.boardSize; i <= this.boardSize; i++){
+			for (var j = -this.boardSize; j <= this.boardSize; j++)
+			{
+				var centPoint = HexagonalGridSystem.gridCoordToPixelCoord(new Point (i,j), this.gridCenter, this.hexRadius);
+				if (typeof this.tiles[i] === "undefined")
+				{
+					this.tiles[i] = [];
+				}
+				//Create the entire board
+				if ((centPoint.y > -this.hexRadius && centPoint.y < MainGame.stageHeight + this.hexRadius) && 
+					(centPoint.x > -this.hexRadius && centPoint.x < MainGame.stageWidth + this.hexRadius))
+				{
+					this.tiles[i][j] = new Hexagon(this.hexRadius - 5, centPoint.x, centPoint.y);
+					this.tiles[i][j].setFill(fillColour);
+					this.tiles[i][j].setStroke(lineColour, 2);
+					hexCount++;
+				}
+			}
+		}
+
+		this.tiles[0][0].setStroke(Colours.white ,this.tiles[0][0].getStrokeWidth()); // Mid
+		this.tiles[-1][0].setStroke(Colours.white ,this.tiles[-1][0].getStrokeWidth()); // Right
+		this.tiles[1][-1].setStroke(Colours.white ,this.tiles[1][-1].getStrokeWidth()); // Left
+
+		this.buttonHexagons[0] = new Hexagon(this.hexRadius - 15, this.tiles[0][0].center.x, this.tiles[0][0].center.y); // Mid
+		this.buttonHexagons[1] = new Hexagon(this.hexRadius - 15, this.tiles[-1][0].center.x, this.tiles[-1][0].center.y); // Right
+		this.buttonHexagons[2] = new Hexagon(this.hexRadius - 15, this.tiles[1][-1].center.x, this.tiles[1][-1].center.y); // Left
+	},
+	onClick: function()
+	{
+		if (!this.moving)
+		{
+			if (Input.mouseHexaGridPos.x === 1 && Input.mouseHexaGridPos.y === -1)
+	  		{
+	  			console.log ("Clicked on how to play");
+	  			this.move();
+	  		}
+	  		else if (Input.mouseHexaGridPos.x === -1 && Input.mouseHexaGridPos.y === 0)
+	  		{
+	  			console.log ("Clicked on start game");
+	  			MainGame.startState("gameBoard");
+	  		}
+
+	  		if (!this.atMenu)
+	  		{
+	  			if (Input.mousePosition.x >= 0 && Input.mousePosition.x <= MainGame.stageWidth * 0.1 &&
+	  				Input.mousePosition.y >= MainGame.stageHeight * 0.1 && Input.mousePosition.y <= MainGame.stageHeight * 0.9)
+	  			{
+	  				this.move();
+	  			}
+	  		}
+	  	}
+	},
+	update: function(){
+		this.moveBoard();
+	},
+	render: function()
+	{
+		var ctx = this.canvasElement.getContext("2d");
+
+		// Draw the background
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				this.tiles[row][col].draw(MainGame.currentState);
+			}
+		}
+
+		// Draw the Title
+		ctx.font = "normal 95px Arial";
+		ctx.textAlign="center";
+		ctx.textBaseline = 'top';
+		ctx.fillStyle = Colours.white;
+		ctx.fillText("invertagon", this.gridCenter.x , 30);
+
+		// Draw the buttons
+		this.drawButtons(ctx);
+
+		// Draw the how to play area
+		this.drawHowToPlay(ctx);
+	},
+	drawButtons: function(ctx){
+		this.buttonHexagons[0].setFill(Colours.blue);
+		this.buttonHexagons[1].setFill(Colours.green);
+		this.buttonHexagons[2].setFill(Colours.red);
+		
+		// Buttons
+  		if (Input.mouseHexaGridPos.x === 1 && Input.mouseHexaGridPos.y === -1)
+  		{
+  			// how to play
+			this.buttonHexagons[2].setFill(Colours.white);
+  		}
+  		else if (Input.mouseHexaGridPos.x === -1 && Input.mouseHexaGridPos.y === 0)
+  		{
+  			// Start
+			this.buttonHexagons[1].setFill(Colours.white);
+  		}
+
+		for (var hex in this.buttonHexagons)
+		{
+			this.buttonHexagons[hex].draw(MainGame.currentState);
+		}
+
+		ctx.font = "normal 55px Arial";
+		ctx.textAlign="center";
+		ctx.textBaseline = 'middle';
+		ctx.fillStyle = Colours.black;
+
+		ctx.fillText("start", this.buttonHexagons[1].center.x , this.buttonHexagons[1].center.y - 35);
+		ctx.fillText("game", this.buttonHexagons[1].center.x , this.buttonHexagons[1].center.y + 20);
+
+		ctx.fillText("how", this.buttonHexagons[2].center.x , this.buttonHexagons[2].center.y - 35);
+		ctx.fillText("to play", this.buttonHexagons[2].center.x , this.buttonHexagons[2].center.y + 20);
+
+		// Credit
+		ctx.font = "25px Arial";
+		ctx.fillStyle = Colours.burntBlue;
+
+		ctx.fillText("game by", this.buttonHexagons[0].center.x , this.buttonHexagons[0].center.y - 60);
+
+		ctx.font = "bold 27px Arial";
+		// ctx.fillStyle = Colours.black;
+
+		ctx.fillText("Jeremy", this.buttonHexagons[0].center.x , this.buttonHexagons[0].center.y + -10);
+		ctx.fillText("de Reuck", this.buttonHexagons[0].center.x , this.buttonHexagons[0].center.y + 25);
+	},
+	drawHowToPlay: function(ctx){
+		var centerX = this.gridCenter.x - this.howToPlayCenterPoint.x + (MainGame.stageWidth / 2);
+		// Heading
+		ctx.font = "normal 75px Arial";
+		ctx.textAlign="center";
+		ctx.textBaseline = 'top';
+		ctx.fillStyle = Colours.white;
+		ctx.fillText("how to play",  centerX, MainGame.stageHeight * 0.05);
+
+		// Text
+		ctx.font = "normal 25px Arial";
+		ctx.textAlign="center";
+		ctx.textBaseline = 'top';
+		ctx.fillText("The objective is to invert all secondary colours to primary colours",  centerX, MainGame.stageHeight * 0.25);
+
+		ctx.fillText("This is done by placing and activating inverters on the board",  centerX, MainGame.stageHeight * 0.5);
+
+		ctx.fillText("Click on a tile to open the quick-select menu",  centerX, MainGame.stageHeight * 0.75);
+		ctx.fillText("From here you will be able to place or remove inverters",  centerX, MainGame.stageHeight * 0.8);
+
+		ctx.fillText("Click and drag on a placed inverter to change its influence area",  centerX, MainGame.stageHeight * 0.85);
+
+		// Draw colours
+		var hex = new Hexagon (30, 0, MainGame.stageHeight * 0.4);
+		hex.setStroke(Colours.none, 0);
+
+		this.drawHex(hex, centerX - (MainGame.stageWidth * 0.16), "red");
+		this.drawHex(hex, centerX - (MainGame.stageWidth * 0.2), "cyan");
+
+		this.drawHex(hex, centerX + (MainGame.stageWidth * 0.02), "green");
+		this.drawHex(hex, centerX - (MainGame.stageWidth * 0.02), "purple");
+
+		this.drawHex(hex, centerX + (MainGame.stageWidth * 0.2), "blue");
+		this.drawHex(hex, centerX + (MainGame.stageWidth * 0.16), "yellow");
+
+		// Draw Icons
+		//drawLineIcon: function(centerPoint, canvasID, mainColour, secondaryColour){
+		Changers.drawLineIcon({x: centerX - (MainGame.stageWidth * 0.18), y: MainGame.stageHeight * 0.65}, MainGame.currentState, Colours.white, Colours.grey);
+		Changers.drawCircleIcon({x: centerX, y: MainGame.stageHeight * 0.65}, MainGame.currentState, Colours.white, Colours.grey);
+		Changers.drawRingIcon({x: centerX + (MainGame.stageWidth * 0.18), y: MainGame.stageHeight * 0.65}, MainGame.currentState, Colours.white, Colours.grey);
+
+		// Back button
+		ctx.fillStyle = Colours.red;
+		if (!this.atMenu && !this.moving)
+		{
+			// ctx.fillRect(centerX + (MainGame.stageWidth * 0.4), MainGame.stageHeight * 0.1, /*width*/MainGame.stageWidth * 0.1, /*height*/MainGame.stageHeight * 0.8);
+			if (Input.mousePosition.x >= 0 && Input.mousePosition.x <= MainGame.stageWidth * 0.1 &&
+				Input.mousePosition.y >= MainGame.stageHeight * 0.1 && Input.mousePosition.y <= MainGame.stageHeight * 0.9)
+			{
+				ctx.fillStyle = Colours.white;
+			}
+		}
+		ctx.fillRect(centerX - (MainGame.stageWidth * 0.5), MainGame.stageHeight * 0.1, /*width*/MainGame.stageWidth * 0.1, /*height*/MainGame.stageHeight * 0.8);
+
+		ctx.fillStyle = Colours.black;
+		ctx.font = "bold 50px Arial";
+		ctx.textAlign="center";
+		ctx.textBaseline = 'middle';
+
+		ctx.save();
+		// 	ctx.translate((MainGame.stageWidth * 0.4), MainGame.stageHeight * 0.5);
+		ctx.rotate(-Math.PI/2);
+		ctx.fillText("back to menu",  -(MainGame.stageWidth * 0.275), centerX - MainGame.stageHeight * 0.8);
+		ctx.restore();
+		//
+	},
+	drawHex: function(hex, xPoint, colour){
+		hex.setFill(Colours[colour]);
+		hex.center.x = xPoint;
+		hex.draw(MainGame.currentState);
+	},
+	move: function(){
+		this.moving = true;
+	},
+	moveBoard: function(){
+		if (!this.moving)
+		{
+			return;
+		}
+
+		var movmentModifier = 1 - Math.abs(this.gridCenter.x - this.maxSpeedX) / (MainGame.stageWidth * 0.57);
+
+		if (this.atMenu)
+		{
+			this.gridCenter.x -= this.moveSpeed * movmentModifier;
+			GameMap.gridCenter.x = this.gridCenter.x;
+		}
+		else
+		{
+			this.gridCenter.x += this.moveSpeed * movmentModifier;
+			GameMap.gridCenter.x = this.gridCenter.x;
+		}
+
+
+
+		if (this.atMenu) // moving towards the how to play area
+		{
+			if (this.gridCenter.x <= this.howToPlayCenterPoint.x)
+			{
+				this.gridCenter.x = this.howToPlayCenterPoint.x;
+				GameMap.gridCenter.x = this.gridCenter.x;
+
+				this.moving = false;
+				this.atMenu = false;
+			}
+		}
+		else
+		{
+			// Moving towards the main menu area
+			if (this.gridCenter.x >= MainGame.stageWidth / 2)
+			{
+				this.gridCenter.x = MainGame.stageWidth / 2;
+				GameMap.gridCenter.x = this.gridCenter.x;
+
+				this.moving = false;
+				this.atMenu = true;
+			}
+		}
+
+		this.updateTilePositions();
+	},
+	updateTilePositions: function(){
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				var centPoint = HexagonalGridSystem.gridCoordToPixelCoord(new Point (parseInt(row),parseInt(col)), this.gridCenter, this.hexRadius);
+				//Move the hexagons
+				this.tiles[row][col].center.x = centPoint.x;
+				this.tiles[row][col].center.y = centPoint.y;
+
+				if (parseInt(row) === 0 && parseInt(col) === 0)
+				{
+					this.buttonHexagons[0].center.x = centPoint.x;
+					this.buttonHexagons[0].center.y = centPoint.y;
+				}
+				else if (parseInt(row) === -1 && parseInt(col) === 0)
+				{
+					this.buttonHexagons[1].center.x = centPoint.x;
+					this.buttonHexagons[1].center.y = centPoint.y;
+				}
+				else if (parseInt(row) === 1 && parseInt(col) === -1)
+				{
+					this.buttonHexagons[2].center.x = centPoint.x;
+					this.buttonHexagons[2].center.y = centPoint.y;
+				}
+			}
+		}
+	},
+	deleteState: function() {
+		this.canvasElement = null;
+		this.boardSize = 3;
+		this.gridCenter = new Point(0,0);
+		this.hexRadius = 130;
+		this.tiles = [];
+		this.buttonHexagons = [];
+
+		this.moving = false;
+		this.atMenu = true;
+		this.moveSpeed = 75;
+		this.maxSpeedX = 0;
+	}
+};
+</script>
+        <script>
+// GameMap.js
+
+var GameMap = {
+	tiles: [],
+	hexRadius: 45,
+	boardSize: 8,
+	activeHex: null,
+	gridCenter: null,
+	fillColour: null,
+	lineColour: null,
+	backButtonColour: null,
+
+	stratDragPoint: new Point(999, 999),
+	changeSelection: false,
+
+	mouseOverDragTimer: null,
+	mouseOverAnimTimer: new Hexagon(0,0,0).invertAnimTime + 20,
+
+	loadingLevel: false,
+	clearingLevel: true,
+	fadeAlphaValue: 0,
+	fadeTime: 300,
+
+	showMenu: false,
+	hintHex: new Hexagon(0, 0, 0),
+	hintsToShow: 0,
+
+	create: function(){
+		console.log ("Testing create.");
+
+		this.gridCenter = new Point ((MainGame.stageWidth / 2), (MainGame.stageHeight / 2));
+		this.hexRadius = 45; // Redoing this as it was overwritten in the main menu
+
+		// Create the board
+		this.createBoard();
+		Changers.removeAllChangers();
+
+		// Set the hint hexagon styles
+		this.hintHex.setRadius(this.hexRadius);
+		this.hintHex.setFill(Colours.none);
+		this.hintHex.setStroke(Colours.white, 3);
+
+		if (LevelBuilder.currentLevel <= 5)
+		{
+			Message.startMessage();
+		}
+
+		this.clearBoard();
+		LevelBuilder.build(LevelData.getLevel(LevelBuilder.currentLevel));
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				if (this.tiles[row][col].getFill() !== Colours.darkGrey)
+				{
+					this.tiles[row][col].visible = true;
+				}
+			}
+		}
+		this.createBackground();
+	},
+	createBackground: function(){
+		MainGame.clearBackground();
+
+		var ctx = document.getElementById("background").getContext("2d");
+
+		// Add black background colour
+		ctx.fillStyle = Colours.black;
+		ctx.fillRect(0, 0, MainGame.stageWidth, MainGame.stageWidth);
+
+		// Add hexagons
+
+		for (var row in this.tiles)
+		{
+			var hexToDraw = new Hexagon(40, 0, 0);
+
+			for (var col in this.tiles[row])
+			{
+				if (parseInt(row) >= -8 && parseInt(row) <= 8)
+				{
+					var pixelCenter = HexagonalGridSystem.gridCoordToPixelCoord({x: parseInt(row), y: parseInt(col)}, this.gridCenter, this.hexRadius); //gridPoint, gridCenterPoint, radius
+					if (pixelCenter.y > -this.hexRadius && pixelCenter.y < MainGame.stageHeight + this.hexRadius)
+					{
+						hexToDraw.center = pixelCenter;
+						hexToDraw.radius = 40;
+						hexToDraw.setFill(Colours.none);
+						hexToDraw.setStroke(Colours.setAlpha(Colours.darkGrey, 0.65), 1);
+						hexToDraw.draw("background");
+					}
+				}
+			}
+		}
+
+		// Add target colour on sides
+		var tempLevelData = LevelData.getLevel(LevelBuilder.currentLevel);
+		if (tempLevelData.colours[0] === 1)
+		{
+			this.backButtonColour = Colours.setAlpha(Colours.red, 0.75);
+		}
+		else if (tempLevelData.colours[0] === 2)
+		{
+			this.backButtonColour = Colours.setAlpha(Colours.green, 0.75);
+		}
+		else if (tempLevelData.colours[0] === 3)
+		{
+			this.backButtonColour = Colours.setAlpha(Colours.blue, 0.75);
+		}
+	},
+	createBoard: function(){
+		this.fillColour = Colours.darkGrey;
+		this.lineColour = Colours.darken(this.fillColour);
+
+		var hexCount = 0;
+
+		for (var i = -this.boardSize; i <= this.boardSize; i++){
+			for (var j = -this.boardSize; j <= this.boardSize; j++)
+			{
+				var centPoint = HexagonalGridSystem.gridCoordToPixelCoord(new Point (i,j), this.gridCenter, this.hexRadius);
+				if (typeof this.tiles[i] === "undefined")
+				{
+					this.tiles[i] = [];
+				}
+				//Create the entire board
+				if ((centPoint.y > -this.hexRadius && centPoint.y < MainGame.stageHeight + this.hexRadius) && 
+					(centPoint.x > -this.hexRadius && centPoint.x < MainGame.stageWidth + this.hexRadius))
+				{
+					this.tiles[i][j] = new Hexagon(this.hexRadius - Math.ceil(this.hexRadius / 10), centPoint.x, centPoint.y);
+					this.tiles[i][j].setFill(this.fillColour);
+					this.tiles[i][j].setStroke(this.lineColour, Math.floor(this.hexRadius / 10));
+
+					// Hide the tiles on the edges
+					if ((centPoint.y < this.hexRadius || centPoint.y > MainGame.stageHeight - this.hexRadius) || 
+						(centPoint.x < this.hexRadius || centPoint.x > MainGame.stageWidth - this.hexRadius))
+					{
+						this.tiles[i][j].visible = false;
+					}
+
+					hexCount++;
+				}
+			}
+		}
+
+		console.log ("Hexagons: " + hexCount);
+	},
+	clearBoard: function(){
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				this.tiles[row][col].visible = false;
+				this.tiles[row][col].setFill(Colours.darkGrey);
+				this.tiles[row][col].setStroke(Colours.darken(Colours.darkGrey), this.tiles[row][col].strokeWidth);
+
+				this.tiles[row][col].tileData.inverted = false;
+			}
+		}
+	},
+	showBoard: function(){
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				if (this.tiles[row][col].getFill() !== Colours.darkGrey)
+				{
+					this.tiles[row][col].visible = true;
+				}
+			}
+		}
+	},
+	fade: function(){
+		if (this.loadingLevel)
+		{
+			var ctx = document.getElementById(MainGame.currentState).getContext("2d");
+
+			ctx.fillStyle = Colours.setAlpha(Colours.black, this.fadeAlphaValue);
+			ctx.fillRect(0, 0, MainGame.stageWidth, MainGame.stageHeight);
+		}
+	},
+	fadeCalculations: function(){
+		if (this.loadingLevel)
+		{
+			Input.disableMouse();
+
+			if (this.clearingLevel)
+			{
+				// Fading to black
+				this.fadeAlphaValue += MainGame.lastFrameTime / this.fadeTime;
+
+				if (this.fadeAlphaValue >= 1)
+				{
+					// Screen black
+					this.fadeAlphaValue = 1;
+
+					this.clearingLevel = false;
+					this.clearBoard();
+					Changers.removeAllChangers();
+					LevelBuilder.nextLevel();
+					this.createBackground();
+					Tutorial.resetMessage();
+					Message.startMessage();
+					this.showBoard();
+					this.hintsToShow = 0;
+				}
+			}
+			else
+			{
+				// Fading to game from black
+				this.fadeAlphaValue -= MainGame.lastFrameTime / this.fadeTime;
+
+				if (this.fadeAlphaValue <= 0.001)
+				{
+					// Clear screen
+					this.fadeAlphaValue = 0;
+					
+					this.clearingLevel = true;
+					this.loadingLevel = false;
+					Input.enableMouse();
+				}
+			}
+		}
+	},
+	checkPrimary: function(){
+		var allPrimaries = true;
+
+		for (var row in this.tiles)
+		{
+			for (var col in this.tiles[row])
+			{
+				if (this.tiles[row][col].visible && this.tiles[row][col].tileData.inverted)
+				{
+					// Check for a primary colour
+					allPrimaries = false;
+					// console.log ("Wrong tile: (" + row + ", " + col + ")");
+				}
+			}
+		}
+
+		return allPrimaries;
+	},
+	update: function(){
+		this.fadeCalculations();
+
+		if (typeof this.tiles[Input.mouseHexaGridPos.x] !== "undefined")
+		{
+			if (typeof this.tiles[Input.mouseHexaGridPos.x][Input.mouseHexaGridPos.y] !== "undefined")
+			{
+				this.onMouseOver(this.tiles[Input.mouseHexaGridPos.x][Input.mouseHexaGridPos.y]);
+			}
+		}
+
+		for (var hexRow in this.tiles)
+		{
+			for (var hex in this.tiles[hexRow])
+			{
+				if ((parseInt(hexRow) !== Input.mouseHexaGridPos.x || parseInt(hex) !== Input.mouseHexaGridPos.y) &&
+					this.tiles[hexRow][hex].mouseOver === true)
+				{
+					this.onMouseOut(this.tiles[hexRow][hex]);
+				}
+			}
+		}
+
+		Colours.pulse(750);
+		Changers.update();
+	},
+	render: function(canvasID){
+		this.drawHints();
+
+		for (var hexRow in this.tiles){
+			for (var hex in this.tiles[hexRow])
+			{
+				this.tiles[hexRow][hex].draw(MainGame.currentState);
+			}
+		}
+
+		Changers.draw();
+		this.drawButtons();
+		Tutorial.draw();
+		Message.draw();
+		this.fade();
+		this.drawMenu();
+	},
+	drawButtons: function(){
+		var ctx = document.getElementById(MainGame.currentState).getContext("2d");
+
+		// Menu button
+		if (Input.mousePosition.x > 0 && Input.mousePosition.x < 50 &&
+			Input.mousePosition.y > 0 && Input.mousePosition.y < 50 &&
+			!this.changeSelection && !Message.active)
+		{
+			ctx.strokeStyle = Colours.lighten(this.backButtonColour);
+		}
+		else
+		{
+			ctx.strokeStyle = this.backButtonColour;
+		}
+		ctx.lineWidth = 4;
+		ctx.lineCap = "round";
+		ctx.beginPath();
+		ctx.moveTo(10,10);
+		ctx.lineTo(40,10);
+		ctx.stroke();
+
+		ctx.beginPath();
+		ctx.moveTo(10,20);
+		ctx.lineTo(40,20);
+		ctx.stroke();
+
+		ctx.beginPath();
+		ctx.moveTo(10,30);
+		ctx.lineTo(40,30);
+		ctx.stroke();
+
+		// Hint button
+		//        ctx.fillText(((LevelData.getLevel(LevelBuilder.currentLevel).hints.length / 2) - this.hintsToShow), MainGame.stageWidth / 2, 325);
+
+		if (Input.mousePosition.x >= 934 && Input.mousePosition.x <= 1014 &&
+			Input.mousePosition.y >= 10 && Input.mousePosition.y <= 50 &&
+			!this.changeSelection && !Message.active)
+		{
+			ctx.fillStyle = Colours.lighten(Colours.setAlpha(this.backButtonColour, 1));
+		}
+		else
+		{
+			ctx.fillStyle = Colours.setAlpha(this.backButtonColour, 1);
+		}
+		ctx.strokeStyle = Colours.darken(Colours.setAlpha(this.backButtonColour, 1));
+
+		ctx.strokeRect(934, 10, 80, 40);
+		ctx.fillRect(934, 10, 80, 40);
+
+		ctx.font = "bold 20px Arial";
+		ctx.fillStyle = Colours.black;
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+
+		ctx.fillText("Hint (" + ((LevelData.getLevel(LevelBuilder.currentLevel).hints.length / 2) - this.hintsToShow) + ")", 974, 30);
+	},
+	drawMenu: function(){
+		if (!this.showMenu)
+		{
+			return;
+		}
+		// Greyed out background
+		var ctx = document.getElementById(MainGame.currentState).getContext("2d");
+
+		// Grey background
+		ctx.fillStyle = Colours.setAlpha(Colours.black, 0.7);
+		ctx.fillRect(0, 0, MainGame.stageWidth, MainGame.stageWidth);
+
+		// Block
+		ctx.strokeStyle = Colours.setAlpha(Colours.grey, 0.5);
+        ctx.fillStyle = Colours.setAlpha(Colours.darkGrey, 0.8);
+        ctx.lineWidth = 3;
+
+		ctx.fillRect(306, 75, 412, 375);
+		ctx.strokeRect(306, 75, 412, 375);
+
+		// Buttons
+		ctx.fillStyle = Colours.setAlpha(Colours.blue, 0.5);
+		if(Input.mousePosition.x >= 310 && Input.mousePosition.x <= 714)
+		{
+			if (Input.mousePosition.y >= 195 && Input.mousePosition.y <= 255) // Main menu
+			{
+				ctx.fillRect(310, 195, 404, 60);
+			}
+			else if (Input.mousePosition.y >= 270 && Input.mousePosition.y <= 330) // restart level
+			{
+				ctx.fillRect(310, 270, 404, 60);
+			}
+			else if (Input.mousePosition.y >= 345 && Input.mousePosition.y <= 405) // give me a hint
+			{
+				ctx.fillRect(310, 345, 404, 60);
+			}
+		}
+
+		ctx.font = "50px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "center";
+		ctx.textBaseline = 'top';
+
+		ctx.fillText("level " + LevelBuilder.currentLevel + " of 15", MainGame.stageWidth / 2, 100);
+
+		ctx.font = "40px Arial";
+
+		ctx.fillText("main menu", MainGame.stageWidth / 2, 200);
+		ctx.fillText("restart level", MainGame.stageWidth / 2, 275);
+		ctx.fillText("resume game", MainGame.stageWidth / 2, 350);
+
+	},
+	drawHints: function(){
+		//
+		if (this.hintsToShow > 0)
+		{
+			for (var i = 1; i <= this.hintsToShow; i++)
+			{
+				console.log ("Show hint number " + this.hintsToShow);
+				//externalGridCoordToPixelCoord: function(gridPoint, gridCenterPoint, radius)
+				this.hintHex.center = HexagonalGridSystem.externalGridCoordToPixelCoord(LevelData.getHintPosition(i), this.gridCenter, this.hexRadius);
+				this.hintHex.draw(MainGame.currentState);
+			}
+		}
+	},
+	onMouseOver: function(tile){
+		if (!tile.mouseOver && !tile.animating)
+        {
+            tile.mouseOver = true;
+            if (!Changers.active && !this.changeSelection && !Message.active && !this.showMenu)
+            {
+                Motion.strokeFade(tile, Colours.white, tile.animationTime / 2);
+            }
+        }
+	},
+	onMouseOut: function(tile){
+		if (tile.mouseOver &&  !tile.animating)
+        {
+            tile.mouseOver = false;
+            if (!Changers.active)
+            {
+                Motion.strokeFade(tile, Colours.darken(tile.getFill()), tile.animationTime);
+            }
+        }
+	},
+	onClick: function(tile){
+		console.log (Input.mouseHexaGridPos);
+		if (!Message.active && !this.showMenu)
+		{
+			if (Input.mousePosition.x > 0 && Input.mousePosition.x < 50 &&
+				Input.mousePosition.y > 0 && Input.mousePosition.y < 50 && !this.showMenu)
+			{
+				// Main menu button
+				// MainGame.startState("mainMenu");
+				Changers.active = false;
+				this.showMenu = true;
+			}
+			// Hint button
+			else if (Input.mousePosition.x >= 934 && Input.mousePosition.x <= 1014 &&
+					Input.mousePosition.y >= 10 && Input.mousePosition.y <= 50)
+			{
+				// Clicked on hint button
+				console.log ("Give me a hint");
+				this.hintsToShow++;
+
+				if (LevelData.getHintPosition(this.hintsToShow).x === 99)
+				{
+					this.hintsToShow--;
+				}
+
+				this.showMenu = false;
+			}
+
+			Changers.onClick();
+			// this.checkVictoryConditions();
+		}
+		else if (this.showMenu)
+		{
+			if(Input.mousePosition.x >= 310 && Input.mousePosition.x <= 714)
+			{
+				if (Input.mousePosition.y >= 195 && Input.mousePosition.y <= 255) // Main menu
+				{
+					MainGame.startState("mainMenu");
+				}
+				else if (Input.mousePosition.y >= 270 && Input.mousePosition.y <= 330) // restart level
+				{
+					LevelBuilder.currentLevel--;
+					this.showMenu = false;
+					this.loadNextLevel();
+				}
+				else if (Input.mousePosition.y >= 345 && Input.mousePosition.y <= 405) // resume game
+				{
+					this.showMenu = false;
+				}
+			}
+		}
+		else
+		{
+			Message.destroyMessage();
+		}
+		Tutorial.nextMessage();
+	},
+	onMouseDragStart: function(){
+		this.mouseOverDragTimer = MainGame.timeNow();
+		// console.log ("Start Drag");
+		// This function needs to be greatly refined
+		this.stratDragPoint.equals(Input.mouseHexaGridPos);
+
+		// Is there a placer where the dragging started?
+		if (Changers.isChangerAt(this.stratDragPoint) && !Changers.active)
+		{
+			// console.log ("Need to start playing with the selection");
+			this.changeSelection = true;
+		}
+	},
+	onMouseDrag: function(tile){
+		// Is there a placer where the dragging started?
+		if (this.changeSelection)
+		{
+			// console.log ("Changing selection");
+			// First I need to invert the current influenced area
+			Changers.updateSelection(this.stratDragPoint);
+		}
+		else
+		{
+			console.log ("Now Dragging");
+		}
+
+	},
+	onMouseDragStop: function(){
+		// console.log ("Stop Drag");
+		if (this.changeSelection)
+		{
+			this.mouseOverDragTimer = MainGame.timeNow();
+			Changers.commitSelection();
+			this.changeSelection = false;
+		}
+		
+		this.stratDragPoint = new Point(999, 999);
+		
+		this.checkVictoryConditions();
+		Tutorial.nextMessage();
+	},
+	tileAtPoint: function(pixelPoint){
+		var gridPoint = HexagonalGridSystem.pixelCoordToGridCoord(pixelPoint, this.gridCenter, this.hexRadius);
+
+		if (this.validTile(gridPoint))
+		{
+			return this.tiles[gridPoint.x][gridPoint.y];
+		}
+		else
+		{
+			console.log ("ERROR: invalid tile at point, returnig null");
+			return null;
+		}
+	},
+	setActiveHexagon: function(gridPoint){
+		if (this.validTile(gridPoint))
+		{
+			this.activeHex = this.tiles[gridPoint.x][gridPoint.y];
+		}
+		else
+		{
+			console.log ("ERROR: Could not set active hexagon at " + gridPoint.x + " ," + gridPoint.y);
+		}
+	},
+	getActiveHexagonGridPoint: function(){
+		if (this.activeHex !== null)
+		{
+			return this.pixelCoordToGridCoord(this.activeHex.center);
+		}
+	},
+	clearActiveHexagon: function(){
+		this.activeHex = null;
+	},
+	validTile: function(tileIndexPoint){
+		if (typeof this.tiles[tileIndexPoint.x] !== "undefined")
+		{
+			if (typeof this.tiles[tileIndexPoint.x][tileIndexPoint.y] !== "undefined")
+			{
+				return true;
+			}
+		}
+
+		return false;
+	},
+	pixelCoordToGridCoord: function(pixelPoint){
+		return HexagonalGridSystem.pixelCoordToGridCoord(pixelPoint, this.gridCenter, this.hexRadius);
+	},
+	loadNextLevel: function(){
+		if (LevelData.validLevel(LevelBuilder.currentLevel + 1))
+		{
+			this.loadingLevel = true;
+		}
+		else
+		{
+			// No more levels
+			LevelBuilder.currentLevel = 1;
+			Tutorial.completed = false;
+			MainGame.startState("mainMenu");
+		}
+	},
+	checkVictoryConditions: function(){
+		if (this.checkPrimary())
+		{
+			console.log ("Victory conditions met - Level complete");
+			// show notification
+			// then on click load next level
+			Message.completeMessage();
+		}
+	},
+	deleteState: function() {
+	this.tiles = [];
+	this.hexRadius = 45;
+	this.boardSize = 8;
+	this.activeHex = null;
+	this.gridCenter = null;
+	this.fillColour = null;
+	this.lineColour = null;
+
+	this.stratDragPoint = new Point(999, 999);
+	this.changeSelection = false;
+
+	this.mouseOverDragTimer = null;
+	this.mouseOverAnimTimer = new Hexagon(0,0,0).invertAnimTime + 20;
+
+	this.loadingLevel = false;
+	this.clearingLevel = true;
+	this.frameDelayCount = 0;
+	this.animClearRow = -7;
+	this.animClearCol = 7;
+	this.showMenu = false;
+	this.hintsToShow = 0;
+	}
+};
+</script>
+        <script>
+// Selection.js
+
+var Selection = {
+	// selected tiles
+	tiles: [],
+	maxCircleSize: 2,
+	lastValidLineType: ["moveUp", "up"],
+
+	black: function(){
+		for (var tile in this.tiles)
+		{
+			this.tiles[tile].setFill("rgba(0,0,0,1)");
+		}
+	},
+	// Type is an intager:
+	//  1 == line
+	//  2 == circle
+	//  3 == ring
+	selectByType: function(gridStartPoint, gridDestinationPoint, type){
+		if (type === 1)
+		{
+			this.selectLine(gridStartPoint, gridDestinationPoint);
+		}
+		else if (type === 2)
+		{
+			this.selectCircle(gridStartPoint, gridDestinationPoint);
+		}
+		else if (type === 3)
+		{
+			this.selectRing(gridStartPoint, gridDestinationPoint);
+		}
+	},
+	selectLine: function(gridStartPoint, gridDestinationPoint){
+		// Set first tile
+		this.tiles[this.tiles.length] = GameMap.tiles[gridStartPoint.x][gridStartPoint.y];
+		// Start with up direction
+		var activePoint = GameMap.pixelCoordToGridCoord(this.tiles[0].center);
+		var testPoint = new Point(activePoint.x, activePoint.y);
+		var mainDirection = "moveUp";
+		var secondaryDirection = "up";
+
+		if (activePoint.x === gridDestinationPoint.x) // Vertical line
+		{
+			if (activePoint.y > gridDestinationPoint.y) // Line goes up
+			{
+				mainDirection = "moveUp";
+				secondaryDirection = "up";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+			else if (activePoint.y < gridDestinationPoint.y) // Line goeds down
+			{
+				mainDirection = "moveDown";
+				secondaryDirection = "up";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+		}
+		else if (activePoint.y === gridDestinationPoint.y) //Left up, right down line
+		{
+			if (activePoint.x > gridDestinationPoint.x) // Left up
+			{
+				mainDirection = "moveLeft";
+				secondaryDirection = "up";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+			else if (activePoint.x < gridDestinationPoint.x) // Right down
+			{
+				mainDirection = "moveRight";
+				secondaryDirection = "down";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+		}
+		else if (gridDestinationPoint.x - activePoint.x === activePoint.y - gridDestinationPoint.y) //Right up, left down line
+		{
+			if(activePoint.x < gridDestinationPoint.x) // Right up
+			{
+				mainDirection = "moveRight";
+				secondaryDirection = "up";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+			else if (activePoint.x > gridDestinationPoint.x) // Left down
+			{
+				mainDirection = "moveLeft";
+				secondaryDirection = "down";
+				this.lastValidLineType = [mainDirection, secondaryDirection];
+			}
+		}
+		else
+		{
+			if (GameMap.changeSelection && Input.dragging)
+			{
+				mainDirection = this.lastValidLineType[0];
+				secondaryDirection = this.lastValidLineType[1];
+			}
+		}
+
+		// Now I need to add the selected tiles to the array
+		do {
+			testPoint = Navigation[mainDirection](testPoint, secondaryDirection);
+
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		} while (GameMap.validTile(testPoint));
+	},
+	selectCircle: function(gridStartPoint, gridDestinationPoint){
+		// Set the first selection
+		this.tiles[this.tiles.length] = GameMap.tiles[gridStartPoint.x][gridStartPoint.y];
+		var midPoint = GameMap.pixelCoordToGridCoord(this.tiles[0].center);
+
+		// Max circle size (distance from origin)
+		var distanceToPoint = HexagonalGridSystem.distance(midPoint, gridDestinationPoint);
+		if (distanceToPoint > this.maxCircleSize) // Can not have a biger selection than the max
+		{
+			distanceToPoint = this.maxCircleSize;
+		}
+		else if (distanceToPoint === 0) // can not have only one tile selected
+		{
+			distanceToPoint = 1;
+		}
+
+		// Fill selection array according to size
+		var numberOfRuns = distanceToPoint;
+		for (var i = 0; i < numberOfRuns; i++)
+		{
+			this.addRingToSelection(midPoint, distanceToPoint);
+
+			distanceToPoint--;
+		}
+	},
+	selectRing: function(gridStartPoint, gridDestinationPoint){
+		// Set the first selection
+		this.tiles[this.tiles.length] = GameMap.tiles[gridStartPoint.x][gridStartPoint.y];
+		var midPoint = GameMap.pixelCoordToGridCoord(this.tiles[0].center);
+
+		// Max circle size (distance from origin)
+		var distanceToPoint = HexagonalGridSystem.distance(midPoint, gridDestinationPoint);
+		// console.log ("Distance = " + distanceToPoint);
+
+		if (distanceToPoint < 2) // can only select rings that are 2 or more away.
+		{
+			distanceToPoint = 2;
+		}
+
+		this.addRingToSelection(midPoint, distanceToPoint);
+	},
+	addRingToSelection: function (ringMidPoint, distanceToPoint){
+		// get the starting point
+		var startPoint = new Point(ringMidPoint.x, ringMidPoint.y - distanceToPoint);
+		var testPoint = new Point(startPoint.x, startPoint.y);
+
+		if (GameMap.validTile(testPoint))
+		{
+			this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+		}
+
+		var j = distanceToPoint;
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveLeft(testPoint, "down");
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveDown(testPoint);
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveRight(testPoint, "down");
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveRight(testPoint, "up");
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveUp(testPoint);
+			if (GameMap.validTile(testPoint))
+			{
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+
+		for (j = distanceToPoint; j > 0; j--)
+		{
+			testPoint = Navigation.moveLeft(testPoint, "up");
+			if (GameMap.validTile(testPoint) && testPoint.x !== startPoint.x)
+			{
+				// console.log ("Returning to starting point.");
+				this.tiles[this.tiles.length] = GameMap.tiles[testPoint.x][testPoint.y];
+			}
+		}
+	},
+	// Clear the current selection
+	clearSelection: function(){
+		this.tiles = [];
+	}
+};
+</script>
+        <script>
+// Changers.js
+
+// Requires Selection.js
+
+var Changers = {
+	active: false,
+	visualHex: null,
+	blockPosition: null,
+	activeHexIndexs: null,
+	menuWidth: 280,
+	menuHeight: 100,
+	buttonOffset: 10,
+	buttonWidth: 0,
+	buttonHeight: 0,
+	mouseOverButton: 0,
+	mouseOverSelectionPulse: 0,
+
+	placedChangers: [],
+
+	maxCircleSize: 2,
+
+	availableChangers: [0,0,0], // lines, circles and rings
+
+	menuColours: {
+		blockFill: Colours.grey,
+		blockStroke: Colours.white,
+		buttonFill: Colours.darken(Colours.grey),
+		buttonStroke: Colours.black
+	},
+
+	changerData: {
+		colour: ["rgba(255,0,0,1)", "rgba(0,255,0,1)", "rgba(0,0,255,1)"],
+		mainColour: "",
+		secondaryColour: "",
+		radius: Math.round(GameMap.hexRadius / 2.5),
+
+		selectionIndex: -1,
+		currentChangerType: 0,
+		activeHexChangerIndex: -1,
+
+		// selectionTestPoint: null
+	},
+
+	init: function(){
+		this.buttonWidth = (this.menuWidth - (4 * this.buttonOffset)) / 3;
+		this.buttonHeight = this.menuHeight - (2 * this.buttonOffset);
+	},
+	createMenu: function(){
+		if (!this.active)
+		{
+			this.active = true;
+			GameMap.setActiveHexagon(Input.mouseHexaGridPos);
+			for (var hexTile in this.placedChangers)
+			{
+				var tileGridPos = GameMap.pixelCoordToGridCoord(this.placedChangers[hexTile].center);
+				var activeHexGridPoint = GameMap.getActiveHexagonGridPoint();
+
+				if (tileGridPos.x === activeHexGridPoint.x && tileGridPos.y === activeHexGridPoint.y)
+				{
+					console.log ("Changer index on active hex: " + hexTile);
+					this.changerData.activeHexChangerIndex = parseInt(hexTile);
+				}
+			}
+
+			this.setPosition();
+		}
+	},
+	update: function(){
+		this.mouseOverButton = 0;
+
+		for (var i = 1; i <= 3; i++)
+		{
+			if (this.pointOverButton(Input.mousePosition, i))
+			{
+				this.mouseOverButton = i;
+			}
+		}
+		this.pulseSelectedTiles();
+	},
+	draw: function(){
+		this.drawChangers(MainGame.currentState);
+		this.drawInvertorInfo(MainGame.currentState);
+		
+		if (this.active)
+		{
+			this.drawBlock(MainGame.currentState);
+			this.drawButtons(MainGame.currentState);
+		}
+	},
+	drawInvertorInfo: function(canvasID){
+		// Show how many invertors are available
+
+		// Use the following functions to draw these
+		// drawIconType: function(type, centerPoint, canvasID, mainColour, secondaryColour)
+		// drawButtonText: function(buttonNumber, textPoint, canvasID) //Text is aligned: right, bottom
+		for (var i = 1; i <= 3; i++)
+		{
+			var yPos = (MainGame.stageHeight / 2) + ((i - 2) * 75);
+			// yPos = (MainGame.stageHeight / 2);
+			this.drawIconType(i, {x: 985, y: yPos}, canvasID, Colours.grey, Colours.darkGrey);// Colours.darkGrey, Colours.grey);
+			this.drawButtonText(i, {x: 950, y: yPos + 11}, canvasID);
+		}
+	},
+	drawBlock: function(canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		// Menu block
+		ctx.strokeStyle = this.menuColours.blockStroke;
+        ctx.fillStyle = this.menuColours.blockFill;
+        ctx.lineWidth = 4;
+
+		ctx.fillRect(this.blockPosition.x, this.blockPosition.y, this.menuWidth, this.menuHeight);
+		ctx.strokeRect(this.blockPosition.x, this.blockPosition.y, this.menuWidth, this.menuHeight);
+	},
+	drawButtons: function(canvasID){
+		// TODO: Refine this
+		for (var i = 1; i <= 3; i++)
+		{
+			// mouse if over the buton and that type has available changers
+			if (this.mouseOverButton === i && this.availableChangers[i - 1] > 0)
+			{
+				this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.lightBurntGreen, i);
+			}
+			// No more of this type available, and there is a changer on active hex
+			else if (this.availableChangers[i - 1] === 0 && this.changerData.activeHexChangerIndex >= 0)
+			{
+				// Clicking will give a changer back, and the mouse is over it
+				if (this.placedChangers[this.changerData.activeHexChangerIndex].tileData.changerType === i &&
+					this.mouseOverButton === i)
+				{
+					this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.burntCyan, i);
+				}
+				// Clicking on the button will get one back but the mouse not over it
+				else if (this.placedChangers[this.changerData.activeHexChangerIndex].tileData.changerType === i)
+				{
+					this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.burntBlue, i);
+				}
+				// Clicking on the button will not get one back
+				else
+				{
+					this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.burntRed, i);
+				}
+			}
+			// Clicking on the button will not get one back (Same situation as case above)
+			else if (this.availableChangers[i - 1] === 0)
+			{
+				this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.burntRed, i);
+			}
+			// Default button state
+			else
+			{
+				this.drawButton(canvasID, this.menuColours.buttonStroke, Colours.burntGreen, i);
+			}
+		}
+	},
+	drawButton: function(canvasID, stokeColour, fillColour, buttonNumber){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.strokeStyle = stokeColour; //this.menuColours.buttonStroke;
+        ctx.fillStyle = fillColour; //this.menuColours.buttonFill;
+        ctx.lineWidth = 2;
+
+		ctx.fillRect(this.blockPosition.x + this.buttonOffset + ((this.buttonOffset + this.buttonWidth) * (buttonNumber - 1)), this.blockPosition.y + this.buttonOffset, this.buttonWidth, this.buttonHeight);
+		ctx.strokeRect(this.blockPosition.x + this.buttonOffset + ((this.buttonOffset + this.buttonWidth) * (buttonNumber - 1)), this.blockPosition.y + this.buttonOffset, this.buttonWidth, this.buttonHeight);
+
+		var buttonCenter = {x: (this.blockPosition.x + this.buttonOffset + ((this.buttonOffset + this.buttonWidth) * (buttonNumber - 1))) + (this.buttonWidth / 2),
+							y: (this.blockPosition.y + this.buttonOffset) + (this.buttonHeight / 2)};
+
+		// Draw the button icon
+		this.drawIconType(buttonNumber, buttonCenter, canvasID, Colours.white, Colours.grey);
+
+		// Draw the text indicating the number of changers left to place
+		this.drawButtonText(buttonNumber, {x: buttonCenter.x + this.buttonWidth / 2.15, y: buttonCenter.y + this.buttonHeight / 2.15}, canvasID);
+	},
+	drawButtonText: function(buttonNumber, textPoint, canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+
+		ctx.font = "20px Arial";
+		ctx.fillStyle = Colours.white;
+		ctx.textAlign = "right";
+		ctx.textBaseline = 'bottom';
+
+		for (var i = 1; i <= 3; i++)
+		{
+			ctx.fillText(this.availableChangers[buttonNumber - 1], textPoint.x, textPoint.y);
+		}
+	},
+	drawChangers: function(canvasID){
+		// Creating the icons
+
+
+		if (this.placedChangers.length > 0)
+		{
+			for (var hex in this.placedChangers)
+			{
+				this.drawIcon(this.placedChangers[hex], canvasID);
+			}
+		}
+	},
+	drawIcon: function (changer, canvasID){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+		var drawColour = "rgba(255,255,255,1)";
+		var secondaryColour = Colours.grey;
+
+		if (!changer.tileData.changerActive)
+		{
+			drawColour = Colours.black;
+			secondaryColour = Colours.darkGrey;
+		}
+
+		if (changer.tileData.changerType === 1)
+		{
+			this.drawLineIcon(changer.center, canvasID, drawColour, secondaryColour);
+		}
+		else if (changer.tileData.changerType === 2)
+		{
+			this.drawCircleIcon(changer.center, canvasID, drawColour, secondaryColour);
+		}
+		else if (changer.tileData.changerType === 3)
+		{
+			this.drawRingIcon(changer.center, canvasID, drawColour, secondaryColour);
+		}
+	},
+	drawIconType: function(type, centerPoint, canvasID, mainColour, secondaryColour){
+		if (type === 1)
+		{
+			this.drawLineIcon(centerPoint, canvasID, mainColour, secondaryColour);
+		}
+		else if (type === 2)
+		{
+			this.drawCircleIcon(centerPoint, canvasID, mainColour, secondaryColour);
+		}
+		else if (type === 3)
+		{
+			this.drawRingIcon(centerPoint, canvasID, mainColour, secondaryColour);
+		}
+	},
+	drawLineIcon: function(centerPoint, canvasID, mainColour, secondaryColour){
+		var ctx = document.getElementById(canvasID).getContext("2d");
+		var centerHex = new Hexagon(this.changerData.radius, centerPoint.x, centerPoint.y);
+
+		centerHex.setFill(mainColour);
+		centerHex.setStroke(Colours.none);
+		centerHex.draw(canvasID);
+
+		ctx.fillStyle = secondaryColour;
+		ctx.fillRect(centerHex.center.x - (this.changerData.radius / 2), centerHex.center.y - (this.changerData.radius * 1.65), centerHex.radius, centerHex.radius * 0.6);
+	},
+	drawCircleIcon: function(centerPoint, canvasID, mainColour, secondaryColour){
+		var centerHex = new Hexagon(Math.round(this.changerData.radius * (2 / 3)), centerPoint.x, centerPoint.y);
+		var centerHex2 = new Hexagon(Math.round(this.changerData.radius * (2 / 3)) * 2.5, centerPoint.x, centerPoint.y);
+
+		centerHex2.setFill(secondaryColour);
+		centerHex2.setStroke(Colours.none);
+		centerHex2.draw(canvasID);
+
+		centerHex.setFill(mainColour);
+		centerHex.setStroke(Colours.none);
+		centerHex.draw(canvasID);
+	},
+	drawRingIcon: function(centerPoint, canvasID, mainColour, secondaryColour){
+		var centerHex = new Hexagon(Math.round(this.changerData.radius * (2 / 3)), centerPoint.x, centerPoint.y);
+		var centerHex2 = new Hexagon(Math.round(this.changerData.radius * (2 / 3)) * 2, centerPoint.x, centerPoint.y);
+
+		centerHex2.setFill(Colours.none);
+		centerHex2.setStroke(secondaryColour, 6);
+		centerHex2.draw(canvasID);
+
+		centerHex.setFill(mainColour);
+		centerHex.setStroke(Colours.none);
+		centerHex.draw(canvasID);
+	},
+	onClick: function(){
+		if (!this.active)
+		{
+			if (GameMap.validTile(Input.mouseHexaGridPos) && GameMap.tiles[Input.mouseHexaGridPos.x][Input.mouseHexaGridPos.y].visible)
+			{
+				// Create the menue
+				this.createMenu();
+			}
+		}
+		else
+		{ // this.active === true
+			if (!this.pointOverMenu(Input.mousePosition)) // Mouse not over this menu
+			{
+				this.destroyMenu();
+			}
+		}
+
+		this.menuButtonClick();
+	},
+	menuButtonClick: function(){
+		if (this.mouseOverButton !== 0)
+		{
+			this["button" + this.mouseOverButton]();
+
+			this.clearPulsingTiles();
+			var destroy = false;
+			if (this.availableChangers[this.mouseOverButton - 1] > 0)
+			{
+				this.destroyMenu();
+			}
+		}
+	},
+	button1: function(){
+		this.tryToPlace(1);
+	},
+	button2: function(){
+		this.tryToPlace(2);
+	},
+	button3: function(){
+		this.tryToPlace(3);
+	},
+	setChangerData: function(changerIndex, placerType, placerPoint){
+		if (typeof placerPoint === "undefined")
+		{
+			placerPoint = GameMap.getActiveHexagonGridPoint();
+		}
+		this.placedChangers[changerIndex].tileData.changerType = placerType;
+		this.placedChangers[changerIndex].tileData.changerPoint = placerPoint;
+	},
+	tryToPlace: function(type){
+		//Get the place where we want to place the changer
+		var gridPointToPlace = GameMap.getActiveHexagonGridPoint();
+
+		// Store the index of the changer in this variable if needed
+		var occupiedIndex = -1;
+		var spotAvailable = true;
+		var destroy = false;
+
+		if (this.placedChangers.length > 0)
+		{
+			// there are changers on the board, check to see if there is one on the spot we want to use
+			for (var hex in this.placedChangers)
+			{
+				var hexGridPoint = GameMap.pixelCoordToGridCoord(this.placedChangers[hex].center);
+				if (gridPointToPlace.x === hexGridPoint.x && gridPointToPlace.y === hexGridPoint.y)
+				{
+					// Found a tile on the spot we want to use
+					occupiedIndex = parseInt(hex);
+
+					if (this.placedChangers[occupiedIndex].tileData.changerType === type) // The changer we want to place is the same as the one in this space
+					{
+						// simply remove this changer
+						console.log ("Removing the changer of same type.");
+						spotAvailable = false;
+						this.remove(occupiedIndex);
+						// Break out of the loop
+						break;
+					}
+					else // The changer we want to place is of a different type, therefore replace it
+					{
+						if (this.availableChangers[type - 1] > 0)
+						{
+							// First remove the one in this spot
+							this.remove(occupiedIndex);
+							destroy = true;
+						}
+						else
+						{
+							this.destroyMenu();
+							spotAvailable = false;
+						}
+						// Break out of the loop
+						break;
+					}
+				}
+			}
+		}
+		
+		if (spotAvailable)
+		{
+			// The spot where we want to add the changer is open
+			// Add the changer
+			if (this.availableChangers[type - 1] > 0)
+			{
+				destroy = true;
+			}
+			this.place(type);
+			if (destroy)
+			{
+				this.destroyMenu();
+			}
+		}
+
+
+	},
+	place: function(type){
+		// check to see if there are any changers available
+		if (this.availableChangers[type - 1] > 0)
+		{
+			// There are changers available, remove one
+			this.availableChangers[type - 1]--;
+			// Add a changer of that type to the active hex
+			this.placedChangers[this.placedChangers.length] = new Hexagon(this.changerData.radius, GameMap.activeHex.center.x, GameMap.activeHex.center.y);
+			this.placedChangers[this.placedChangers.length - 1].setFill(this.changerData.colour[type - 1]);
+			this.placedChangers[this.placedChangers.length - 1].setStroke(Colours.darken(this.placedChangers[this.placedChangers.length - 1].getFill()), Math.floor(GameMap.hexRadius / 5));
+			this.setChangerData(this.placedChangers.length - 1, type);
+			// The changers are not active on placement and needs to be activated by dragging
+			this.placedChangers[this.placedChangers.length - 1].tileData.changerActive = false;
+		}
+		else
+		{
+			console.log ("There are no more changers of type " + type + " available.");
+		}
+	},
+	remove: function(index){
+		if (index < 0 || index > this.placedChangers.length)
+		{
+			console.log ("ERROR: Changers.remove(" + index + "); - " + index + " is not a valid index.");
+			return;
+		}
+
+		var updatedChangers = [];
+		
+		// invert this placer's influence area
+		// Start by making the propper selection if the changer is active
+		if (this.placedChangers[index].tileData.changerActive)
+		{
+			switch (this.placedChangers[index].tileData.changerType)
+			{
+				case 1:
+					// line
+					this.invertLine(this.placedChangers[index].tileData.changerPoint);
+					break;
+				case 2:
+					// circle
+					this.invertCircle(this.placedChangers[index].tileData.changerPoint);
+					break;
+				case 3:
+					// ring
+					this.invertRing(this.placedChangers[index].tileData.changerPoint);
+					break;
+				default:
+					// ERROR
+					console.log ("ERROR: " + this.placedChangers[index].tileData.changerType + " is not a valid placer type");
+					break;
+			}
+		}
+
+		// Now remove this hexagon from the list of changers
+		if (this.placedChangers.length > 0)
+		{
+			var tempIndex = 0;
+			for (var i = 0; i < this.placedChangers.length; i++)
+			{
+				if (i !== index)
+				{
+					updatedChangers[tempIndex] = this.placedChangers[i];
+					tempIndex++;
+				}
+				console.log ("Lenght of the updated array: " + updatedChangers.length);
+			}
+		}
+
+		this.availableChangers[this.placedChangers[index].tileData.changerType - 1]++;
+		this.placedChangers = updatedChangers;
+		console.log (this.placedChangers);
+	},
+	isChangerAt: function(testPoint){
+		var changerFound = false;
+
+		for (var changer in this.placedChangers)
+		{
+			var changerGridPoint = HexagonalGridSystem.pixelCoordToGridCoord(this.placedChangers[changer].center, GameMap.gridCenter, GameMap.hexRadius);
+
+			if (testPoint.x === changerGridPoint.x && testPoint.y === changerGridPoint.y)
+			{
+				changerFound = true;
+			}
+		}
+
+		return changerFound;
+	},
+	invertLine: function(gridPoint){
+		Selection.selectLine(GameMap.getActiveHexagonGridPoint(), gridPoint);
+
+		this.invertSelected();
+		this.clearPulsingTiles();
+	},
+	invertCircle: function(gridPoint){
+		Selection.selectCircle(GameMap.getActiveHexagonGridPoint(), gridPoint);
+
+		this.invertSelected();
+		this.clearPulsingTiles();
+	},
+	invertRing: function(gridPoint){
+		Selection.selectRing(GameMap.getActiveHexagonGridPoint(), gridPoint);
+
+		this.invertSelected();
+		this.clearPulsingTiles();
+	},
+	updateSelection: function(placerToUpdatePoint){
+		// Step one, get the placer
+		var selectionType = "";
+		var selectionFunction = "";
+
+		if (this.changerData.currentChangerType === 1)
+		{
+			selectionType = "Line";
+		}
+		else if (this.changerData.currentChangerType === 2)
+		{
+			selectionType = "Circle";
+		}
+		else if (this.changerData.currentChangerType === 3)
+		{
+			selectionType = "Ring";
+		}
+
+		if (this.changerData.selectionIndex < 0)
+		{
+			for (var changer in this.placedChangers)
+			{
+				var changerPoint = GameMap.pixelCoordToGridCoord(this.placedChangers[changer].center);
+				if (placerToUpdatePoint.x === changerPoint.x && placerToUpdatePoint.y === changerPoint.y)
+				{
+					this.changerData.selectionIndex = parseInt(changer);
+					GameMap.setActiveHexagon(GameMap.pixelCoordToGridCoord(this.placedChangers[this.changerData.selectionIndex].center));
+				}
+			}
+
+			this.changerData.currentChangerType = this.placedChangers[this.changerData.selectionIndex].tileData.changerType;
+
+			if (this.changerData.currentChangerType === 1)
+			{
+				selectionType = "Line";
+			}
+			else if (this.changerData.currentChangerType === 2)
+			{
+				selectionType = "Circle";
+			}
+			else if (this.changerData.currentChangerType === 3)
+			{
+				selectionType = "Ring";
+			}
+
+			selectionFunction = "invert" + selectionType;
+			if (this.placedChangers[this.changerData.selectionIndex].tileData.changerActive)
+			{
+				console.log (selectionFunction + " wil called");
+				this[selectionFunction](this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint);
+			}
+
+			Colours.startPulse();
+		}
+
+		selectionFunction = "select" + selectionType;
+		this.clearPulsingTiles();
+		// Check here
+		// if (this.changerData.selectionTestPoint === null)
+		// {
+		// 	this.changerData.selectionTestPoint = this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint;
+		// }
+
+		// if (GameMap.tiles[Input.mouseHexaGridPos.x][Input.mouseHexaGridPos.y].visible)
+		// {
+		// 	this.changerData.selectionTestPoint = Input.mouseHexaGridPos;
+		// }
+
+		// Selection[selectionFunction](GameMap.getActiveHexagonGridPoint(), this.changerData.selectionTestPoint);
+		Selection[selectionFunction](GameMap.getActiveHexagonGridPoint(), Input.mouseHexaGridPos);
+
+	},
+	commitSelection: function(){
+		// do the inversion and set data for changer
+		if (this.changerData.currentChangerType === 1)
+		{
+			if (typeof Selection.tiles[1] !== "undefined")
+			{
+				var activePoint = GameMap.pixelCoordToGridCoord(Selection.tiles[0].center);
+				var gridPoint = GameMap.pixelCoordToGridCoord(Selection.tiles[1].center);
+
+				if (activePoint.x === gridPoint.x) // Vertical line
+				{
+					if (activePoint.y > gridPoint.y) // Line goes up
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveUp(activePoint);
+					}
+					else if (activePoint.y < gridPoint.y) // Line goeds down
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveDown(activePoint);
+					}
+				}
+				else if (activePoint.y === gridPoint.y) //Left up, right down line
+				{
+					if (activePoint.x > gridPoint.x) // Left up
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveLeft(activePoint, "up");
+					}
+					else if (activePoint.x < gridPoint.x) // Right down
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveRight(activePoint, "down");
+					}
+				}
+				else if (gridPoint.x - activePoint.x === activePoint.y - gridPoint.y) //Right up, left down line
+				{
+					if(activePoint.x < gridPoint.x) // Right up
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveRight(activePoint, "up");
+					}
+					else if (activePoint.x > gridPoint.x) // Left down
+					{
+						this.placedChangers[this.changerData.selectionIndex].tileData.changerPoint = Navigation.moveLeft(activePoint, "down");
+					}
+				}
+			}
+		}
+		else
+		{
+			// this.setChangerData(this.changerData.selectionIndex, this.changerData.currentChangerType, this.changerData.selectionTestPoint);
+			this.setChangerData(this.changerData.selectionIndex, this.changerData.currentChangerType, Input.mouseHexaGridPos);
+		}
+
+		this.invertSelected();
+		Colours.stopPulse();
+		this.clearPulsingTiles();
+		this.placedChangers[this.changerData.selectionIndex].tileData.changerActive = true;
+
+		this.changerData.selectionIndex = -1;
+		this.changerData.currentChangerType = 0;
+		GameMap.clearActiveHexagon();
+
+		// this.changerData.selectionTestPoint = null;
+	},
+	invertSelected: function(){
+		if (Selection.tiles.length > 0)
+		{
+			for (var tile in Selection.tiles)
+			{
+				Selection.tiles[tile].invertColour();
+			}
+		}
+	},
+	pulseSelectedTiles: function(){
+		if (Selection.tiles.length > 0)
+		{
+			for (var tile in Selection.tiles)
+			{
+				if (tile == "0")
+				{
+					Selection.tiles[tile].tileData.pulseType = "white";
+				}
+				else
+				{
+					Selection.tiles[tile].tileData.pulseType = "grey";
+				}
+				Selection.tiles[tile].pulsing = true;
+			}
+		}
+	},
+	clearPulsingTiles: function(){
+		if (Selection.tiles.length > 0)
+		{
+			for (var tile in Selection.tiles)
+			{
+				Selection.tiles[tile].pulsing = false;
+			}
+
+			Selection.clearSelection();
+		}
+	},
+	pointOverMenu: function(testPoint){
+		if (this.active)
+		{
+			if ((testPoint.x >= this.blockPosition.x && testPoint.x <= this.blockPosition.x + this.menuWidth) &&
+				(testPoint.y >= this.blockPosition.y && testPoint.y <= this.blockPosition.y + this.menuHeight))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	},
+	pointOverButton: function(testPoint, buttonNumber){
+		if (this.active)
+		{
+			var buttonPosX = this.blockPosition.x + this.buttonOffset + ((this.buttonOffset + this.buttonWidth) * (buttonNumber - 1));
+			var buttonPosY = this.blockPosition.y + this.buttonOffset;
+
+			if ((testPoint.x >= buttonPosX && testPoint.x <= buttonPosX + this.buttonWidth) &&
+				(testPoint.y >= buttonPosY && testPoint.y <= buttonPosY + this.buttonHeight))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	},
+	setPosition: function(){
+		this.activeHexIndexs = {row: Input.mouseHexaGridPos.x, col: Input.mouseHexaGridPos.y};
+		this.blockPosition = HexagonalGridSystem.externalGridCoordToPixelCoord(Input.mouseHexaGridPos, GameMap.gridCenter, GameMap.hexRadius);
+
+		if (this.blockPosition.x < this.menuWidth / 2)
+		{
+			this.blockPosition.x -= this.menuWidth * 0.25;
+		}
+		else if (this.blockPosition.x > MainGame.stageWidth - (this.menuWidth / 2))
+		{
+			this.blockPosition.x -= this.menuWidth * 0.75;
+		}
+		else
+		{
+			this.blockPosition.x -= this.menuWidth / 2;
+		}
+
+		if (this.blockPosition.y > GameMap.hexRadius * 4)
+		{
+			this.blockPosition.y -= this.menuHeight + GameMap.hexRadius;
+		}
+		else
+		{
+			this.blockPosition.y += GameMap.hexRadius;
+		}
+	},
+	removeAllChangers: function(){
+		this.placedChangers = [];
+		var levelData = LevelData.getLevel(LevelBuilder.currentLevel);
+
+		for (var i = 0; i < 3; i++)
+		{
+			this.availableChangers[i] = levelData.changers[i];
+		}
+	},
+	destroyMenu: function()
+	{
+		if (this.active)
+		{
+			this.active = false;
+			this.blockPosition = null;
+			this.visualHex = null;
+			GameMap.clearActiveHexagon();
+			this.changerData.activeHexChangerIndex = -1;
+
+			this.updateMouseOverStates();
+		}
+	},
+	updateMouseOverStates: function(){
+		// This function gets the roll over states of the tiles going when the menu is closed
+		// Find the changer that is here
+		var changerAt = -1;
+		if (this.placedChangers.length > 0)
+		{
+			for (var changer in this.placedChangers)
+			{
+				var changerPoint = GameMap.pixelCoordToGridCoord(this.placedChangers[changer].center);
+				if (this.activeHexIndexs.row === changerPoint.x && this.activeHexIndexs.col === changerPoint.y)
+				{
+					// Found the changer
+					changerAt = parseInt(changer);
+				}
+			}
+		}
+
+		if (!GameMap.tiles[this.activeHexIndexs.row][this.activeHexIndexs.col].animating)
+			GameMap.tiles[this.activeHexIndexs.row][this.activeHexIndexs.col].mouseOver = true;
+
+		GameMap.onMouseOut(GameMap.tiles[this.activeHexIndexs.row][this.activeHexIndexs.col]);
+		this.activeHexIndexs = null;
+
+		// Animate hove over
+		for (var row in GameMap.tiles)
+		{
+			for (var col in GameMap.tiles[row])
+			{
+				if (GameMap.tiles[row][col].mouseOver === true && !GameMap.tiles[row][col].animating)
+				{
+					GameMap.tiles[row][col].mouseOver = false;
+					GameMap.onMouseOver(GameMap.tiles[row][col]);
+				}
+			}
+		}
+	}
+};
+</script>
+        <script>
+// MapNavigation.js
+
+var Navigation = {
+    moveUp: function(startingGridIndex, placeHolder){
+        var destination = new Point(0, 0);
+
+        destination.x = startingGridIndex.x;
+        destination.y = startingGridIndex.y - 1;
+        
+        return destination;
+    },
+    moveDown: function(startingGridIndex, placeHolder){
+        var destination = new Point(0, 0);
+
+        destination.x = startingGridIndex.x;
+        destination.y = startingGridIndex.y + 1;
+        
+        return destination;
+    },
+    moveLeft: function(startingGridIndex, directionPreference){
+        var destination = new Point(0, 0);
+        if (typeof directionPreference === "undefined")
+        {
+            directionPreference = "up";
+        }
+
+        if (directionPreference.indexOf("u") === 0)
+        {
+            // move up and left
+            destination.x = startingGridIndex.x - 1;
+            destination.y = startingGridIndex.y;
+        }
+        else
+        {
+            // move down and left
+            destination.x = startingGridIndex.x - 1;
+            destination.y = startingGridIndex.y + 1;
+        }
+        
+        return destination;
+    },
+    moveRight: function(startingGridIndex, directionPreference){
+        var destination = new Point(0, 0);
+
+        if (typeof directionPreference === "undefined")
+        {
+            directionPreference = "up";
+        }
+
+        if (directionPreference.indexOf("u") === 0)
+        {
+            // move up and right
+            destination.x = startingGridIndex.x + 1;
+            destination.y = startingGridIndex.y - 1;
+        }
+        else
+        {
+            // move down and right
+            destination.x = startingGridIndex.x + 1;
+            destination.y = startingGridIndex.y;
+        }
+        
+        return destination;
+    },
+    jumpLeft: function(startingGridIndex){
+        var destination = this.moveLeft(startingGridIndex, "up");
+        return this.moveLeft(destination, "down");
+    },
+    jumpRight: function(startingGridIndex){
+        var destination = this.moveRight(startingGridIndex, "up");
+        return this.moveRight(destination, "down");
+    }
+};
+</script>
+        <script>
+// Game.js
+
+var Game = function(documetElement)
+{
+    this.stageWidth = 1024;
+    this.stageHeight = 576;
+    this.elementID = documetElement;
+    
+    this.currentState = null;
+    this.stateToStart = null;
+    this.states = [];
+    
+    this.lastUpdate = new Date().getTime();
+    this.lastFrameTime = 1000 / 60;
+    this.secondTimer = null;
+    this.frameCounter = 1;
+
+    this.gameStarted = false;
+    this.gameOver = false;
+
+    this.fading = true;
+    this.fadingToBlack = false;
+    this.fadeAlpha = 1;
+    this.fadeTime = 300;
+
+    this.onGameCreationRun();
+};
+
+Game.prototype = {
+    onGameCreationRun : function()
+    {
+        console.log ("Getting everything ready behind the scenes");
+        
+        document.getElementById("Hex").style.width = this.stageWidth.toString() + "px";
+        document.getElementById("Hex").style.height = this.stageHeight.toString() + "px";
+
+        // Class initiation
+        Colours.init();
+        Changers.init();
+    },
+    create : function(){
+        this.gameOver = false;
+        // Background image that will not change will be drawn on this layer
+        if (document.getElementById("mainBackground") === null)
+        {
+            createCanvas(this.stageWidth, this.stageHeight, "mainBackground", this.elementID);
+        }
+        // Render the background on this canvas
+        if (document.getElementById("background") === null)
+        {
+            createCanvas(this.stageWidth, this.stageHeight, "background", this.elementID);
+        }
+
+        // Main Game Rendered here
+        createCanvas(this.stageWidth, this.stageHeight, this.currentState, this.elementID);
+        
+        this.states[this.currentState].create();
+        if (!this.gameStarted)
+        {
+            GameLoop();
+            this.gameStarted = true;
+        }
+    },
+    input : function(){
+        if (typeof this.states[this.currentState].input === 'function')
+        {
+            this.states[this.currentState].input();
+        }
+    },
+    update : function(){
+        this.calculateLastFrameTime();
+        if (typeof this.states[this.currentState].update === 'function')
+        {
+            this.states[this.currentState].update();
+        }
+    },
+    render : function(){
+        // Clearing the prev frame
+        document.getElementById(this.currentState).width = this.stageWidth;
+        
+        // Rendering the current scene
+        if (typeof this.states[this.currentState].render === 'function')
+        {
+            this.states[this.currentState].render();
+        }
+
+        this.fade();
+    },
+    fade: function(){
+        if (this.fading)
+        {
+            if (this.fadingToBlack)
+            {
+                // curently fading to black
+                this.fadeAlpha += this.lastFrameTime / this.fadeTime;
+                if (this.fadeAlpha >= 1)
+                {
+                    this.fadeAlpha = 1;
+                    this.fadingToBlack = false;
+
+                    Input.removeMouseListeners(this.currentState);
+                    this.deleteState();
+                    this.currentState = this.stateToStart;
+                    this.create();
+                    Input.addMouseListeners(this.currentState);
+                    Input.enableMouse();
+                }
+            }
+            else
+            {
+                // curently fading to game
+                this.fadeAlpha -= this.lastFrameTime / this.fadeTime;
+
+                if (this.fadeAlpha <= 0.001)
+                {
+                    this.fadeAlpha = 0;
+                    this.fadingToBlack = true;
+                    this.fading = false;
+                }
+            }
+
+            // Draw the block
+            var ctx = document.getElementById(this.currentState).getContext("2d");
+
+            ctx.fillStyle = Colours.setAlpha(Colours.black, this.fadeAlpha);
+            ctx.fillRect(0, 0, this.stageWidth, this.stageHeight);
+        }
+    },
+    deleteState: function()
+    {
+        deleteCanvas(this.currentState);
+        deleteCanvas("background");
+        deleteCanvas("mainBackground");
+
+        if (typeof this.states[this.currentState] !== "undefined") // will be on first run
+        {
+            if (typeof this.states[this.currentState].deleteState === 'function')
+            {
+                this.states[this.currentState].deleteState();
+            }
+        }
+    },
+    addState : function (stateName, state)
+    {
+        for (var index in this.states)
+        {
+            if (index === stateName)
+            {
+                console.log ("ERROR: State " + index + " already added to the game.");
+                return;
+            }
+        }
+        
+        this.states[stateName] = state;
+    },
+    startState : function(stateName){
+        for (var state in this.states)
+        {
+            if (state === stateName)
+            {
+                console.log ("Starting " + state + " game state.");
+                
+                if (!this.gameStarted)
+                {
+                    Input.removeMouseListeners(this.currentState);
+                    this.deleteState();
+                    this.currentState = stateName;
+                    this.create();
+                    Input.addMouseListeners(this.currentState);
+                    Input.enableMouse();
+                }
+                else
+                {
+                    this.stateToStart = stateName;
+                    this.fading = true;
+                    this.fadeToBlack = true;
+                }
+                
+                return;
+            }
+        }
+        
+        console.log (stateName + " is not a game state, or it is the current state.");
+    },
+    clearBackground: function()
+    {
+        document.getElementById("background").width = this.stageWidth;
+    },
+    calculateLastFrameTime: function()
+    {
+        var timeNow = new Date().getTime();
+        this.lastFrameTime = timeNow - this.lastUpdate;
+        if (this.lastFrameTime > 1000)
+        {
+            this.lastFrameTime = 60 / 1; //Just incase the player leaves the game open while in another tab
+        }
+        this.lastUpdate = timeNow;
+
+        // this.fpsLogger();
+    },
+    timeNow: function()
+    {
+        return this.lastUpdate;
+    },
+    fpsLogger: function(){
+        if (this.secondTimer === null || this.timeNow() - this.secondTimer > 1000)
+        {
+            console.log ("FPS: " + this.frameCounter);
+            this.secondTimer = this.timeNow();
+            this.frameCounter = 0;
+        }
+
+        this.frameCounter++;
+    }
+};
+</script>
+        <script>
+// GameLoop.js
+
+function GameLoop()
+{
+    requestAnimation(GameLoop);
+
+    MainGame.input();
+    MainGame.update();
+    MainGame.render();
+}
+</script>
+        <script>
+            var MainGame = new Game("Hex");
+            MainGame.addState("mainMenu", MainMenu);
+            MainGame.addState("gameBoard", GameMap);
+            MainGame.startState("mainMenu");
+            // store copy: scale the fixed-size stage to fit the window
+            (function(){var h=document.getElementById("Hex");h.style.position="absolute";h.style.transformOrigin="0 0";
+            function fit(){var sw=MainGame.stageWidth,sh=MainGame.stageHeight,k=Math.min(innerWidth/sw,innerHeight/sh);
+            h.style.transform="scale("+k+")";h.style.left=((innerWidth-sw*k)/2)+"px";h.style.top=((innerHeight-sh*k)/2)+"px";h.style.margin="0";}
+            addEventListener("resize",fit);fit();})();
+        </script>
+    <script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body>
+</html>

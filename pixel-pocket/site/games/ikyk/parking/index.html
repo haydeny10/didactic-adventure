@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>parking</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:380px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+  h1{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+  .hud{display:flex;gap:12px;font-family:var(--mono);font-weight:700;font-size:13px;white-space:nowrap}
+  .fuelwrap{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:10px}
+  .fuelwrap span{display:block;height:100%;background:linear-gradient(90deg,#8dff5a,#ffc23d);width:100%}
+  canvas{display:block;width:100%;border-radius:16px;background:#141126;border:1px solid var(--line);touch-action:none}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.4}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Cargo Dash</h1><div class="hud"><span id="score">0</span><span style="opacity:.6">best <span id="best">0</span></span></div></header>
+  <div class="fuelwrap"><span id="fuel"></span></div>
+  <canvas id="c" width="360" height="400"></canvas>
+  <p class="hint">Arrows / WASD to drive · grab the glowing cargo · fuel cans top you up</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const cv=$('c'), ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  const MAXFUEL=600;
+  let car, keys, cargo, fuelCans, cones, score, fuel, best, state, raf, pulse;
+  best=store.get('cargo.best')||0; $('best').textContent=best;
+
+  function rand(a,b){ return a+Math.random()*(b-a); }
+  function place(){
+    // keep pickups away from the car and the walls
+    let p, tries=0;
+    do{ p={x:rand(34,W-34), y:rand(34,H-34)}; tries++; }
+    while(tries<40 && Math.hypot(p.x-car.x,p.y-car.y)<90);
+    return p;
+  }
+
+  function reset(){
+    car={x:W/2, y:H/2, a:-Math.PI/2, v:0};
+    keys={}; score=0; fuel=MAXFUEL; pulse=0;
+    cones=[];
+    for(let i=0;i<5;i++) cones.push({x:rand(40,W-40),y:rand(40,H-40)});
+    cargo=place(); fuelCans=[];
+    state='ready';
+    $('score').textContent='0'; $('fuel').style.width='100%';
+    draw(); overlay('Cargo Dash','drive to the glowing crate');
+  }
+  function start(){ if(state==='running')return; if(state==='over')reset(); state='running'; last=performance.now(); raf=requestAnimationFrame(loop); }
+
+  let last=0;
+  function loop(now){
+    if(state!=='running')return;
+    const dt=Math.min(2.4,(now-last)/16.67); last=now;
+    update(dt); draw(); raf=requestAnimationFrame(loop);
+  }
+
+  function update(dt){
+    if(keys.up) car.v=Math.min(4.6, car.v+0.14*dt);
+    else if(keys.down) car.v=Math.max(-2.2, car.v-0.14*dt);
+    else car.v*=Math.pow(0.94,dt);
+    const turn=0.062*Math.min(1,Math.abs(car.v)/1.6)*(car.v<0?-1:1);
+    if(keys.left) car.a-=turn*dt;
+    if(keys.right) car.a+=turn*dt;
+    car.x+=Math.cos(car.a)*car.v*dt;
+    car.y+=Math.sin(car.a)*car.v*dt;
+    // walls bounce you back gently
+    if(car.x<18){car.x=18;car.v*=-0.4;} if(car.x>W-18){car.x=W-18;car.v*=-0.4;}
+    if(car.y<18){car.y=18;car.v*=-0.4;} if(car.y>H-18){car.y=H-18;car.v*=-0.4;}
+
+    fuel -= (0.55 + Math.abs(car.v)*0.22)*dt;
+    $('fuel').style.width=Math.max(0,100*fuel/MAXFUEL)+'%';
+    if(fuel<=0) return over();
+
+    pulse+=0.09*dt;
+
+    // cones slow you
+    for(const c of cones){
+      if(Math.hypot(car.x-c.x,car.y-c.y)<20){ car.v*=0.82; }
+    }
+    // cargo pickup
+    if(Math.hypot(car.x-cargo.x,car.y-cargo.y)<24){
+      score++; $('score').textContent=score;
+      if(score>best){ best=score; store.set('cargo.best',best); $('best').textContent=best; }
+      fuel=Math.min(MAXFUEL, fuel+130);
+      cargo=place();
+      // occasionally drop a fuel can and add a cone to raise difficulty
+      if(score%3===0) fuelCans.push(place());
+      if(score%2===0 && cones.length<14) cones.push({x:rand(30,W-30),y:rand(30,H-30)});
+    }
+    for(let i=fuelCans.length-1;i>=0;i--){
+      if(Math.hypot(car.x-fuelCans[i].x,car.y-fuelCans[i].y)<22){
+        fuel=Math.min(MAXFUEL,fuel+200); fuelCans.splice(i,1);
+      }
+    }
+  }
+
+  function over(){
+    state='over'; cancelAnimationFrame(raf);
+    draw(); overlay('Out of fuel — '+score, 'tap or press a key to retry');
+  }
+
+  function draw(){
+    const c=ctx; c.clearRect(0,0,W,H);
+    c.fillStyle='#141126'; c.fillRect(0,0,W,H);
+    // lot markings
+    c.strokeStyle='rgba(255,255,255,.05)'; c.lineWidth=2;
+    for(let x=40;x<W;x+=48){ c.beginPath(); c.moveTo(x,0); c.lineTo(x,H); c.stroke(); }
+    // cones
+    for(const o of cones){
+      c.fillStyle='#ff7a4d';
+      c.beginPath(); c.moveTo(o.x,o.y-11); c.lineTo(o.x+9,o.y+9); c.lineTo(o.x-9,o.y+9); c.closePath(); c.fill();
+      c.fillStyle='rgba(255,255,255,.75)'; c.fillRect(o.x-6,o.y-1,12,3.4);
+    }
+    // fuel cans
+    for(const f of fuelCans){
+      c.fillStyle='#8dff5a'; rr(c,f.x-9,f.y-11,18,22,4); c.fill();
+      c.fillStyle='#12220a'; c.font='700 12px Outfit,system-ui,sans-serif'; c.textAlign='center';
+      c.fillText('F',f.x,f.y+5);
+    }
+    // cargo (pulsing)
+    const s=1+Math.sin(pulse)*0.1;
+    c.save(); c.translate(cargo.x,cargo.y); c.scale(s,s);
+    c.shadowColor='#ffc23d'; c.shadowBlur=20;
+    c.fillStyle='#ffc23d'; rr(c,-14,-14,28,28,6); c.fill(); c.shadowBlur=0;
+    c.strokeStyle='rgba(80,50,0,.55)'; c.lineWidth=2.4;
+    c.beginPath(); c.moveTo(-14,0); c.lineTo(14,0); c.moveTo(0,-14); c.lineTo(0,14); c.stroke();
+    c.restore();
+    // car
+    c.save(); c.translate(car.x,car.y); c.rotate(car.a);
+    const g=c.createLinearGradient(-13,-8,13,8);
+    g.addColorStop(0,'#ff4d9d'); g.addColorStop(1,'#c63dff');
+    c.fillStyle=g; rr(c,-13,-8,26,16,5); c.fill();
+    c.fillStyle='rgba(10,6,20,.72)'; rr(c,-4,-6,9,12,2); c.fill();
+    c.fillStyle='rgba(255,220,120,.95)'; c.fillRect(11,-7,3,5); c.fillRect(11,2,3,5);
+    c.restore();
+  }
+  function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+  function overlay(a,b){
+    const c=ctx; c.fillStyle='rgba(10,6,20,.72)'; c.fillRect(0,0,W,H);
+    c.textAlign='center'; c.fillStyle='#fff'; c.font='800 21px Outfit,system-ui,sans-serif';
+    c.fillText(a,W/2,H/2-6);
+    c.fillStyle='rgba(255,255,255,.75)'; c.font='600 13px Outfit,system-ui,sans-serif';
+    c.fillText(b,W/2,H/2+18);
+  }
+
+  window.addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a'){e.preventDefault();keys.left=true;start();}
+    else if(k==='arrowright'||k==='d'){e.preventDefault();keys.right=true;start();}
+    else if(k==='arrowup'||k==='w'){e.preventDefault();keys.up=true;start();}
+    else if(k==='arrowdown'||k==='s'){e.preventDefault();keys.down=true;start();}
+    else if(e.key===' '){e.preventDefault();start();}
+  });
+  window.addEventListener('keyup',e=>{
+    const k=e.key.toLowerCase();
+    if(k==='arrowleft'||k==='a')keys.left=false;
+    else if(k==='arrowright'||k==='d')keys.right=false;
+    else if(k==='arrowup'||k==='w')keys.up=false;
+    else if(k==='arrowdown'||k==='s')keys.down=false;
+  });
+  cv.addEventListener('pointerdown',e=>{
+    e.preventDefault(); start();
+    const r=cv.getBoundingClientRect();
+    const fx=(e.clientX-r.left)/r.width;
+    keys.up=true;
+    if(fx<0.4)keys.left=true; else if(fx>0.6)keys.right=true;
+  });
+  window.addEventListener('pointerup',()=>{keys.left=keys.right=keys.up=false;});
+  reset();
+
+})();
+</script>
+</body></html>

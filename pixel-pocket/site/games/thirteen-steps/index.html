@@ -1,0 +1,3615 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- 13 Steps to Escape by Satanimax (jonathan-vallet), MIT licence, https://github.com/jonathan-vallet/js13k-2024
+     Built for this store by joining src/js in order. Music uses Soundbox player (c) Marcus Geelnard, zlib licence.
+     Changes: guarded localStorage, sounds as data: links, removed level editor menu entry. -->
+  <head>
+    <title>13 Steps to Escape</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>body{margin:0;padding:0;overflow:hidden;height:100%;width:100%;display:flex}body:not(.editor){#editor{display:none}}body:not(.characterSelection){.-characterSelection{display:none}}#game{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}#gameBackgroundCanvas{position:absolute;top:-5%;left:-5%;width:110%;height:110%;object-fit:cover;filter:blur(15px) brightness(50%)}#editor{width:100%;height:0;z-index:1;display:flex;justify-content:space-around}select,button{transform:translateY(-50%);height:24px}</style>
+  </head>
+  <body oncontextmenu="return false;">
+    <canvas id="gameBackgroundCanvas"></canvas>
+    <div id="game">
+      <div id="editor">
+          <select id="editorTileSelect"></select>
+          <select id="editorOrientationSelect">
+            <option value="0">Up</option>
+            <option value="1">Right</option>
+            <option value="2">Down</option>
+            <option value="3">Left</option>
+          </select>
+          <button id="editorTestLevelButton">Test/Share</button>
+      </div>
+      <canvas id="uiCanvas"></canvas>
+      <canvas id="gameCanvas"></canvas>
+    </div>
+    <script>
+(function() {
+'use strict';
+let $ = (selector) => document.querySelector(selector);
+// store copy: storage guarded (sandboxed frames block localStorage); falls back to memory
+let memStore = {};
+let setLocalStorage = (key, value) => {
+  try { localStorage.setItem(key, value); } catch (e) { memStore[key] = String(value); }
+};
+let getLocalStorage = (key, defaultValue = null) => {
+  let value;
+  try { value = localStorage.getItem(key); } catch (e) { value = key in memStore ? memStore[key] : null; }
+  return value ? JSON.parse(value) : defaultValue;
+};
+
+let min = Math.min;
+let max = Math.max;
+
+let characterData = getLocalStorage('characterData') || {
+  gender: 0, // 0 = boy, 1 = girl
+  skin: 0,
+  hair: 0,
+  outfit: 0,
+};
+
+const COLOR_SETS = {
+  blueGreen: ['#024d53', '#599dbc', '#72d1c7', '#a9ffe6'],
+  crate: ['#011721', '#893a25', '#f89e61', '#c16c43'],
+  green: ['#011721', '#527f67', '#a2ce69', '#d6f8e1'],
+  sand: ['#e5d09e', '#cab168'],
+  bronze: ['#011721', '#811c07', '#ca6137', '#ffb59c'],
+  silver: ['#011721', '#014a5d', '#7ddbff', '#d0ffea'],
+  gold: ['#011721', '#5e3718', '#d8aa3b', '#fdffaa'],
+  purple: ['#341b2e', '#6a5979', '#937cb2', '#afbeff'],
+};
+const COLOR_SELECTED = '#f5ff40';
+const COLOR_TEXT = '#011721';
+
+// Character customization options
+const skinColors = ['#f9ece6', '#f0d3c5', '#e3b38d', '#bc8d57', '#a96c4f', '#704733'];
+const hairColors = ['#dfa245', '#9e6631', '#ac422a', '#998880', '#e4e1ce', '#53381a', '#270e11'];
+const outfitColors = ['#d14244', '#f1592a', '#fbd54e', '#017949', '#c9dfed', '#1b4872', '#724559'];
+const genderOptions = [
+  { text: 'BOY', action: 'selectGender', value: 'boy' },
+  { text: 'GIRL', action: 'selectGender', value: 'girl' },
+];
+
+// CAUTION! If new assets are added, push them at the end of the object, or it will break RLE of every levels
+const TILE_DATA = {
+  arrow: {
+    rle: '16LKZLA\\K^LZLBZLBZLLLLLLLLLLLLG',
+    colors: COLOR_SETS.blueGreen,
+    limit: 0,
+    isStatic: true,
+  },
+  block: {
+    rle: '16AXNAMYezeYNZnZNedeNqeYlYeqNqeYgNgYeqNqeYfMeYMfYeqNqeYfMeYMfYeqNqeYeMfZMeYeqNqeYeMeNYMeYeqNqeYeNfNeYeqNqeYlYeqNedeNZnZNYezeYMAXNA',
+    colors: COLOR_SETS.blueGreen,
+    canChangeOrientation: true,
+  },
+  'block-trigger': {
+    rle: '16AXNAMYezeYNZnZNedeNqeYlYeqNqeYgNgYeqNqeYfMeYMfYeqNqeYfMeYMfYeqNqeYeMfZMeYeqNqeYeMeNYMeYeqNqeYeNfNeYeqNqeYlYeqNedeNZnZNYezeYMAXNA',
+    colors: COLOR_SETS.green,
+    canChangeOrientation: true,
+  },
+  boulder: {
+    rle: '16LIRHNgqYqNEMgsZrMCMfrYrZsMBMesYqZtMAMfYrYq^qNfZqZuZNerYrYvYN]q[tYNtYs^MAMs[uYMBM\\q[q[MCMtYq\\MENs[NHRE',
+    colors: COLOR_SETS.crate,
+  },
+  crate: {
+    rle: '16AXNANYnYOZVZNeNeqjNeNeMfqetfMeNeMfteqfMeNeNjqeNeNZVZOYnYOYXYO[MZM]OYNYMYNYPYNYMZMYNYMZMYNYPYNYMYNYO]MZM[NAXNA',
+    colors: COLOR_SETS.crate,
+  },
+  flag: {
+    rle: '48DYLCYLCYLBZLBZLBZLCMgLMlGMlGMkHMkHMkHMkHMkHMkHMkHMkHMkHMkHMlGMkHMFfGMLCMChHMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLCMLBZLBZLBZK',
+    colors: COLOR_SETS.bronze,
+    limit: 1,
+  },
+  'gong-trigger': {
+    rle: '16XQsevesNqfTfqNfOhNgNfNeteNfNfMeqPqeMfMAMeMeqMrMqeMeMBMeMeqPqeMeMBMeNeteNeMBMeMAMhMAMeMBMeMBPBMeMBMeMHMeMBMeMHMeMBMeMAQBMeMBMeMBQAMeMBOHOA',
+    colors: [COLOR_SETS.bronze, COLOR_SETS.silver, COLOR_SETS.gold, COLOR_SETS.purple],
+    useOrientationForColor: true,
+    isStatic: true,
+  },
+  gong: {
+    rle: '16F\\JZtZGYfvYEZe^rYC\\jYrYB[lYqYBZnZBYhthYBYgq\\qgYBYgqYrYqgYBYgq\\qgYBZgtgZBeZlZeCeZjZeEe`eGlD',
+    colors: [COLOR_SETS.bronze, COLOR_SETS.silver, COLOR_SETS.gold, COLOR_SETS.purple],
+    useOrientationForColor: true,
+  },
+  'hole-filled': {
+    rle: '16LLLAMANAMFXNANYnYOZVZNeNeqjNeNeMfqetfMeNeMfteqfMeNeNjqeNeNZVZOYnYOYXYMAM[MZM]MCMAYMYNYNAMLF',
+    colors: COLOR_SETS.crate,
+  },
+  hole: {
+    rle: '16LLLYA\\AYGbEYA`AYDdCYAbAYB\\MYNYM\\A\\MYMZMYM\\AZMYMYNYMYMZCZTZCZMYRYMZCZTZEYTYHRLI',
+    colors: ['#000', '#00506e'],
+  },
+  'key-holder': {
+    rle: '16LFdCYpYAZ{e\\qbe\\qYeYhYeYe\\qZfZfZe\\qYgZgYe\\qYgYhYe\\qZfZfZe\\qYeYhYeYe\\qbe\\oq[edqZpfYAdZA',
+    colors: COLOR_SETS.blueGreen,
+    limit: 0,
+    isStatic: true,
+  },
+  key: {
+    rle: '16FtKqPqIqMhMqHqMYNeMqHqMYNeMqHqM\\MqIqNYMqJqMeYMqJqNYMqJqMZMqKqNqLArLLLLLK',
+    colors: COLOR_SETS.green,
+  },
+  lock: {
+    rle: '16FPKMtMIMq\\qMGMZhYqMEMZeqNYeYqMCNYeqPYeYqMAOYeqPYeYrPYfqNYfYrO[eqNYeYfqMYM\\ereYgMYAYM\\fYgMYCYM[MYgMYEYMYMfYeMYGYMhMYIYPYK\\F',
+    colors: COLOR_SETS.green,
+  },
+  rock: {
+    rle: '16FPIOhNFMeresfMDMerYeueMCMfqZesfqMBMgqZgYfMBMiYgZNBNYkZqNBNYiZsMBMqgriqMAMqeqYgqMYgMAMYfqMYeqMYgMAMZeqMYfNYfMAOZNYPYMqBPEOLF',
+    colors: COLOR_SETS.blueGreen,
+    isStatic: true,
+  },
+  'spawn-current': {
+    rle: '16E\\LBYAYJZBYAYJZAYAYJYAYBYBYD[F[AYAYEZCYBZAZB\\AYB\\BYA\\BZAZBYCZEYAYA[F[DYBYBYAYJYAYAZJYAYBZJYAYLB\\E',
+    colors: COLOR_SETS.blueGreen,
+    limit: 1,
+  },
+  spawn: {
+    rle: '32E\\L\\LBYAYLAYAYJZBYAYIZBYAYJZAYAYJZAYAYJYAYBYBYGYAYBYBYD[F[AYB[F[AYAYEfCYBYAYErCYBZAZBhAYB[AZBtAYB\\BYAhBZA[BYAtBZAZBYCfEYAYBYCrEYAYA[F[BYA[F[DYBYBYAYGYBYBYAYJYAYAZJYAYAZJYAYBZIYAYBZJYAYLAYAYLB\\L\\E',
+    colors: COLOR_SETS.blueGreen,
+  },
+  trap: {
+    rle: '16DNANANGVEQfQCNYM[N[NBMeMfYfMfMeMANZM\\e\\OeMfMYgMfMeO]N]OgNgMeYgN\\eYM]eYOeMeOgYfNAeZN[M[MeBNYeMgMfOCO[fZNFQfMJPF',
+    colors: ['#306710', '#000', '#b1712e'],
+  },
+  sand: {
+    rle: '16ZMYV]MYV]MYW\\MYMYU^MYU^MZU^MZV]MYV]XM\\XM\\X[XN[XM\\X]XZ',
+    colors: COLOR_SETS.sand,
+    limit: 0,
+  },
+  characters: {
+    rle: '144FPKQLPLLLLLLLLJNhNGNiNHNhNJPKQLPLPKQLPIMlMEMmMFMlMGNhNGNiNHNhNHNhNGNiNHNhNGMlMEMmMFMlMFMlMEMmMFMlMFMlMEMmMFMlMFMlMEMmMFMlMFMlMEMmMFMlMFMlMEMmMFMlMFMe[eZeMEMe]gMFMlMFMlMEMmMFMlMFMlMEMmMFMlMEMYe^eYMEM]fNEMYlYMEMeZe[eMEMe]gMFMlMFMeZe[eMEMe]gMFMlMFMZMZMZMFMYM[eMYMFMlMEMYe^eYMEM]fNEMYlYMDMYe^eYMEM]fNEMYlYMFMYMZMYMGMYM]MHMjMGMZMZMZMFMYM[eMYMFMlMFMZMZMZMFMYM[eMYMFMlMFO\\OGM\\NHO\\OFNYMZMYNFMYM]MHNhNGNYMZMYNFMYM]MHNhNFMsPsMGPqMGMsPsMDMrM\\MrMFM\\NHMrPrMEMrM\\MrMFM\\OGMrPrMDMrMrZrMrMFNsMFMrMvMrMCOqPqMqYMEQqNFMYMvOCMYqMqPqOFQsMEOvMYMCMrMvMrMFMqMrMFMrMvMrMCMZMuNYMDMZtMYMFNuMZMCMYNuMZMEMYNrMqYMEMZMuNEMYTYMGMqMYNGMYTYMEUANEOtMHUDNAUGNtMYMFUGNvNHOYMINvNHMYNrMISHMrNYMIMrNYMJSIMYNrMHMZNZMIMZNJMZNZMJOZMHMZNZMHMZOJMZOJMZNZMJOZMJPKQLPLLLLLLLLJNhNGNiNHNhNJPKQLPLPKQLPIMlMEMmMFNjNGNhNGNiNHNhNHNhNGNiNHNhNGMlMEMmMFMlMFMlMEMmMFNjNFMlMEMmMFNjNFMgYhMEMmMFMlMFMlMEMmMFMlMFMlMEMmMFMlMFMe^eMEMeZjMFMlMFMgYhMEMmMFMlMFMgYhMEMmMFMlMEMYe^eYMEM[hMeMDMYlYMEMe^eMEMeZjMFMlMFMe^eMEMeZjMFMlMFMeYMZMYeMFMYMYgMYMeMDMgNgMEMYe^eYMEM[hMeMDMYlYMDMYe^eYMEM[hMeMDMYlYMFMYMZMYMGMYMYfZMfMEMeMfMeMGMeYMZMYeMFMYMYgMYMeMDMgNgMFMeYMZMYeMFMYMYgMYMeMDMgNgMGN\\NHM\\NfMFNhNHMYMZMYMGMYMYfZMfMEMeMfMeMHMYMZMYMGMYMYfZMfMEMeMfMeMGMrPrMHSeMEMqMhMqMFMqM\\MqMGM\\NfMEMqMhMqMFMqM\\MqMGM\\NfMEMqMhMqMFMsZsMGMqNqMANFMrMfMrMFMqQqNHSfMDMqMgPFNqQqMGTfMDMqNgOEMYNtNYMFMrMYMHMYNqNqNYMEOtMZMFMrYNYODMZNeQEMZMtOGMsMZOEQeNZMCMZNtNZMFMqMYMGMZNtNZMCMZMtPFM[PFPqNqMZMDPtMZMEMYMrNYMFMZMqNqPDOZNZOGMZNHOZNZOEOYNZMIOqYMIMZNYOGMZNYOGMZNqNGOYNZMIMYNYMKMYMLMYNYMKOYMJMYNYMJMYOKMYOJMYOYMKOYME',
+    colors: [
+      '#000',
+      skinColors[characterData.skin],
+      hairColors[characterData.hair],
+      outfitColors[characterData.outfit],
+    ],
+    limit: 0,
+  },
+  spikes: {
+    rle: '16CMGMEeOiOeBeYMqM]MqMYeAYNeN[NeNYAYMgM[MgMYAYMgM[MgMYAYQ[QYAd[A[M_M[AZO]OZAZMqM]MqMZAYNeN[NeNYAYMgM[MgMYAYMgM[MgMYAYQ[QYBdYB',
+    colors: COLOR_SETS.blueGreen,
+  },
+  'switch-off': {
+    rle: '16LLIpfBedeBeZxZeBeYzYeBeYs\\sYeBeYs\\sYeBeYs\\sYeBeYzYeBeYzYeBeZxZeBedeBpfLLI',
+    colors: [COLOR_SETS.purple, COLOR_SETS.bronze, COLOR_SETS.silver, COLOR_SETS.gold],
+    useOrientationForColor: true,
+  },
+  'switch-on': {
+    rle: '16CVEMexeMDMqftfqMCeMqeqPqeqMeBeMqeqPqeqMeBeMqeqPqeqMeBeMqftfqMeBeMexeMeBeNlNeBeMqZereZqMeBeMeqZfZqeMeBeMYerfreYMeBeNYe\\eYNeBeXeBiDiLE',
+    colors: COLOR_SETS.purple,
+    colors: [COLOR_SETS.purple, COLOR_SETS.bronze, COLOR_SETS.silver, COLOR_SETS.gold],
+    useOrientationForColor: true,
+  },
+  'switch-trigger': {
+    rle: '16Zp[pfYplTkMxMjMxMjMrPrMjMrPrMjMrPrMjMxMjMxMjM`MjYTYk`hYpf[pZ',
+    colors: COLOR_SETS.purple,
+    colors: [COLOR_SETS.purple, COLOR_SETS.bronze, COLOR_SETS.silver, COLOR_SETS.gold],
+    useOrientationForColor: true,
+  },
+  'sound-off': {
+    rle: '16LIOLMfMBMCMDMgMAMYMAMYMANhMAMYMAMYNjMBMYMYMAMjMBM[MAMeYeYeYMCMYMBMYeYeYeMCMYMBM^MBM[MAM^MBMYMYMBN\\MAMYMAMYMCM[MAMYMAMYMDMZMBMCMFOLL',
+    colors: COLOR_SETS.purple,
+    limit: 0,
+  },
+  'sound-on': {
+    rle: '16LIOLMfMBNGMgMAMfMDNhMBMfMBMjMCMfMAMjMDMeMAMeYeYeYMDMfNYeYeYeMDMfN^MDMeMAM^MCMfMBN\\MBMfMEM[MAMfMGMZMBNIOLL',
+    colors: COLOR_SETS.green,
+    limit: 0,
+  },
+  star: {
+    rle: '16GNLAMZMLMZMKMeZeMJMereMEQeteRZfqMrMqfZMAMeYrMrMrYeMCMfvfMEMeqPqeMEMesNseMDMfvfMDMfZrZfMCMeZfNfZeMBMeYeNBNeYeMBPFPA',
+    colors: COLOR_SETS.gold,
+    limit: 0,
+  },
+};
+
+// Game constants
+const TILE_SIZE = 16; // Original tile size in pixels
+const MAX_STEPS_ALLOWED = 13; // Triskaidekaphobia!!
+const LEVEL_WIDTH = 20;
+const LEVEL_HEIGHT = 10;
+
+const ANIMATION_INTERVAL = {
+  flag: 200,
+  spawn: 600,
+};
+const DEFAULT_REMOVAL_DURATION = 225; // Default duration for tile removal animations in ms
+const TILE_CELL_MOVE_DURATION = 125; // Duration for tile movement animations in ms
+const CHARACTER_MOVE_DURATION = 300; // Duration of the character movement animation in ms
+const CHARACTER_RESPAWN_DURATION = 400; // Duration of the character return animation in ms
+
+// Orientation constants
+const ORIENTATION_UP = 0;
+const ORIENTATION_RIGHT = 1;
+const ORIENTATION_DOWN = 2;
+const ORIENTATION_LEFT = 3;
+// Level data with specific tile color variations
+const encodedLevels = [
+  '', // Editor level
+  '-6N-F-N-13N-3N-7N7Bz2CzMN7-2GAz-N2-6NLN-2N4-2N-6NHN-6E2-17A-2O',
+  '-2N-3N5-9N-E-J-MCxBx2By-7N-3N5-By-7N-3N5-N-5N3-E-P-2JE-N-5LJ2-E-N5-N-5N11HN-2F-2G-5Q5ON',
+  'ByBz2-ByBz-2NGN-3EQN2BxByBBzByBBzCzM-M-3N-N2ByBzNBByN2Bz2N-O-2Cz-CzLByN2BBxBy-NBN-E-2N-NQBxByNBFByN2BN2CN3-NQByBzNBBz2-NBN2-5NQByN3-N2-BN2JN5QBx8BNL-3HQ2P',
+  '-2NWzEMHx-3NLN2-5B-N4-O-2H-N-Bz3BxBFMVz-8N-3By-B-N2-8N-2Bz2-B-2N3Q4N4-2BBxBBz-N-9NBz3-4NM-2P-2Hx-2VzL-6NGxNG-2NLN3',
+  '-7Bz8N-3NT-4NEN5CN-2NWTEO-2Q-Q-4H-4NT-4Q-Q-5P-9NTN7MN-7V-2WN-6N3VN4UN3-3F-2N3GN4L-N2',
+  '-BxByBxGxNGy-4N-5L-CBxBVM-5N2HN5MNQN9QN4GCQO-9PQHy-FN-NQN6WN2QN5-NVN-4N-4N5-3N-4N-2E-HxLN7-4N-4N4',
+  'G-T6-DOH-2UxM-FN10-ND-N4-4N6-E-2N-7NWzVxHyEWx-E-2N-4D-2N2PNPN-N-2N-3N2-E-2EN3-N-2N-3LUz-7NHxN-TV-2GyWzT2JTJ-3NWNTGxT-N2',
+  'LUzH-N4WWxWy-2TWzT-4NPQ-2Vx-E-4T-3N3-N4-5N5OEW-VQ-2P-E-2M3-FN3-N2-D3-3N5-UzHxPQ2-6VxT4G-2N4-3E-2VyT4GxL-N2LHy-2EUy2-VzT4Gy',
+];
+
+const levels = [];
+
+encodedLevels.forEach((encodedLevel) => {
+  const level = decodeLevel(encodedLevel);
+  levels.push(level);
+});
+/* -*- mode: javascript; tab-width: 4; indent-tabs-mode: nil; -*-
+ *
+ * Copyright (c) 2011-2013 Marcus Geelnard
+ *
+ * This software is provided 'as-is', without any express or implied
+ * warranty. In no event will the authors be held liable for any damages
+ * arising from the use of this software.
+ *
+ * Permission is granted to anyone to use this software for any purpose,
+ * including commercial applications, and to alter it and redistribute it
+ * freely, subject to the following restrictions:
+ *
+ * 1. The origin of this software must not be misrepresented; you must not
+ *    claim that you wrote the original software. If you use this software
+ *    in a product, an acknowledgment in the product documentation would be
+ *    appreciated but is not required.
+ *
+ * 2. Altered source versions must be plainly marked as such, and must not be
+ *    misrepresented as being the original software.
+ *
+ * 3. This notice may not be removed or altered from any source
+ *    distribution.
+ *
+ */
+
+'use strict';
+
+// Some general notes and recommendations:
+//  * This code uses modern ECMAScript features, such as ** instead of
+//    Math.pow(). You may have to modify the code to make it work on older
+//    browsers.
+//  * If you're not using all the functionality (e.g. not all oscillator types,
+//    or certain effects), you can reduce the size of the player routine even
+//    further by deleting the code.
+
+var CPlayer = function () {
+  //--------------------------------------------------------------------------
+  // Private methods
+  //--------------------------------------------------------------------------
+
+  // Oscillators
+  var osc_sin = function (value) {
+    return Math.sin(value * 6.283184);
+  };
+
+  var osc_saw = function (value) {
+    return 2 * (value % 1) - 1;
+  };
+
+  var osc_square = function (value) {
+    return value % 1 < 0.5 ? 1 : -1;
+  };
+
+  var osc_tri = function (value) {
+    var v2 = (value % 1) * 4;
+    if (v2 < 2) return v2 - 1;
+    return 3 - v2;
+  };
+
+  var getnotefreq = function (n) {
+    // 174.61.. / 44100 = 0.003959503758 (F3)
+    return 0.003959503758 * 2 ** ((n - 128) / 12);
+  };
+
+  var createNote = function (instr, n, rowLen) {
+    var osc1 = mOscillators[instr.i[0]],
+      o1vol = instr.i[1],
+      o1xenv = instr.i[3] / 32,
+      osc2 = mOscillators[instr.i[4]],
+      o2vol = instr.i[5],
+      o2xenv = instr.i[8] / 32,
+      noiseVol = instr.i[9],
+      attack = instr.i[10] * instr.i[10] * 4,
+      sustain = instr.i[11] * instr.i[11] * 4,
+      release = instr.i[12] * instr.i[12] * 4,
+      releaseInv = 1 / release,
+      expDecay = -instr.i[13] / 16,
+      arp = instr.i[14],
+      arpInterval = rowLen * 2 ** (2 - instr.i[15]);
+
+    var noteBuf = new Int32Array(attack + sustain + release);
+
+    // Re-trig oscillators
+    var c1 = 0,
+      c2 = 0;
+
+    // Local variables.
+    var j, j2, e, t, rsample, o1t, o2t;
+
+    // Generate one note (attack + sustain + release)
+    for (j = 0, j2 = 0; j < attack + sustain + release; j++, j2++) {
+      if (j2 >= 0) {
+        // Switch arpeggio note.
+        arp = (arp >> 8) | ((arp & 255) << 4);
+        j2 -= arpInterval;
+
+        // Calculate note frequencies for the oscillators
+        o1t = getnotefreq(n + (arp & 15) + instr.i[2] - 128);
+        o2t = getnotefreq(n + (arp & 15) + instr.i[6] - 128) * (1 + 0.0008 * instr.i[7]);
+      }
+
+      // Envelope
+      e = 1;
+      if (j < attack) {
+        e = j / attack;
+      } else if (j >= attack + sustain) {
+        e = (j - attack - sustain) * releaseInv;
+        e = (1 - e) * 3 ** (expDecay * e);
+      }
+
+      // Oscillator 1
+      c1 += o1t * e ** o1xenv;
+      rsample = osc1(c1) * o1vol;
+
+      // Oscillator 2
+      c2 += o2t * e ** o2xenv;
+      rsample += osc2(c2) * o2vol;
+
+      // Noise oscillator
+      if (noiseVol) {
+        rsample += (2 * Math.random() - 1) * noiseVol;
+      }
+
+      // Add to (mono) channel buffer
+      noteBuf[j] = (80 * rsample * e) | 0;
+    }
+
+    return noteBuf;
+  };
+
+  //--------------------------------------------------------------------------
+  // Private members
+  //--------------------------------------------------------------------------
+
+  // Array of oscillator functions
+  var mOscillators = [osc_sin, osc_square, osc_saw, osc_tri];
+
+  // Private variables set up by init()
+  var mSong, mLastRow, mCurrentCol, mNumWords, mMixBuf;
+
+  //--------------------------------------------------------------------------
+  // Initialization
+  //--------------------------------------------------------------------------
+
+  this.init = function (song) {
+    // Define the song
+    mSong = song;
+
+    // Init iteration state variables
+    mLastRow = song.endPattern;
+    mCurrentCol = 0;
+
+    // Prepare song info
+    mNumWords = song.rowLen * song.patternLen * (mLastRow + 1) * 2;
+
+    // Create work buffer (initially cleared)
+    mMixBuf = new Int32Array(mNumWords);
+  };
+
+  //--------------------------------------------------------------------------
+  // Public methods
+  //--------------------------------------------------------------------------
+
+  // Generate audio data for a single track
+  this.generate = function () {
+    // Local variables
+    var i, j, b, p, row, col, n, cp, k, t, lfor, e, x, rsample, rowStartSample, f, da;
+
+    // Put performance critical items in local variables
+    var chnBuf = new Int32Array(mNumWords),
+      instr = mSong.songData[mCurrentCol],
+      rowLen = mSong.rowLen,
+      patternLen = mSong.patternLen;
+
+    // Clear effect state
+    var low = 0,
+      band = 0,
+      high;
+    var lsample,
+      filterActive = false;
+
+    // Clear note cache.
+    var noteCache = [];
+
+    // Patterns
+    for (p = 0; p <= mLastRow; ++p) {
+      cp = instr.p[p];
+
+      // Pattern rows
+      for (row = 0; row < patternLen; ++row) {
+        // Execute effect command.
+        var cmdNo = cp ? instr.c[cp - 1].f[row] : 0;
+        if (cmdNo) {
+          instr.i[cmdNo - 1] = instr.c[cp - 1].f[row + patternLen] || 0;
+
+          // Clear the note cache since the instrument has changed.
+          if (cmdNo < 17) {
+            noteCache = [];
+          }
+        }
+
+        // Put performance critical instrument properties in local variables
+        var oscLFO = mOscillators[instr.i[16]],
+          lfoAmt = instr.i[17] / 512,
+          lfoFreq = 2 ** (instr.i[18] - 9) / rowLen,
+          fxLFO = instr.i[19],
+          fxFilter = instr.i[20],
+          fxFreq = (instr.i[21] * 43.23529 * 3.141592) / 44100,
+          q = 1 - instr.i[22] / 255,
+          dist = instr.i[23] * 1e-5,
+          drive = instr.i[24] / 32,
+          panAmt = instr.i[25] / 512,
+          panFreq = (6.283184 * 2 ** (instr.i[26] - 9)) / rowLen,
+          dlyAmt = instr.i[27] / 255,
+          dly = (instr.i[28] * rowLen) & ~1; // Must be an even number
+
+        // Calculate start sample number for this row in the pattern
+        rowStartSample = (p * patternLen + row) * rowLen;
+
+        // Generate notes for this pattern row
+        for (col = 0; col < 4; ++col) {
+          n = cp ? instr.c[cp - 1].n[row + col * patternLen] : 0;
+          if (n) {
+            if (!noteCache[n]) {
+              noteCache[n] = createNote(instr, n, rowLen);
+            }
+
+            // Copy note from the note cache
+            var noteBuf = noteCache[n];
+            for (j = 0, i = rowStartSample * 2; j < noteBuf.length; j++, i += 2) {
+              chnBuf[i] += noteBuf[j];
+            }
+          }
+        }
+
+        // Perform effects for this pattern row
+        for (j = 0; j < rowLen; j++) {
+          // Dry mono-sample
+          k = (rowStartSample + j) * 2;
+          rsample = chnBuf[k];
+
+          // We only do effects if we have some sound input
+          if (rsample || filterActive) {
+            // State variable filter
+            f = fxFreq;
+            if (fxLFO) {
+              f *= oscLFO(lfoFreq * k) * lfoAmt + 0.5;
+            }
+            f = 1.5 * Math.sin(f);
+            low += f * band;
+            high = q * (rsample - band) - low;
+            band += f * high;
+            rsample = fxFilter == 3 ? band : fxFilter == 1 ? high : low;
+
+            // Distortion
+            if (dist) {
+              rsample *= dist;
+              rsample = rsample < 1 ? (rsample > -1 ? osc_sin(rsample * 0.25) : -1) : 1;
+              rsample /= dist;
+            }
+
+            // Drive
+            rsample *= drive;
+
+            // Is the filter active (i.e. still audiable)?
+            filterActive = rsample * rsample > 1e-5;
+
+            // Panning
+            t = Math.sin(panFreq * k) * panAmt + 0.5;
+            lsample = rsample * (1 - t);
+            rsample *= t;
+          } else {
+            lsample = 0;
+          }
+
+          // Delay is always done, since it does not need sound input
+          if (k >= dly) {
+            // Left channel = left + right[-p] * t
+            lsample += chnBuf[k - dly + 1] * dlyAmt;
+
+            // Right channel = right + left[-p] * t
+            rsample += chnBuf[k - dly] * dlyAmt;
+          }
+
+          // Store in stereo channel buffer (needed for the delay effect)
+          chnBuf[k] = lsample | 0;
+          chnBuf[k + 1] = rsample | 0;
+
+          // ...and add to stereo mix buffer
+          mMixBuf[k] += lsample | 0;
+          mMixBuf[k + 1] += rsample | 0;
+        }
+      }
+    }
+
+    // Next iteration. Return progress (1.0 == done!).
+    mCurrentCol++;
+    return mCurrentCol / mSong.numChannels;
+  };
+
+  // Create a AudioBuffer from the generated audio data
+  this.createAudioBuffer = function (context) {
+    var buffer = context.createBuffer(2, mNumWords / 2, 44100);
+    for (var i = 0; i < 2; i++) {
+      var data = buffer.getChannelData(i);
+      for (var j = i; j < mNumWords; j += 2) {
+        data[j >> 1] = mMixBuf[j] / 65536;
+      }
+    }
+    return buffer;
+  };
+
+  // Create a WAVE formatted Uint8Array from the generated audio data
+  this.createWave = function () {
+    // Create WAVE header
+    var headerLen = 44;
+    var l1 = headerLen + mNumWords * 2 - 8;
+    var l2 = l1 - 36;
+    var wave = new Uint8Array(headerLen + mNumWords * 2);
+    wave.set([
+      82,
+      73,
+      70,
+      70,
+      l1 & 255,
+      (l1 >> 8) & 255,
+      (l1 >> 16) & 255,
+      (l1 >> 24) & 255,
+      87,
+      65,
+      86,
+      69,
+      102,
+      109,
+      116,
+      32,
+      16,
+      0,
+      0,
+      0,
+      1,
+      0,
+      2,
+      0,
+      68,
+      172,
+      0,
+      0,
+      16,
+      177,
+      2,
+      0,
+      4,
+      0,
+      16,
+      0,
+      100,
+      97,
+      116,
+      97,
+      l2 & 255,
+      (l2 >> 8) & 255,
+      (l2 >> 16) & 255,
+      (l2 >> 24) & 255,
+    ]);
+
+    // Append actual wave data
+    for (var i = 0, idx = headerLen; i < mNumWords; ++i) {
+      // Note: We clamp here
+      var y = mMixBuf[i];
+      y = y < -32767 ? -32767 : y > 32767 ? 32767 : y;
+      wave[idx++] = y & 255;
+      wave[idx++] = (y >> 8) & 255;
+    }
+
+    // Return the WAVE formatted typed array
+    return wave;
+  };
+
+  // Get n samples of wave data at time t [s]. Wave data in range [-2,2].
+  this.getData = function (t, n) {
+    var i = 2 * Math.floor(t * 44100);
+    var d = new Array(n);
+    for (var j = 0; j < 2 * n; j += 1) {
+      var k = i + j;
+      d[j] = t > 0 && k < mMixBuf.length ? mMixBuf[k] / 32768 : 0;
+    }
+    return d;
+  };
+};
+const pixelArtLetters = {
+  1: '010110010010111',
+  2: '01101001001001001111',
+  3: '11100001001100011110',
+  4: '00110101100111110001',
+  5: '11111000111100011110',
+  6: '01101000111010010110',
+  7: '11110001001000100010',
+  8: '01101001011010010110',
+  9: '01101001011100010110',
+  0: '01101001100110010110',
+  A: '01101001111110011001',
+  B: '110101110101110',
+  C: '011100100100011',
+  D: '110101101101110',
+  E: '111100111100111',
+  F: '111100111100100',
+  G: '01111000101110010110',
+  H: '10011001111110011001',
+  I: '111010010010111',
+  // J: '00010001000110010110',
+  K: '10011010110010101001',
+  L: '100100100100111',
+  M: '1000111011101011000110001',
+  N: '10011101101110011001',
+  O: '01101001100110010110',
+  P: '11101001111010001000',
+  // Q: '01101001100110100101',
+  R: '11101001111010101001',
+  S: '01111000011000011110',
+  T: '111010010010010',
+  U: '10011001100110010110',
+  V: '1000110001010100101000100',
+  W: '1010110101101010101001010',
+  // X: '10011001011010011001',
+  Y: '10011001111100011110',
+  Z: '11110001011010001111',
+  ' ': '000000000000000',
+  // ',': '000000000001001',
+  // '.': '000000000000001',
+  '!': '010010010000010',
+  // '/': '0000100010001000100010000',
+  ':': '000010000010000',
+  x: '000000101010101',
+};
+
+/**
+ * Render a single line of text
+ * @param {object} options - The text rendering options
+ */
+function writeTextLine(opt) {
+  const LETTER_HEIGHT = 5;
+  let letterX = 0;
+
+  for (let i = 0; i < opt.text.length; i++) {
+    const char = opt.text.charAt(i);
+    const letter = pixelArtLetters[char];
+    const letterWidth = letter.length / LETTER_HEIGHT; // Calculate the width based on the total length divided by the height
+    for (let y = 0; y < LETTER_HEIGHT; y++) {
+      for (let x = 0; x < letterWidth; x++) {
+        const pixelIndex = y * letterWidth + x;
+        if (letter[pixelIndex] === '1') {
+          opt.ctx.rect(
+            (opt.x + (x + letterX + opt.hspacing * i)) * zoomFactor * opt.scale,
+            (opt.y + y) * zoomFactor * opt.scale,
+            zoomFactor * opt.scale,
+            zoomFactor * opt.scale,
+          );
+        }
+      }
+    }
+    letterX += letterWidth; // Increment letterX by the width of the current letter
+  }
+}
+
+/**
+ * Render multi-line text
+ * @param {object} options - The text rendering options
+ */
+function writeText(options) {
+  const defaultOptions = {
+    x: 0,
+    y: 0,
+    text: '',
+    vspacing: 0,
+    hspacing: 1,
+    color: '#fff',
+    scale: 1,
+  };
+  const opt = { ctx: ctx, ...defaultOptions, ...options }; // Merge with defaults
+  const lines = opt.text.split('\n');
+
+  const letterSize = 5 * zoomFactor * opt.scale;
+
+  // Begin drawing
+  opt.ctx.beginPath();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const x = opt.x;
+    const y = opt.y + (letterSize + opt.vspacing * zoomFactor * opt.scale) * i;
+    writeTextLine({
+      ctx: opt.ctx,
+      x,
+      y,
+      text: line,
+      hspacing: opt.hspacing,
+      scale: opt.scale,
+    });
+  }
+
+  opt.ctx.fillStyle = opt.color;
+  opt.ctx.fill();
+}
+// Canvas variables
+const uiCanvas = $('#uiCanvas');
+const uiCtx = uiCanvas.getContext('2d');
+const canvas = $('#gameCanvas');
+const ctx = canvas.getContext('2d');
+const backgroundCanvas = $('#gameBackgroundCanvas');
+const backgroundCtx = backgroundCanvas.getContext('2d');
+
+let currentScreen = 'menu';
+
+// Global variables
+let zoomFactor = 1; // Display size for each tile. Zoom whole game depending on screen size
+let collectedKeysNumber = 0;
+let actionHistory;
+let lastFrameTime = 0; // For animation loop
+let keyStack = []; // Stack of keys pressed
+let currentLevel = 1;
+
+let $editorTileSelector = $('#editorTileSelect');
+let $orientationSelect = $('#editorOrientationSelect');
+let currentEditorTile = { x: -1, y: -1 };
+
+let musicAudio = document.createElement('audio');
+let musicplayer = new CPlayer();
+
+let isSoundActive = getLocalStorage('isSoundActive') === false ? false : true;
+let levelSelectionIndex = 1; // Index of the currently selected level
+let totalLevelNumber = encodedLevels.length - 1; // Total number of levels
+const levelsPerRow = 4; // Define how many levels per row
+const levelPreviewImageListize = 50; // Size of each level preview on the grid
+const levelSpacing = 10; // Space between level previews
+let levelPreviewImageList = []; // Tableau pour stocker les miniatures des niveaux
+/**
+ * This file contains the functions to decode the RLE string and process the sprites
+ * @module 03-decoder
+ */
+let pixelList = [];
+
+/**
+ * Decode the RLE string into an array of pixel values
+ * @param {string} rleString - The RLE string to decode
+ * @returns {object} - An object containing the pixel values and image width
+ */
+function decodeRLE(rleString) {
+  const START_CHAR_CODE = 'A'.charCodeAt(0); // First character code in the RLE string
+  const MAX_CHAR_PER_GROUP = 12; // colors per group
+  const pixels = [];
+
+  const imageWidth = parseInt(rleString.match(/^\d+/)[0], 10); // Extract the image width
+  rleString = rleString.replace(/^\d+/, '');
+
+  for (let i = 0; i < rleString.length; ++i) {
+    const char = rleString[i];
+    const charCodeOffset = char.charCodeAt(0) - START_CHAR_CODE;
+
+    // Calculating the color index and run length
+    const colorIndex = Math.floor(charCodeOffset / MAX_CHAR_PER_GROUP);
+    const runLength = (charCodeOffset % MAX_CHAR_PER_GROUP) + 1;
+
+    pixels.push(...Array(runLength).fill(colorIndex));
+  }
+
+  return { pixels, imageWidth };
+}
+
+/**
+ * Convert a 1D array of pixels into a 2D array, given the image width
+ * @param {number[]} pixels - The 1D array of pixel values
+ * @param {number} imageWidth - The width of the image
+ * @returns {number[][]} - A 2D array of pixel values
+ */
+function convertTo2DArray(pixels, imageWidth) {
+  const rows = [];
+  for (let i = 0; i < pixels.length; i += imageWidth) {
+    rows.push(pixels.slice(i, i + imageWidth));
+  }
+  return rows;
+}
+
+/**
+ * Slice the 2D image array into 16x16 tiles
+ * @param {number[][]} image2DArray - The 2D array of pixel values
+ * @param {number} tileWidth - The width of the tile
+ * @param {number} tileHeight - The height of the tile
+ * @returns {number[][][]} - An array of 16x16 tiles
+ */
+function sliceIntoTiles(image2DArray, tileWidth, tileHeight) {
+  const tiles = [];
+  const numRows = image2DArray.length;
+  const numCols = image2DArray[0].length;
+
+  for (let row = 0; row < numRows; row += tileHeight) {
+    for (let col = 0; col < numCols; col += tileWidth) {
+      const tile = [];
+      for (let y = 0; y < tileHeight; y++) {
+        tile.push(image2DArray[row + y].slice(col, col + tileWidth));
+      }
+      tiles.push(tile);
+    }
+  }
+  return tiles;
+}
+
+/**
+ * Process a sprite image and return the tiles
+ * @param {string} imageKey - The key of the image in the TILE_DATA
+ * @returns {object} - An object containing the tiles of the sprite
+ */
+function processSprite(imageKey) {
+  const rleString = TILE_DATA[imageKey].rle;
+  const pixels = decodeRLE(rleString);
+  pixelList = pixels.pixels;
+
+  const image2DArray = convertTo2DArray(pixels.pixels, pixels.imageWidth);
+  // Slice into 16x16 tiles
+  const tiles = sliceIntoTiles(image2DArray, 16, 16);
+
+  return tiles; // This will return an array of tiles, each tile being a 16x16 array of pixels
+}
+
+// Processing all sprites
+function processAllSprites() {
+  const processedSprites = [];
+
+  for (const imageKey in TILE_DATA) {
+    TILE_DATA[imageKey].tiles = processSprite(imageKey);
+  }
+
+  return processedSprites;
+}
+
+processAllSprites();
+function decodeLevel(encodedString) {
+  const levelData = [];
+  let characterInitialX = 0;
+  let characterInitialY = 0;
+  let tileIndex = 0;
+
+  // Regex pattern to match the tile, optional orientation, and optional count
+  const regex = /([A-Z\-])([xyz]?)(\d*)/g;
+  let match;
+
+  while ((match = regex.exec(encodedString)) !== null) {
+    const tileChar = match[1]; // The tile symbol (e.g., A, B, or -)
+    const orientationSymbol = match[2] || ''; // Optional orientation symbol
+    const tileCount = parseInt(match[3] || '1', 10); // Optional tile count, default to 1
+    const tileName = tileChar === '-' ? null : getTileName(tileChar); // Convert tileChar to tileName or handle empty
+    const orientation = getOrientationFromSymbol(orientationSymbol); // Get orientation from symbol
+
+    for (let i = 0; i < tileCount; i++) {
+      let x = (tileIndex % (LEVEL_WIDTH - 2)) + 1;
+      let y = Math.floor(tileIndex / (LEVEL_WIDTH - 2)) + 1;
+      if (tileName) {
+        // add crate and boulder tiles at the end to remain on top of the other tiles
+        levelData[['crate', 'boulder'].includes(tileName) ? 'push' : 'unshift']({ tile: tileName, x, y, orientation });
+        if (tileName === 'spawn-current') {
+          characterInitialX = x;
+          characterInitialY = y;
+        }
+      }
+      ++tileIndex;
+    }
+  }
+
+  const level = {
+    characterInitialX,
+    characterInitialY,
+    levelData,
+  };
+  return level;
+}
+
+/**
+ * Convert an orientation symbol to a numeric value
+ */
+function getOrientationFromSymbol(symbol) {
+  switch (symbol) {
+    case 'x':
+      return 1;
+    case 'y':
+      return 2;
+    case 'z':
+      return 3;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Convert a tile character back to its tile name
+ */
+function getTileName(tileChar) {
+  const tileNames = Object.keys(TILE_DATA);
+  const tileIndex = tileChar.charCodeAt(0) - 'A'.charCodeAt(0);
+  return tileNames[tileIndex];
+}
+/**
+ * Encode a level into a compact string format
+ * @param {Array} levelData - The level data to encode
+ * @returns {string} - The encoded level string
+ */
+function encodeLevel(levelData) {
+  let encodedString = '';
+  let previousTileCharacter = '';
+  let previousOrientation = '';
+  let currentTileCounter = 0;
+
+  for (let y = 1; y <= LEVEL_HEIGHT - 2; y++) {
+    for (let x = 1; x <= LEVEL_WIDTH - 2; x++) {
+      const currentTile = getTileAt(x, y);
+      const currentTileCharacter = getTileCharacter(currentTile?.tile);
+      const currentTileOrientation = getOrientationSymbol(currentTile?.orientation);
+
+      if (currentTileCharacter === previousTileCharacter && currentTileOrientation === previousOrientation) {
+        ++currentTileCounter;
+      } else {
+        encodedString += previousTileCharacter + previousOrientation;
+        if (currentTileCounter > 1) {
+          encodedString += `${currentTileCounter}`;
+        }
+
+        previousTileCharacter = currentTileCharacter; // Reset the empty count
+        previousOrientation = currentTileOrientation;
+        currentTileCounter = 1;
+      }
+    }
+  }
+
+  // Add the last tile
+  encodedString += previousTileCharacter + previousOrientation;
+  if (currentTileCounter > 1) {
+    encodedString += `${currentTileCounter}`;
+  }
+
+  encodedString = encodedString.replace(/-[0-9]+$/, ''); // Remove empty tiles
+
+  return encodedString;
+}
+
+/**
+ * Convert a tile character back to its tile name
+ */
+function getTileName(tileChar) {
+  const tileNames = Object.keys(TILE_DATA);
+  const tileIndex = tileChar.charCodeAt(0) - 'A'.charCodeAt(0);
+  return tileNames[tileIndex];
+}
+
+/**
+ * Get the character representing a tile
+ * @param {string} tileName - The name of the tile
+ * @returns {string} - The character representing the tile
+ */
+function getTileCharacter(tileName) {
+  if (!tileName) {
+    return '-';
+  }
+
+  const tileIndex = Object.keys(TILE_DATA).indexOf(tileName);
+  return String.fromCharCode('A'.charCodeAt(0) + tileIndex);
+}
+
+/**
+ * Get the symbol representing an orientation
+ * @param {number} orientation - The orientation value
+ * @returns {string} - The symbol representing the orientation
+ */
+function getOrientationSymbol(orientation) {
+  const orientationMap = {
+    1: 'x', // Right
+    2: 'y', // Down
+    3: 'z', // Left
+  };
+
+  return orientationMap[orientation] || ''; // Par défaut, aucune orientation spécifique
+}
+// Generates music to preloaded audio element
+// store copy: data: links instead of blob: links, which sandboxed frames cannot play
+function waveToUrl(wave) {
+  let bin = '';
+  for (let i = 0; i < wave.length; i += 32768) bin += String.fromCharCode.apply(null, wave.subarray(i, i + 32768));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+
+function generateMusic(song) {
+  musicplayer.init(song);
+  while (musicplayer.generate() < 1) {} // Générer la musique
+  return musicplayer.createWave(); // Retourner l'onde audio générée
+}
+
+/**
+ * Play the music
+ * @param {Uint8Array} wave - The wave audio data
+ * @param {boolean} loop - Loop the music or not
+ */
+function playMusic(wave, loop = false) {
+  musicAudio.src = waveToUrl(wave);
+  musicAudio.loop = loop; // Indiquer si la musique doit boucler ou non
+  musicAudio.play(); // Jouer la musique
+}
+
+/**
+ * Play the music control
+ */
+function playMusicControl() {
+  musicAudio.play();
+}
+
+/**
+ * Stop the music
+ */
+function stopMusic() {
+  musicAudio.pause();
+}
+/**
+ * Canvas rendering functions
+ * @module 50-canvas
+ */
+
+/**
+ * Refresh the canvas by redrawing the level and the character
+ */
+function refreshCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
+  if (currentScreen === 'menu') {
+    drawStartScreen();
+  }
+  if (currentScreen === 'characterSelection') {
+    drawCharacterSelectionScreen();
+  }
+  if (currentScreen === 'levelSelector') {
+    drawLevelSelectorScreen();
+  }
+  if (currentScreen === 'editor') {
+    drawLevel(currentLevel);
+    drawEditorSelectedTile();
+  }
+  if (currentScreen === 'game') {
+    drawLevel(currentLevel);
+    drawCharacter();
+  }
+  refreshUI();
+}
+
+/**
+ * Draw the level background and elements
+ */
+function drawLevel(levelIndex) {
+  // draw background image
+  ctx.drawImage(backgroundCanvas, 0, 0, canvas.width, canvas.height);
+  drawLevelElements(levels[levelIndex].levelData);
+}
+
+/**
+ * Draw the background of the level with a border
+ * @param {string} backgroundTileName - The name of the background tile
+ * @param {string} borderTileName - The name of the border tile
+ */
+function drawLevelBackground(backgroundTileName, borderTileName, context = ctx) {
+  const backgroundTile = TILE_DATA[backgroundTileName].tiles[0];
+  const backgroundColors = TILE_DATA[backgroundTileName].colors;
+  const borderTile = TILE_DATA[borderTileName].tiles[0];
+  const borderColors = TILE_DATA[borderTileName].colors;
+
+  for (let y = 0; y < LEVEL_HEIGHT; y++) {
+    for (let x = 0; x < LEVEL_WIDTH; x++) {
+      // Draw the background tile at every position
+      drawTile(backgroundTile, backgroundColors, x, y, { context });
+
+      // Draw the border tile at the edges
+      if (x === 0 || x === LEVEL_WIDTH - 1 || y === 0 || y === LEVEL_HEIGHT - 1) {
+        drawTile(borderTile, borderColors, x, y, { context });
+      }
+    }
+  }
+
+  // Draw all static elements
+  if (currentScreen === 'game') {
+    drawLevelElements(levels[currentLevel].levelData, true);
+  }
+  if (context === ctx) {
+    backgroundCtx.drawImage(canvas, 0, 0, backgroundCanvas.width, backgroundCanvas.height);
+  }
+}
+
+/**
+ * Draw the level background elements
+ * @param {Array} levelData - The level data array with tile information
+ */
+function drawLevelElements(levelData, isDrawingStatic = false, context = ctx) {
+  levelData.forEach((element) => {
+    const tile = TILE_DATA[element.tile];
+
+    // If drawing static elements, draw a key-holder under each key
+    if (isDrawingStatic && element.tile === 'key') {
+      const keyHolderTile = TILE_DATA['key-holder'];
+      const keyHolderFrame = keyHolderTile.tiles[0]; // Assume the key-holder has only one frame
+      const keyHolderColors = keyHolderTile.colors;
+      drawTile(keyHolderFrame, keyHolderColors, element.x, element.y, { context });
+    }
+
+    if (currentScreen === 'game' && ((isDrawingStatic && !tile.isStatic) || (!isDrawingStatic && tile.isStatic))) {
+      return;
+    }
+    const frame = tile.tiles[element.animationFrame || 0]; // Get the current frame
+    const colors = element.color || TILE_DATA[element.tile].colors;
+    const x = element.x;
+    const y = element.y;
+    const orientation = element.orientation || ORIENTATION_UP;
+    const scale = element.scale || 1;
+    const useOrientationForColor = TILE_DATA[element.tile].useOrientationForColor;
+    drawTile(frame, colors, x, y, { orientation, scale, useOrientationForColor, context });
+  });
+}
+
+/**
+ * Draw a tile on the canvas at the specified position, color, and optional transformations
+ * @param {number[][]} tile - The tile to draw (required)
+ * @param {string[]} colors - The colors for the tile (required)
+ * @param {number} x - The x-coordinate of the tile (required)
+ * @param {number} y - The y-coordinate of the tile (required)
+ * @param {Object} [options={}] - Optional parameters: orientation, scale, context, flipHorizontally
+ * @param {number} [options.orientation=ORIENTATION_UP] - The orientation of the tile
+ * @param {number} [options.scale=1] - The scale to apply to the tile
+ * @param {CanvasRenderingContext2D} [options.context=ctx] - The canvas context to draw on
+ * @param {boolean} [options.flipHorizontally=false] - Whether to flip the tile horizontally
+ */
+function drawTile(tile, colors, x, y, options = {}) {
+  const {
+    orientation = ORIENTATION_UP,
+    scale = tile.scale || 1,
+    context = ctx,
+    flipHorizontally = false,
+    alpha = 1,
+    useOrientationForColor = false,
+  } = options;
+
+  context.save();
+
+  const halfTileSize = (TILE_SIZE * zoomFactor) / 2;
+  context.translate(Math.floor((x + 0.5) * TILE_SIZE * zoomFactor), Math.floor((y + 0.5) * TILE_SIZE * zoomFactor));
+
+  // Apply horizontal flip if necessary
+  let scaleDirection = 1;
+  if (flipHorizontally) {
+    scaleDirection = -1;
+  }
+
+  context.scale(scale * scaleDirection, scale); // Apply scaling
+  if (useOrientationForColor) {
+    colors = colors[orientation];
+  } else {
+    context.rotate((orientation * Math.PI) / 2); // Apply rotation
+  }
+  context.translate(-halfTileSize, -halfTileSize); // Move to the top-left corner of the tile
+
+  // Draw the tile by iterating over the pixels
+  for (let tileY = 0; tileY < tile.length; tileY++) {
+    for (let tileX = 0; tileX < tile[tileY].length; tileX++) {
+      const pixelValue = tile[tileY][tileX];
+      if (pixelValue > 0) {
+        // Skip transparent pixels (0)
+        context.fillStyle = colors[pixelValue - 1];
+        context.globalAlpha = alpha;
+        context.fillRect(tileX * zoomFactor, tileY * zoomFactor, zoomFactor, zoomFactor);
+      }
+    }
+  }
+
+  context.restore();
+}
+function startLevel(levelIndex) {
+  // Saves initial state of the level
+  currentLevel = levelIndex;
+  drawLevelBackground('sand', 'rock');
+  levels[currentLevel].initialData = JSON.parse(JSON.stringify(levels[currentLevel].levelData));
+  stepsPerformed = 0;
+  collectedKeysNumber = 0;
+  actionHistory = [];
+  resetCharacter(); // Reset the character position and direction
+}
+
+/**
+ * Reset the entire level to its initial state
+ */
+function resetLevel() {
+  // Restore the level data to its initial state
+  if (levels[currentLevel]?.initialData) {
+    levels[currentLevel].levelData = JSON.parse(JSON.stringify(levels[currentLevel].initialData));
+  }
+  startLevel(currentLevel); // Restart the level
+}
+
+function endLevel() {
+  keyStack = [];
+  let completedLevelList = getLocalStorage('completedLevelList') || [];
+  if (!completedLevelList.includes(currentLevel)) {
+    completedLevelList.push(currentLevel);
+    setLocalStorage('completedLevelList', JSON.stringify(completedLevelList));
+  }
+  let nextLevel = (currentLevel + 1) % totalLevelNumber; // If the current level is the last one, go back to the first one
+  setLocalStorage('currentLevel', nextLevel);
+  levelSelectionIndex = nextLevel;
+  switchMode('levelSelector');
+}
+
+/**
+ * Reset the character to its initial position and direction
+ */
+function resetCharacter() {
+  // Reset the character's position
+  characterInitialX = levels[currentLevel].characterInitialX;
+  characterInitialY = levels[currentLevel].characterInitialY;
+  characterX = characterInitialX;
+  characterY = characterInitialY;
+  setCharacterDirection(ORIENTATION_DOWN); // Reset the character direction
+  characterScale = 1;
+}
+
+/**
+ * Check if a given position is within the bounds of the level
+ * @param {number} x - The x-coordinate to check
+ * @param {number} y - The y-coordinate to check
+ * @returns {boolean} - Whether the position is within the level bounds
+ */
+function isInLevelBounds(x, y) {
+  return x >= 1 && x < LEVEL_WIDTH - 1 && y >= 1 && y < LEVEL_HEIGHT - 1;
+}
+/**
+ * Get the tile at the specified position
+ * @param {number} x - The x-coordinate
+ * @param {number} y - The y-coordinate
+ * @returns {string} - The name of the tile at this position or null if no element is found
+ */
+function getTileAt(x, y, type = [], levelIndex = currentLevel) {
+  let lastTileAt = null;
+  let levelData = levels[levelIndex].levelData;
+  for (const element of levelData) {
+    if (element.x === x && element.y === y) {
+      if (type.length > 0) {
+        if (type.includes(element.tile)) {
+          lastTileAt = element;
+        }
+      } else {
+        lastTileAt = element;
+      }
+    }
+  }
+  return lastTileAt;
+}
+
+/**
+ * Get all tiles of a specific type or all tiles in the level
+ * @param {string[]} type - An array of tile names to filter by
+ * @param {number} levelIndex - The index of the level to search
+ * @returns {object[]} - An array of tile elements
+ */
+function getAllTiles(type = [], levelIndex = currentLevel) {
+  let lastTileAt = [];
+  let levelData = levels[levelIndex].levelData;
+  for (const element of levelData) {
+    if (type.length > 0) {
+      if (type.includes(element.tile)) {
+        lastTileAt.push(element);
+      }
+    } else {
+      lastTileAt.push(element);
+    }
+  }
+  return lastTileAt;
+}
+
+/**
+ * Remove a specific tile or multiple tiles from the level.
+ * @param {string} tileName - The name of the tile to remove (e.g., "gong").
+ * @param {number} [x] - The x-coordinate of the tile to remove.
+ * @param {number} [y] - The y-coordinate of the tile to remove.
+ */
+function removeTile(tileName, x, y) {
+  levels[currentLevel].levelData = levels[currentLevel].levelData.filter((element) => {
+    // Remove tile if it matches the name and, if provided, coordinates
+    return element.tile !== tileName || element.x !== x || element.y !== y;
+  });
+}
+
+/**
+ * Add a new tile to the level data
+ * @param {string} tile - The name of the tile to add
+ * @param {number} x - The x-coordinate of the tile
+ * @param {number} y - The y-coordinate of the tile
+ * @param {object} [options] - Additional options for the tile
+ */
+function addTile(tile, x, y, options = {}) {
+  levels[currentLevel].levelData[options.isUnder ? 'unshift' : 'push']({ tile, x, y, ...options });
+}
+
+/**
+ * Move a tile if possible (crate, boulder)
+ * @param {number} x - The x-coordinate of the crate
+ * @param {number} y - The y-coordinate of the crate
+ * @param {number} dx - The x-direction of movement
+ * @param {number} dy - The y-direction of movement
+ * @returns {boolean} - True if the crate was moved, false otherwise
+ */
+function tryMoveTile(tileName, x, y, dx, dy) {
+  let maxDistance = 1;
+  if (tileName === 'boulder') {
+    maxDistance = LEVEL_WIDTH;
+  }
+
+  let distance = 0;
+  while (distance < maxDistance) {
+    let checkedX = x + (distance + 1) * dx;
+    let checkedY = y + (distance + 1) * dy;
+    let tileAtNewPosition = getTileAt(checkedX, checkedY)?.tile || null;
+    if (
+      isInLevelBounds(checkedX, checkedY) &&
+      (tileAtNewPosition === null ||
+        ['arrow', 'hole', 'trap', 'hole-filled', 'switch-off', 'switch-trigger', 'spikes'].includes(tileAtNewPosition))
+    ) {
+      distance++;
+    } else {
+      break;
+    }
+  }
+
+  if (distance > 0) {
+    // Update the crate's position in levelData
+    let levelData = levels[currentLevel].levelData;
+    for (const element of levelData) {
+      if (element.x === x && element.y === y && element.tile === tileName) {
+        startTileAnimation(element, x + distance * dx, y + distance * dy);
+        for (let i = 1; i < distance; i++) {
+          setTimeout(() => {
+            playActionSound(tileName);
+          }, TILE_CELL_MOVE_DURATION * i);
+        }
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Start the animation of a crate moving from one position to another
+ * @param {number} crateX - The x-coordinate of the crate
+ * @param {number} crateY - The y-coordinate of the crate
+ * @param {number} dx - The x-direction of movement
+ * @param {number} dy - The y-direction of movement
+ */
+function startTileAnimation(tile, targetX, targetY) {
+  movingTile = tile;
+  tileMoveStartX = tile.x;
+  tileMoveStartY = tile.y;
+  tileMoveTargetX = targetX;
+  tileMoveTargetY = targetY;
+  tileMoveElapsedTime = 0;
+}
+
+/**
+ * Remove a block and recursively check the adjacent block in the direction of the block's orientation.
+ * @param {number} x - The x-coordinate of the block
+ * @param {number} y - The y-coordinate of the block
+ * @param {number} dx - The x-direction of movement (based on block orientation)
+ * @param {number} dy - The y-direction of movement (based on block orientation)
+ */
+function removeConnectedBlocks(x, y, dx, dy) {
+  // Remove the current block
+  animateTileRemoval('block-trigger', x, y);
+  animateTileRemoval('block', x, y);
+  playActionSound('block');
+
+  // Calculate the position of the next block in the same direction
+  const nextX = x + dx;
+  const nextY = y + dy;
+
+  // Check if the next position contains another block
+  const nextTile = getTileAt(nextX, nextY)?.tile;
+  if (nextTile === 'block') {
+    // Get the orientation of the next block
+    const nextBlockElement = levels[currentLevel].levelData.find(
+      (element) => element.x === nextX && element.y === nextY && element.tile === 'block',
+    );
+    if (nextBlockElement) {
+      const nextBlockOrientation = nextBlockElement.orientation || ORIENTATION_UP;
+
+      // Calculate the new dx and dy based on the next block's orientation
+      let newDx = 0;
+      let newDy = 0;
+
+      if (nextBlockOrientation === ORIENTATION_LEFT) {
+        newDx = -1;
+      } else if (nextBlockOrientation === ORIENTATION_RIGHT) {
+        newDx = 1;
+      } else if (nextBlockOrientation === ORIENTATION_UP) {
+        newDy = -1;
+      } else if (nextBlockOrientation === ORIENTATION_DOWN) {
+        newDy = 1;
+      }
+
+      // After a short delay, remove the next block and continue recursively in the new direction
+      setTimeout(() => {
+        removeConnectedBlocks(nextX, nextY, newDx, newDy);
+      }, 120); // delay for visual effect
+    }
+  }
+}
+
+/**
+ * Animate the removal of one or more tiles by scaling them down to 0
+ * @param {string} tileName - The name of the tile to remove (e.g., "block", "gong")
+ * @param {number|null} x - The x-coordinate of the tile to remove, or null to remove all matching tiles
+ * @param {number|null} y - The y-coordinate of the tile to remove, or null to remove all matching tiles
+ * @param {number|null} orientation - The orientation of the tile to remove, or null to remove all matching tiles
+ * @param {function} callback - A callback function to execute once the animation is complete
+ * @param {number} duration - The duration of the animation in milliseconds
+ */
+function animateTileRemoval(
+  tileName,
+  x = null,
+  y = null,
+  orientation = null,
+  callback = () => {},
+  duration = DEFAULT_REMOVAL_DURATION,
+) {
+  // Find all matching tiles in levelData
+  const tilesToAnimate = levels[currentLevel].levelData.filter((element) => {
+    return (
+      element.tile === tileName &&
+      (x === null || element.x === x) &&
+      (y === null || element.y === y) &&
+      (orientation === null || element.orientation === orientation)
+    );
+  });
+
+  // Mark all tiles as being removed and initialize animation properties
+  tilesToAnimate.forEach((tile) => {
+    tile.isBeingRemoved = true;
+    tile.scale = 1; // Initial scale
+    tile.elapsed = 0; // Reset elapsed time for removal animation
+    tile.removalDuration = duration; // Set removal duration
+    tile.removeCallback = callback; // Store the callback
+  });
+}
+
+/**
+ * Invert all switches in the level
+ */
+function invertSwitches(orientation) {
+  let switchOnList = getAllTiles('switch-on');
+  let switchOffList = getAllTiles('switch-off');
+  switchOnList.forEach((tile) => {
+    if (tile.orientation === orientation) {
+      tile.tile = 'switch-off';
+    }
+  });
+  switchOffList.forEach((tile) => {
+    if (tile.orientation === orientation) {
+      tile.tile = 'switch-on';
+      // If a tile is on a switch, remove it
+      let tileAt = getTileAt(tile.x, tile.y, ['crate', 'boulder']);
+      if (tileAt) {
+        animateTileRemoval(tileAt.tile, tile.x, tile.y);
+        playActionSound('fall');
+      }
+    }
+  });
+}
+function refreshUI() {
+  drawUI();
+}
+
+/**
+ * Draw the UI (steps, keys, controls) on the UI canvas
+ */
+function drawUI() {
+  uiCtx.fillStyle = COLOR_TEXT;
+  uiCtx.fillRect(0, 0, uiCanvas.width, uiCanvas.height);
+
+  let soundTileName = isSoundActive ? 'sound-on' : 'sound-off';
+  const soundTile = TILE_DATA[soundTileName].tiles[0];
+  const soundColors = TILE_DATA[soundTileName].colors;
+  drawTile(soundTile, soundColors, 18.8, 0.1, { context: uiCtx });
+  let title = '';
+  let scale = 1.5;
+  if (currentScreen === 'menu') {
+    title = '13 STEPS TO ESCAPE';
+  }
+  if (currentScreen === 'characterSelection') {
+    title = 'CHARACTER CUSTOMIZATION';
+  }
+  if (currentScreen === 'game') {
+    title = 'STEPS';
+    scale = 1;
+  }
+  if (currentScreen === 'editor') {
+    title = 'TILE:';
+    scale = 1;
+  }
+  if (currentScreen === 'levelSelector') {
+    title = 'LEVEL SELECTION';
+  }
+
+  writeText({
+    ctx: uiCtx,
+    x: 10,
+    y: scale === 1 ? 6 : 3.33,
+    text: title,
+    scale,
+  });
+
+  if (currentScreen === 'editor') {
+    writeText({
+      ctx: uiCtx,
+      x: 92,
+      y: 6,
+      text: 'ORIENTATION:',
+    });
+  }
+
+  if (currentScreen === 'game') {
+    // Draw steps remaining
+    let shakeX = 0;
+    let shakeY = 0;
+    if (stepsPerformed >= 10) {
+      const intensity = stepsPerformed - 9;
+      shakeX = getShakeOffset(intensity);
+      shakeY = getShakeOffset(intensity);
+    }
+
+    // Draw steps remaining
+    writeText({
+      ctx: uiCtx,
+      x: 25 + shakeX,
+      y: 3 + shakeY,
+      text: `${13 - stepsPerformed}`,
+      color: getStepColor(stepsPerformed),
+      scale: 1.5,
+    });
+
+    // Draw the key icon and count
+    const keyTile = TILE_DATA['key'].tiles[0];
+    const keyColors = TILE_DATA['key'].colors;
+    drawTile(keyTile, keyColors, 4.5, 0.2, { context: uiCtx });
+
+    // Draw current level
+    writeText({
+      ctx: uiCtx,
+      x: 120,
+      y: 6,
+      text: `LEVEL: ${currentLevel}`,
+    });
+
+    writeText({
+      ctx: uiCtx,
+      x: 90,
+      y: 6,
+      text: `x${collectedKeysNumber}`,
+    });
+
+    writeText({
+      ctx: uiCtx,
+      x: 220,
+      y: 3,
+      text: `E: UNDO`,
+    });
+    writeText({
+      ctx: uiCtx,
+      x: 220,
+      y: 10,
+      text: `R: RESET`,
+    });
+  }
+}
+
+function getShakeOffset(intensity) {
+  const maxShake = intensity * 0.5; // L'intensité détermine l'amplitude du shake
+  return Math.random() * maxShake - maxShake / 2; // Retourne une valeur aléatoire entre -maxShake/2 et +maxShake/2
+}
+
+function getStepColor(stepsPerformed) {
+  if (stepsPerformed < 11) {
+    return 'rgb(255, 255, 255)'; // White
+  } else if (stepsPerformed < 12) {
+    return 'rgb(255, 255, 0)'; // Yellow
+  } else if (stepsPerformed < 13) {
+    return 'rgb(255, 165, 0)'; // Orange
+  } else {
+    return 'rgb(255, 0, 0)'; // Red
+  }
+}
+
+function toggleSound() {
+  isSoundActive = !isSoundActive;
+  setLocalStorage('isSoundActive', isSoundActive);
+  if (isSoundActive) {
+    playMusicControl();
+  } else {
+    stopMusic();
+  }
+}
+
+uiCanvas.addEventListener('click', function (event) {
+  // if click on sound icon, toggle sound
+  if (event.offsetX > 18 * TILE_SIZE * zoomFactor) {
+    toggleSound();
+  }
+});
+/**
+ * Actions on tile interactions
+ * @module 50-actions
+ */
+let movingTile = null;
+let tileMoveStartX, tileMoveStartY;
+let tileMoveTargetX, tileMoveTargetY;
+let tileMoveElapsedTime = 0;
+
+/**
+ * Perform the action at the target position
+ * @param {number} x - The x-coordinate
+ * @param {number} y - The y-coordinate
+ * @param {number} dx - The x-direction of movement
+ * @param {number} dy - The y-direction of movement
+ * @param {Object} tileElement - The tile element object
+ */
+function tryPerformAction(x, y, dx, dy, tileElement) {
+  let hasPerformedAction = false;
+  switch (tileElement?.tile) {
+    case 'crate':
+    case 'boulder':
+      if (tryMoveTile(tileElement?.tile, x, y, dx, dy)) {
+        hasPerformedAction = true;
+        let switchTrigger = getTileAt(x, y, ['switch-trigger']);
+        if (switchTrigger) {
+          invertSwitches(switchTrigger.orientation);
+        }
+      }
+      break;
+    case 'lock':
+      if (collectedKeysNumber > 0) {
+        hasPerformedAction = true;
+        animateTileRemoval('lock', x, y, null, () => {
+          collectedKeysNumber--;
+        });
+      }
+      break;
+    case 'trap':
+      // Don't perform any action if the character is moving on a trap, but saves history before to avoid trap activation
+      break;
+    case 'block-trigger':
+      const blockOrientation = tileElement.orientation || ORIENTATION_UP; // Default orientation is up
+      if (
+        (blockOrientation === ORIENTATION_LEFT && dx === -1) ||
+        (blockOrientation === ORIENTATION_RIGHT && dx === 1) ||
+        (blockOrientation === ORIENTATION_UP && dy === -1) ||
+        (blockOrientation === ORIENTATION_DOWN && dy === 1)
+      ) {
+        // Remove the block and start removing connected blocks recursively
+        hasPerformedAction = true;
+        removeConnectedBlocks(x, y, dx, dy);
+      }
+      break;
+    case 'gong-trigger':
+      if (!tileElement.triggered) {
+        hasPerformedAction = true;
+        tileElement.triggered = true;
+        animateTileRemoval('gong', null, null, tileElement.orientation);
+      }
+      break;
+  }
+
+  return hasPerformedAction;
+}
+
+/**
+ * Save the current level state to the action history
+ */
+function saveActionHistory() {
+  let currentAction = {
+    levelData: JSON.parse(JSON.stringify(levels[currentLevel].levelData)),
+    stepsPerformed,
+    collectedKeysNumber,
+    characterX,
+    characterY,
+    characterDirection,
+  };
+
+  // Save the current level state to the action history if it's different from the last one
+  if (
+    actionHistory.length === 0 ||
+    JSON.stringify(currentAction.levelData) !== JSON.stringify(actionHistory[actionHistory.length - 1].levelData)
+  ) {
+    actionHistory.push(currentAction);
+  }
+}
+
+/**
+ * Undo the last action performed
+ */
+function undoLastAction() {
+  if (actionHistory.length > 0) {
+    const previousLevelState = actionHistory.pop();
+    // Restore the previous level state (level data, steps, keys, character position)
+    levels[currentLevel].levelData = previousLevelState.levelData;
+    // check is a tile add being removed state
+    levels[currentLevel].levelData.forEach((tile) => {
+      if (tile.isBeingRemoved) {
+        tile.isBeingRemoved = false;
+        tile.scale = 1;
+      }
+    });
+    stepsPerformed = previousLevelState.stepsPerformed;
+    collectedKeysNumber = previousLevelState.collectedKeysNumber;
+    characterX = previousLevelState.characterX;
+    characterY = previousLevelState.characterY;
+    setCharacterDirection(previousLevelState.characterDirection);
+  }
+}
+// Handle keyboard input for character movement
+function handleGameKeydown(key) {
+  if (key && !keyStack.includes(key) && ['up', 'down', 'left', 'right'].includes(key)) {
+    keyStack.push(key);
+  }
+}
+
+function handleGameKeyup(key) {
+  if (key) {
+    const index = keyStack.indexOf(key);
+    if (index !== -1) {
+      keyStack.splice(index, 1); // Remove the key from the stack
+    }
+  }
+
+  // R to reset the level
+  if (key === 'reset') {
+    resetLevel();
+  }
+  // E to undo the last action
+  if (key === 'undo') {
+    undoLastAction();
+  }
+
+  hasPlayedWallSoundDuringKeyHold = false;
+}
+
+// Map keys to movement directions
+function mapKeyToDirection(key) {
+  switch (key) {
+    case 'ArrowUp':
+    case 'z':
+    case 'w':
+      return 'up';
+    case 'ArrowDown':
+    case 's':
+      return 'down';
+    case 'ArrowLeft':
+    case 'q':
+    case 'a':
+      return 'left';
+    case 'ArrowRight':
+    case 'd':
+      return 'right';
+    case 'Enter':
+      return 'action';
+    case ' ': // for steam controller
+    case 'Control': // for steam controller
+    case 'e':
+      return 'undo';
+    case 'Alt':
+    case 'r':
+      return 'reset';
+    case 'Escape':
+      return 'menu';
+    default:
+      return key;
+  }
+}
+/**
+ * Character
+ * This file contains the logic for moving the character on the grid and performing actions
+ * @module 50-character
+ */
+
+// Initialize the character on the grid at the start of the game
+let characterScale;
+let characterDirection; // Track the current direction
+let characterInitialX;
+let characterInitialY;
+let characterX;
+let characterY;
+let isCharacterMoving;
+let characterMoveStartX = characterX;
+let characterMoveStartY = characterY;
+let characterMoveTargetX = characterX;
+let characterMoveTargetY = characterY;
+let characterMoveFrame;
+let characterMoveElapsedTime;
+
+let isCharacterReturningToSpawn; // Flag to track if the character is returning to spawn
+let characterReturnStartTime; // Start time for the character return animation
+let characterRespawnStartX, characterRespawnStartY; // Start position for the character respawn
+let characterRespawnTargetX, characterRespawnTargetY; // Target position for the character respawn
+
+// Initialize the step counter
+let stepsPerformed = 0;
+
+/**
+ * Draw the character sprite on the canvas
+ */
+function drawCharacter() {
+  const characterTile = TILE_DATA['characters'].tiles[characterMoveFrame + 9 * characterData.gender]; // Use the current frame
+  const characterColors = TILE_DATA['characters'].colors;
+  drawTile(characterTile, characterColors, characterX, characterY, {
+    scale: characterScale,
+    flipHorizontally: characterDirection === ORIENTATION_RIGHT,
+  });
+}
+
+/**
+ * Check if the character can move to the specified position
+ * @param {number} x - The x-coordinate
+ * @param {number} y - The y-coordinate
+ * @param {number} dx - The x-direction of movement
+ * @param {number} dy - The y-direction of movement
+ * @returns {boolean} - True if the character can move to this position, false otherwise
+ */
+function canMoveTo(x, y, dx = 0, dy = 0) {
+  if (movingTile || isCharacterMoving || isCharacterReturningToSpawn) {
+    return false; // Cannot move while the character or crate is moving
+  }
+
+  // Check grid boundaries (excluding the border)
+  if (!isInLevelBounds(x, y)) {
+    playActionSound('wall');
+    return false;
+  }
+
+  const tileElement = getTileAt(x, y);
+  const tileAtTarget = tileElement?.tile || null;
+
+  // Block movement if the tile is being removed
+  if (tileElement && tileElement.isBeingRemoved) {
+    return false;
+  }
+
+  let levelStateBeforeAction = encodeLevel(levels[currentLevel].levelData);
+  let hasPerformedAction = tryPerformAction(x, y, dx, dy, tileElement);
+
+  if (hasPerformedAction) {
+    saveActionHistory();
+    playActionSound(tileAtTarget);
+  }
+
+  // If the tile is a not a free space, return false
+  if (
+    ![
+      null,
+      'arrow',
+      'key',
+      'key-holder',
+      'flag',
+      'trap',
+      'hole',
+      'spikes',
+      'hole-filled',
+      'spawn',
+      'spawn-current',
+      'switch-trigger',
+      'switch-off',
+    ].includes(tileAtTarget)
+  ) {
+    if (hasPerformedAction) {
+      ++stepsPerformed;
+      hasPlayedWallSoundDuringKeyHold = true; // Avoid playing the wall sound after an action is performed on same key hold
+      handlePostMoveEvents(characterX, characterY, hasPerformedAction);
+    } else {
+      playActionSound('wall');
+    }
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Move the character
+ * @param {number} dx - The x-direction of movement
+ * @param {number} dy - The y-direction of movement
+ */
+function moveCharacter(dx, dy, direction) {
+  if (isCharacterReturningToSpawn || isCharacterMoving || movingTile) {
+    return; // Prevent movement while returning to spawn or if already moving
+  }
+
+  const newX = characterX + dx;
+  const newY = characterY + dy;
+  setCharacterDirection(direction);
+
+  // Check if the character can move to the new position
+  if (canMoveTo(newX, newY, dx, dy)) {
+    saveActionHistory();
+    // Start the movement animation
+    if (stepsPerformed < MAX_STEPS_ALLOWED) {
+      isCharacterMoving = true;
+      characterMoveStartX = characterX;
+      characterMoveStartY = characterY;
+      characterMoveTargetX = newX;
+      characterMoveTargetY = newY;
+      characterMoveElapsedTime = 0;
+    }
+
+    stepsPerformed = min(stepsPerformed + 1, MAX_STEPS_ALLOWED);
+  }
+}
+
+function respawnCharacter(respawnX = null, respawnY = null) {
+  playActionSound('respawn');
+  isCharacterReturningToSpawn = true;
+  // After the delay, start the return to spawn animation
+  characterRespawnStartX = characterX;
+  characterRespawnStartY = characterY;
+  characterRespawnTargetX = respawnX || characterInitialX;
+  characterRespawnTargetY = respawnY || characterInitialY;
+  characterReturnStartTime = performance.now();
+}
+
+function setCharacterDirection(direction) {
+  characterDirection = direction;
+  characterMoveFrame = getMoveFrameFromDirection(characterDirection);
+}
+
+function getMoveFrameFromDirection(direction) {
+  switch (direction) {
+    case ORIENTATION_UP:
+      return 2;
+    case ORIENTATION_RIGHT:
+    case ORIENTATION_LEFT:
+      return 1;
+    case ORIENTATION_DOWN:
+      return 0;
+  }
+}
+
+/**
+ * Handle action that triggers when the character moves to a new position
+ */
+function handlePostMoveEvents(lastX, lastY, hasPerformedAction) {
+  const tileAtPreviousPosition = getTileAt(lastX, lastY, ['trap', 'switch-trigger']);
+  const tileAtCurrentPosition = getTileAt(characterX, characterY);
+
+  switch (tileAtPreviousPosition?.tile) {
+    case 'trap':
+      // Transform the trap into a hole when the character moves away
+      if (!hasPerformedAction && tileAtCurrentPosition?.tile !== 'hole') {
+        playActionSound('trap');
+        tileAtPreviousPosition.tile = 'hole';
+      }
+      break;
+    case 'switch-trigger':
+      invertSwitches(tileAtPreviousPosition.orientation);
+      break;
+  }
+
+  switch (tileAtCurrentPosition?.tile) {
+    case 'hole':
+    case 'spikes':
+      respawnCharacter(lastX, lastY);
+      --stepsPerformed;
+      playActionSound('fall');
+      break;
+    case 'flag':
+      endLevel();
+      return false; // Prevent further movement
+      break;
+    case 'spawn-current':
+      stepsPerformed = 0;
+      break;
+    case 'spawn':
+      // Sets previous current spawn point back to spawn
+      getTileAt(characterInitialX, characterInitialY).tile = 'spawn';
+      playActionSound('spawn');
+
+      // Sets as current spawn point
+      tileAtCurrentPosition.tile = 'spawn-current';
+      tileAtCurrentPosition.animationFrame = 0;
+      tileAtCurrentPosition.elapsed = 0;
+      // reset animation interval
+      characterInitialX = characterX;
+      characterInitialY = characterY;
+      stepsPerformed = 0;
+      break;
+    case 'switch-trigger':
+      // If player reaches last step, don't invert the switches as he will respawn
+      if (stepsPerformed < MAX_STEPS_ALLOWED) {
+        invertSwitches(tileAtCurrentPosition.orientation);
+      }
+      break;
+    case 'key':
+      // Pick up the key
+      removeTile('key', characterX, characterY);
+      playActionSound('key');
+      ++collectedKeysNumber;
+      break;
+  }
+
+  if (stepsPerformed >= MAX_STEPS_ALLOWED) {
+    respawnCharacter();
+    // If player respawns from a switch trigger, invert the switches
+    setTimeout(() => {
+      stepsPerformed = 0; // Reset steps after returning to spawn
+    }, CHARACTER_RESPAWN_DURATION);
+  }
+}
+/**
+ * Canvas animations functions to change tile frames and animate the level
+ * @module 51-canvas-animations
+ */
+
+/**
+ * Main animation loop
+ * @param {number} timestamp - The current timestamp
+ */
+function animate(timestamp) {
+  const deltaTime = timestamp - lastFrameTime;
+
+  updateAnimations(deltaTime);
+
+  if (isCharacterReturningToSpawn) {
+    returnCharacterToSpawn();
+  }
+
+  refreshCanvas();
+  lastFrameTime = timestamp;
+  handleGamepadInput();
+
+  requestAnimationFrame(animate);
+}
+
+/**
+ * Update the animation frames of all animated tiles
+ */
+function updateAnimations(deltaTime) {
+  let levelData = levels[currentLevel].levelData;
+  levelData.forEach((tile) => {
+    // Handle regular animation (frame changes)
+    if (TILE_DATA[tile.tile].tiles.length > 1) {
+      tile.elapsed = (tile.elapsed || 0) + deltaTime;
+      const interval = ANIMATION_INTERVAL[tile.tile];
+      if (tile.elapsed >= interval) {
+        tile.animationFrame = (tile.animationFrame + 1) % TILE_DATA[tile.tile].tiles.length || 0;
+        tile.elapsed = 0; // Reset elapsed time
+      }
+    }
+
+    // Handle tile removal animation
+    if (tile.isBeingRemoved) {
+      tile.elapsed = (tile.elapsed || 0) + deltaTime;
+      const duration = tile.removalDuration || DEFAULT_REMOVAL_DURATION;
+      tile.scale = max(1 - tile.elapsed / duration, 0); // Reduce scale over time
+
+      if (tile.scale <= 0) {
+        removeTile(tile.tile, tile.x, tile.y);
+        tile.isBeingRemoved = false;
+        if (tile.removeCallback) {
+          tile.removeCallback();
+        }
+      }
+    }
+  });
+
+  // Handle character movement if no other animation is in progress
+  if (!isCharacterMoving && !isCharacterReturningToSpawn && keyStack.length > 0) {
+    const direction = keyStack[keyStack.length - 1]; // Get the most recent key pressed
+
+    switch (direction) {
+      case 'up':
+        moveCharacter(0, -1, ORIENTATION_UP);
+        break;
+      case 'down':
+        moveCharacter(0, 1, ORIENTATION_DOWN);
+        break;
+      case 'left':
+        moveCharacter(-1, 0, ORIENTATION_LEFT);
+        break;
+      case 'right':
+        moveCharacter(1, 0, ORIENTATION_RIGHT);
+        break;
+    }
+  }
+
+  // Handle character movement animation
+  if (isCharacterMoving) {
+    playCharacterAnimation(deltaTime);
+  }
+
+  if (movingTile) {
+    animateTile(deltaTime);
+  }
+}
+
+/**
+ * Move the character to the specified position with animation
+ * @param {number} deltaTime - The time elapsed since the last frame
+ */
+function playCharacterAnimation(deltaTime) {
+  characterMoveElapsedTime += deltaTime;
+  const progress = min(characterMoveElapsedTime / CHARACTER_MOVE_DURATION, 1);
+
+  // Interpolate the character's position
+  characterX = characterMoveStartX + (characterMoveTargetX - characterMoveStartX) * progress;
+  characterY = characterMoveStartY + (characterMoveTargetY - characterMoveStartY) * progress;
+
+  // Determine the character's movement direction
+  let characterFrameDirection = getMoveFrameFromDirection(characterDirection);
+
+  // Determine which frame to show based on the progress
+  const phase = Math.floor(progress * 3); // Divide the animation into 4 phases (0 to 3)
+  switch (phase) {
+    case 0:
+      characterMoveFrame = characterFrameDirection + 3; // Second frame (3, 4, 5)
+      break;
+    case 1:
+      characterMoveFrame = characterFrameDirection; // First frame (0, 1, 2 depending on direction)
+      break;
+    case 2:
+      characterMoveFrame = characterFrameDirection + 6; // Final frame (6, 7, 8)
+      break;
+  }
+
+  if (progress >= 1) {
+    isCharacterMoving = false;
+    characterX = characterMoveTargetX;
+    characterY = characterMoveTargetY;
+    characterMoveElapsedTime = 0;
+    characterMoveFrame = characterFrameDirection; // Reset to the default frame
+    handlePostMoveEvents(characterMoveStartX, characterMoveStartY);
+  }
+}
+
+function returnCharacterToSpawn() {
+  // Handle character return to spawn animation
+  const elapsedTime = performance.now() - characterReturnStartTime;
+  const progress = min(elapsedTime / CHARACTER_RESPAWN_DURATION, 1);
+
+  // First part: scale down at the current position
+  if (progress < 0.5) {
+    characterScale = 1 - progress * 2; // Scale down from 1 to 0
+    characterX = characterRespawnStartX;
+    characterY = characterRespawnStartY;
+  } else {
+    // Second part: scale up at the spawn position
+    characterScale = (progress - 0.5) * 2; // Scale up from 0 to 1
+    characterX = characterRespawnTargetX;
+    characterY = characterRespawnTargetY;
+    if (characterRespawnTargetX === characterInitialX && characterRespawnTargetY === characterInitialY) {
+      setCharacterDirection(ORIENTATION_DOWN); // Reset the character direction
+    }
+  }
+
+  // Terminer l'animation lorsque le progress atteint 1
+  if (progress >= 1) {
+    isCharacterReturningToSpawn = false;
+    characterX = characterRespawnTargetX;
+    characterY = characterRespawnTargetY;
+    characterScale = 1;
+  }
+}
+
+/**
+ * Start the animation of a crate moving from one position to another
+ * @param {number} deltaTime - The time elapsed since the last frame
+ */
+function animateTile(deltaTime) {
+  tileMoveElapsedTime += deltaTime;
+
+  const totalDistance = Math.abs(tileMoveStartX - tileMoveTargetX) + Math.abs(tileMoveStartY - tileMoveTargetY);
+  let moveDuration = TILE_CELL_MOVE_DURATION * totalDistance;
+  const progress = min(tileMoveElapsedTime / moveDuration, 1);
+
+  if (movingTile.tile === 'boulder') {
+    // Calculate the rotation based on progress and total distance
+    const fullRotations = totalDistance; // Each cell results in a full rotation (4 steps)
+    const rotationPerCell = 4; // 0, 1, 2, 3 for a full rotation
+    const totalRotationSteps = fullRotations * rotationPerCell;
+
+    // Calculate current rotation step based on progress
+    const currentRotationStep = Math.floor(progress * totalRotationSteps) % rotationPerCell;
+
+    // Set the orientation of the boulder based on the current rotation step
+    movingTile.orientation = currentRotationStep; // 0, 1, 2, or 3
+  }
+
+  movingTile.x = tileMoveStartX + (tileMoveTargetX - tileMoveStartX) * progress;
+  movingTile.y = tileMoveStartY + (tileMoveTargetY - tileMoveStartY) * progress;
+
+  if (progress >= 1) {
+    movingTile.x = tileMoveTargetX;
+    movingTile.y = tileMoveTargetY;
+    tileMoveElapsedTime = 0;
+
+    // Specific logic for different tile types
+    // When a crate reaches a hole or a trap, replace it with a filled hole
+    if (movingTile.tile === 'crate') {
+      checkCrateInHole(movingTile);
+    }
+    // When a boulder or crate reaches a switch trigger, invert the switches
+    if (['crate', 'boulder'].includes(movingTile.tile)) {
+      let switchTrigger = getTileAt(tileMoveTargetX, tileMoveTargetY, ['switch-trigger']);
+      if (switchTrigger) {
+        invertSwitches(switchTrigger.orientation);
+      }
+      // When a crate reaches a switch-on tile, remove it
+      let switchOn = getTileAt(tileMoveTargetX, tileMoveTargetY, ['switch-on']);
+      if (switchOn) {
+        animateTileRemoval(movingTile.tile, tileMoveTargetX, tileMoveTargetY);
+        playActionSound('fall');
+      }
+    }
+    // When a boulder hit a gong trigger
+    if (movingTile.tile === 'boulder') {
+      const deltaX = tileMoveTargetX - tileMoveStartX;
+      const deltaY = tileMoveTargetY - tileMoveStartY;
+
+      // Calculate the next position that the boulder would move to if it continued in the same direction
+      const nextX = movingTile.x + (deltaX !== 0 ? Math.sign(deltaX) : 0);
+      const nextY = movingTile.y + (deltaY !== 0 ? Math.sign(deltaY) : 0);
+
+      // Check if the next position contains a gong-trigger
+      const nextTile = getTileAt(nextX, nextY);
+      if (nextTile && nextTile.tile === 'gong-trigger' && !nextTile.triggered) {
+        nextTile.triggered = true;
+        animateTileRemoval('gong', null, null, nextTile.orientation);
+        playActionSound('gong-trigger');
+      }
+    }
+    movingTile = null; // Reset moving tile after the animation
+  }
+}
+
+function checkCrateInHole(crate) {
+  const holeTileAtPosition = getTileAt(crate.x, crate.y, ['hole', 'trap']);
+  if (holeTileAtPosition) {
+    removeTile(holeTileAtPosition.tile, crate.x, crate.y);
+    removeTile('crate', crate.x, crate.y);
+    addTile('hole-filled', crate.x, crate.y, { isUnder: true });
+    playActionSound('fall');
+  }
+}
+function handleKeyDown(e) {
+  const key = mapKeyToDirection(e.key);
+  handleInput(key);
+}
+
+function handleKeyUp(e) {
+  const key = mapKeyToDirection(e.key);
+  handleRelease(key);
+}
+
+function handleInput(input) {
+  if (currentScreen === 'game') {
+    handleGameKeydown(input);
+  }
+  if (currentScreen === 'menu') {
+    handleMenuKeydown(input);
+  }
+  if (currentScreen === 'characterSelection') {
+    handleCharacterSelectionKeydown(input);
+  }
+  if (currentScreen === 'levelSelector') {
+    handleLevelSelectionKeydown(input);
+  }
+  if (input === 'menu') {
+    switchMode('menu');
+  }
+}
+
+function handleRelease(input) {
+  if (currentScreen === 'game') {
+    handleGameKeyup(input);
+  }
+}
+
+// Show selected tile in editor when hovering
+canvas.addEventListener('mousemove', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+
+  if (currentScreen === 'editor') {
+    currentEditorTile.x = Math.floor(mouseX / (TILE_SIZE * zoomFactor));
+    currentEditorTile.y = Math.floor(mouseY / (TILE_SIZE * zoomFactor));
+
+    // Draw tile preview at current mouse position
+    drawEditorSelectedTile();
+
+    // Add tile while dragging the mouse
+    if (isMouseDown) {
+      handleEditorClick(e);
+    }
+  }
+});
+
+canvas.addEventListener('mouseleave', (e) => {
+  e.preventDefault();
+  if (currentScreen === 'editor') {
+    currentEditorTile.x = -1;
+    currentEditorTile.y = -1;
+    drawEditorSelectedTile();
+  }
+});
+
+canvas.addEventListener('mousewheel', (e) => {
+  e.preventDefault();
+  if (currentScreen === 'editor') {
+    // Changes tile orientation
+    const delta = max(-1, min(1, e.wheelDelta || -e.detail));
+
+    $orientationSelect.value = (parseInt($orientationSelect.value) + delta + 4) % 4;
+    drawEditorSelectedTile();
+  }
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  isMouseDown = true;
+  if (currentScreen === 'editor') {
+    handleEditorClick(e);
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  isMouseDown = false;
+});
+let gamepadButtonState = Array(16).fill(false); // Save the state of the buttons to avoid multiple inputs
+let gamepadIndex = null; // Save the index of the gamepad
+const gamepadButtonMapping = {
+  12: 'up', // D-Pad Up
+  13: 'down', // D-Pad Down
+  14: 'left', // D-Pad Left
+  15: 'right', // D-Pad Right
+  0: 'action', // Bouton A
+  1: 'undo', // Bouton B
+  2: 'reset', // Bouton X
+  4: 'reset', // Left Bumper
+  5: 'undo', // Right Bumper
+  9: 'menu', // Start button
+};
+
+// Check for gamepad connection
+window.addEventListener('gamepadconnected', (e) => {
+  // Check if the gamepad is a standard gamepad
+  if (e.gamepad.mapping !== 'standard') {
+    return;
+  }
+  gamepadIndex = e.gamepad.index;
+});
+
+// Check for gamepad disconnection
+window.addEventListener('gamepaddisconnected', (e) => {
+  if (e.gamepad.index === gamepadIndex) {
+    gamepadIndex = null;
+  }
+});
+
+function handleGamepadInput() {
+  const gamepads = navigator.getGamepads();
+  if (!gamepads) {
+    return;
+  }
+
+  const gamepad = gamepads[gamepadIndex]; // Get the gamepad
+  if (gamepad) {
+    for (let i = 0; i < gamepad.buttons.length; i++) {
+      // Ignore buttons that are not mapped
+      if (!gamepadButtonMapping[i]) {
+        continue;
+      }
+      const buttonPressed = gamepad.buttons[i].pressed;
+
+      // If the button is pressed -> keydown
+      if (buttonPressed && !gamepadButtonState[i]) {
+        handleInput(gamepadButtonMapping[i]);
+      }
+
+      // If the button was pressed before but not anymore -> keyup
+      if (!buttonPressed && gamepadButtonState[i]) {
+        handleRelease(gamepadButtonMapping[i]);
+      }
+
+      // Update the state of the button
+      gamepadButtonState[i] = buttonPressed;
+    }
+  }
+}
+// Base song data (common to both intro and loop)
+var baseSong = {
+  songData: [
+    {
+      // Instrument 0
+      i: [3, 89, 128, 0, 0, 59, 128, 0, 0, 0, 5, 6, 60, 0, 0, 0, 0, 128, 0, 0, 2, 255, 191, 1, 89, 0, 6, 35, 0],
+      p: [1, 1, 1, 1, 1, 1, 1, 1],
+      c: [
+        {
+          n: [132, 135, 132, 135, 132, 135, 132, 135, 132, 135, 132, 135, , , 132, 139, 132, 135, 132, 135, 132],
+          f: [],
+        },
+      ],
+    },
+    {
+      // Instrument 1
+      i: [3, 128, 128, 0, 0, 59, 128, 0, 0, 0, 12, 28, 216, 0, 0, 0, 0, 128, 0, 1, 2, 64, 195, 0, 31, 131, 6, 55, 1],
+      p: [1, 1, 1, 1, 1, 1, 1, 1],
+      c: [
+        {
+          n: [
+            120,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            118,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            116,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            132,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            123,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            128,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            139,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            135,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            135,
+          ],
+          f: [],
+        },
+      ],
+    },
+    {
+      // Instrument 2
+      i: [3, 51, 128, 0, 0, 37, 128, 0, 0, 0, 8, 6, 60, 0, 0, 0, 0, 128, 0, 0, 2, 255, 191, 1, 89, 255, 6, 159, 4],
+      p: [1, 1, 1, 2, 1, 1, 1, 2],
+      c: [
+        {
+          n: [
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            132,
+            139,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            142,
+            132,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            127,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            130,
+          ],
+          f: [],
+        },
+        {
+          n: [
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            132,
+            139,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            142,
+            132,
+            ,
+            132,
+            144,
+            132,
+            146,
+            132,
+            147,
+            132,
+            147,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            127,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            ,
+            130,
+          ],
+          f: [],
+        },
+      ],
+    },
+    {
+      // Instrument 3
+      i: [2, 51, 128, 0, 1, 56, 128, 3, 0, 0, 85, 0, 91, 0, 0, 0, 3, 176, 5, 1, 3, 60, 134, 5, 21, 147, 3, 128, 6],
+      p: [1, 2, 3, 4, 2, 5, 6, 4],
+      c: [
+        {
+          n: [, , , , , , , , , , , , , , , , , , , , , , , , 144],
+          f: [11, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 85],
+        },
+        { n: [144, , , , , , , , 147, , , , , , , , 144], f: [] },
+        { n: [144, , , , , , , , 142, , , , , , , , 144], f: [] },
+        { n: [144, , , , , , , , 147, , , , 146, , , , 144], f: [] },
+        { n: [132, , , , , , , , 135, , , , , , , , 132], f: [] },
+        { n: [132, , , , , , , , 130, , , , , , , , 132], f: [] },
+      ],
+    },
+  ],
+  rowLen: 11025,
+  patternLen: 32,
+  endPattern: 7,
+  numChannels: 4, // Number of channels for intro song
+};
+
+// Additional instruments for the loop song (drums)
+var loopInstruments = [
+  {
+    // Instrument 4 (drum 1)
+    i: [0, 0, 140, 0, 0, 0, 140, 0, 0, 81, 4, 10, 47, 55, 0, 0, 0, 187, 5, 0, 1, 239, 135, 0, 15, 108, 5, 16, 4],
+    p: [1, 1, 1, 1, 1, 1, 1, 1],
+    c: [
+      {
+        n: [
+          147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147, 147,
+          147, 147, 147, 147, 147, 147, 147, 147, 147, 147,
+        ],
+        f: [],
+      },
+    ],
+  },
+  {
+    // Instrument 5 (drum 2)
+    i: [0, 159, 116, 85, 0, 156, 116, 0, 37, 14, 4, 6, 73, 99, 0, 0, 0, 0, 0, 0, 2, 136, 15, 0, 32, 0, 0, 0, 6],
+    p: [1, 1, 1, 1, 1, 1, 1, 1],
+    c: [
+      {
+        n: [
+          135,
+          ,
+          ,
+          135,
+          ,
+          135,
+          ,
+          135,
+          135,
+          ,
+          ,
+          135,
+          ,
+          135,
+          ,
+          135,
+          135,
+          ,
+          ,
+          135,
+          ,
+          135,
+          ,
+          135,
+          135,
+          ,
+          ,
+          135,
+          ,
+          135,
+          ,
+          135,
+          ,
+          ,
+          ,
+          ,
+          147,
+          ,
+          ,
+          147,
+          ,
+          ,
+          ,
+          ,
+          147,
+          ,
+          ,
+          147,
+          ,
+          ,
+          ,
+          ,
+          147,
+          ,
+          ,
+          147,
+          ,
+          ,
+          ,
+          ,
+          147,
+          ,
+          ,
+          147,
+        ],
+        f: [],
+      },
+    ],
+  },
+];
+
+// Intro song: only base channels
+var introSong = { ...baseSong };
+
+// Loop song: includes drums
+var loopSong = {
+  ...baseSong,
+  songData: [...baseSong.songData, ...loopInstruments], // Add drum channels
+  numChannels: 6, // Update the number of channels
+};
+/**
+ * @module sfx
+ */
+let hasPlayedWallSoundDuringKeyHold = false;
+
+let sharedBlockSound = {
+  songData: [
+    {
+      i: [0, 255, 116, 64, 0, 255, 120, 0, 64, 127, 4, 6, 35, 0, 0, 0, 0, 0, 0, 0, 2, 14, 0, 10, 32, 0, 0, 0, 0],
+      p: [1],
+      c: [{ n: [140, 142], f: [] }],
+    },
+  ],
+  rowLen: 5513,
+  patternLen: 32,
+  endPattern: 0,
+  numChannels: 1,
+};
+
+let soundList = {
+  'gong-trigger': {
+    songData: [
+      {
+        i: [0, 255, 152, 0, 0, 255, 152, 12, 0, 0, 2, 0, 60, 0, 0, 0, 0, 0, 0, 0, 2, 255, 0, 0, 32, 47, 3, 157, 2],
+        p: [1],
+        c: [{ n: [123], f: [] }],
+      },
+    ],
+    rowLen: 5513,
+    patternLen: 32,
+    endPattern: 0,
+    numChannels: 1,
+  },
+  fall: {
+    songData: [
+      {
+        i: [0, 128, 106, 64, 0, 127, 106, 12, 64, 16, 0, 0, 134, 0, 0, 0, 0, 0, 0, 0, 2, 24, 169, 5, 71, 83, 5, 0, 0],
+        p: [1],
+        c: [{ n: [164], f: [] }],
+      },
+    ],
+    rowLen: 7350,
+    patternLen: 32,
+    endPattern: 0,
+    numChannels: 1,
+  },
+  crate: {
+    songData: [
+      {
+        i: [0, 0, 140, 0, 0, 0, 140, 0, 0, 255, 11, 28, 59, 0, 0, 0, 0, 51, 2, 1, 2, 58, 31, 0, 32, 88, 1, 39, 2],
+        p: [1],
+        c: [{ n: [132], f: [] }],
+      },
+    ],
+    rowLen: 5513,
+    patternLen: 32,
+    endPattern: 0,
+    numChannels: 1,
+  },
+  key: {
+    songData: [
+      {
+        i: [0, 255, 152, 0, 0, 255, 152, 12, 0, 0, 12, 17, 28, 0, 0, 0, 0, 0, 0, 0, 2, 255, 0, 0, 32, 47, 3, 0, 0],
+        p: [1],
+        c: [{ n: [135, 147], f: [] }],
+      },
+    ],
+    rowLen: 7350,
+    patternLen: 32,
+    endPattern: 0,
+    numChannels: 1,
+  },
+  spawn: {
+    songData: [
+      {
+        i: [2, 64, 128, 0, 2, 64, 140, 14, 0, 0, 7, 20, 28, 0, 0, 0, 0, 97, 4, 1, 3, 49, 154, 0, 109, 107, 4, 93, 2],
+        p: [1],
+        c: [{ n: [135, 139, 142, 147], f: [] }],
+      },
+    ],
+    rowLen: 6014,
+    patternLen: 32,
+    endPattern: 0,
+    numChannels: 1,
+  },
+  lock: sharedBlockSound,
+  'block-trigger': sharedBlockSound,
+  block: sharedBlockSound,
+  boulder: {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          3, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          128, // OSC1_SEMI
+          0, // OSC1_XENV
+          2, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          128, // OSC2_SEMI
+          6, // OSC2_DETUNE
+          0, // OSC2_XENV
+          101, // NOISE_VOL
+          24, // ENV_ATTACK
+          61, // ENV_SUSTAIN
+          37, // ENV_RELEASE
+          0, // ENV_EXP_DECAY
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          3, // LFO_WAVEFORM
+          125, // LFO_AMT
+          0, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          2, // FX_FILTER
+          66, // FX_FREQ
+          94, // FX_RESONANCE
+          62, // FX_DIST
+          64, // FX_DRIVE
+          119, // FX_PAN_AMT
+          12, // FX_PAN_FREQ
+          67, // FX_DELAY_AMT
+          2, // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [{ n: [123], f: [] }],
+      },
+    ],
+    rowLen: 6300, // In sample lengths
+    patternLen: 32, // Rows per pattern
+    endPattern: 0, // End pattern
+    numChannels: 1, // Number of channels
+  },
+  trap: {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          3, // OSC1_WAVEFORM
+          0, // OSC1_VOL
+          128, // OSC1_SEMI
+          0, // OSC1_XENV
+          0, // OSC2_WAVEFORM
+          0, // OSC2_VOL
+          128, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          0, // OSC2_XENV
+          255, // NOISE_VOL
+          31, // ENV_ATTACK
+          4, // ENV_SUSTAIN
+          67, // ENV_RELEASE
+          0, // ENV_EXP_DECAY
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          0, // LFO_AMT
+          0, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          2, // FX_FILTER
+          64, // FX_FREQ
+          1, // FX_RESONANCE
+          0, // FX_DIST
+          0, // FX_DRIVE
+          131, // FX_PAN_AMT
+          0, // FX_PAN_FREQ
+          31, // FX_DELAY_AMT
+          0, // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [{ n: [111], f: [] }],
+      },
+    ],
+    rowLen: 6300, // In sample lengths
+    patternLen: 32, // Rows per pattern
+    endPattern: 0, // End pattern
+    numChannels: 1, // Number of channels
+  },
+  respawn: {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          3, // OSC1_WAVEFORM
+          162, // OSC1_VOL
+          128, // OSC1_SEMI
+          93, // OSC1_XENV
+          1, // OSC2_WAVEFORM
+          95, // OSC2_VOL
+          128, // OSC2_SEMI
+          0, // OSC2_DETUNE
+          64, // OSC2_XENV
+          48, // NOISE_VOL
+          8, // ENV_ATTACK
+          8, // ENV_SUSTAIN
+          87, // ENV_RELEASE
+          0, // ENV_EXP_DECAY
+          0, // ARP_CHORD
+          0, // ARP_SPEED
+          0, // LFO_WAVEFORM
+          79, // LFO_AMT
+          8, // LFO_FREQ
+          1, // LFO_FX_FREQ
+          3, // FX_FILTER
+          127, // FX_FREQ
+          154, // FX_RESONANCE
+          2, // FX_DIST
+          32, // FX_DRIVE
+          40, // FX_PAN_AMT
+          5, // FX_PAN_FREQ
+          65, // FX_DELAY_AMT
+          2, // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [{ n: [156, 135], f: [] }],
+      },
+    ],
+    rowLen: 11025, // In sample lengths
+    patternLen: 32, // Rows per pattern
+    endPattern: 0, // End pattern
+    numChannels: 1, // Number of channels
+  },
+};
+
+let audioElements = {};
+
+function preloadSFX() {
+  for (let key in soundList) {
+    let audio = document.createElement('audio');
+    let soundPlayer = new CPlayer();
+
+    // Initialise et génère le son
+    soundPlayer.init(soundList[key]);
+    while (soundPlayer.generate() < 1) {}
+
+    // Crée l'onde sonore et stocke l'audio
+    var wave = soundPlayer.createWave();
+    audio.src = waveToUrl(wave);
+    audioElements[key] = audio;
+  }
+}
+
+function playActionSound(tile) {
+  if (audioElements[tile]) {
+    audioElements[tile].currentTime = 0; // Remet à zéro pour rejouer
+    audioElements[tile].play();
+  }
+}
+const selectionOptions = {
+  gender: ['boy', 'girl'],
+  skin: skinColors,
+  hair: hairColors,
+  outfit: outfitColors,
+};
+
+let selectionStageList = ['gender', 'skin', 'hair', 'outfit'];
+let selectionStageIndex = 0;
+
+function drawCharacterSelectionScreen() {
+  drawBackground();
+
+  const titles = {
+    gender: 'SELECT GENDER',
+    skin: 'SELECT SKIN COLOR',
+    hair: 'SELECT HAIR COLOR',
+    outfit: 'SELECT OUTFIT COLOR',
+  };
+
+  writeText({
+    ctx: ctx,
+    x: 30,
+    y: 45,
+    hspacing: 2,
+    text: titles[selectionStageList[selectionStageIndex]],
+    color: COLOR_TEXT,
+    scale: 1.5,
+  });
+
+  if (selectionStageIndex === 0) {
+    // Draw gender options
+    selectionOptions.gender.forEach((option, index) => {
+      writeText({
+        ctx: ctx,
+        x: 50,
+        y: 70 + index * 15,
+        hspacing: 2,
+        text: option.toUpperCase(),
+        color: index === currentMenuIndex ? COLOR_SELECTED : COLOR_TEXT,
+        scale: 1.2,
+      });
+    });
+  } else {
+    // Draw color selector
+    drawColorSelector(
+      selectionOptions[selectionStageList[selectionStageIndex]],
+      characterData[selectionStageList[selectionStageIndex]],
+      50,
+      90,
+    );
+  }
+
+  // Draw character at 3x scale
+  setCharacterDirection(ORIENTATION_DOWN);
+  characterScale = 3;
+  characterX = 14;
+  characterY = 5;
+  drawCharacter();
+}
+
+function drawColorSelector(colors, selectedColorIndex, x, y) {
+  const circleRadius = 6 * zoomFactor;
+  colors.forEach((color, index) => {
+    ctx.beginPath();
+    ctx.arc(x * zoomFactor + index * (circleRadius * 3), (y + 2) * zoomFactor, circleRadius, 0, 2 * Math.PI);
+    ctx.fillStyle = color;
+    ctx.fill();
+    if (index === selectedColorIndex) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = COLOR_SELECTED;
+      ctx.stroke();
+    }
+  });
+}
+
+// Handle key events
+function handleCharacterSelectionKeydown(key) {
+  const optionLength = selectionOptions[selectionStageList[selectionStageIndex]].length;
+  const updateIndex = (direction) => {
+    if (selectionStageIndex === 0) {
+      currentMenuIndex = (currentMenuIndex + direction + optionLength) % optionLength;
+      characterData.gender = currentMenuIndex;
+      setLocalStorage('characterData', JSON.stringify(characterData));
+    } else {
+      const stage = selectionStageList[selectionStageIndex];
+      characterData[stage] = (characterData[stage] + direction + optionLength) % optionLength;
+      TILE_DATA['characters'].colors[selectionStageIndex] = selectionOptions[stage][characterData[stage]];
+      setLocalStorage('characterData', JSON.stringify(characterData));
+    }
+  };
+
+  if (key === 'up' || key === 'down') {
+    updateIndex(key === 'up' ? -1 : 1);
+  } else if (key === 'left' || key === 'right') {
+    updateIndex(key === 'left' ? -1 : 1);
+  }
+
+  if (key === 'action') {
+    ++selectionStageIndex;
+    currentMenuIndex = 0;
+    if (selectionStageIndex >= selectionStageList.length) {
+      // Character selection completed, switch to game mode
+      currentLevel = 1;
+      setLocalStorage('currentLevel', 1);
+      switchMode('game');
+    }
+  }
+}
+/**
+ * Initialize the level editor
+ */
+function initEditor() {
+  currentLevel = 0;
+  startLevel(currentLevel);
+
+  // Fill tile selector with available tiles
+  Object.keys(TILE_DATA).forEach((tileName) => {
+    if (TILE_DATA[tileName].limit !== 0) {
+      let option = document.createElement('option');
+      option.value = tileName;
+      option.text = tileName;
+      $editorTileSelector.appendChild(option);
+    }
+  });
+}
+
+let isMouseDown = false; // Track whether the mouse is being held down
+
+function drawEditorSelectedTile() {
+  // Dessiner la tuile sélectionnée avec une opacité de 50%
+  const selectedTile = $editorTileSelector.value;
+  const selectedOrientation = parseInt($orientationSelect.value);
+
+  drawTile(TILE_DATA[selectedTile].tiles[0], TILE_DATA[selectedTile].colors, currentEditorTile.x, currentEditorTile.y, {
+    orientation:
+      TILE_DATA[selectedTile].canChangeOrientation || TILE_DATA[selectedTile].useOrientationForColor
+        ? selectedOrientation
+        : ORIENTATION_UP,
+    useOrientationForColor: TILE_DATA[selectedTile].useOrientationForColor,
+    scale: 1,
+    flipHorizontally: false,
+    alpha: 0.5,
+  });
+}
+
+function handleEditorClick(e) {
+  if (e.buttons === 1) {
+    // Left mouse button
+    if (
+      !getTileAt(currentEditorTile.x, currentEditorTile.y) &&
+      isInLevelBounds(currentEditorTile.x, currentEditorTile.y)
+    ) {
+      addTile($editorTileSelector.value, currentEditorTile.x, currentEditorTile.y, {
+        orientation:
+          TILE_DATA[$editorTileSelector.value].canChangeOrientation ||
+          TILE_DATA[$editorTileSelector.value].useOrientationForColor
+            ? parseInt($orientationSelect.value)
+            : ORIENTATION_UP,
+      });
+      let encoded = encodeLevel(levels[currentLevel].levelData);
+    }
+  } else if (e.buttons === 2) {
+    // Right mouse button (remove tile at position)
+    let tile = getTileAt(currentEditorTile.x, currentEditorTile.y);
+    if (tile) {
+      removeTile(tile.tile, currentEditorTile.x, currentEditorTile.y);
+      encodeLevel(levels[currentLevel].levelData);
+    }
+  }
+}
+
+$('#editorTestLevelButton').addEventListener('click', () => {
+  if (!checkEditorLevelValidity()) {
+    return;
+  }
+
+  let encoded = encodeLevel(levels[currentLevel].levelData);
+  window.open(`./index.html?level=${encoded}`);
+});
+
+function checkEditorLevelValidity() {
+  let levelData = levels[currentLevel].levelData;
+  let playerSpawnNumber = 0;
+  let flagNumber = 0;
+  levelData.forEach((tile) => {
+    if (tile.tile === 'spawn-current') {
+      playerSpawnNumber++;
+    } else if (tile.tile === 'flag') {
+      flagNumber++;
+    }
+  });
+
+  let isValid = playerSpawnNumber === 1 && flagNumber === 1;
+
+  return isValid;
+}
+function setZoomFactor() {
+  zoomFactor = Math.min(
+    Math.floor(window.innerWidth / (LEVEL_WIDTH * TILE_SIZE)),
+    Math.floor((window.innerHeight * 0.89) / (LEVEL_HEIGHT * TILE_SIZE)),
+  );
+  canvas.width = LEVEL_WIDTH * TILE_SIZE * zoomFactor;
+  canvas.height = LEVEL_HEIGHT * TILE_SIZE * zoomFactor;
+  uiCanvas.width = canvas.width;
+  uiCanvas.height = TILE_SIZE * 1.1 * zoomFactor; // 2 tiles high
+  $('#editor').style.width = `${canvas.width}px`;
+  $('#editor').style.transform = `translateY(${uiCanvas.height / 2}px)`;
+
+  // background canvas has same ratio than canvas but cover window size
+  if (window.innerWidth / window.innerHeight > LEVEL_WIDTH / LEVEL_HEIGHT) {
+    backgroundCanvas.width = window.innerWidth;
+    backgroundCanvas.height = window.innerWidth * (LEVEL_HEIGHT / LEVEL_WIDTH);
+  } else {
+    backgroundCanvas.height = window.innerHeight;
+    backgroundCanvas.width = window.innerHeight * (LEVEL_WIDTH / LEVEL_HEIGHT);
+  }
+}
+
+function initGame() {
+  // Disable image smoothing for sharp pixelated look
+  startLevel(currentLevel);
+}
+
+window.addEventListener('resize', () => {
+  setZoomFactor();
+  drawLevelBackground('sand', 'rock');
+});
+
+function switchMode(mode) {
+  document.body.classList.remove(currentScreen);
+  document.body.classList.add(mode);
+
+  // Reset key events to avoid input while switching screens
+  document.removeEventListener('keydown', handleKeyDown);
+  document.removeEventListener('keyup', handleKeyUp);
+  setTimeout(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keyup', handleKeyUp);
+  }, 300);
+
+  currentScreen = mode;
+  if (currentScreen === 'game') {
+    initGame();
+  }
+  if (currentScreen === 'editor') {
+    initEditor();
+  }
+}
+
+function initMusic() {
+  var introWave, loopWave;
+
+  // Générer l'intro et la boucle au chargement
+  introWave = generateMusic(introSong);
+  loopWave = generateMusic(loopSong);
+
+  // Jouer l'intro en premier
+  playMusic(introWave);
+
+  // Quand l'intro est terminée, passer à la boucle
+  musicAudio.addEventListener('ended', function () {
+    playMusic(loopWave, true); // Jouer la musique de boucle
+  });
+  if (isSoundActive) {
+    playMusicControl();
+  } else {
+    stopMusic();
+  }
+}
+
+function loadGame() {
+  // Adjust the canvas size to fit the level size
+  ctx.imageSmoothingEnabled = false;
+  uiCtx.imageSmoothingEnabled = false;
+  backgroundCtx.imageSmoothingEnabled = false;
+  setZoomFactor();
+  preloadSFX();
+  initMusic();
+
+  // Checks if url has a level parameter, if so, play that level if it's valid
+  const urlParams = new URLSearchParams(window.location.search);
+  const levelParam = urlParams.get('level');
+  let customLevel = null;
+  if (levelParam) {
+    customLevel = decodeLevel(levelParam);
+    if (customLevel) {
+      levels.push(customLevel);
+      ++totalLevelNumber;
+    }
+  }
+
+  initLevelPreviews();
+
+  if (customLevel) {
+    startLevel(levels.length - 1);
+    switchMode('game');
+  } else {
+    switchMode(currentScreen);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+loadGame();
+// Cette fonction est appelée lorsque l'écran de sélection des niveaux est initialisé
+function initLevelPreviews() {
+  for (let i = 1; i <= totalLevelNumber; i++) {
+    const previewCanvas = document.createElement('canvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    previewCanvas.width = canvas.width;
+    previewCanvas.height = canvas.height;
+    previewCtx.imageSmoothingEnabled = false;
+
+    // Dessiner la miniature du niveau
+    drawLevelMiniature(i, previewCtx, levelPreviewImageListize);
+
+    // Stocker la miniature dans le tableau
+    levelPreviewImageList[i] = previewCanvas;
+  }
+}
+
+// Fonction pour dessiner l'écran de sélection de niveau
+function drawLevelSelectorScreen() {
+  drawBackground();
+
+  const gridStartX = 50; // X-coordinate for the start of the grid
+  const gridStartY = 20; // Y-coordinate for the start of the grid
+
+  for (let i = 1; i <= totalLevelNumber; i++) {
+    const isHighlighted = i === levelSelectionIndex;
+
+    const x = gridStartX + ((i - 1) % levelsPerRow) * (levelPreviewImageListize + levelSpacing);
+    const y = gridStartY + Math.floor((i - 1) / levelsPerRow) * (levelPreviewImageListize / 2 + levelSpacing);
+
+    drawLevelPreview(i, x, y, levelPreviewImageListize, isHighlighted);
+  }
+
+  // if all levels are completed, display a message
+  if (getLocalStorage('completedLevelList')?.length >= totalLevelNumber) {
+    writeText({
+      ctx: ctx,
+      x: 75,
+      y: 65,
+      text: 'CONGRATULATIONS!',
+      color: COLOR_SELECTED,
+      scale: 1.5,
+    });
+    writeText({
+      ctx: ctx,
+      x: 80,
+      y: 132,
+      text: 'YOU ESCAPED ALL LEVELS WITHIN 13 STEPS!',
+      color: COLOR_SELECTED,
+    });
+    writeText({
+      ctx: ctx,
+      x: 55,
+      y: 145,
+      text: 'THANKS FOR PLAYING!',
+      color: COLOR_SELECTED,
+    });
+
+    drawTile(TILE_DATA['star'].tiles[0], TILE_DATA['star'].colors, 2, 7, { scale: 2 });
+    drawTile(TILE_DATA['star'].tiles[0], TILE_DATA['star'].colors, 17, 7, { scale: 2 });
+  }
+}
+
+/**
+ * Draw the level preview on the screen
+ * @param {number} levelIndex - The index of the level
+ * @param {number} x - The x-coordinate of the preview
+ * @param {number} y - The y-coordinate of the preview
+ * @param {number} size - The size of the preview
+ * @param {boolean} isHighlighted - Whether the preview is highlighted
+ */
+function drawLevelPreview(levelIndex, x, y, size, isHighlighted) {
+  // Draw the level preview image
+  const previewCanvas = levelPreviewImageList[levelIndex];
+  ctx.drawImage(previewCanvas, x * zoomFactor, y * zoomFactor, size * zoomFactor, (size / 2) * zoomFactor);
+
+  // Draw a border around the preview if highlighted
+  if (isHighlighted) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = COLOR_SELECTED;
+    ctx.strokeRect(x * zoomFactor, y * zoomFactor, size * zoomFactor, (size / 2) * zoomFactor);
+  }
+
+  // Add the level number
+  writeText({
+    ctx: ctx,
+    x: x + size / 2 - 5,
+    y: y + size / 4,
+    text: `L${levelIndex}`,
+    color: isHighlighted ? COLOR_SELECTED : COLOR_TEXT,
+  });
+
+  // If level is completed, draw a star tile bottom right
+  const completedLevelList = getLocalStorage('completedLevelList') || [];
+  if (completedLevelList.includes(levelIndex)) {
+    drawTile(TILE_DATA['star'].tiles[0], TILE_DATA['star'].colors, x / 16 - 0.3, y / 16 - 0.5, { scale: 0.8 });
+  }
+}
+
+function drawLevelMiniature(levelIndex, previewCtx, size) {
+  currentLevel = levelIndex;
+
+  // Save the original context
+  previewCtx.save();
+
+  // Draw the background and elements of the level
+  drawLevelBackground('sand', 'rock', previewCtx);
+  drawLevelElements(levels[levelIndex].levelData, true, previewCtx);
+
+  // Restore the context
+  previewCtx.restore();
+}
+
+function handleLevelSelectionKeydown(key) {
+  switch (key) {
+    case 'up':
+      if (levelSelectionIndex >= levelsPerRow) levelSelectionIndex -= levelsPerRow;
+      break;
+    case 'down':
+      if (levelSelectionIndex + levelsPerRow <= totalLevelNumber) levelSelectionIndex += levelsPerRow;
+      break;
+    case 'left':
+      if (levelSelectionIndex > 1) levelSelectionIndex--;
+      break;
+    case 'right':
+      if (levelSelectionIndex < totalLevelNumber) levelSelectionIndex++;
+      break;
+    case 'action':
+      loadLevel(levelSelectionIndex); // Load the selected level
+      break;
+  }
+}
+
+function loadLevel(levelIndex) {
+  currentLevel = levelIndex; // Adjust this based on your level management logic
+  // If level was already completed, reset it
+  resetLevel();
+  switchMode('game'); // Start the game mode
+}
+
+// Ensure this screen and input handling is integrated with your main game loop
+const menuOptions = [
+  { text: 'CONTINUE', action: 'continue' },
+  { text: 'NEW GAME', action: 'newGame' },
+  { text: 'LEVEL SELECTION', action: 'levelSelector' },
+  // store copy: level editor entry removed (its Test/Share button opens a new window)
+];
+let currentMenuIndex = canContinue() ? 0 : 1; // Index of the currently selected menu item
+
+function canContinue() {
+  return getLocalStorage('currentLevel') !== null;
+}
+
+function drawBackground() {
+  let backgroundImage = new Image();
+  backgroundImage.src =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAACgAgMAAABWEiUVAAAACVBMVEVelt05U8Gc2PyB3HZ+AAAARklEQVQY02MIJROKAnEgEAvCaDB2BeIQIHaBY0YkWgCIGcCYBYgd4DQtQAMQcwBxBxgrALESGK8A4i4gXgXGi4BYC4jJhgDoJyriwWJx+QAAAABJRU5ErkJggg==';
+
+  if (backgroundImage.height) {
+    // Calcule l'échelle pour que l'image prenne 100% de la hauteur du canvas
+    let scaleFactor = backgroundCtx.canvas.height / backgroundImage.height;
+    let newHeight = backgroundCtx.canvas.height;
+    let newWidth = backgroundImage.width * scaleFactor;
+
+    let tempCanvas = document.createElement('canvas');
+    tempCanvas.width = newWidth;
+    tempCanvas.height = newHeight;
+
+    let tempCtx = tempCanvas.getContext('2d');
+    tempCtx.imageSmoothingEnabled = false;
+    tempCtx.drawImage(backgroundImage, 0, 0, newWidth, newHeight);
+
+    for (let x = 0; x < backgroundCtx.canvas.width; x += newWidth) {
+      backgroundCtx.drawImage(tempCanvas, x, 0, newWidth, newHeight);
+    }
+  }
+
+  ctx.drawImage(backgroundCanvas, 0, 0, canvas.width, canvas.height);
+}
+
+function drawStartScreen() {
+  drawBackground();
+
+  const menuStartX = 30; // X-coordinate for menu start
+  const menuStartY = 30; // Y-coordinate for menu start
+  const menuSpacing = 12; // Space between menu items
+
+  menuOptions.forEach((option, index) => {
+    const yPosition = menuStartY + index * menuSpacing;
+    const isHighlighted = index === currentMenuIndex;
+    option.isDisabled = index === 0 && !canContinue();
+
+    writeText({
+      ctx: ctx,
+      x: menuStartX,
+      y: yPosition,
+      hspacing: 2,
+      text: option.text,
+      color: isHighlighted ? COLOR_SELECTED : option.isDisabled ? '#999' : COLOR_TEXT,
+      scale: 1.5,
+    });
+  });
+}
+
+function handleMenuAction(action) {
+  if (isSoundActive) {
+    playMusicControl();
+  }
+
+  switch (action) {
+    case 'continue':
+      currentLevel = parseInt(getLocalStorage('currentLevel'));
+      switchMode('game');
+      break;
+    case 'newGame':
+      setTimeout(() => {
+        currentMenuIndex = 0;
+        // Reset all local storage
+        setLocalStorage('completedLevelList', []);
+        setLocalStorage('currentLevel', null);
+        setLocalStorage('characterData', null);
+        switchMode('characterSelection');
+      }, 0);
+      break;
+    case 'levelSelector':
+      setTimeout(() => {
+        switchMode('levelSelector');
+      }, 0);
+      break;
+    case 'levelEditor':
+      switchMode('editor');
+      break;
+  }
+}
+
+function handleMenuKeydown(key) {
+  switch (key) {
+    case 'up':
+      currentMenuIndex = (currentMenuIndex - 1 + menuOptions.length) % menuOptions.length;
+      if (menuOptions[currentMenuIndex].isDisabled)
+        currentMenuIndex = (currentMenuIndex - 1 + menuOptions.length) % menuOptions.length;
+      break;
+    case 'down':
+      currentMenuIndex = (currentMenuIndex + 1) % menuOptions.length;
+      if (menuOptions[currentMenuIndex].isDisabled) currentMenuIndex = (currentMenuIndex + 1) % menuOptions.length;
+      break;
+    case 'action':
+      const selectedOption = menuOptions[currentMenuIndex];
+      if (!selectedOption.isDisabled) {
+        handleMenuAction(selectedOption.action);
+      }
+      break;
+  }
+}
+})();
+
+    </script>
+  </body>
+</html>

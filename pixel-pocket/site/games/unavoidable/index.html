@@ -1,0 +1,3170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+The Unavoidable by Cody Ebberson, js13k 2022 — MIT licence (built from the TypeScript source)
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The Unavoidable</title><style>* {
+  touch-action: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  display: block;
+  background: #000;
+}
+
+canvas {
+  position: absolute;
+  image-rendering: pixelated;
+}
+</style></head><body><canvas></canvas><canvas></canvas><script>"use strict";
+(() => {
+  // dl17/codyebberson_js13k-unavoidable/src/animation.ts
+  var ATTACK_STATE_IDLE = { duration: -1 };
+  var ATTACK_STATE_RETURNING = { duration: 0.2, nextState: ATTACK_STATE_IDLE };
+  var ATTACK_STATE_EXTENDED = { duration: 0.3, nextState: ATTACK_STATE_RETURNING };
+  var ATTACK_STATE_SWINGING = { duration: 0.1, nextState: ATTACK_STATE_EXTENDED };
+  var ATTACK_STATE_WINDING = { duration: 0.2, nextState: ATTACK_STATE_SWINGING };
+  var ATTACK_STATE_SLOW_WINDING = { duration: 0.6, nextState: ATTACK_STATE_SWINGING };
+  var ATTACK_STATE_SHOOTING = { duration: 1, nextState: ATTACK_STATE_IDLE };
+  var ATTACK_STATE_CHARGING = { duration: 2, nextState: ATTACK_STATE_SHOOTING };
+
+  // dl17/codyebberson_js13k-unavoidable/src/constants.ts
+  var ACCELERATION = 500;
+  var FRICTION = 22;
+  var GRAVITY = 160;
+  var JUMP_POWER = 12;
+  var DASH_DURATION = 0.2;
+  var DASH_COOLDOWN = 0.5;
+  var PLAYER_HEIGHT = 8;
+  var DASH_STAMINA_COST = 20;
+  var SWING_STAMINA_COST = 10;
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/math/vec3.ts
+  var createVec3 = () => new Float32Array(3);
+  var magnitudeVec3 = (a) => Math.hypot(a[0], a[1], a[2]);
+  var fromValuesVec3 = (x, y, z) => new Float32Array([x, y, z]);
+  var origin = createVec3();
+  var copyVec3 = (out, a) => {
+    out[0] = a[0];
+    out[1] = a[1];
+    out[2] = a[2];
+    return out;
+  };
+  var setVec3 = (out, x, y, z) => {
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    return out;
+  };
+  var addVec3 = (out, a, b) => {
+    out[0] = a[0] + b[0];
+    out[1] = a[1] + b[1];
+    out[2] = a[2] + b[2];
+    return out;
+  };
+  var subtractVec3 = (out, a, b) => {
+    out[0] = a[0] - b[0];
+    out[1] = a[1] - b[1];
+    out[2] = a[2] - b[2];
+    return out;
+  };
+  var scaleVec3 = (out, a, b) => {
+    out[0] = a[0] * b;
+    out[1] = a[1] * b;
+    out[2] = a[2] * b;
+    return out;
+  };
+  var scaleAndAddVec3 = (out, a, b, scale) => {
+    out[0] = a[0] + b[0] * scale;
+    out[1] = a[1] + b[1] * scale;
+    out[2] = a[2] + b[2] * scale;
+    return out;
+  };
+  var distanceVec3 = (a, b) => {
+    const x = b[0] - a[0];
+    const y = b[1] - a[1];
+    const z = b[2] - a[2];
+    return Math.hypot(x, y, z);
+  };
+  var negateVec3 = (out, a) => {
+    out[0] = -a[0];
+    out[1] = -a[1];
+    out[2] = -a[2];
+    return out;
+  };
+  var normalizeVec3 = (out, a) => {
+    const len = magnitudeVec3(a);
+    return len > 0 ? scaleVec3(out, a, 1 / len) : copyVec3(out, a);
+  };
+  var lerpVec3 = (out, a, b, t) => {
+    out[0] = a[0] + t * (b[0] - a[0]);
+    out[1] = a[1] + t * (b[1] - a[1]);
+    out[2] = a[2] + t * (b[2] - a[2]);
+    return out;
+  };
+  var transformMat4Vec3 = (out, a, m) => {
+    const x = a[0];
+    const y = a[1];
+    const z = a[2];
+    let w = m[3] * x + m[7] * y + m[11] * z + m[15];
+    w = w || 1;
+    out[0] = (m[0] * x + m[4] * y + m[8] * z + m[12]) / w;
+    out[1] = (m[1] * x + m[5] * y + m[9] * z + m[13]) / w;
+    out[2] = (m[2] * x + m[6] * y + m[10] * z + m[14]) / w;
+    return out;
+  };
+  var rotateYVec3 = (out, a, b, c) => {
+    const p = [];
+    const r = [];
+    p[0] = a[0] - b[0];
+    p[1] = a[1] - b[1];
+    p[2] = a[2] - b[2];
+    r[0] = p[2] * Math.sin(c) + p[0] * Math.cos(c);
+    r[1] = p[1];
+    r[2] = p[2] * Math.cos(c) - p[0] * Math.sin(c);
+    out[0] = r[0] + b[0];
+    out[1] = r[1] + b[1];
+    out[2] = r[2] + b[2];
+    return out;
+  };
+  var rotateZVec3 = (out, a, b, c) => {
+    const p = [];
+    const r = [];
+    p[0] = a[0] - b[0];
+    p[1] = a[1] - b[1];
+    p[2] = a[2] - b[2];
+    r[0] = p[0] * Math.cos(c) - p[1] * Math.sin(c);
+    r[1] = p[0] * Math.sin(c) + p[1] * Math.cos(c);
+    r[2] = p[2];
+    out[0] = r[0] + b[0];
+    out[1] = r[1] + b[1];
+    out[2] = r[2] + b[2];
+    return out;
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/camera.ts
+  var createCamera = () => ({
+    source: createVec3(),
+    lookAt: createVec3(),
+    pitch: 0,
+    yaw: 0,
+    fov: 0,
+    near: 1,
+    far: 1e3
+  });
+  var lookAt = (camera2, target, fov) => {
+    copyVec3(camera2.lookAt, target);
+    const tmp = createVec3();
+    subtractVec3(tmp, target, camera2.source);
+    camera2.yaw = Math.atan2(tmp[0], tmp[2]);
+    camera2.pitch = Math.atan2(tmp[1], Math.hypot(tmp[0], tmp[2]));
+    camera2.fov = fov;
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/debug.ts
+  var DEBUG = false;
+  function log(str) {
+    if (DEBUG) {
+      console.log(str);
+    }
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/constants.ts
+  var BYTES_PER_COMPONENT = 4;
+  var COMPONENTS_PER_VERTEX = 3;
+  var BYTES_PER_VERTEX = COMPONENTS_PER_VERTEX * BYTES_PER_COMPONENT;
+  var COMPONENTS_PER_MATRIX = 4 * 4;
+  var COMPONENTS_PER_INSTANCE = 1 + COMPONENTS_PER_MATRIX;
+  var BYTES_PER_INSTANCE = COMPONENTS_PER_INSTANCE * BYTES_PER_COMPONENT;
+  var STATIC_CUBES = 0;
+  var DYNAMIC_CUBES = 2;
+  var DYNAMIC_SPHERES = 3;
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/globals.ts
+  var WIDTH = 1920 / 2;
+  var HEIGHT = 1080 / 2;
+  var tempVec = createVec3();
+  var canvases = document.querySelectorAll("canvas");
+  var canvas = canvases[0];
+  var gl = canvas.getContext("webgl2", { alpha: false });
+  var overlayCanvas = canvases[1];
+  var overlayCtx = overlayCanvas.getContext("2d");
+  overlayCtx.imageSmoothingEnabled = false;
+  function handleResizeEvent() {
+    const scale = Math.min(window.innerWidth / WIDTH, window.innerHeight / HEIGHT);
+    const width = scale * WIDTH;
+    const height = scale * HEIGHT;
+    const x = (window.innerWidth - width) / 2;
+    const y = (window.innerHeight - height) / 2;
+    if (canvas) {
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT;
+      canvas.style.left = pixelString(x);
+      canvas.style.top = pixelString(y);
+      canvas.style.width = pixelString(width);
+      canvas.style.height = pixelString(height);
+    }
+    if (overlayCanvas) {
+      overlayCanvas.width = WIDTH;
+      overlayCanvas.height = HEIGHT;
+      overlayCanvas.style.left = pixelString(x);
+      overlayCanvas.style.top = pixelString(y);
+      overlayCanvas.style.width = pixelString(width);
+      overlayCanvas.style.height = pixelString(height);
+    }
+  }
+  var pixelString = (num) => (num | 0) + "px";
+  window.addEventListener("resize", handleResizeEvent, false);
+  handleResizeEvent();
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/math/mat4.ts
+  var createMat4 = () => {
+    const out = new Float32Array(16);
+    out[0] = 1;
+    out[5] = 1;
+    out[10] = 1;
+    out[15] = 1;
+    return out;
+  };
+  var identityMat4 = (out) => {
+    out[0] = 1;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = 1;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    out[9] = 0;
+    out[10] = 1;
+    out[11] = 0;
+    out[12] = 0;
+    out[13] = 0;
+    out[14] = 0;
+    out[15] = 1;
+    return out;
+  };
+  var multiplyMat4 = (out, a, b) => {
+    const a00 = a[0];
+    const a01 = a[1];
+    const a02 = a[2];
+    const a03 = a[3];
+    const a10 = a[4];
+    const a11 = a[5];
+    const a12 = a[6];
+    const a13 = a[7];
+    const a20 = a[8];
+    const a21 = a[9];
+    const a22 = a[10];
+    const a23 = a[11];
+    const a30 = a[12];
+    const a31 = a[13];
+    const a32 = a[14];
+    const a33 = a[15];
+    let b0 = b[0];
+    let b1 = b[1];
+    let b2 = b[2];
+    let b3 = b[3];
+    out[0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+    out[1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+    out[2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+    out[3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+    b0 = b[4];
+    b1 = b[5];
+    b2 = b[6];
+    b3 = b[7];
+    out[4] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+    out[5] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+    out[6] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+    out[7] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+    b0 = b[8];
+    b1 = b[9];
+    b2 = b[10];
+    b3 = b[11];
+    out[8] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+    out[9] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+    out[10] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+    out[11] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+    b0 = b[12];
+    b1 = b[13];
+    b2 = b[14];
+    b3 = b[15];
+    out[12] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+    out[13] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+    out[14] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+    out[15] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+    return out;
+  };
+  var translateMat4 = (out, a, v) => {
+    const x = v[0];
+    const y = v[1];
+    const z = v[2];
+    let a00 = void 0;
+    let a01 = void 0;
+    let a02 = void 0;
+    let a03 = void 0;
+    let a10 = void 0;
+    let a11 = void 0;
+    let a12 = void 0;
+    let a13 = void 0;
+    let a20 = void 0;
+    let a21 = void 0;
+    let a22 = void 0;
+    let a23 = void 0;
+    if (a === out) {
+      out[12] = a[0] * x + a[4] * y + a[8] * z + a[12];
+      out[13] = a[1] * x + a[5] * y + a[9] * z + a[13];
+      out[14] = a[2] * x + a[6] * y + a[10] * z + a[14];
+      out[15] = a[3] * x + a[7] * y + a[11] * z + a[15];
+    } else {
+      a00 = a[0];
+      a01 = a[1];
+      a02 = a[2];
+      a03 = a[3];
+      a10 = a[4];
+      a11 = a[5];
+      a12 = a[6];
+      a13 = a[7];
+      a20 = a[8];
+      a21 = a[9];
+      a22 = a[10];
+      a23 = a[11];
+      out[0] = a00;
+      out[1] = a01;
+      out[2] = a02;
+      out[3] = a03;
+      out[4] = a10;
+      out[5] = a11;
+      out[6] = a12;
+      out[7] = a13;
+      out[8] = a20;
+      out[9] = a21;
+      out[10] = a22;
+      out[11] = a23;
+      out[12] = a00 * x + a10 * y + a20 * z + a[12];
+      out[13] = a01 * x + a11 * y + a21 * z + a[13];
+      out[14] = a02 * x + a12 * y + a22 * z + a[14];
+      out[15] = a03 * x + a13 * y + a23 * z + a[15];
+    }
+    return out;
+  };
+  var scaleMat4 = (out, a, v) => {
+    const x = v[0];
+    const y = v[1];
+    const z = v[2];
+    out[0] = a[0] * x;
+    out[1] = a[1] * x;
+    out[2] = a[2] * x;
+    out[3] = a[3] * x;
+    out[4] = a[4] * y;
+    out[5] = a[5] * y;
+    out[6] = a[6] * y;
+    out[7] = a[7] * y;
+    out[8] = a[8] * z;
+    out[9] = a[9] * z;
+    out[10] = a[10] * z;
+    out[11] = a[11] * z;
+    out[12] = a[12];
+    out[13] = a[13];
+    out[14] = a[14];
+    out[15] = a[15];
+    return out;
+  };
+  var rotateXMat4 = (out, a, rad) => {
+    const s = Math.sin(rad);
+    const c = Math.cos(rad);
+    const a10 = a[4];
+    const a11 = a[5];
+    const a12 = a[6];
+    const a13 = a[7];
+    const a20 = a[8];
+    const a21 = a[9];
+    const a22 = a[10];
+    const a23 = a[11];
+    if (a !== out) {
+      out[0] = a[0];
+      out[1] = a[1];
+      out[2] = a[2];
+      out[3] = a[3];
+      out[12] = a[12];
+      out[13] = a[13];
+      out[14] = a[14];
+      out[15] = a[15];
+    }
+    out[4] = a10 * c + a20 * s;
+    out[5] = a11 * c + a21 * s;
+    out[6] = a12 * c + a22 * s;
+    out[7] = a13 * c + a23 * s;
+    out[8] = a20 * c - a10 * s;
+    out[9] = a21 * c - a11 * s;
+    out[10] = a22 * c - a12 * s;
+    out[11] = a23 * c - a13 * s;
+    return out;
+  };
+  var rotateYMat4 = (out, a, rad) => {
+    const s = Math.sin(rad);
+    const c = Math.cos(rad);
+    const a00 = a[0];
+    const a01 = a[1];
+    const a02 = a[2];
+    const a03 = a[3];
+    const a20 = a[8];
+    const a21 = a[9];
+    const a22 = a[10];
+    const a23 = a[11];
+    if (a !== out) {
+      out[4] = a[4];
+      out[5] = a[5];
+      out[6] = a[6];
+      out[7] = a[7];
+      out[12] = a[12];
+      out[13] = a[13];
+      out[14] = a[14];
+      out[15] = a[15];
+    }
+    out[0] = a00 * c - a20 * s;
+    out[1] = a01 * c - a21 * s;
+    out[2] = a02 * c - a22 * s;
+    out[3] = a03 * c - a23 * s;
+    out[8] = a00 * s + a20 * c;
+    out[9] = a01 * s + a21 * c;
+    out[10] = a02 * s + a22 * c;
+    out[11] = a03 * s + a23 * c;
+    return out;
+  };
+  var rotateZMat4 = (out, a, rad) => {
+    const s = Math.sin(rad);
+    const c = Math.cos(rad);
+    const a00 = a[0];
+    const a01 = a[1];
+    const a02 = a[2];
+    const a03 = a[3];
+    const a10 = a[4];
+    const a11 = a[5];
+    const a12 = a[6];
+    const a13 = a[7];
+    if (a !== out) {
+      out[8] = a[8];
+      out[9] = a[9];
+      out[10] = a[10];
+      out[11] = a[11];
+      out[12] = a[12];
+      out[13] = a[13];
+      out[14] = a[14];
+      out[15] = a[15];
+    }
+    out[0] = a00 * c + a10 * s;
+    out[1] = a01 * c + a11 * s;
+    out[2] = a02 * c + a12 * s;
+    out[3] = a03 * c + a13 * s;
+    out[4] = a10 * c - a00 * s;
+    out[5] = a11 * c - a01 * s;
+    out[6] = a12 * c - a02 * s;
+    out[7] = a13 * c - a03 * s;
+    return out;
+  };
+  var perspectiveMat4 = (out, fovy, aspect, near, far) => {
+    const f = 1 / Math.tan(fovy / 2);
+    const nf = 1 / (near - far);
+    out[0] = f / aspect;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    out[4] = 0;
+    out[5] = f;
+    out[6] = 0;
+    out[7] = 0;
+    out[8] = 0;
+    out[9] = 0;
+    out[10] = -(far + near) * nf;
+    out[11] = 1;
+    out[12] = 0;
+    out[13] = 0;
+    out[14] = 2 * far * near * nf;
+    out[15] = 0;
+    return out;
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/shaders.ts
+  var ATTRIBUTE_COLOR = "a";
+  var ATTRIBUTE_POSITION = "b";
+  var ATTRIBUTE_TEXCOORD = "c";
+  var ATTRIBUTE_WORLDMATRIX = "d";
+  var UNIFORM_BLOOMTEXTURE = "f";
+  var UNIFORM_CAMERAPOSITION = "g";
+  var UNIFORM_COLORTEXTURE = "h";
+  var UNIFORM_DEPTHTEXTURE = "i";
+  var UNIFORM_FOCUSFAR = "j";
+  var UNIFORM_FOCUSNEAR = "k";
+  var UNIFORM_FOCUSPOSITION = "l";
+  var UNIFORM_ITERATION = "m";
+  var UNIFORM_LIGHTCOLORS = "n";
+  var UNIFORM_LIGHTPOSITIONS = "o";
+  var UNIFORM_PROJECTIONMATRIX = "p";
+  var UNIFORM_SHADOWMAPMATRIX = "q";
+  var UNIFORM_TIME = "r";
+  var UNIFORM_VIEWMATRIX = "s";
+  var GLSL_PREFIX = "#version 300 es\nprecision mediump float;";
+  var BLOOM_FRAG = GLSL_PREFIX + "uniform sampler2D h;uniform int m;in vec2 x;out vec4 e;float B=0.99;float C[11]=float[11](0.01,0.02,0.04,0.08,0.16,0.38,0.16,0.08,0.04,0.02,0.01);void main(){if(m==0){vec4 y=texture(h,x);if(y.r>B||y.g>B||y.b>B){e=y;}else{discard;}}else if(m==1||m==3){vec4 z=vec4(0);float A=0.0;for(int xi=-5;xi<=5;xi++){vec4 y=texture(h,x+vec2(float(xi)/512.0,0.0));z.rgb+=C[xi+5]*y.rgb*y.a;A+=C[xi+5]*y.a;}if(A==0.0){e=vec4(0,0,0,1);}else{z.rgb/=A;z.a=A;e=z;}}else{vec4 z=vec4(0);float A=0.0;for(int yi=-5;yi<=5;yi++){vec4 y=texture(h,x+vec2(0.0,float(yi)/512.0));z.rgb+=C[yi+5]*y.rgb*y.a;A+=C[yi+5]*y.a;}if(A==0.0){e=vec4(0,0,0,1);}else{z.rgb/=A;z.a=A;e=z;}}}";
+  var BLOOM_VERT = GLSL_PREFIX + "in vec2 b;in vec2 c;out vec2 x;void main(){gl_Position=vec4(b,0,1);x=c;}";
+  var MAIN_FRAG = GLSL_PREFIX + "uniform float r;uniform vec3 g;uniform sampler2D i;uniform vec3 o[16];uniform vec3 n[16];in vec4 t;in float u;in vec4 v;in vec4 w;out vec4 e;void main(){if(t.r>0.99||t.g>0.99||t.b>0.99){e=t;return;}if(t.r==0.0&&t.g==0.0&&t.b==0.0){e=vec4(0.3,0.1,0.03,1.0);return;}if(t.r<0.1&&t.g<0.1&&t.b<0.1){vec2 D=vec2(0.5,0.5);float F=r*.02;vec2 G=(v.xz)/40.0+vec2(F,F*2.0);float E=1.5;for(int lava_i=0;lava_i<12;lava_i++){G*=-E*E;vec2 H=G.yx/E;G+=sin(H+D+F*10.0)/E;D+=vec2(sin(G.x-G.y+H.x-D.y),sin(G.y-G.x+H.y-D.x));}e=vec4(vec3(D.x+4.0,D.x-D.y/2.0,D.x/5.0)/8.0,1.0);return;}vec3 Y=normalize(cross(dFdx(v.xyz),dFdy(v.xyz)));vec3 Q=w.xyz/w.w;float N=0.0;float z=0.0;for(float S=-3.0;S<=3.0;S+=1.0){for(float R=-3.0;R<=3.0;R+=1.0){if(((texture(i,Q.xy+vec2(R,S)/2048.0)).r)<=(Q.z*0.9999995)){z+=1.0;}N+=1.0;}}float U=(Q.x>=0.0&&Q.x<=1.0&&Q.y>=0.0&&Q.y<=1.0)?1.0-z/N:1.0;float B=0.0;for(int light=0;light<1;light++){vec3 M=v.xyz-o[light];float J=length(M);B+=3.0*max(0.0,dot(normalize(M),Y))*(1.0/(1.0+0.1*J+0.01*J*J));}vec3 T=reflect((normalize(vec3(-.25,-.75,.2))),Y);vec3 y=normalize(g-v.xyz);float V=8.0;e.rgb=mix((mix(vec3(0.0,0.0,0.0),(t.rgb),(clamp((0.2+0.8*B*U)+U*(0.0),0.0,1.0)))).rgb,vec3(0.3,0.05,0.0),clamp(u*0.005,0.0,1.0));e.a=1.0;}";
+  var MAIN_VERT = GLSL_PREFIX + "in vec4 b;in vec4 a;in mat4 d;uniform vec3 l;uniform mat4 p;uniform mat4 s;uniform mat4 q;out vec4 v;out vec4 t;out float u;out vec4 w;void main(){v=d*b;t=a;float z=0.1;float y=1000.0;w=q*v;gl_Position=p*s*v;u=distance(l,v.xyz);}";
+  var POST_FRAG = GLSL_PREFIX + "uniform sampler2D h;uniform sampler2D i;uniform sampler2D f;uniform float k;uniform float j;in vec2 x;out vec4 e;void main(){float O=0.1;float N=1000.0;float F=O/(N+(texture(i,x).r)*(O-N));vec4 C=texture(h,x);float L=1.0;for(float M=0.0;M<6.28;M+=0.6){vec2 I=x+(clamp((max((max(0.0,5.0*(k/N-F))),(max(0.0,0.1*(F-j/N)))))*(0.1),0.0,(0.03)))*vec2(cos(M),sin(M));if((O/(N+(texture(i,I).r)*(O-N)))>=F-0.1){C+=texture(h,I);L+=1.0;}}vec4 y=texture(f,x);e=vec4(C.rgb/L+2.0*y.a*y.rgb,1);}";
+  var POST_VERT = GLSL_PREFIX + "in vec2 b;in vec2 c;out vec2 x;void main(){gl_Position=vec4(b,0,1);x=c;}";
+  var SHADOW_FRAG = GLSL_PREFIX + "out vec4 e;void main(){e=vec4(1,1,1,1);}";
+  var SHADOW_VERT = GLSL_PREFIX + "in vec4 b;in mat4 d;uniform mat4 p;uniform mat4 s;void main(){gl_Position=p*s*d*b;}";
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/programs.ts
+  var positionAttrib = 0;
+  var colorAttrib = 1;
+  var worldMatrixAttrib = 2;
+  var shadowProgram = initShaderProgram(SHADOW_VERT, SHADOW_FRAG, true);
+  var viewMatrixUniform1 = getUniform(shadowProgram, UNIFORM_VIEWMATRIX);
+  var projectionMatrixUniform1 = getUniform(shadowProgram, UNIFORM_PROJECTIONMATRIX);
+  var mainProgram = initShaderProgram(MAIN_VERT, MAIN_FRAG, true);
+  var mainTimeUniform = getUniform(mainProgram, UNIFORM_TIME);
+  var mainCameraPositionUniform = getUniform(mainProgram, UNIFORM_CAMERAPOSITION);
+  var mainFocusPositionUniform = getUniform(mainProgram, UNIFORM_FOCUSPOSITION);
+  var viewMatrixUniform2 = getUniform(mainProgram, UNIFORM_VIEWMATRIX);
+  var projectionMatrixUniform2 = getUniform(mainProgram, UNIFORM_PROJECTIONMATRIX);
+  var shadowMapMatrixUniform = getUniform(mainProgram, UNIFORM_SHADOWMAPMATRIX);
+  var depthTextureSamplerUniform = getUniform(mainProgram, UNIFORM_DEPTHTEXTURE);
+  var lightColorsUniform = getUniform(mainProgram, UNIFORM_LIGHTCOLORS);
+  var lightPositionsUniform = getUniform(mainProgram, UNIFORM_LIGHTPOSITIONS);
+  var lightColors = new Float32Array(3 * 16);
+  var lightPositions = new Float32Array(3 * 16);
+  for (let i = 0; i < lightPositions.length; i++) {
+    lightPositions[i] = 1e6;
+  }
+  var bloomProgram = initShaderProgram(BLOOM_VERT, BLOOM_FRAG);
+  var bloomColorTextureUniform = getUniform(bloomProgram, UNIFORM_COLORTEXTURE);
+  var bloomIterationUniform = getUniform(bloomProgram, UNIFORM_ITERATION);
+  var depthOfFieldProgram = initShaderProgram(POST_VERT, POST_FRAG);
+  var depthOfFieldPositionAttrib = gl.getAttribLocation(depthOfFieldProgram, ATTRIBUTE_POSITION);
+  var depthOfFieldTexCoordAttrib = gl.getAttribLocation(depthOfFieldProgram, ATTRIBUTE_TEXCOORD);
+  var depthOfFieldColorTextureUniform = getUniform(depthOfFieldProgram, UNIFORM_COLORTEXTURE);
+  var depthOfFieldDepthTextureUniform = getUniform(depthOfFieldProgram, UNIFORM_DEPTHTEXTURE);
+  var depthOfFieldBloomTextureUniform = getUniform(depthOfFieldProgram, UNIFORM_BLOOMTEXTURE);
+  var depthOfFieldFocusNearUniform = getUniform(depthOfFieldProgram, UNIFORM_FOCUSNEAR);
+  var depthOfFieldFocusFarUniform = getUniform(depthOfFieldProgram, UNIFORM_FOCUSFAR);
+  var depthOfFieldVao = gl.createVertexArray();
+  gl.bindVertexArray(depthOfFieldVao);
+  var depthOfFieldPositionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, depthOfFieldPositionBuffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([
+      // Top-left
+      -1,
+      -1,
+      1,
+      -1,
+      -1,
+      1,
+      // Bottom-right
+      1,
+      -1,
+      1,
+      1,
+      -1,
+      1
+    ]),
+    gl.STATIC_DRAW
+  );
+  gl.enableVertexAttribArray(depthOfFieldPositionAttrib);
+  gl.vertexAttribPointer(depthOfFieldPositionAttrib, 2, gl.FLOAT, false, 0, 0);
+  var depthOfFieldTextureBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, depthOfFieldTextureBuffer);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    new Float32Array([
+      // Top-left
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      // Bottom-right
+      1,
+      0,
+      1,
+      1,
+      0,
+      1
+    ]),
+    gl.STATIC_DRAW
+  );
+  gl.enableVertexAttribArray(depthOfFieldTexCoordAttrib);
+  gl.vertexAttribPointer(depthOfFieldTexCoordAttrib, 2, gl.FLOAT, false, 0, 0);
+  function initShaderProgram(vertexShaderSource, fragmentShaderSource, bindAttribs) {
+    const vertexShader = loadShader(gl.VERTEX_SHADER, vertexShaderSource);
+    const fragmentShader = loadShader(gl.FRAGMENT_SHADER, fragmentShaderSource);
+    const program = gl.createProgram();
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
+    if (bindAttribs) {
+      gl.bindAttribLocation(program, positionAttrib, ATTRIBUTE_POSITION);
+      gl.bindAttribLocation(program, colorAttrib, ATTRIBUTE_COLOR);
+      gl.bindAttribLocation(program, worldMatrixAttrib, ATTRIBUTE_WORLDMATRIX);
+    }
+    gl.linkProgram(program);
+    if (DEBUG) {
+      const compiled = gl.getProgramParameter(program, gl.LINK_STATUS);
+      log("Program compiled: " + compiled);
+      const compilationLog = gl.getProgramInfoLog(program);
+      log("Program compiler log: " + compilationLog);
+    }
+    return program;
+  }
+  function loadShader(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (DEBUG) {
+      const compiled = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+      log("Shader compiled: " + compiled);
+      const compilationLog = gl.getShaderInfoLog(shader);
+      log("Shader compiler log: " + compilationLog);
+    }
+    return shader;
+  }
+  function getUniform(program, name) {
+    return gl.getUniformLocation(program, name);
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/drawlist.ts
+  var DrawList = class {
+    /**
+     * Creates a new buffer set.
+     *
+     * @param usage The usage pattern (either STATIC_DRAW or DYNAMIC_DRAW).
+     * @param geometry The unit geometry for a single instance.
+     * @param maxInstances Maximum number of instances.
+     */
+    constructor(usage, geometry, maxInstances) {
+      this.usage = usage;
+      this.verticesPerInstance = geometry.length / COMPONENTS_PER_VERTEX;
+      this.vao = gl.createVertexArray();
+      gl.bindVertexArray(this.vao);
+      this.geometryBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.geometryBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, geometry, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(positionAttrib);
+      gl.vertexAttribPointer(positionAttrib, 3, gl.FLOAT, false, BYTES_PER_VERTEX, 0);
+      this.instanceData = new Uint32Array(maxInstances * COMPONENTS_PER_INSTANCE);
+      this.instanceBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, this.instanceData, usage);
+      gl.enableVertexAttribArray(colorAttrib);
+      gl.vertexAttribPointer(colorAttrib, 4, gl.UNSIGNED_BYTE, true, BYTES_PER_INSTANCE, 0);
+      gl.vertexAttribDivisor(colorAttrib, 1);
+      this.matrices = new Array(maxInstances);
+      for (let i = 0; i < maxInstances; i++) {
+        const byteOffsetToMatrix = 1 * BYTES_PER_COMPONENT + i * BYTES_PER_INSTANCE;
+        this.matrices[i] = new Float32Array(this.instanceData.buffer, byteOffsetToMatrix, COMPONENTS_PER_MATRIX);
+      }
+      gl.enableVertexAttribArray(worldMatrixAttrib);
+      for (let i = 0; i < 4; i++) {
+        const loc = worldMatrixAttrib + i;
+        gl.enableVertexAttribArray(loc);
+        const offset = 4 + i * 16;
+        gl.vertexAttribPointer(
+          loc,
+          // location
+          4,
+          // size (num values to pull from buffer per iteration)
+          gl.FLOAT,
+          // type of data in buffer
+          false,
+          // normalize
+          BYTES_PER_INSTANCE,
+          // stride, num bytes to advance to get to next set of values
+          offset
+          // offset in buffer
+        );
+        gl.vertexAttribDivisor(loc, 1);
+      }
+      this.instanceCount = 0;
+    }
+    /**
+     * Resets the buffers to empty state.
+     */
+    resetBuffers() {
+      this.instanceCount = 0;
+    }
+    /**
+     * Adds a new instance to the set.
+     * @param color The 32-bit color.
+     * @returns
+     */
+    addInstance(color) {
+      const i = this.instanceCount++;
+      if (DEBUG) {
+        if (i * COMPONENTS_PER_INSTANCE >= this.instanceData.length) {
+          throw new Error(
+            "Out of instances (i=" + i + ", max=" + this.instanceData.length / COMPONENTS_PER_INSTANCE + ")"
+          );
+        }
+      }
+      this.instanceData[i * COMPONENTS_PER_INSTANCE] = color;
+      return identityMat4(this.matrices[i]);
+    }
+    /**
+     * Updates the WebGL buffers with the current data.
+     */
+    updateBuffers() {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceData, 0, this.instanceCount * COMPONENTS_PER_INSTANCE);
+    }
+    /**
+     * Draws the buffer set.
+     */
+    render() {
+      gl.bindVertexArray(this.vao);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, this.verticesPerInstance, this.instanceCount);
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/fbo.ts
+  var createFbo = (size) => {
+    const colorTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, colorTexture);
+    const level = 0;
+    {
+      const internalFormat = gl.RGBA;
+      const border = 0;
+      const format = gl.RGBA;
+      const type = gl.UNSIGNED_BYTE;
+      const data = null;
+      gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, size, size, border, format, type, data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    const depthTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, depthTexture);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      // target
+      0,
+      // mip level
+      gl.DEPTH_COMPONENT32F,
+      size,
+      // width
+      size,
+      // height
+      0,
+      // border
+      gl.DEPTH_COMPONENT,
+      // format
+      gl.FLOAT,
+      // type
+      null
+    );
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const frameBuffer = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, frameBuffer);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      // target
+      gl.COLOR_ATTACHMENT0,
+      // attachment point
+      gl.TEXTURE_2D,
+      // texture target
+      colorTexture,
+      // texture
+      0
+    );
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      // target
+      gl.DEPTH_ATTACHMENT,
+      // attachment point
+      gl.TEXTURE_2D,
+      // texture target
+      depthTexture,
+      // texture
+      0
+    );
+    return {
+      size,
+      colorTexture,
+      depthTexture,
+      frameBuffer
+    };
+  };
+  var bindFbo = (fbo) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.frameBuffer);
+    gl.viewport(0, 0, fbo.size, fbo.size);
+  };
+  var bindScreen = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, WIDTH, HEIGHT);
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/input.ts
+  var newInput = () => ({ down: false, downCount: 0, upCount: 2 });
+  function updateInput(input) {
+    if (input.down) {
+      input.downCount++;
+      input.upCount = 0;
+    } else {
+      input.downCount = 0;
+      input.upCount++;
+    }
+  }
+  var InputSet = class {
+    constructor() {
+      this.inputs = [];
+    }
+    clear() {
+      this.inputs.length = 0;
+    }
+    get(key) {
+      let input = this.inputs[key];
+      if (!input) {
+        input = newInput();
+        this.inputs[key] = input;
+      }
+      return input;
+    }
+    updateAll() {
+      this.inputs.forEach(updateInput);
+    }
+    isAnyDown() {
+      return this.inputs.some((i) => i.down);
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/gamepad.ts
+  var GAMEPAD_ENABLED = true;
+  var gamepad = void 0;
+  var gamepadButtons = new InputSet();
+  var updateGamepad = () => {
+    if (GAMEPAD_ENABLED) {
+      gamepad = void 0;
+      const gamepads = navigator.getGamepads();
+      for (let i = 0; i < gamepads.length; i++) {
+        if (gamepads[i]) {
+          gamepad = gamepads[i];
+          for (let j = 0; j < gamepad.buttons.length; j++) {
+            gamepadButtons.get(j).down = gamepad.buttons[j].pressed;
+          }
+          gamepadButtons.updateAll();
+        }
+      }
+    }
+  };
+  var getGamepad = () => {
+    return gamepad;
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/geometry.ts
+  var buildCube = () => {
+    const data = [];
+    const c1 = fromValuesVec3(-1, 1, -1);
+    const c2 = fromValuesVec3(1, 1, -1);
+    const c3 = fromValuesVec3(1, 1, 1);
+    const c4 = fromValuesVec3(-1, 1, 1);
+    const c5 = fromValuesVec3(-1, -1, -1);
+    const c6 = fromValuesVec3(1, -1, -1);
+    const c7 = fromValuesVec3(1, -1, 1);
+    const c8 = fromValuesVec3(-1, -1, 1);
+    addQuad(data, c1, c2, c3, c4);
+    addQuad(data, c8, c7, c6, c5);
+    addQuad(data, c2, c1, c5, c6);
+    addQuad(data, c4, c3, c7, c8);
+    addQuad(data, c1, c4, c8, c5);
+    addQuad(data, c3, c2, c6, c7);
+    return new Float32Array(data);
+  };
+  var buildSphere = () => {
+    const data = [];
+    const p1 = fromValuesVec3(-1, 0, 0);
+    const p2 = fromValuesVec3(1, 0, 0);
+    const p3 = fromValuesVec3(0, -1, 0);
+    const p4 = fromValuesVec3(0, 1, 0);
+    const p5 = fromValuesVec3(0, 0, -1);
+    const p6 = fromValuesVec3(0, 0, 1);
+    const buildFace = (c1, c2, c3, depth = 0) => {
+      if (depth === 3) {
+        addTriangle(data, c1, c2, c3);
+      } else {
+        const m1 = createVec3();
+        const m2 = createVec3();
+        const m3 = createVec3();
+        normalizeVec3(m1, addVec3(m1, c1, c2));
+        normalizeVec3(m2, addVec3(m2, c2, c3));
+        normalizeVec3(m3, addVec3(m3, c3, c1));
+        buildFace(c1, m1, m3, depth + 1);
+        buildFace(m1, c2, m2, depth + 1);
+        buildFace(m3, m2, c3, depth + 1);
+        buildFace(m1, m2, m3, depth + 1);
+      }
+    };
+    buildFace(p1, p6, p3);
+    buildFace(p6, p2, p3);
+    buildFace(p2, p5, p3);
+    buildFace(p5, p1, p3);
+    buildFace(p6, p1, p4);
+    buildFace(p2, p6, p4);
+    buildFace(p5, p2, p4);
+    buildFace(p1, p5, p4);
+    return new Float32Array(data);
+  };
+  var addQuad = (data, p1, p2, p3, p4) => {
+    addTriangle(data, p1, p2, p3);
+    addTriangle(data, p1, p3, p4);
+  };
+  var addTriangle = (data, p1, p2, p3) => {
+    addPoint(data, p1);
+    addPoint(data, p2);
+    addPoint(data, p3);
+  };
+  var addPoint = (data, p) => data.push(...p);
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/keyboard.ts
+  var KEY_LEFT = 37;
+  var KEY_UP = 38;
+  var KEY_RIGHT = 39;
+  var KEY_DOWN = 40;
+  var KEY_1 = 49;
+  var KEY_2 = 50;
+  var KEY_3 = 51;
+  var KEY_A = 65;
+  var KEY_D = 68;
+  var KEY_E = 69;
+  var KEY_I = 73;
+  var KEY_M = 77;
+  var KEY_S = 83;
+  var KEY_W = 87;
+  var KEY_X = 88;
+  var KEY_Z = 90;
+  var keys = new InputSet();
+  var updateKeys = () => {
+    keys.updateAll();
+  };
+  var resetKeys = () => {
+    keys.clear();
+  };
+  var isKeyDown = (keyCode) => keys.get(keyCode).down;
+  var isKeyPressed = (keyCode) => keys.get(keyCode).upCount === 1;
+  var killEvent = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener("keydown", (e) => {
+    killEvent(e);
+    keys.get(e.keyCode).down = true;
+  });
+  document.addEventListener("keyup", (e) => {
+    killEvent(e);
+    keys.get(e.keyCode).down = false;
+  });
+  window.addEventListener("blur", resetKeys);
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/mouse.ts
+  var mouse = {
+    /** Mouse x coordinate. */
+    x: 0,
+    /** Mouse y coordinate. */
+    y: 0,
+    /** Mouse buttons. */
+    buttons: new InputSet()
+  };
+  function updateMouse() {
+    mouse.buttons.updateAll();
+  }
+  overlayCanvas.addEventListener("mousedown", (e) => {
+    mouse.buttons.get(e.button).down = true;
+  });
+  overlayCanvas.addEventListener("mouseup", (e) => {
+    mouse.buttons.get(e.button).down = false;
+  });
+  overlayCanvas.addEventListener("mousemove", (e) => {
+    const canvasRect = overlayCanvas.getBoundingClientRect();
+    mouse.x = (e.clientX - canvasRect.left) / overlayCanvas.offsetWidth * WIDTH;
+    mouse.y = (e.clientY - canvasRect.top) / overlayCanvas.offsetHeight * HEIGHT;
+  });
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/engine.ts
+  var MAIN_FBO_SIZE = 2048;
+  var BLOOM_FBO_SIZE = 512;
+  var camera = createCamera();
+  var lightSource = createCamera();
+  var projectionMatrix = createMat4();
+  var modelViewMatrix = createMat4();
+  var cameraTranslate = createVec3();
+  var pitchMatrix = createMat4();
+  var yawMatrix = createMat4();
+  var shadowMapMatrix = createMat4();
+  var cubeGeometry = buildCube();
+  var sphereGeometry = buildSphere();
+  var drawLists = [
+    new DrawList(gl.STATIC_DRAW, cubeGeometry, 2e5),
+    new DrawList(gl.STATIC_DRAW, sphereGeometry, 2e5),
+    new DrawList(gl.DYNAMIC_DRAW, cubeGeometry, 4e3),
+    new DrawList(gl.DYNAMIC_DRAW, sphereGeometry, 2e3)
+  ];
+  var shadowFbo = createFbo(MAIN_FBO_SIZE);
+  var mainFbo = createFbo(MAIN_FBO_SIZE);
+  var pingPongFbo1 = createFbo(BLOOM_FBO_SIZE);
+  var pingPongFbo2 = createFbo(BLOOM_FBO_SIZE);
+  var update = void 0;
+  var time = 0;
+  var gameTime = 0;
+  var dt = 0;
+  var lastRenderTime = 0;
+  var fps = 0;
+  var averageFps = 0;
+  function init(updateFunc) {
+    update = updateFunc;
+    requestAnimationFrame(render);
+  }
+  function render(now) {
+    if (DEBUG) {
+      if (lastRenderTime === 0) {
+        lastRenderTime = now;
+      } else {
+        const actualDelta = now - lastRenderTime;
+        lastRenderTime = now;
+        fps = 1e3 / actualDelta;
+        averageFps = 0.9 * averageFps + 0.1 * fps;
+      }
+    }
+    lightPositions[0] = player.pos[0] + 2 * Math.sin(player.yaw);
+    lightPositions[0] = player.pos[0];
+    lightPositions[1] = player.pos[1] + 20;
+    lightPositions[2] = player.pos[2] + 2 * Math.cos(player.yaw);
+    lightPositions[2] = player.pos[2];
+    lightColors[0] = 1;
+    lightColors[1] = 1;
+    lightColors[2] = 1;
+    now *= 1e-3;
+    dt = Math.min(now - time, 1 / 30);
+    time = now;
+    gameTime += dt;
+    updateKeys();
+    updateMouse();
+    updateGamepad();
+    overlayCtx.clearRect(0, 0, WIDTH, HEIGHT);
+    overlayCtx.textBaseline = "top";
+    drawLists.forEach((b) => b.usage === gl.DYNAMIC_DRAW && b.resetBuffers());
+    if (update) {
+      update();
+    }
+    drawLists.forEach((b) => b.usage === gl.DYNAMIC_DRAW && b.updateBuffers());
+    bindFbo(shadowFbo);
+    resetGl();
+    setupCamera(lightSource, shadowFbo.size, shadowFbo.size);
+    gl.useProgram(shadowProgram);
+    gl.uniformMatrix4fv(projectionMatrixUniform1, false, projectionMatrix);
+    gl.uniformMatrix4fv(viewMatrixUniform1, false, modelViewMatrix);
+    renderScene();
+    identityMat4(shadowMapMatrix);
+    translateMat4(shadowMapMatrix, shadowMapMatrix, fromValuesVec3(0.5, 0.5, 0.5));
+    scaleMat4(shadowMapMatrix, shadowMapMatrix, fromValuesVec3(0.5, 0.5, 0.5));
+    multiplyMat4(shadowMapMatrix, shadowMapMatrix, projectionMatrix);
+    multiplyMat4(shadowMapMatrix, shadowMapMatrix, modelViewMatrix);
+    bindFbo(mainFbo);
+    resetGl();
+    setupCamera(camera, WIDTH, HEIGHT);
+    gl.useProgram(mainProgram);
+    gl.uniform1f(mainTimeUniform, gameTime);
+    gl.uniform3fv(mainCameraPositionUniform, camera.source);
+    gl.uniform3fv(mainFocusPositionUniform, camera.lookAt);
+    gl.uniformMatrix4fv(projectionMatrixUniform2, false, projectionMatrix);
+    gl.uniformMatrix4fv(viewMatrixUniform2, false, modelViewMatrix);
+    gl.uniformMatrix4fv(shadowMapMatrixUniform, false, shadowMapMatrix);
+    gl.uniform3fv(lightColorsUniform, lightColors);
+    gl.uniform3fv(lightPositionsUniform, lightPositions);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowFbo.depthTexture);
+    gl.uniform1i(depthTextureSamplerUniform, 0);
+    renderScene();
+    let inputFbo = mainFbo;
+    let outputFbo = pingPongFbo1;
+    gl.useProgram(bloomProgram);
+    for (let i = 0; i < 5; i++) {
+      bindFbo(outputFbo);
+      resetGl();
+      gl.bindVertexArray(depthOfFieldVao);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, inputFbo.colorTexture);
+      gl.uniform1i(bloomColorTextureUniform, 0);
+      gl.uniform1i(bloomIterationUniform, i);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      if (i % 2 === 0) {
+        inputFbo = pingPongFbo1;
+        outputFbo = pingPongFbo2;
+      } else {
+        inputFbo = pingPongFbo2;
+        outputFbo = pingPongFbo1;
+      }
+    }
+    bindScreen();
+    gl.useProgram(depthOfFieldProgram);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindVertexArray(depthOfFieldVao);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, mainFbo.colorTexture);
+    gl.uniform1i(depthOfFieldColorTextureUniform, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, mainFbo.depthTexture);
+    gl.uniform1i(depthOfFieldDepthTextureUniform, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, pingPongFbo1.colorTexture);
+    gl.uniform1i(depthOfFieldBloomTextureUniform, 2);
+    gl.uniform1f(depthOfFieldFocusNearUniform, camera.near);
+    gl.uniform1f(depthOfFieldFocusFarUniform, camera.far);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(render);
+  }
+  function renderScene() {
+    drawLists.forEach((b) => b.render());
+  }
+  function resetGl() {
+    gl.clearColor(0, 0, 0, 1);
+    gl.clearDepth(1);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  }
+  function setupCamera(camera2, w, h) {
+    const aspect = w / h;
+    const zNear = 0.1;
+    const zFar = 1e3;
+    perspectiveMat4(projectionMatrix, camera2.fov, aspect, zNear, zFar);
+    rotateXMat4(pitchMatrix, identityMat4(pitchMatrix), camera2.pitch);
+    rotateYMat4(yawMatrix, identityMat4(yawMatrix), -camera2.yaw);
+    multiplyMat4(modelViewMatrix, pitchMatrix, yawMatrix);
+    negateVec3(cameraTranslate, camera2.source);
+    translateMat4(modelViewMatrix, modelViewMatrix, cameraTranslate);
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/colors.ts
+  var COLOR_WHITE = 4293980400;
+  var COLOR_SILVER = 4291607466;
+  var COLOR_FLASHING_RED = 4282401008;
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/utils.ts
+  function normalizeRadians(radians) {
+    while (radians > Math.PI) {
+      radians -= 2 * Math.PI;
+    }
+    while (radians < -Math.PI) {
+      radians += 2 * Math.PI;
+    }
+    return radians;
+  }
+  function signum(x) {
+    return x > 0 ? 1 : x < 0 ? -1 : 0;
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/colors.ts
+  function createColor(r, g, b) {
+    return 4278190080 + (b << 16) + (g << 8) + r;
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/voxelengine.ts
+  var VOXELS_PER_WORLD_X = 512;
+  var VOXELS_PER_WORLD_Y = 128;
+  var VOXELS_PER_WORLD_Z = 512;
+  var TILE_EMPTY = 0;
+  var voxelData = new Uint8Array(VOXELS_PER_WORLD_X * VOXELS_PER_WORLD_Y * VOXELS_PER_WORLD_Z);
+  function isOutOfRange(x, y, z) {
+    return x < 0 || x >= VOXELS_PER_WORLD_X || y < 0 || y >= VOXELS_PER_WORLD_X || z < 0 || z >= VOXELS_PER_WORLD_X;
+  }
+  function getVoxelIndex(x, y, z) {
+    const x2 = x | 0;
+    const y2 = y | 0;
+    const z2 = z | 0;
+    return z2 * VOXELS_PER_WORLD_X * VOXELS_PER_WORLD_Y + y2 * VOXELS_PER_WORLD_X + x2;
+  }
+  function getVoxel(x, y, z) {
+    if (isOutOfRange(x, y, z)) {
+      return TILE_EMPTY;
+    }
+    return voxelData[getVoxelIndex(x, y, z)];
+  }
+  function setVoxel(x, y, z, v) {
+    if (isOutOfRange(x, y, z)) {
+      return;
+    }
+    voxelData[getVoxelIndex(x, y, z)] = v;
+  }
+  function isVoxelEmpty(x, y, z) {
+    return getVoxel(x, y, z) === TILE_EMPTY;
+  }
+  function buildVoxelGeometry() {
+    const geometryData = [];
+    let i = 0;
+    for (let z = 0; z < VOXELS_PER_WORLD_Z; z++) {
+      for (let y = 0; y < VOXELS_PER_WORLD_Y; y++) {
+        for (let x = 0; x < VOXELS_PER_WORLD_X; x++) {
+          const t = voxelData[i++];
+          if (t === TILE_EMPTY) {
+            continue;
+          }
+          const x1 = x;
+          const y1 = y;
+          const z1 = z;
+          const x2 = x1 + 1;
+          const y2 = y1 + 1;
+          const z2 = z1 + 1;
+          const p1 = fromValuesVec3(x1, y2, z2);
+          const p2 = fromValuesVec3(x2, y2, z2);
+          const p3 = fromValuesVec3(x2, y2, z1);
+          const p4 = fromValuesVec3(x1, y2, z1);
+          const p5 = fromValuesVec3(x1, y1, z2);
+          const p6 = fromValuesVec3(x2, y1, z2);
+          const p7 = fromValuesVec3(x2, y1, z1);
+          const p8 = fromValuesVec3(x1, y1, z1);
+          if (isVoxelEmpty(x1, y2, z1)) {
+            addQuad(geometryData, p1, p2, p3, p4);
+          }
+          if (isVoxelEmpty(x1, y1 - 1, z1)) {
+            addQuad(geometryData, p8, p7, p6, p5);
+          }
+          if (isVoxelEmpty(x1, y1, z2)) {
+            addQuad(geometryData, p2, p1, p5, p6);
+          }
+          if (isVoxelEmpty(x1, y1, z1 - 1)) {
+            addQuad(geometryData, p4, p3, p7, p8);
+          }
+          if (isVoxelEmpty(x1 - 1, y1, z1)) {
+            addQuad(geometryData, p1, p4, p8, p5);
+          }
+          if (isVoxelEmpty(x2, y1, z1)) {
+            addQuad(geometryData, p3, p2, p6, p7);
+          }
+        }
+      }
+    }
+    return new Float32Array(geometryData);
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/collision.ts
+  var X_AXIS_MAJOR = fromValuesVec3(0, 1, 2);
+  var Y_AXIS_MAJOR = fromValuesVec3(1, 0, 2);
+  var Z_AXIS_MAJOR = fromValuesVec3(2, 0, 1);
+  function collisionDetection(entity) {
+    const adx = Math.abs(entity.velocity[0]);
+    const ady = Math.abs(entity.velocity[1]);
+    const adz = Math.abs(entity.velocity[2]);
+    if (adx > adz) {
+      if (adx > ady) {
+        collisionDetectionX(entity);
+        collisionDetectionY(entity);
+        collisionDetectionZ(entity);
+      } else {
+        collisionDetectionY(entity);
+        collisionDetectionX(entity);
+        collisionDetectionZ(entity);
+      }
+    } else {
+      if (adz > ady) {
+        collisionDetectionZ(entity);
+        collisionDetectionY(entity);
+        collisionDetectionX(entity);
+      } else {
+        collisionDetectionY(entity);
+        collisionDetectionZ(entity);
+        collisionDetectionX(entity);
+      }
+    }
+  }
+  function collisionDetectionX(entity) {
+    if (entity.velocity[0] < 0) {
+      collisionDetectionWest(entity);
+    } else {
+      collisionDetectionEast(entity);
+    }
+  }
+  function collisionDetectionY(entity) {
+    if (entity.velocity[1] < 0) {
+      collisionDetectionDown(entity);
+    } else {
+      collisionDetectionUp(entity);
+    }
+  }
+  function collisionDetectionZ(entity) {
+    if (entity.velocity[2] > 0) {
+      collisionDetectionNorth(entity);
+    } else {
+      collisionDetectionSouth(entity);
+    }
+  }
+  function collisionDetectionDown(entity) {
+    collisionDetectionImpl(
+      entity,
+      Y_AXIS_MAJOR,
+      fromValuesVec3(-0.8, 1 - dt * entity.velocity[1], -0.8),
+      fromValuesVec3(0.8, 0, 0.8),
+      1
+    );
+  }
+  function collisionDetectionUp(entity) {
+    collisionDetectionImpl(entity, Y_AXIS_MAJOR, fromValuesVec3(-0.8, 0, -0.8), fromValuesVec3(0.8, 3, 0.8), 1);
+  }
+  function collisionDetectionWest(entity) {
+    collisionDetectionImpl(entity, X_AXIS_MAJOR, fromValuesVec3(-3, 3, -2), fromValuesVec3(-3, 5, 2), 4);
+  }
+  function collisionDetectionEast(entity) {
+    collisionDetectionImpl(entity, X_AXIS_MAJOR, fromValuesVec3(3, 3, -2), fromValuesVec3(3, 5, 2), -3);
+  }
+  function collisionDetectionNorth(entity) {
+    collisionDetectionImpl(entity, Z_AXIS_MAJOR, fromValuesVec3(-2, 3, 3), fromValuesVec3(2, 5, 3), -3);
+  }
+  function collisionDetectionSouth(entity) {
+    collisionDetectionImpl(entity, Z_AXIS_MAJOR, fromValuesVec3(-2, 3, -3), fromValuesVec3(2, 5, -3), 4);
+  }
+  function collisionDetectionImpl(entity, axes, starts, ends, pushback) {
+    starts[0] = entity.pos[0] + starts[0] | 0;
+    starts[1] = entity.pos[1] + starts[1] | 0;
+    starts[2] = entity.pos[2] + starts[2] | 0;
+    ends[0] = entity.pos[0] + ends[0] | 0;
+    ends[1] = entity.pos[1] + ends[1] | 0;
+    ends[2] = entity.pos[2] + ends[2] | 0;
+    const deltas = tempVec;
+    subtractVec3(deltas, ends, starts);
+    deltas[0] = signum(deltas[0]);
+    deltas[1] = signum(deltas[1]);
+    deltas[2] = signum(deltas[2]);
+    const curr = createVec3();
+    curr[axes[0]] = starts[axes[0]];
+    while (1) {
+      curr[axes[1]] = starts[axes[1]];
+      while (1) {
+        curr[axes[2]] = starts[axes[2]];
+        while (1) {
+          const tile = getVoxel(curr[0], curr[1], curr[2]);
+          if (tile !== TILE_EMPTY) {
+            entity.pos[axes[0]] = curr[axes[0]] + pushback;
+            entity.velocity[axes[0]] = 0;
+            return;
+          }
+          if (curr[axes[2]] === ends[axes[2]]) {
+            break;
+          }
+          curr[axes[2]] += deltas[axes[2]];
+        }
+        if (curr[axes[1]] === ends[axes[1]]) {
+          break;
+        }
+        curr[axes[1]] += deltas[axes[1]];
+      }
+      if (curr[axes[0]] === ends[axes[0]]) {
+        break;
+      }
+      curr[axes[0]] += deltas[axes[0]];
+    }
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/entity.ts
+  var GameEntity = class {
+    /**
+     * Creates a new game entity.
+     * @param x
+     * @param y
+     * @param z
+     */
+    constructor(x, y, z) {
+      this.team = 0;
+      this.health = 100;
+      this.maxHealth = 100;
+      this.stamina = 100;
+      this.maxStamina = 100;
+      this.yaw = 0;
+      this.accelerating = false;
+      this.groundedTime = 0;
+      this.dashTime = 0;
+      this.slamTime = 0;
+      this.shootTime = 0;
+      this.waypointIndex = 0;
+      this.rendered = true;
+      this.bodyOffsetY = 0;
+      this.bodyRotationX = 0;
+      this.bodyRotationY = 0;
+      this.attackState = ATTACK_STATE_IDLE;
+      this.attackStateStartTime = 0;
+      this.attackStateTime = 0;
+      this.attackStatePercent = 0;
+      this.invincibleTime = 0;
+      this.stunTime = 0;
+      this.stunDuration = 1;
+      this.damage = 20;
+      this.aggro = false;
+      this.interruptible = true;
+      this.dashing = false;
+      this.pos = fromValuesVec3(x || 0, y || 0, z || 0);
+      this.velocity = createVec3();
+      this.transformMatrix = createMat4();
+    }
+    /**
+     * Returns true if the entity is on the ground.
+     * @returns
+     */
+    isGrounded() {
+      return this.groundedTime === gameTime;
+    }
+    isInvincible() {
+      return gameTime - this.invincibleTime < 1;
+    }
+    isFlashing() {
+      return this.isInvincible() && (gameTime * 5 | 0) % 2 === 0;
+    }
+    isStunned() {
+      return gameTime - this.stunTime < this.stunDuration;
+    }
+    isDashing() {
+      return gameTime - this.dashTime < DASH_DURATION;
+    }
+    getFlashingColor(normalColor) {
+      return this.isDashing() ? 4294967295 : this.isFlashing() ? COLOR_FLASHING_RED : normalColor;
+    }
+    /**
+     * Returns true if the entity can jump.
+     * @returns
+     */
+    canShoot() {
+      return gameTime - this.shootTime > 0.5;
+    }
+    /**
+     * Starts an attack state.
+     * @param attackState
+     */
+    setAttackState(attackState) {
+      this.attackState = attackState;
+      this.attackStateStartTime = gameTime;
+    }
+    isAttackStateComplete() {
+      return this.attackState !== ATTACK_STATE_IDLE && gameTime - this.attackStateStartTime > this.attackState.duration;
+    }
+    /**
+     * Launches the player.
+     */
+    jump() {
+      this.velocity[1] = JUMP_POWER;
+      this.groundedTime = 0;
+      this.groundedPlatform = void 0;
+    }
+    angleToward(target) {
+      return Math.abs(normalizeRadians(this.yaw - Math.atan2(target[0] - this.pos[0], target[2] - this.pos[2])));
+    }
+    /**
+     * Turns toward the target angle.
+     * Assumes that this.yaw and angle are in the range -PI to PI.
+     * @param dx The target delta x.
+     * @param dz The target delta z.
+     */
+    turnToward(dx, dz, turnSpeed = 0.2) {
+      const angle = Math.atan2(dx, dz);
+      if (this.accelerating) {
+        this.yaw = normalizeRadians(this.yaw + turnSpeed * normalizeRadians(angle - this.yaw));
+      }
+    }
+    /**
+     * Updates the entity.
+     * By default, does nothing.
+     */
+    update() {
+      if (!this.isDashing()) {
+        this.velocity[0] *= 1 / (1 + dt * FRICTION);
+        this.velocity[2] *= 1 / (1 + dt * FRICTION);
+      }
+      this.pos[0] += dt * this.velocity[0];
+      this.pos[2] += dt * this.velocity[2];
+      const speed = magnitudeVec3(this.velocity);
+      if (speed > 0.1) {
+        this.turnToward(this.velocity[0], this.velocity[2]);
+      } else {
+        setVec3(this.velocity, 0, 0, 0);
+      }
+      const gravity = GRAVITY;
+      this.velocity[1] -= dt * gravity;
+      this.pos[1] += dt * this.velocity[1];
+      if (this.pos[1] < -30) {
+        this.pos[1] = -30;
+        this.health = 0;
+      }
+      collisionDetection(this);
+      if (this.isAttackStateComplete()) {
+        this.setAttackState(this.attackState.nextState);
+      }
+    }
+    /**
+     * Renders the entity.
+     * By default, does nothing.
+     * Static entities can use this default implementation.
+     */
+    render() {
+    }
+    /**
+     * Returns the distance to the player.
+     * @returns Distance to the player.
+     */
+    getDistanceToPlayer() {
+      return distanceVec3(player.pos, this.pos);
+    }
+    /**
+     * Updates waypoints.
+     * Silently ignores if no waypoints are setup.
+     * @returns The current waypoint if available.
+     */
+    updateWaypoints() {
+      if (!this.waypoints) {
+        return void 0;
+      }
+      const waypoint = this.waypoints[this.waypointIndex];
+      if (distanceVec3(this.pos, waypoint) < 0.1) {
+        this.waypointIndex = (this.waypointIndex + 1) % this.waypoints.length;
+      }
+      return waypoint;
+    }
+    /**
+     * Sets up the default transform matrix.
+     */
+    setupTransformMatrix() {
+      copyVec3(tempVec, this.pos);
+      tempVec[1] += this.bodyOffsetY;
+      identityMat4(this.transformMatrix);
+      translateMat4(this.transformMatrix, this.transformMatrix, tempVec);
+      rotateYMat4(this.transformMatrix, this.transformMatrix, this.yaw + this.bodyRotationY);
+      rotateXMat4(this.transformMatrix, this.transformMatrix, this.bodyRotationX);
+    }
+    /**
+     * Creates a new sphere transformed to instance space.
+     * @param color
+     * @returns
+     */
+    createSphere(color) {
+      const m = drawLists[DYNAMIC_SPHERES].addInstance(color);
+      multiplyMat4(m, m, this.transformMatrix);
+      return m;
+    }
+    /**
+     * Creates a new cube transformed to instance space.
+     * @param color
+     * @returns
+     */
+    createCube(color) {
+      const m = drawLists[DYNAMIC_CUBES].addInstance(color);
+      multiplyMat4(m, m, this.transformMatrix);
+      return m;
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/boss.ts
+  var Boss = class extends GameEntity {
+    /**
+     * Sets up the default transform matrix.
+     */
+    setupTransformMatrix() {
+      const r = -(gameTime % 0.7 / 0.7) * 2 * Math.PI;
+      const theta = this.accelerating ? r * 2 : r * 1;
+      const speed = Math.min(Math.hypot(this.velocity[0], this.velocity[2]), 40);
+      this.bodyOffsetY = 0.01 * Math.sin(theta) * Math.max(3, speed);
+      this.bodyRotationX = 0.1 + 0.01 * speed;
+      this.bodyRotationY = 5e-3 * Math.sin(r) * speed;
+      this.attackStateTime = gameTime - this.attackStateStartTime;
+      this.attackStatePercent = this.attackStateTime / this.attackState.duration;
+      if (this.attackState === ATTACK_STATE_WINDING) {
+        this.bodyRotationX = -0.1 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        this.bodyRotationX = 0.3 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        this.bodyRotationX = 0.3;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        this.bodyRotationX = 0.3 + (this.bodyRotationX - 0.3) * this.attackStatePercent;
+      }
+      super.setupTransformMatrix();
+    }
+    update() {
+      if (!this.isStunned()) {
+        const playerDist = distanceVec3(this.pos, player.pos);
+        if (playerDist < 32 && Math.abs(this.pos[1] - player.pos[1]) < 8) {
+          this.aggro = true;
+        }
+        if (this.aggro) {
+          if (playerDist < 8 && this.angleToward(player.pos) < 1.5) {
+            if (this.attackState === ATTACK_STATE_IDLE) {
+              this.setAttackState(ATTACK_STATE_SLOW_WINDING);
+            }
+          } else if (this.attackState === ATTACK_STATE_IDLE) {
+            subtractVec3(tempVec, player.pos, this.pos);
+            normalizeVec3(tempVec, tempVec);
+            this.velocity[0] += tempVec[0] * dt * ACCELERATION * 0.2;
+            this.velocity[2] += tempVec[2] * dt * ACCELERATION * 0.2;
+            this.accelerating = true;
+          }
+        }
+      }
+      super.update();
+    }
+    /**
+     * Renders the player model.
+     * @override
+     */
+    render() {
+      let leftArmRotationX = -1;
+      let leftArmRotationZ = 1.2;
+      let rightArmRotationX = -0.3;
+      let rightArmRotationZ = -1.2;
+      let leftLegRotationX = 0;
+      let rightLegRotationX = 0;
+      if (this.accelerating) {
+        const r = gameTime % 0.7 / 0.7 * 2 * Math.PI;
+        const speed = Math.min(Math.hypot(this.velocity[0], this.velocity[2]), 80);
+        const rotation = 0.25 * speed * Math.sin(r);
+        rightArmRotationX = -0.4 + 0.05 * rotation;
+        leftArmRotationX = -1 - 0.03 * rotation;
+        rightLegRotationX = -0.07 * rotation;
+        leftLegRotationX = 0.07 * rotation;
+        leftArmRotationZ = 1.2;
+        rightArmRotationZ = -1.2;
+      } else {
+        const r = gameTime % 0.7 / 0.7 * Math.PI;
+        rightArmRotationX += 0.1 * Math.sin(r);
+        leftArmRotationX += 0.1 * Math.sin(r);
+      }
+      let torsoRotationY = 0;
+      if (this.attackState === ATTACK_STATE_SLOW_WINDING) {
+        torsoRotationY = this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        torsoRotationY = 1 - 2 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        torsoRotationY = -1;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        torsoRotationY = -1 + this.attackStatePercent;
+      }
+      const skinColor = this.getFlashingColor(4294243572);
+      const eyeColor = this.getFlashingColor(4278202432);
+      const shirtColor = this.getFlashingColor(4282400832);
+      const scale = 3;
+      {
+        const m = this.createSphere(skinColor);
+        translateMat4(m, m, fromValuesVec3(0, 7.6 * scale, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2 * scale, 1.2 * scale, scale));
+      }
+      {
+        const m = this.createSphere(eyeColor);
+        translateMat4(m, m, fromValuesVec3(-0.5 * scale, 7.28 * scale, 0.8 * scale));
+        scaleMat4(m, m, fromValuesVec3(0.3 * scale, 0.3 * scale, 0.2 * scale));
+      }
+      {
+        const m = this.createSphere(eyeColor);
+        translateMat4(m, m, fromValuesVec3(0.5 * scale, 7.28 * scale, 0.8 * scale));
+        scaleMat4(m, m, fromValuesVec3(0.3 * scale, 0.3 * scale, 0.2 * scale));
+      }
+      {
+        const m = this.createCube(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(0, 4.72 * scale, 0));
+        scaleMat4(m, m, fromValuesVec3(0.96 * scale, 1.28 * scale, 0.4 * scale));
+      }
+      {
+        const m = this.createSphere(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(-0.88 * scale, 6 * scale, 0));
+        rotateXMat4(m, m, leftArmRotationX);
+        rotateZMat4(m, m, leftArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(-1.6 * scale, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2 * scale, 0.4 * scale, 0.4 * scale));
+      }
+      {
+        const m = this.createSphere(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(0.88 * scale, 6 * scale, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(1.6 * scale, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2 * scale, 0.4 * scale, 0.4 * scale));
+      }
+      {
+        const m = this.createCube(shirtColor);
+        translateMat4(m, m, fromValuesVec3(0, 3.6 * scale, 0));
+        rotateXMat4(m, m, leftLegRotationX);
+        translateMat4(m, m, fromValuesVec3(-0.6 * scale, -2 * scale, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32 * scale, 1.8 * scale, 0.32 * scale));
+      }
+      {
+        const m = this.createCube(shirtColor);
+        translateMat4(m, m, fromValuesVec3(0, 3.6 * scale, 0));
+        rotateXMat4(m, m, rightLegRotationX);
+        translateMat4(m, m, fromValuesVec3(0.6 * scale, -2 * scale, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32 * scale, 1.8 * scale, 0.32 * scale));
+      }
+      let swordMultiplier = 1;
+      if (this.attackState === ATTACK_STATE_SLOW_WINDING) {
+        swordMultiplier = 2;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        swordMultiplier = 1.5;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        swordMultiplier = 1.5;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        swordMultiplier = 1.5;
+      }
+      {
+        const m = this.createCube(4294506744);
+        rotateYMat4(m, m, torsoRotationY * swordMultiplier);
+        translateMat4(m, m, fromValuesVec3(0.88 * scale, 6 * scale, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(2.8 * scale, 0, 1.6 * scale));
+        scaleMat4(m, m, fromValuesVec3(0.04 * scale, 0.24 * scale, 2.8 * scale));
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/checkpoint.ts
+  var Checkpoint = class extends GameEntity {
+    constructor(x, y, z, objective) {
+      super(x, y, z);
+      this.objective = objective;
+    }
+    update() {
+    }
+    render() {
+      const rotation = gameTime * 2;
+      for (let i = 0; i < 8; i++) {
+        const angle = i / 8 * Math.PI * 2;
+        const radius = 4;
+        const x = Math.cos(rotation + angle) * radius;
+        const z = Math.sin(rotation + angle) * radius;
+        const color = player.activeCheckpoint === this ? 4294934656 : 4293959840;
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(x, 1, z));
+        rotateXMat4(m, m, rotation);
+        rotateZMat4(m, m, rotation);
+        scaleMat4(m, m, fromValuesVec3(0.4, 0.4, 0.4));
+      }
+      {
+        const m = this.createSphere(4293935168);
+        scaleMat4(m, m, fromValuesVec3(5, 0.1, 5));
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/fireball.ts
+  var fireballColor = createColor(255, 128, 64);
+  var prevPos = createVec3();
+  var Fireball = class extends GameEntity {
+    constructor(point, center, speed = 1, angleOffset = 0, rotateZ) {
+      super(0, 0, 0);
+      this.point = point;
+      this.center = center;
+      this.speed = speed;
+      this.angleOffset = angleOffset;
+      this.rotateZ = rotateZ;
+    }
+    update() {
+      copyVec3(prevPos, this.pos);
+      const angle = this.angleOffset + gameTime * this.speed;
+      if (this.rotateZ) {
+        rotateZVec3(this.pos, this.point, this.center, angle);
+      } else {
+        rotateYVec3(this.pos, this.point, this.center, angle);
+      }
+      subtractVec3(this.velocity, this.pos, prevPos);
+      scaleVec3(this.velocity, this.velocity, 1 / dt);
+    }
+    render() {
+      const radius = 1.5;
+      const m = this.createSphere(fireballColor);
+      scaleMat4(m, m, fromValuesVec3(radius, radius, radius));
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/particle.ts
+  var ProjectileType = {
+    None: 0,
+    Player: 1,
+    Enemy: 2
+  };
+  var Particle = class extends GameEntity {
+    /**
+     * Creates a new particle.
+     * @param x
+     * @param y
+     * @param z
+     */
+    constructor(x, y, z) {
+      super(x, y, z);
+      this.size = 0.6;
+      this.deathRate = 100;
+      this.color = COLOR_WHITE;
+      this.acceleration = createVec3();
+      this.lightColor = void 0;
+      this.projectile = ProjectileType.None;
+    }
+    /**
+     * Updates the particle.
+     * @override
+     */
+    update() {
+      scaleAndAddVec3(this.velocity, this.velocity, this.acceleration, dt);
+      scaleAndAddVec3(this.pos, this.pos, this.velocity, dt);
+      this.health -= dt * this.deathRate;
+    }
+    /**
+     * Renders the particle.
+     * @override
+     */
+    render() {
+      const radius = this.size * (this.health / 100);
+      const m = this.createSphere(this.color);
+      scaleMat4(m, m, fromValuesVec3(radius, radius, radius));
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/floatingtext.ts
+  var FloatingText = class extends Particle {
+    constructor(x, y, z, text) {
+      super(x, y, z);
+      this.text = text;
+    }
+    render() {
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/hero.ts
+  var Hero = class extends GameEntity {
+    /**
+     * Sets up the default transform matrix.
+     */
+    setupTransformMatrix() {
+      const r = -(gameTime % 0.7 / 0.7) * 2 * Math.PI;
+      const theta = this.accelerating ? r * 2 : r * 1;
+      const speed = Math.min(Math.hypot(this.velocity[0], this.velocity[2]), 40);
+      this.bodyOffsetY = 0.01 * Math.sin(theta) * Math.max(3, speed);
+      this.bodyRotationX = 0.1 + 0.01 * speed;
+      this.bodyRotationY = 5e-3 * Math.sin(r) * speed;
+      this.attackStateTime = gameTime - this.attackStateStartTime;
+      this.attackStatePercent = this.attackStateTime / this.attackState.duration;
+      if (this.attackState === ATTACK_STATE_WINDING) {
+        this.bodyRotationX = -0.1 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        this.bodyRotationX = 0.3 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        this.bodyRotationX = 0.3;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        this.bodyRotationX = 0.3 + (this.bodyRotationX - 0.3) * this.attackStatePercent;
+      }
+      super.setupTransformMatrix();
+    }
+    /**
+     * Renders the player model.
+     * @override
+     */
+    render() {
+      let leftArmRotationX = -1;
+      let leftArmRotationZ = 1.2;
+      let rightArmRotationX = -0.3;
+      let rightArmRotationZ = -1.2;
+      let leftLegRotationX = 0;
+      let rightLegRotationX = 0;
+      if (this.accelerating) {
+        const r = gameTime % 0.7 / 0.7 * 2 * Math.PI;
+        const speed = Math.min(Math.hypot(this.velocity[0], this.velocity[2]), 80);
+        const rotation = 0.25 * speed * Math.sin(r);
+        rightArmRotationX = -0.4 + 0.05 * rotation;
+        leftArmRotationX = -1 - 0.03 * rotation;
+        rightLegRotationX = -0.07 * rotation;
+        leftLegRotationX = 0.07 * rotation;
+        leftArmRotationZ = 1.2;
+        rightArmRotationZ = -1.2;
+      } else {
+        const r = gameTime % 0.7 / 0.7 * Math.PI;
+        rightArmRotationX += 0.1 * Math.sin(r);
+        leftArmRotationX += 0.1 * Math.sin(r);
+      }
+      let torsoRotationY = 0;
+      if (this.attackState === ATTACK_STATE_WINDING) {
+        torsoRotationY = this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        torsoRotationY = 1 - 2 * this.attackStatePercent;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        torsoRotationY = -1;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        torsoRotationY = -1 + this.attackStatePercent;
+      }
+      const skinColor = this.getFlashingColor(4290108656);
+      const eyeColor = this.getFlashingColor(4278202432);
+      const hairColor = this.getFlashingColor(4278214784);
+      const shirtColor = this.getFlashingColor(4281227675);
+      const pantsColor = this.getFlashingColor(4285943610);
+      {
+        const m = this.createSphere(skinColor);
+        translateMat4(m, m, fromValuesVec3(0, 7.2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.8, 1, 0.8));
+      }
+      {
+        const m = this.createSphere(eyeColor);
+        translateMat4(m, m, fromValuesVec3(-0.32, 7.28, 0.72));
+        scaleMat4(m, m, fromValuesVec3(0.08, 0.12, 0.08));
+      }
+      {
+        const m = this.createSphere(eyeColor);
+        translateMat4(m, m, fromValuesVec3(0.32, 7.28, 0.72));
+        scaleMat4(m, m, fromValuesVec3(0.08, 0.12, 0.08));
+      }
+      {
+        const m = this.createSphere(hairColor);
+        translateMat4(m, m, fromValuesVec3(0, 7.84, 0.04));
+        rotateXMat4(m, m, -0.25);
+        scaleMat4(m, m, fromValuesVec3(0.8, 0.4, 0.88));
+      }
+      {
+        const m = this.createSphere(hairColor);
+        translateMat4(m, m, fromValuesVec3(0, 7.2, -0.08));
+        scaleMat4(m, m, fromValuesVec3(0.84, 0.92, 0.8));
+      }
+      {
+        const m = this.createCube(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(0, 4.72, 0));
+        scaleMat4(m, m, fromValuesVec3(0.96, 1.28, 0.4));
+      }
+      {
+        const m = this.createSphere(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(-0.88, 6, 0));
+        rotateXMat4(m, m, leftArmRotationX);
+        rotateZMat4(m, m, leftArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(-1.6, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2, 0.4, 0.4));
+      }
+      {
+        const m = this.createSphere(shirtColor);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(0.88, 6, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(1.6, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2, 0.4, 0.4));
+      }
+      {
+        const m = this.createCube(pantsColor);
+        translateMat4(m, m, fromValuesVec3(0, 3.6, 0));
+        rotateXMat4(m, m, leftLegRotationX);
+        translateMat4(m, m, fromValuesVec3(-0.6, -2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32, 1.8, 0.32));
+      }
+      {
+        const m = this.createCube(pantsColor);
+        translateMat4(m, m, fromValuesVec3(0, 3.6, 0));
+        rotateXMat4(m, m, rightLegRotationX);
+        translateMat4(m, m, fromValuesVec3(0.6, -2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32, 1.8, 0.32));
+      }
+      let swordMultiplier = 1;
+      let swordColor = 4294506744;
+      if (this.attackState === ATTACK_STATE_WINDING) {
+        swordMultiplier = 2;
+      } else if (this.attackState === ATTACK_STATE_SWINGING) {
+        swordMultiplier = 1.5;
+        swordColor = 4294967295;
+      } else if (this.attackState === ATTACK_STATE_EXTENDED) {
+        swordMultiplier = 1.5;
+      } else if (this.attackState === ATTACK_STATE_RETURNING) {
+        swordMultiplier = 1.5;
+      }
+      {
+        const m = this.createCube(swordColor);
+        rotateYMat4(m, m, torsoRotationY * swordMultiplier);
+        translateMat4(m, m, fromValuesVec3(0.88, 6, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(2.8, 0, 1.6));
+        scaleMat4(m, m, fromValuesVec3(0.04, 0.24, 2.8));
+      }
+      {
+        const m = this.createCube(swordColor);
+        rotateYMat4(m, m, torsoRotationY * swordMultiplier);
+        translateMat4(m, m, fromValuesVec3(0.88, 6, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(2.8, 0, 4.8));
+        scaleMat4(m, m, fromValuesVec3(1, 1, 6));
+        rotateXMat4(m, m, Math.PI / 4);
+        scaleMat4(m, m, fromValuesVec3(0.04, 0.2, 0.2));
+      }
+      {
+        const m = this.createCube(4291846240);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(-0.88, 6, 0));
+        rotateXMat4(m, m, leftArmRotationX);
+        rotateZMat4(m, m, leftArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(-3.2, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(0.08, 1.6, 2));
+      }
+      {
+        const m = this.createCube(4292927712);
+        rotateYMat4(m, m, torsoRotationY);
+        translateMat4(m, m, fromValuesVec3(-0.88, 6, 0));
+        rotateXMat4(m, m, leftArmRotationX);
+        rotateZMat4(m, m, leftArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(-3.2, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(0.16, 1.2, 1.6));
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/particlegenerator.ts
+  var ParticleGenerator = class extends GameEntity {
+    constructor(x, y, z, generatorFunction) {
+      super(x, y, z);
+      this.damage = 50;
+      this.deathRate = 100;
+      this.generatorFunction = generatorFunction;
+    }
+    /**
+     * Updates the particle.
+     * @override
+     */
+    update() {
+      this.health -= dt * this.deathRate;
+      const p = this.generatorFunction(this);
+      if (p) {
+        entities.push(p);
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/platform.ts
+  var Platform = class extends GameEntity {
+    /**
+     * Creates a new particle.
+     * @param x
+     * @param y
+     * @param z
+     */
+    constructor(x, y, z) {
+      super(x, y, z);
+      this.speed = 24;
+      this.color = COLOR_SILVER;
+      this.scale = fromValuesVec3(1, 1, 1);
+    }
+    /**
+     * Updates the platform.
+     * @override
+     */
+    update() {
+      const waypoint = this.updateWaypoints();
+      if (waypoint) {
+        subtractVec3(this.velocity, waypoint, this.pos);
+        normalizeVec3(this.velocity, this.velocity);
+        scaleVec3(this.velocity, this.velocity, this.speed);
+        scaleAndAddVec3(this.pos, this.pos, this.velocity, dt);
+      }
+    }
+    /**
+     * Renders the platform.
+     * @override
+     */
+    render() {
+      if (this.waypoints) {
+        const m = drawLists[DYNAMIC_CUBES].addInstance(this.color);
+        multiplyMat4(m, m, this.transformMatrix);
+        scaleMat4(m, m, this.scale);
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/zombie.ts
+  var Zombie = class extends GameEntity {
+    constructor(x, y, z) {
+      super(x, y, z);
+      this.damage = 5;
+    }
+    update() {
+      if (!this.isStunned()) {
+        const playerDist = distanceVec3(this.pos, player.pos);
+        if (playerDist < 32 && Math.abs(this.pos[1] - player.pos[1]) < 8) {
+          this.aggro = true;
+        }
+        if (this.aggro) {
+          if (playerDist < 6) {
+            if (this.attackState === ATTACK_STATE_IDLE) {
+              this.setAttackState(ATTACK_STATE_WINDING);
+            }
+          } else {
+            subtractVec3(tempVec, player.pos, this.pos);
+            normalizeVec3(tempVec, tempVec);
+            this.velocity[0] += tempVec[0] * dt * ACCELERATION * 0.9;
+            this.velocity[2] += tempVec[2] * dt * ACCELERATION * 0.9;
+            this.accelerating = true;
+          }
+        }
+      }
+      super.update();
+    }
+    /**
+     * Renders the zombie.
+     * @override
+     */
+    render() {
+      let leftArmRotationX = -1;
+      let leftArmRotationZ = 1.2;
+      let rightArmRotationX = -0.3;
+      let rightArmRotationZ = -1.2;
+      let leftLegRotationX = 0;
+      let rightLegRotationX = 0;
+      if (this.accelerating) {
+        const r = gameTime % 0.7 / 0.7 * 2 * Math.PI;
+        const speed = Math.min(Math.hypot(this.velocity[0], this.velocity[2]), 20);
+        const rotation = speed * Math.sin(r);
+        rightArmRotationX = -1 + 0.05 * rotation;
+        leftArmRotationX = -1 - 0.05 * rotation;
+        rightLegRotationX = -0.07 * rotation;
+        leftLegRotationX = 0.07 * rotation;
+        leftArmRotationZ = 1.2;
+        rightArmRotationZ = -1.2;
+      }
+      const color = this.getFlashingColor(4292927712);
+      {
+        const m = this.createSphere(color);
+        translateMat4(m, m, fromValuesVec3(0, 7.2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.8, 1, 0.8));
+      }
+      {
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(0, 4.8, 0));
+        scaleMat4(m, m, fromValuesVec3(1, 1.2, 0.4));
+      }
+      {
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(-0.88, 6, 0));
+        rotateXMat4(m, m, leftArmRotationX);
+        rotateZMat4(m, m, leftArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(-1.6, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2, 0.28, 0.28));
+      }
+      {
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(0.88, 6, 0));
+        rotateXMat4(m, m, rightArmRotationX);
+        rotateZMat4(m, m, rightArmRotationZ);
+        translateMat4(m, m, fromValuesVec3(1.6, 0, 0));
+        scaleMat4(m, m, fromValuesVec3(1.2, 0.28, 0.28));
+      }
+      {
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(0, 3.6, 0));
+        rotateXMat4(m, m, leftLegRotationX);
+        translateMat4(m, m, fromValuesVec3(-0.6, -2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32, 1.8, 0.32));
+      }
+      {
+        const m = this.createCube(color);
+        translateMat4(m, m, fromValuesVec3(0, 3.6, 0));
+        rotateXMat4(m, m, rightLegRotationX);
+        translateMat4(m, m, fromValuesVec3(0.6, -2, 0));
+        scaleMat4(m, m, fromValuesVec3(0.32, 1.8, 0.32));
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/audio.ts
+  var FX_SLIDE = 1;
+  var FX_VIBRATO = 2;
+  var FX_DROP = 3;
+  var FX_FADE_IN = 4;
+  var FX_FADE_OUT = 5;
+  var FX_ARP_FAST = 6;
+  var SAMPLE_RATE = 44100;
+  var BASE_SPEED = 120;
+  var sfx = `010500001f33524335
+010700000c355073550c65300653
+0d08000018333
+010500000c042180321f0451f0352404524035
+010900000c6452f63521623
+010a00001c6221c612
+01050000111111a11135111
+24100000017300273004730057400274001750007600175004740067400274000730007300173005740057500575003740027300172006730037300074001750037500575003740007300272005730027300073
+4b10000000434004320c4350c43500434004320c4350c43500434004320c4350c43500434004320c4350c43500434004320c4350c43500434004320c4350c43500434004320c4350c43500434004320c4350c435
+2d1000000c0330000000000000000c6350000000000000000c0330000000000000000c6350000000000000000c0330000000000000000c6350000000000000000c0330000000000000000c635
+4b1000000843408432144351443508434084321443514435084340843214435144350843408432144351443508434084321443514435084340843214435144350843408432144351443508434084321443514435
+4b1000000a4340a43216435164350a4340a43216435164350a4340a43216435164350a4340a43216435164350a4340a43216435164350a4340a43216435164350a4340a43216435164350a4340a4321643516435
+4b1000000543405432114351143505434054321143511435054340543211435114350543405432114351143505434054321143511435054340543211435114350543405432114351143505434054321143511435
+111000001b1201b1201b1221b12218120181201d1201d1201f1201f1201f1201f1221f1221f1221d1201b120181201812018122181221a1201a12018120181201b1201b1201b1201b1221b1221b1221d1201f12
+11100000201202012020122201221f1201f1201d1201d1201812018120181201812218122181221d1201f1202412024120241222412220120201201f1201f1201d1201d1201d1201d1221d1221d1221b1201a12
+911000000c3270f32713327143270c3270f3271332614326183271b3271f32720327183271b3271f3262032624327273272b3272c32724327273272b3262c326183271b3271f32720327183271b3271f32620326
+911000000c3271132713327143270c327113271332614326183271d3271f32720327183271d3271f3262032624327293272b3272c32724327293272b3262c326183271d3271f32720327183271d3271f32620326
+1908000024232202321f2321b2321823214232132320f2320c2320c23100231
+030c00000065300653306512465124651186501865018653
+00020000116101e61023620256202b63024620226101e6100d6100c6002b60027600246001c6001860010600212001f200000001c2001620014200122000e20008200082000a100061000
+010200000642008420094200b4201b640296503c6503b6503b6503965036650326502d6502865024640216401d6401a64016630116300e6300b620076200561003610106001060000600006000060000600006
+00030000070700a0700e0701007016070220702f0702f0602c0602c0502f0502f0402c0402c0302f0202f0102c000000000000000000000000000000000000000000000000000000000000000000000000000000
+000400000c5501c5601057023570195702c5702157037570285703b5702c5703e560315503e540315303e530315203f520315203f520315103f510315103f510315103f510315103f50000500005000050000500`;
+  var music = `01 0d494344
+00 0e494344
+00 0d094344
+00 0e094344
+00 08090d44
+00 0a090d44
+00 0b090e44
+00 0c090e44
+00 08094d0f
+00 0a094d0f
+00 0b094e10
+00 0c094e10
+02 09424344
+03 07424344`;
+  var audioCtx = new AudioContext();
+  var sfxData = sfx.split("\n");
+  var musicData = music.split("\n");
+  var prevNoise = 0;
+  var currMusic = void 0;
+  var parseHex = (str, start, len) => parseInt(str.substr(start, len) || "0", 16);
+  var round = (x) => x + 0.5 | 0;
+  var triangleOscillator = (t) => Math.abs(2 * t - 1) - 1;
+  var tiltedSawOscillator = (t) => {
+    const a = 0.9;
+    const ret = t < a ? 2 * t / a - 1 : 2 * (1 - t) / (1 - a) - 1;
+    return ret * 0.5;
+  };
+  var sawOscillator = (t) => 0.6 * (t < 0.5 ? t : t - 1);
+  var squareOscillator = (t) => t < 0.5 ? 0.5 : -0.5;
+  var pulseOscillator = (t) => t < 0.3 ? 0.5 : -0.5;
+  var organOscillator = (t) => (t < 0.5 ? 3 - Math.abs(24 * t - 6) : 1 - Math.abs(16 * t - 12)) / 9;
+  var noiseOscillator = () => {
+    const white = Math.random() * 2 - 1;
+    const brown = (prevNoise + 0.02 * white) / 1.02;
+    prevNoise = brown;
+    return brown * 3;
+  };
+  var phaserOscillator = (t, value) => {
+    const k = Math.abs(2 * (value / 128 % 1) - 1);
+    const u = (t + 0.5 * k) % 1;
+    const ret = Math.abs(4 * u - 2) - Math.abs(8 * t - 4);
+    return ret / 6;
+  };
+  var oscillators = [
+    triangleOscillator,
+    tiltedSawOscillator,
+    sawOscillator,
+    squareOscillator,
+    pulseOscillator,
+    organOscillator,
+    noiseOscillator,
+    phaserOscillator
+  ];
+  var getFreq = (pitch) => 65 * 2 ** (pitch / 12);
+  var soundCache = {};
+  var buildSound = (sfxIndex) => {
+    const sfxRow = sfxData[sfxIndex];
+    const speed = parseHex(sfxRow, 2, 2);
+    const noteLength = speed / BASE_SPEED;
+    const loopStart = parseHex(sfxRow, 4, 2);
+    const loopEnd = parseHex(sfxRow, 6, 2) || 32;
+    const length = loopEnd * noteLength * SAMPLE_RATE;
+    const audioBuffer = audioCtx.createBuffer(1, length, SAMPLE_RATE);
+    const data = audioBuffer.getChannelData(0);
+    const getNextIndex = (i2) => i2 + 1 >= loopEnd ? loopStart : i2 + 1;
+    const getSfx = (index, offset2, len) => parseHex(sfxRow, 8 + index * 5 + offset2, len);
+    let offset = 0;
+    let phi = 0;
+    let i = 0;
+    let prevNote = 24;
+    let prevFreq = getFreq(24);
+    let prevWaveform = -1;
+    let prevVolume = -1;
+    let prevEffect = -1;
+    let currNote;
+    let currFreq;
+    let currWaveform;
+    let currVolume;
+    let currEffect;
+    while (offset < length) {
+      currNote = getSfx(i, 0, 2);
+      currFreq = getFreq(currNote);
+      currWaveform = getSfx(i, 2, 1);
+      currVolume = getSfx(i, 3, 1) / 8;
+      currEffect = getSfx(i, 4, 1);
+      const next = getNextIndex(i);
+      const nextNote = getSfx(next, 0, 2);
+      const nextWaveform = getSfx(next, 2, 1);
+      const nextVolume = getSfx(next, 3, 1);
+      const nextEffect = getSfx(next, 4, 1);
+      let attack = 0.02;
+      if (currEffect === FX_FADE_IN || currWaveform === prevWaveform && (currNote === prevNote || currEffect === FX_SLIDE) && prevVolume > 0 && prevEffect !== FX_FADE_OUT) {
+        attack = 0;
+      }
+      let release = 0.05;
+      if (currEffect === FX_FADE_OUT || currWaveform === nextWaveform && (currNote === nextNote || nextEffect === FX_SLIDE) && nextVolume > 0 && nextEffect !== FX_FADE_IN) {
+        release = 0;
+      }
+      const samples = round(noteLength * SAMPLE_RATE);
+      for (let j = offset; j < offset + samples; j++) {
+        const noteFactor = (j - offset) / samples;
+        let envelope = 1;
+        if (noteFactor < attack) {
+          envelope = noteFactor / attack;
+        } else if (noteFactor > 1 - release) {
+          envelope = (1 - noteFactor) / release;
+        }
+        let freq = currFreq;
+        let volume = currVolume;
+        if (currEffect === FX_SLIDE) {
+          freq = (1 - noteFactor) * prevFreq + noteFactor * currFreq;
+          if (prevVolume > 0) {
+            volume = (1 - noteFactor) * prevVolume + noteFactor * currVolume;
+          }
+        }
+        if (currEffect === FX_VIBRATO) {
+          freq *= 1 + 0.02 * Math.sin(7.5 * noteFactor);
+        }
+        if (currEffect === FX_DROP) {
+          freq *= 1 - noteFactor;
+        }
+        if (currEffect === FX_FADE_IN) {
+          volume *= noteFactor;
+        }
+        if (currEffect === FX_FADE_OUT) {
+          volume *= 1 - noteFactor;
+        }
+        if (currEffect >= FX_ARP_FAST) {
+          const m = (speed <= 8 ? 32 : 16) / (currEffect === FX_ARP_FAST ? 4 : 8);
+          const n = m * noteFactor | 0;
+          const arpNote = i & ~3 | n & 3;
+          freq = getFreq(getSfx(arpNote, 0, 2));
+        }
+        phi += freq / SAMPLE_RATE;
+        if (currWaveform < 8) {
+          data[j] += volume * envelope * oscillators[currWaveform](phi % 1, phi);
+        }
+      }
+      offset += samples;
+      prevNote = currNote;
+      prevFreq = currFreq;
+      prevWaveform = currWaveform;
+      prevVolume = currVolume;
+      prevEffect = currEffect;
+      i = getNextIndex(i);
+    }
+    return audioBuffer;
+  };
+  var getSound = (sfxIndex) => {
+    const key = sfxIndex;
+    let sound = soundCache[key];
+    if (!sound) {
+      sound = buildSound(sfxIndex);
+      soundCache[key] = sound;
+    }
+    return sound;
+  };
+  var buildMusic = (data, offset, endOffset, sfxIndex) => {
+    const sfxBuffer = getSound(sfxIndex);
+    const sfxBufferData = sfxBuffer.getChannelData(0);
+    let i = 0;
+    while (offset < endOffset) {
+      data[offset] += sfxBufferData[i];
+      i = (i + 1) % sfxBufferData.length;
+      offset++;
+    }
+  };
+  var playAudioBuffer = (audioBuffer, loop = false, loopStart = 0) => {
+    const source = audioCtx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.loop = loop;
+    source.loopStart = loopStart;
+    source.connect(audioCtx.destination);
+    source.start();
+    return source;
+  };
+  var playSfx = (n) => playAudioBuffer(getSound(n));
+  var stopMusic = () => {
+    if (currMusic) {
+      currMusic.stop();
+      currMusic = void 0;
+    }
+  };
+  var playMusic = (startPattern) => {
+    audioCtx.resume();
+    stopMusic();
+    const timeChannels = [];
+    const patternSamples = [];
+    let loopStart = 0;
+    let songLength = 0;
+    let endPattern = musicData.length - 1;
+    for (let pattern = startPattern; pattern <= endPattern; pattern++) {
+      const musicRow = musicData[pattern];
+      const flags = parseHex(musicRow, 0, 2);
+      timeChannels[pattern] = 0;
+      for (let channel = 0; channel < 4; channel++) {
+        const sfxIndex2 = parseHex(musicRow, 3 + channel * 2, 2);
+        if (sfxIndex2 < sfxData.length) {
+          const sfxRow2 = sfxData[sfxIndex2];
+          const loopEnd = parseHex(sfxRow2, 6, 2);
+          if (loopEnd === 0) {
+            timeChannels[pattern] = channel;
+            break;
+          }
+        }
+      }
+      const sfxIndex = parseHex(musicRow, 3 + timeChannels[pattern] * 2, 2);
+      const sfxRow = sfxData[sfxIndex];
+      const noteLength = parseHex(sfxRow, 2, 2) / BASE_SPEED;
+      patternSamples[pattern] = round(32 * noteLength * SAMPLE_RATE);
+      if ((flags & 1) === 1) {
+        loopStart = songLength;
+      }
+      songLength += 32 * noteLength;
+      if ((flags & 2) === 2) {
+        endPattern = pattern;
+        break;
+      }
+    }
+    const frameCount = SAMPLE_RATE * songLength;
+    const audioBuffer = audioCtx.createBuffer(1, frameCount, SAMPLE_RATE);
+    const data = audioBuffer.getChannelData(0);
+    let offset = 0;
+    for (let pattern = startPattern; pattern <= endPattern; pattern++) {
+      const musicRow = musicData[pattern];
+      const samples = patternSamples[pattern];
+      for (let channel = 0; channel < 4; channel++) {
+        const sfxIndex = parseHex(musicRow, 3 + channel * 2, 2);
+        if (sfxIndex < sfxData.length) {
+          buildMusic(data, offset, offset + samples, sfxIndex);
+        }
+      }
+      offset += samples;
+    }
+    currMusic = playAudioBuffer(audioBuffer, true, loopStart);
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/lib/overlay.ts
+  var OVERLAY_WHITE = "#f0f0f0";
+  var OVERLAY_BLACK = "#000";
+  function drawText(str, x, y, fillColor = OVERLAY_BLACK) {
+    overlayCtx.fillStyle = fillColor;
+    overlayCtx.fillText(str, x, y);
+  }
+  function drawShadowText(str, x, y, fillColor = OVERLAY_WHITE) {
+    drawText(str, x + 1, y + 1);
+    drawText(str, x, y, fillColor);
+  }
+  function setFontSize(size, style = "bold") {
+    overlayCtx.font = `${style} ${size}px Georgia`;
+  }
+  function setTextAlign(alignment) {
+    overlayCtx.textAlign = alignment;
+  }
+  function drawBar(x, y, value, maxValue, fillColor, width = 200, height = 6) {
+    overlayCtx.fillStyle = "#210";
+    overlayCtx.fillRect(x - 2, y - 2, width + 4, height + 4);
+    overlayCtx.fillStyle = fillColor;
+    overlayCtx.fillRect(x, y, value / maxValue * width, height);
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/entities/eyeball.ts
+  var Eyeball = class extends GameEntity {
+    constructor(x, y, z) {
+      super(x, y, z);
+      this.lockPosition = createVec3();
+      this.team = 2;
+      this.damage = 50;
+      this.health = 200;
+    }
+    update() {
+      if (!this.isStunned()) {
+        this.accelerating = true;
+        const playerDist = distanceVec3(this.pos, player.pos);
+        if (playerDist < 64) {
+          this.aggro = true;
+        }
+        if (this.aggro) {
+          if (this.attackState === ATTACK_STATE_IDLE) {
+            this.turnToward(player.pos[0] - this.pos[0], player.pos[2] - this.pos[2]);
+            if (playerDist < 64 && this.angleToward(player.pos) < 0.1) {
+              copyVec3(this.lockPosition, player.pos);
+              this.setAttackState(ATTACK_STATE_CHARGING);
+            }
+          }
+          if (this.attackState === ATTACK_STATE_CHARGING) {
+            this.turnToward(this.lockPosition[0] - this.pos[0], this.lockPosition[2] - this.pos[2], 1);
+          }
+        }
+        if (this.attackState === ATTACK_STATE_CHARGING && this.isAttackStateComplete()) {
+          entities.push(
+            new ParticleGenerator(
+              this.lockPosition[0],
+              this.lockPosition[1],
+              this.lockPosition[2],
+              (gen) => {
+                if (Math.random() < 0.5) {
+                  const angle = Math.random() * 2 * Math.PI;
+                  const radius = 1 + Math.random() * 7;
+                  const dx = Math.cos(angle) * radius;
+                  const dz = Math.sin(angle) * radius;
+                  const explosion = new Particle(gen.pos[0] + dx, gen.pos[1], gen.pos[2] + dz);
+                  explosion.size = 1;
+                  explosion.color = 4282417407;
+                  explosion.velocity[0] = dx;
+                  explosion.velocity[1] = 0.5;
+                  explosion.velocity[2] = dz;
+                  return explosion;
+                } else {
+                  return void 0;
+                }
+              }
+            )
+          );
+        }
+      }
+      super.update();
+    }
+    render() {
+      {
+        const m = this.createSphere(this.getFlashingColor(4292927732));
+        translateMat4(m, m, fromValuesVec3(0, 8, 0));
+        scaleMat4(m, m, fromValuesVec3(4, 4, 4));
+      }
+      {
+        let color = 4280295552;
+        if (this.attackState === ATTACK_STATE_CHARGING) {
+          const charge = (gameTime - this.attackStateStartTime) / this.attackState.duration;
+          color = 4280295552 + charge * 127 | 0;
+          {
+            const m2 = drawLists[DYNAMIC_SPHERES].addInstance(color);
+            translateMat4(m2, m2, this.lockPosition);
+            scaleMat4(m2, m2, fromValuesVec3(charge * 8, charge * 0.5, charge * 8));
+          }
+        }
+        if (this.attackState === ATTACK_STATE_SHOOTING) {
+          color = 4280295679;
+        }
+        const m = this.createSphere(this.getFlashingColor(color));
+        translateMat4(m, m, fromValuesVec3(0, 8, 3.8));
+        scaleMat4(m, m, fromValuesVec3(1.5, 1.5, 0.3));
+      }
+      {
+        const m = this.createSphere(this.getFlashingColor(4280295456));
+        translateMat4(m, m, fromValuesVec3(0, 8, 3.95));
+        scaleMat4(m, m, fromValuesVec3(1, 1, 0.2));
+      }
+    }
+  };
+
+  // dl17/codyebberson_js13k-unavoidable/src/procgen.ts
+  function generateLevel() {
+    fillVoxels(238, 274, 0, 4, 0, 36, 0.8);
+    fillVoxels(240, 272, 2, 4, 2, 34, -1);
+    setVec3(player.pos, 256, 4, 18);
+    entities.push(new Checkpoint(256, 3, 18, 0));
+    fillVoxels(246, 266, 0, 4, 37, 104, 0.8);
+    fillVoxels(248, 264, 2, 4, 34, 102, -1);
+    for (let z = 40; z <= 60; z += 10) {
+      entities.push(new Fireball(fromValuesVec3(256 + 10, 4, z), fromValuesVec3(256, 4, z), 3, 0, true));
+    }
+    createBridge(266, 1, 96, 384, 32, 96);
+    createPlatform(384, 384 + 50, 32, 128 - 50, 128 + 50, 4);
+    createBridge(384 + 20, 32, 128 + 50 - 8, 384 + 80, 48, 128 + 50 - 8);
+    createPlatform(384 + 50, 384 + 116, 48, 128 - 50, 128 + 50, 4);
+    createBridge(484 + 8, 48, 128 - 50 + 8 + 15, 484 + 8, 64, 224);
+    createPlatform(480, 512, 64, 224, 256);
+    entities.push(new Checkpoint(496, 65, 240, 1));
+    createPlatform(200, 480, 64, 240 - 8, 240 + 8);
+    for (let x = 0; x < 5; x++) {
+      for (let z = 0; z < 5; z++) {
+        const centerX = 22 + x * 44;
+        const centerZ = 35 + 22 + z * 44;
+        if (x < 4 && z < 4) {
+          createPlatform(centerX + 18, centerX + 26, 64, centerZ + 18, centerZ + 26);
+        }
+        if ((x + z) % 2 === 0 && !(x === 2 && z > 0)) {
+          createPlatform(centerX - 22, centerX + 22, 64, centerZ - 22, centerZ + 22);
+          if (x === 0 && z === 4) {
+            entities.push(new Checkpoint(centerX, 65, centerZ, 2));
+          } else if (x % 2 === 1 || z % 2 === 1) {
+            for (let radius = 0; radius <= 32; radius += 8) {
+              entities.push(
+                new Fireball(fromValuesVec3(centerX + radius, 66, centerZ), fromValuesVec3(centerX, 66, centerZ))
+              );
+            }
+          } else {
+            createZombie(centerX, 66, centerZ);
+          }
+        }
+      }
+    }
+    createPlatform(22 - 8, 22 + 8, 64, 256, 320);
+    createPlatform(0, 64, 64, 320, 384);
+    entities.push(new Eyeball(32, 66, 352));
+    createPlatform(0, 64, 64, 436, 500);
+    entities.push(new Eyeball(32, 66, 468));
+    createPlatform(116, 180, 64, 320, 384);
+    entities.push(new Eyeball(148, 66, 352));
+    createPlatform(116, 180, 64, 436, 500);
+    entities.push(new Eyeball(148, 66, 468));
+    createLift(72, 62, 376, 108, 62, 376, 12);
+    createLift(124, 62, 392, 56, 62, 428, 12);
+    createLift(72, 62, 492, 108, 62, 492, 12);
+    createPlatform(180, 240, 64, 488, 504);
+    createPlatform(240, 272, 64, 480, 512);
+    entities.push(new Checkpoint(256, 65, 496, 3));
+    createBridge(256, 64, 473, 256, 32, 308);
+    createPlatform(264, 349, 32, 300, 316);
+    createPlatform(350, 500, 32, 300, 450);
+    createBossPillar(425, 450 - 8, 16);
+    createBossPillar(500 - 8, 375, 16);
+    createBossPillar(460, 340, 8);
+    createBossPillar(390, 410, 8);
+    createBossPillar(460, 410, 8);
+  }
+  function createBossPillar(x, z, height) {
+    fillVoxels(x - 8, x + 8, 32, 32 + height, z - 8, z + 8);
+    entities.push(new Eyeball(x, 34 + height, z));
+  }
+  function fillVoxels(x1, x2, y1, y2, z1, z2, prob = 0.5) {
+    for (let x = x1; x <= x2; x++) {
+      for (let z = z1; z <= z2; z++) {
+        for (let y = y1; y <= y2; y++) {
+          setVoxel(x, y, z, +(Math.random() < prob));
+        }
+      }
+    }
+  }
+  function createPlatform(x1, x2, y2, z1, z2, zombieCount = 0, prob = 0.5) {
+    fillVoxels(x1, x2, y2 - 2, y2, z1, z2, prob);
+    for (let i = 0; i < zombieCount; i++) {
+      createZombie(x1 + Math.random() * (x2 - x1), y2 + 2, z1 + Math.random() * (z2 - z1));
+    }
+  }
+  function createZombie(x, y, z) {
+    const zombie = new Zombie(x, y, z);
+    zombie.team = 2;
+    entities.push(zombie);
+  }
+  function createBridge(x, y, z, endX, endY, endZ) {
+    let i = 0;
+    while ((x !== endX || y !== endY || z !== endZ) && i < 1e3) {
+      if (x < endX) {
+        x += 2;
+      } else if (x > endX) {
+        x -= 2;
+      }
+      if (y < endY) {
+        y++;
+      } else if (y > endY) {
+        y--;
+      }
+      if (z < endZ) {
+        z += 2;
+      } else if (z > endZ) {
+        z -= 2;
+      }
+      createBridgeStep(x, y, z);
+      i++;
+    }
+  }
+  function createLift(x1, y1, z1, x2, y2, z2, speed = 24) {
+    const platform = new Platform();
+    setVec3(platform.pos, x1, y1, z1);
+    setVec3(platform.scale, 8, 2, 8);
+    platform.waypoints = [fromValuesVec3(x1, y1, z1), fromValuesVec3(x2, y2, z2)];
+    platform.speed = speed;
+    entities.push(platform);
+    return platform;
+  }
+  function createBridgeStep(x, y, z) {
+    fillVoxels(x - 8, x + 8, y - 1, y, z - 8, z + 8, 0.8);
+  }
+
+  // dl17/codyebberson_js13k-unavoidable/src/index.ts
+  var entities = [];
+  var player = new Hero(256, 25, 16);
+  player.team = 1;
+  player.damage = 50;
+  player.interruptible = false;
+  entities.push(player);
+  var boss = new Boss(425, 34, 375);
+  boss.team = 2;
+  boss.maxHealth = boss.health = 1e3;
+  boss.stunDuration = 0.1;
+  boss.interruptible = false;
+  entities.push(boss);
+  var moveDir = createVec3();
+  var dialogTime = 0;
+  var deathDialog = false;
+  var screenShakeTime = 0;
+  var easyMode = false;
+  var isoMode = false;
+  var gameOver = false;
+  var objectives = [true];
+  {
+    const color = 4278255873;
+    const m = drawLists[STATIC_CUBES].addInstance(color);
+    translateMat4(m, m, fromValuesVec3(256, -0.2, 256));
+    scaleMat4(m, m, fromValuesVec3(8e3, 0.2, 8e3));
+  }
+  var dialogText = [
+    [
+      "Welcome to your friendly tax authority.",
+      "Please proceed to the next window to complete Form 1A.",
+      "We hope you have a pleasant stay."
+    ],
+    [
+      "Congratulations on completing Form 1A.",
+      "Please proceed to the next window to complete Form 1B.",
+      "We apologize for the broken A/C."
+    ],
+    [
+      "Congratulations on completing Form 1B.",
+      "You are now eligible for a tax refund.",
+      "Please proceed to the Director to claim your refund."
+    ],
+    ["Welcome to the Director's office.", "Please proceed down the stairs.", "Thank you for your patience."],
+    [
+      "Congratulations on your tax refund!",
+      "After all additional taxes and fees, you have received $0.00.",
+      "Thank you for your patronage."
+    ]
+  ];
+  var firstClick = false;
+  var loading = true;
+  var playing = false;
+  var currentDialog = 0;
+  async function initGame() {
+    generateLevel();
+    const voxelGeometry = buildVoxelGeometry();
+    const voxelDrawList = new DrawList(gl.STATIC_DRAW, voxelGeometry, 1);
+    voxelDrawList.addInstance(4286611584);
+    drawLists.push(voxelDrawList);
+    drawLists.forEach((b) => b.usage === gl.STATIC_DRAW && b.updateBuffers());
+    playMusic(13);
+  }
+  init(() => {
+    if (!firstClick && isAnyInputDown()) {
+      firstClick = true;
+      loading = true;
+      resetInputs();
+      setTimeout(() => initGame().then(() => loading = false), 100);
+    }
+    if (!firstClick || loading) {
+      overlayCtx.textBaseline = "middle";
+      setTextAlign("center");
+      setFontSize(450);
+      drawText("\u2623\uFE0F", WIDTH / 2, HEIGHT / 2, "rgba(0, 0, 0, 0.15)");
+      setFontSize(64);
+      drawShadowText("THE UNAVOIDABLE", WIDTH / 2, 130);
+      setFontSize(24, "italic bold");
+      drawShadowText("Tis impossible to be sure of anything but Death and Taxes.", WIDTH / 2, 260);
+      setFontSize(24);
+    }
+    if (!firstClick) {
+      drawShadowText("PRESS ANY KEY", WIDTH / 2, 370);
+    } else if (loading) {
+      drawShadowText("LOADING... ", WIDTH / 2, 370);
+    } else {
+      updateWorld();
+    }
+  });
+  function updateWorld() {
+    player.accelerating = false;
+    player.stamina = Math.min(player.stamina + dt * 10, player.maxStamina);
+    const gamepad2 = getGamepad();
+    setVec3(moveDir, 0, 0, 0);
+    if (isKeyPressed(KEY_E)) {
+      easyMode = !easyMode;
+    }
+    if (isKeyPressed(KEY_I)) {
+      isoMode = !isoMode;
+    }
+    if (playing) {
+      if (isKeyDown(KEY_UP) || isKeyDown(KEY_W)) {
+        moveDir[2] += 1;
+      }
+      if (isKeyDown(KEY_DOWN) || isKeyDown(KEY_S)) {
+        moveDir[2] -= 1;
+      }
+      if (isKeyDown(KEY_LEFT) || isKeyDown(KEY_A)) {
+        moveDir[0] -= 1;
+      }
+      if (isKeyDown(KEY_RIGHT) || isKeyDown(KEY_D)) {
+        moveDir[0] += 1;
+      }
+      if (gamepad2 && Math.hypot(gamepad2.axes[0], gamepad2.axes[1]) > 0.5) {
+        moveDir[0] += gamepad2.axes[0];
+        moveDir[2] -= gamepad2.axes[1];
+      }
+      if (!isoMode && magnitudeVec3(moveDir) > 0.5) {
+        rotateYVec3(moveDir, moveDir, origin, Math.PI / 4);
+      }
+      normalizeVec3(moveDir, moveDir);
+      if (magnitudeVec3(moveDir) > 0.5) {
+        scaleAndAddVec3(player.velocity, player.velocity, moveDir, dt * ACCELERATION);
+        player.accelerating = true;
+      }
+      if ((keys.get(KEY_X).downCount === 1 || gamepadButtons.get(0).downCount === 1) && player.accelerating && gameTime - player.dashTime > DASH_COOLDOWN && player.stamina > DASH_STAMINA_COST) {
+        player.velocity[0] *= 1.5;
+        player.velocity[2] *= 1.5;
+        player.dashTime = gameTime;
+        player.stamina -= DASH_STAMINA_COST;
+        playSfx(20);
+      }
+      if ((isKeyDown(KEY_Z) || gamepadButtons.get(1).down) && // gameTime - player.slamTime > ATTACK_COOLDOWN &&
+      player.attackState === ATTACK_STATE_IDLE && player.stamina > SWING_STAMINA_COST) {
+        player.setAttackState(ATTACK_STATE_WINDING);
+        player.slamTime = gameTime;
+        player.stamina -= SWING_STAMINA_COST;
+        playSfx(19);
+      }
+    } else if (deathDialog) {
+      if (isKeyPressed(KEY_1)) {
+        player.health += 25;
+        player.maxHealth += 25;
+        closeDialog();
+      }
+      if (isKeyPressed(KEY_2)) {
+        player.damage += 25;
+        closeDialog();
+      }
+      if (isKeyPressed(KEY_3)) {
+        player.stamina += 25;
+        player.maxStamina += 25;
+        closeDialog();
+      }
+    } else if (!gameOver && gameTime - dialogTime > 1 && isAnyInputDown()) {
+      closeDialog();
+    }
+    for (let i = 0; i < entities.length; i++) {
+      entities[i].update();
+    }
+    for (let i = 0; i < entities.length; i++) {
+      for (let j = 0; j < entities.length; j++) {
+        if (i !== j && entities[i] instanceof Zombie && entities[j] instanceof Zombie) {
+          const attacker = entities[i];
+          const defender = entities[j];
+          subtractVec3(tempVec, defender.pos, attacker.pos);
+          if (magnitudeVec3(tempVec) < 4) {
+            normalizeVec3(tempVec, tempVec);
+            scaleAndAddVec3(defender.pos, defender.pos, tempVec, 0.5);
+            scaleAndAddVec3(attacker.pos, attacker.pos, tempVec, -0.5);
+          }
+        }
+        if (entities[i].attackState === ATTACK_STATE_SWINGING && entities[j].team > 0 && entities[i].team !== entities[j].team) {
+          if (entities[i].angleToward(entities[j].pos) < 1.5) {
+            damage(entities[i], entities[j]);
+          }
+        }
+        if (entities[i] instanceof Checkpoint && entities[j] instanceof Hero) {
+          if (distanceVec3(entities[i].pos, entities[j].pos) < 8) {
+            player.activeCheckpoint = entities[i];
+            if (!objectives[player.activeCheckpoint.objective]) {
+              objectives[player.activeCheckpoint.objective] = true;
+              playSfx(21);
+              playMusic(13);
+              player.health = player.maxHealth;
+              player.stamina = player.maxStamina;
+              playing = false;
+              dialogTime = gameTime;
+              deathDialog = false;
+              resetInputs();
+              currentDialog = player.activeCheckpoint.objective;
+            }
+          }
+        }
+        if (entities[i] instanceof ParticleGenerator && entities[j] instanceof Hero) {
+          if (distanceVec3(entities[i].pos, entities[j].pos) < 12) {
+            damage(entities[i], entities[j]);
+          }
+        }
+        if (entities[i] instanceof Fireball && entities[j] instanceof Hero) {
+          const fireball = entities[i];
+          if (!player.isInvincible() && fireball.pos[1] + 4 > player.pos[1] && fireball.pos[1] - 4 < player.pos[1] + PLAYER_HEIGHT && Math.hypot(fireball.pos[0] - player.pos[0], fireball.pos[2] - player.pos[2]) < 4) {
+            damage(entities[i], entities[j]);
+          }
+        }
+        if (entities[i] instanceof Platform && !(entities[j] instanceof Platform)) {
+          const platform = entities[i];
+          const actor = entities[j];
+          const actorX = actor.pos[0];
+          const actorY = actor.pos[1];
+          const actorZ = actor.pos[2];
+          const projectile = actor instanceof Particle && actor.projectile > 0;
+          const actorRadius = projectile ? 0.1 : 0.7;
+          const actorHeight = projectile ? 0.1 : 2.5;
+          const platformMinX = platform.pos[0] - platform.scale[0] - actorRadius;
+          const platformMinY = platform.pos[1] - platform.scale[1];
+          const platformMinZ = platform.pos[2] - platform.scale[2] - actorRadius;
+          const platformMaxX = platform.pos[0] + platform.scale[0] + actorRadius;
+          const platformMaxY = platform.pos[1] + platform.scale[1];
+          const platformMaxZ = platform.pos[2] + platform.scale[2] + actorRadius;
+          const graceY = 1;
+          if (actorX > platformMinX && actorX < platformMaxX && actorZ > platformMinZ && actorZ < platformMaxZ) {
+            if (projectile && actorY < platformMaxY && actorY > platformMinY) {
+              actor.health = 0;
+            } else if (actorY > platformMaxY - graceY && actorY < platformMaxY) {
+              actor.pos[1] = platformMaxY;
+              if (actor.velocity[1] < 0) {
+                actor.velocity[1] = 0;
+                actor.groundedTime = gameTime;
+                actor.groundedPlatform = platform;
+                scaleAndAddVec3(actor.pos, actor.pos, platform.velocity, dt);
+              }
+            } else if (actorY < platformMaxY && actorY + actorHeight > platformMinY) {
+              if (actorX < platform.pos[0] - platform.scale[0]) {
+                actor.pos[0] = platformMinX;
+              } else if (actorX > platform.pos[0] + platform.scale[0]) {
+                actor.pos[0] = platformMaxX;
+              } else if (actorZ < platform.pos[2] - platform.scale[2]) {
+                actor.pos[2] = platformMinZ;
+              } else {
+                actor.pos[2] = platformMaxZ;
+              }
+            }
+          }
+        }
+      }
+    }
+    setTextAlign("left");
+    setFontSize(10);
+    drawBar(20, 20, player.health, player.maxHealth, "#7b1d17", player.maxHealth * 2);
+    drawShadowText(`${player.health} / ${player.maxHealth}`, 30 + player.maxHealth * 2, 16, "#a99");
+    drawBar(20, 35, player.stamina, player.maxStamina, "#18506d", player.maxStamina * 2);
+    drawShadowText(`${Math.round(player.stamina)} / ${player.maxStamina}`, 30 + player.maxStamina * 2, 31, "#a99");
+    setFontSize(14);
+    drawShadowText("Objectives:", 20, 100);
+    drawShadowText("Form 1A", 40, 125, objectives[1] ? "#fff" : "#a99");
+    drawShadowText("Form 1B", 40, 150, objectives[2] ? "#fff" : "#a99");
+    drawShadowText("The Director", 40, 175, objectives[3] ? "#fff" : "#a99");
+    drawShadowText("Tax Refund", 40, 200, objectives[4] ? "#fff" : "#a99");
+    setFontSize(12);
+    drawShadowText("Z - ATTACK       X - DASH       ARROW KEYS TO MOVE", 10, HEIGHT - 16, "#ccc");
+    setTextAlign("right");
+    drawShadowText(
+      "I - ISO MODE: " + (isoMode ? "ON" : "OFF") + "      E - EASY MODE: " + (easyMode ? "ON" : "OFF"),
+      WIDTH - 10,
+      HEIGHT - 16,
+      "#ccc"
+    );
+    setTextAlign("left");
+    if (boss.aggro && boss.health > 0) {
+      setFontSize(16);
+      drawShadowText("The Director", 200, 450, "#fff");
+      drawBar(200, 470, boss.health, boss.maxHealth, "#7b1d17", 560, 14);
+    }
+    if (DEBUG) {
+      setTextAlign("left");
+      setFontSize(10);
+      drawShadowText("health = " + player.health.toFixed(1), 750, 220);
+      drawShadowText("time = " + time.toFixed(1), 750, 240);
+      drawShadowText("gameTime = " + gameTime.toFixed(1), 750, 260);
+      drawShadowText("dt = " + dt.toFixed(3), 750, 280);
+      drawShadowText(`player.pos = ` + vec3ToString(player.pos), 750, 300);
+      drawShadowText(`player.velocity = ` + vec3ToString(player.velocity), 750, 320);
+      drawShadowText(`camera.pos = ` + vec3ToString(camera.source), 750, 340);
+      drawShadowText(`lightSource.source = ` + vec3ToString(lightSource.source), 750, 360);
+      drawShadowText(`groundedTime = ` + player.groundedTime, 750, 380);
+      drawShadowText(`isGrounded = ` + player.isGrounded(), 750, 400);
+      drawShadowText(`isDashing = ` + player.isDashing(), 750, 420);
+    }
+    if (!playing) {
+      const x = 50;
+      const y = 300;
+      const w = 860;
+      const h = 200;
+      const r = 16;
+      overlayCtx.fillStyle = "#000";
+      overlayCtx.strokeStyle = "#fff";
+      overlayCtx.lineWidth = 3;
+      overlayCtx.beginPath();
+      overlayCtx.moveTo(x + r, y);
+      overlayCtx.arcTo(x + w, y, x + w, y + h, r);
+      overlayCtx.arcTo(x + w, y + h, x, y + h, r);
+      overlayCtx.arcTo(x, y + h, x, y, r);
+      overlayCtx.arcTo(x, y, x + w, y, r);
+      overlayCtx.closePath();
+      overlayCtx.fill();
+      overlayCtx.stroke();
+      if (deathDialog) {
+        setTextAlign("center");
+        setFontSize(20);
+        drawShadowText("In death, you find strength. Choose a bonus.", WIDTH / 2, 320);
+        setFontSize(40);
+        drawShadowText("\u{1F6E1}\uFE0F", WIDTH * 0.2 | 0, 380);
+        drawShadowText("\u2694\uFE0F", WIDTH * 0.5 | 0, 380);
+        drawShadowText("\u26A1", WIDTH * 0.8 | 0, 380);
+        setFontSize(16);
+        drawShadowText("1: +25 Max Health", WIDTH * 0.2 | 0, 440);
+        drawShadowText("2: +25 Attack Power", WIDTH * 0.5 | 0, 440);
+        drawShadowText("3: +25 Stamina", WIDTH * 0.8 | 0, 440);
+      } else {
+        setFontSize(128);
+        drawShadowText("\u{1F480}", 60, 340);
+        setFontSize(20);
+        let lineY = 330;
+        for (const line of dialogText[currentDialog]) {
+          drawShadowText(line, 250, lineY);
+          lineY += 50;
+        }
+      }
+    }
+    if (magnitudeVec3(player.velocity) > 5) {
+      if (Math.random() < 0.2) {
+        const dust = new Particle(player.pos[0], player.pos[1], player.pos[2]);
+        dust.velocity[1] = 0.1;
+        entities.push(dust);
+      }
+    }
+    if (!gameOver && boss.health <= 0) {
+      gameOver = true;
+      stopMusic();
+      playSfx(22);
+      for (let i = entities.length - 1; i >= 0; i--) {
+        if (entities[i].team === 2) {
+          entities.splice(i, 1);
+        }
+      }
+      entities.push(new Checkpoint(425, 34, 375, 4));
+    }
+    for (let i = entities.length - 1; i >= 0; i--) {
+      const entity = entities[i];
+      if (entity.health <= 0) {
+        if (entity === player) {
+          playSfx(17);
+          playSfx(18);
+          playMusic(13);
+          playing = false;
+          dialogTime = gameTime;
+          deathDialog = true;
+          resetInputs();
+          if (player.activeCheckpoint) {
+            copyVec3(player.pos, player.activeCheckpoint.pos);
+          } else {
+            setVec3(player.pos, 256, 25, 16);
+          }
+          player.health = player.maxHealth;
+          player.stamina = player.maxStamina;
+          for (const e of entities) {
+            e.aggro = false;
+          }
+        } else {
+          entities.splice(i, 1);
+        }
+        continue;
+      }
+      if (entity instanceof FloatingText) {
+        drawWorldText(entity.text, entity.pos);
+      } else {
+        entity.setupTransformMatrix();
+        entity.render();
+      }
+    }
+    const desiredCameraPosition = fromValuesVec3(player.pos[0] - 36, player.pos[1] + 72, player.pos[2] - 36);
+    camera.near = 15;
+    camera.far = 30;
+    if (isKeyDown(KEY_M)) {
+      setVec3(desiredCameraPosition, player.pos[0] - 30, player.pos[1] + 16, player.pos[2] - 30);
+      camera.near = 2;
+      camera.far = 50;
+    }
+    if (distanceVec3(camera.source, desiredCameraPosition) < 2) {
+      copyVec3(camera.source, desiredCameraPosition);
+    } else {
+      lerpVec3(camera.source, camera.source, desiredCameraPosition, 0.1);
+    }
+    if (gameTime < screenShakeTime) {
+      const shake = 1.2 + screenShakeTime - gameTime;
+      lookAt(
+        camera,
+        fromValuesVec3(
+          camera.source[0] + 36 + shake * Math.random(),
+          camera.source[1] - 72 + shake * Math.random() + 2,
+          camera.source[2] + 36 + shake * Math.random()
+        ),
+        Math.PI / 4
+      );
+    } else {
+      lookAt(camera, fromValuesVec3(camera.source[0] + 36, camera.source[1] - 72, camera.source[2] + 36), Math.PI / 4);
+    }
+    copyVec3(lightSource.source, fromValuesVec3(100, 500, -25));
+    lookAt(lightSource, player.pos, 0.2);
+  }
+  function closeDialog() {
+    playMusic(0);
+    playing = true;
+    resetInputs();
+  }
+  function damage(attacker, defender) {
+    subtractVec3(tempVec, defender.pos, attacker.pos);
+    if (!defender.isInvincible() && magnitudeVec3(tempVec) < 12) {
+      let damage2 = attacker.damage;
+      if (easyMode && defender === player) {
+        damage2 = 0;
+      }
+      defender.health -= damage2;
+      defender.stunTime = defender.invincibleTime = gameTime;
+      defender.accelerating = false;
+      if (defender.interruptible) {
+        defender.setAttackState(ATTACK_STATE_IDLE);
+      }
+      normalizeVec3(tempVec, tempVec);
+      let knockback = 60;
+      if (attacker === boss) {
+        knockback = 300;
+      }
+      scaleAndAddVec3(defender.velocity, defender.velocity, tempVec, knockback);
+      const explosion = new Particle(
+        0.2 * attacker.pos[0] + 0.8 * defender.pos[0],
+        0.2 * attacker.pos[1] + 0.8 * defender.pos[1] + 1,
+        0.2 * attacker.pos[2] + 0.8 * defender.pos[2]
+      );
+      explosion.size = 0.3;
+      explosion.color = 4286611711;
+      explosion.velocity[1] = 0.1;
+      entities.push(explosion);
+      const floatingText = new FloatingText(explosion.pos[0], explosion.pos[1] + 2, explosion.pos[2], damage2.toString());
+      floatingText.velocity[1] = 8;
+      entities.push(floatingText);
+      playSfx(2);
+      screenShakeTime = gameTime + 0.25;
+    }
+  }
+  function drawWorldText(msg, pos, size = 32) {
+    setFontSize(size);
+    const debugMatrix = createMat4();
+    multiplyMat4(debugMatrix, projectionMatrix, modelViewMatrix);
+    const debugVec = createVec3();
+    transformMat4Vec3(debugVec, pos, debugMatrix);
+    if (debugVec[2] > 0) {
+      drawShadowText(msg, (1 + debugVec[0]) * 0.5 * WIDTH, (1 - debugVec[1]) * 0.5 * HEIGHT, "#f00");
+    }
+  }
+  function vec3ToString(point, precision = 1) {
+    return `${point[0].toFixed(precision)}, ${point[1].toFixed(precision)}, ${point[2].toFixed(precision)}`;
+  }
+  function isAnyInputDown() {
+    return keys.isAnyDown() || gamepadButtons.isAnyDown();
+  }
+  function resetInputs() {
+    keys.clear();
+    gamepadButtons.clear();
+  }
+})();
+</script><script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body></html>

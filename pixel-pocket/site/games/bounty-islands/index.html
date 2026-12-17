@@ -1,0 +1,3297 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+ Bounty Islands, by Evgeniy Pavlov (kutuluk), js13k 2024. MIT licence (see LICENSE.txt).
+ https://github.com/kutuluk/js13k-2024-bounty-islands
+ Changes for this store: built and inlined into one page; the Full screen key removed; press R (instead of F5) to restart after a game.
+-->
+<title>Bounty Islands</title>
+<style type="text/css">html,body,canvas{margin:0;border:0;padding:0;display:block;overflow:hidden;}#view{width:100vw;height:100vh;}</style>
+</head><body><canvas id="view"></canvas><div id="l" style="position:absolute;bottom:20px;left:20px;color:#fff;font: 30px monospace;">Loading...</div>
+<script>
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // bib/w/src/vector.js
+  var Vector = class _Vector {
+    constructor(x, y) {
+      this.set(x, y);
+    }
+    set(x = 0, y = x) {
+      this.x = x;
+      this.y = y;
+      return this;
+    }
+    from(obj) {
+      this.x = obj.x;
+      this.y = obj.y;
+      return this;
+    }
+    add(vec) {
+      this.x += vec.x;
+      this.y += vec.y;
+      return this;
+    }
+    sub(vec) {
+      this.x -= vec.x;
+      this.y -= vec.y;
+      return this;
+    }
+    // invert() {
+    //     this.x *= -1;
+    //     this.y *= -1;
+    //     return this;
+    // }
+    mul(scalar) {
+      this.x *= scalar;
+      this.y *= scalar;
+      return this;
+    }
+    div(scalar) {
+      if (scalar === 0) {
+        this.x = 0;
+        this.y = 0;
+      } else {
+        this.x /= scalar;
+        this.y /= scalar;
+      }
+      return this;
+    }
+    norm() {
+      const length2 = this.length();
+      if (length2 === 0) {
+        this.x = 1;
+        this.y = 0;
+      } else {
+        this.div(length2);
+      }
+      return this;
+    }
+    rotate(angle) {
+      const nx = this.x * Math.cos(angle) - this.y * Math.sin(angle);
+      const ny = this.x * Math.sin(angle) + this.y * Math.cos(angle);
+      this.x = nx;
+      this.y = ny;
+      return this;
+    }
+    length() {
+      return Math.sqrt(this.x * this.x + this.y * this.y);
+    }
+    distanceSq(vec) {
+      const dx = this.x - vec.x;
+      const dy = this.y - vec.y;
+      return dx * dx + dy * dy;
+    }
+    // distance(vec) {
+    //     return Math.sqrt(this.distanceSq(vec));
+    // }
+    angle() {
+      return Math.atan2(this.y, this.x);
+    }
+    cross(vec) {
+      return this.x * vec.y - this.y * vec.x;
+    }
+    dot(vec) {
+      return this.x * vec.x + this.y * vec.y;
+    }
+    clone() {
+      return new _Vector(this.x, this.y);
+    }
+  };
+  var vector_default = Vector;
+
+  // bib/w/src/colors.js
+  var mask = 255;
+  var colorToHex = (color) => "#" + color.toString(16).padStart(6, "0");
+  var bytesToColor = (r, g, b) => r << 16 | g << 8 | b;
+  var colorToBytes = (color) => [color >> 16, color >> 8 & mask, color & mask];
+  var hexToColor = (hex) => bytesToColor(
+    parseInt(hex.substring(0, 2), 16),
+    parseInt(hex.substring(2, 4), 16),
+    parseInt(hex.substring(4, 6), 16)
+  );
+  var hslToColor = (h, s, l) => {
+    s /= 100;
+    l /= 100;
+    const k = (n) => (n + h / 30) % 12;
+    const a2 = s * Math.min(l, 1 - l);
+    const f = (n) => mask * (l - a2 * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))));
+    return bytesToColor(f(0), f(8), f(4));
+  };
+
+  // bib/w/src/math.js
+  var PI2 = 2 * Math.PI;
+  var lerp = (a2, b, t) => (1 - t) * a2 + t * b;
+  var identity = (t) => t;
+  var quintic = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  var quint = (t) => t * t * t * t * t;
+
+  // bib/w/src/common.js
+  var vecFromAngle = (angle) => new vector_default(Math.cos(angle), Math.sin(angle));
+  var signRandom = (scale = 1) => (Math.random() - 0.5) * scale;
+  var pi2random = () => Math.random() * PI2;
+  var colorGradient = (startColor, endColor, stage) => {
+    const start = colorToBytes(startColor);
+    const end = colorToBytes(endColor);
+    return bytesToColor(...end.map((e, i) => e * stage + start[i] * (1 - stage)));
+  };
+  var clamp = (a2, b, c2) => {
+    if (c2 < a2) {
+      return a2;
+    }
+    if (c2 > b) {
+      return b;
+    }
+    return c2;
+  };
+  var getArray = (length2) => Array.from({ length: length2 });
+  var levels = [
+    { s: 0, d: 0, c: "1a4ea3" },
+    { s: 0.15, d: 1.2, c: "1657ad", r: 1 },
+    { s: 0.28, d: 2, c: "176ad8", r: 7, l: 40 },
+    { s: 0.34, d: 1, c: "309eb2", r: 13, l: 30 },
+    { s: 0.4, d: 0.1, c: "d3cd6e", r: 15, l: 20 },
+    // beach
+    { s: 0.42, d: 0.7, c: "97c621", r: 10 },
+    { s: 0.45, d: 1.5, c: "649e17", r: 16 },
+    { s: 0.49, d: 1.2, c: "397c12", r: 30, l: 30 },
+    { s: 0.56, d: 1.2, c: "2d5b12", r: 8, l: 50 },
+    { s: 0.7, d: 1.2, c: "80663c", r: 5, l: 50 },
+    { s: 0.85, d: 0.5, c: "b28a49", r: 9, l: 60 },
+    { s: 0.86, d: 1, c: "baa27b", r: 19, l: 60 },
+    { s: 0.92, d: 0.5, c: "cccccc", l: 60 },
+    { s: 0.94, d: 0.5, c: "ffffff", r: 32, l: 20 }
+  ];
+  var typeNames = ["Miner", "Repairer", "Fighter"];
+  var doubleFor = (y0, y1, x0, x1, fn) => {
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        fn(x, y);
+      }
+    }
+  };
+  var createCanvas = (width, height) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height || width;
+    const ctx = canvas.getContext("2d");
+    return [canvas, ctx];
+  };
+
+  // bib/w/src/renderer/index.js
+  var DEVELOPMENT = false;
+  var GL_VERTEX_SHADER = 35633;
+  var GL_FRAGMENT_SHADER = 35632;
+  var GL_ARRAY_BUFFER = 34962;
+  var GL_ELEMENT_ARRAY_BUFFER = 34963;
+  var GL_STATIC_DRAW = 35044;
+  var GL_DYNAMI_CDRAW = 35048;
+  var GL_RGBA = 6408;
+  var GL_UNSIGNED_BYTE = 5121;
+  var GL_FLOAT = 5126;
+  var GL_TRIANGLES = 4;
+  var GL_DEPTH_TEST = 2929;
+  var GL_LESS = 513;
+  var GL_LEQUAL = 515;
+  var GL_BLEND = 3042;
+  var GL_ONE = 1;
+  var GL_ONE_MINUS_SRC_ALPHA = 771;
+  var GL_COLOR_BUFFER_BIT = 16384;
+  var GL_DEPTH_BUFFER_BIT = 256;
+  var GL_TEXTURE_2D = 3553;
+  var GL_TEXTURE0 = 33984;
+  var GL_UNPACK_PREMULTIPLY_ALPHA_WEBGL = 37441;
+  var GL_NEAREST = 9728;
+  var GL_TEXTURE_MAG_FILTER = 10240;
+  var GL_TEXTURE_MIN_FILTER = 10241;
+  var GL_MAX_TEXTURE_SIZE = 3379;
+  var vertexShader = `attribute vec2 g;
+attribute vec2 a;
+attribute vec2 t;
+attribute float r;
+attribute vec2 s;
+attribute vec4 c;
+attribute float z;
+attribute vec4 u;
+attribute vec4 y;
+uniform mat4 m;
+varying vec2 v;
+varying vec2 d;
+varying vec4 i;
+void main(){
+v=u.xy+g*u.zw;
+d=y.xy+g*y.zw;
+i=vec4(c.abg*c.r,c.r);
+vec2 p=(g-a)*s;
+float q=cos(r);
+float w=sin(r);
+p=vec2(p.x*q-p.y*w,p.x*w+p.y*q);
+p+=a+t;
+gl_Position=m*vec4(p,z,1);}`;
+  var fragmentShader = `precision mediump float;
+uniform sampler2D x;
+uniform sampler2D k;
+uniform float j;
+varying vec2 v;
+varying vec2 d;
+varying vec4 i;
+void main(){
+vec4 c=texture2D(x,v);
+vec4 r=c*i;
+if(j>0.0){
+if(c.a<j)discard;
+r.rgb/=r.a;
+r.a=1.0;};
+//vec4 m=vec4(1.0,1.0,1.0,1.0);
+vec4 m=vec4(1.0);
+if(d.x+d.y!=0.0){m=texture2D(k,d);};
+gl_FragColor=r*m;}`;
+  var maxBatch = 65535;
+  var depth = 1e5;
+  var nullTexture = { t: 0 };
+  var Layer = class {
+    constructor(z) {
+      if (DEVELOPMENT) {
+        if (!z && z !== 0) {
+          throw new Error("A z parameter is required");
+        }
+      }
+      this.z = z;
+      this.clear();
+    }
+    add(...sprites) {
+      sprites.forEach((sprite) => {
+        sprite.remove();
+        sprite.l = this;
+        sprite.n = (sprite.m || sprite.a !== 1 || sprite.frame.p.a === 0 ? this.t : this.o).add(
+          sprite
+        );
+      });
+    }
+    clear() {
+      this.o = /* @__PURE__ */ new Set();
+      this.t = /* @__PURE__ */ new Set();
+    }
+  };
+  var Renderer = (canvas, scale) => {
+    const zeroLayer = new Layer(0);
+    const sceneLayers = [zeroLayer];
+    const uiLayers = [];
+    const floatSize = 2 + 2 + 1 + 2 + 1 + 1 + 4 + 4;
+    const byteSize = floatSize * 4;
+    const arrayBuffer = new ArrayBuffer(maxBatch * byteSize);
+    const floatView = new Float32Array(arrayBuffer);
+    const uintView = new Uint32Array(arrayBuffer);
+    if (DEVELOPMENT) {
+      var sprites;
+      var drawcalls;
+    }
+    const gl = canvas.getContext("webgl", {
+      antialias: false
+    });
+    if (DEVELOPMENT) {
+      if (!gl) {
+        throw new Error("WebGL not found");
+      }
+    }
+    const ext = gl.getExtension("ANGLE_instanced_arrays");
+    if (DEVELOPMENT) {
+      if (!ext) {
+        throw new Error("Requared ANGLE_instanced_arrays extension not found");
+      }
+    }
+    const compileShader = (source, type) => {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (DEVELOPMENT) {
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const error = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(error);
+        }
+      }
+      return shader;
+    };
+    const program = gl.createProgram();
+    gl.attachShader(program, compileShader(vertexShader, GL_VERTEX_SHADER));
+    gl.attachShader(program, compileShader(fragmentShader, GL_FRAGMENT_SHADER));
+    gl.linkProgram(program);
+    if (DEVELOPMENT) {
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const error = gl.getProgramInfoLog(program);
+        gl.deleteProgram(program);
+        throw new Error(error);
+      }
+    }
+    const createBuffer = (type, src, usage) => {
+      gl.bindBuffer(type, gl.createBuffer());
+      gl.bufferData(type, src, usage || GL_STATIC_DRAW);
+    };
+    const bindAttrib = (name, size2, stride, divisor, offset, type, norm) => {
+      const location2 = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(location2);
+      gl.vertexAttribPointer(location2, size2, type || GL_FLOAT, !!norm, stride || 0, offset || 0);
+      divisor && ext.vertexAttribDivisorANGLE(location2, divisor);
+    };
+    createBuffer(GL_ELEMENT_ARRAY_BUFFER, new Uint8Array([0, 1, 2, 2, 1, 3]));
+    createBuffer(GL_ARRAY_BUFFER, new Float32Array([0, 0, 0, 1, 1, 0, 1, 1]));
+    bindAttrib("g", 2);
+    createBuffer(GL_ARRAY_BUFFER, arrayBuffer, GL_DYNAMI_CDRAW);
+    bindAttrib("t", 2, byteSize, 1);
+    bindAttrib("r", 1, byteSize, 1, 8);
+    bindAttrib("a", 2, byteSize, 1, 12);
+    bindAttrib("s", 2, byteSize, 1, 20);
+    bindAttrib("c", 4, byteSize, 1, 28, GL_UNSIGNED_BYTE, true);
+    bindAttrib("z", 1, byteSize, 1, 32);
+    bindAttrib("u", 4, byteSize, 1, 36);
+    bindAttrib("y", 4, byteSize, 1, 52);
+    const maxTextureSize = gl.getParameter(GL_MAX_TEXTURE_SIZE);
+    const getUniformLocation = (name) => gl.getUniformLocation(program, name);
+    const matrixLocation = getUniformLocation("m");
+    const textureLocation = getUniformLocation("x");
+    const maskLocation = getUniformLocation("k");
+    const alphaTestLocation = getUniformLocation("j");
+    gl.useProgram(program);
+    gl.pixelStorei(GL_UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.enable(GL_BLEND);
+    gl.blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    gl.enable(GL_DEPTH_TEST);
+    gl.uniform1i(textureLocation, 0);
+    gl.uniform1i(maskLocation, 1);
+    const textures = [];
+    const atlas = (alphaTest, smooth, mipmap, atlasWidth) => {
+      atlasWidth = Math.min(atlasWidth || maxTextureSize, maxTextureSize);
+      const border = 1;
+      const [canvas2, ctx] = createCanvas(atlasWidth, 1);
+      const drawImage = ctx.drawImage.bind(ctx);
+      const rescales = /* @__PURE__ */ new Set();
+      let canvasHeight = 1;
+      let cx = 0;
+      let cy = 0;
+      let line = 0;
+      let rebind = true;
+      const p = {
+        t: gl.createTexture(),
+        a: alphaTest === 0 ? 0 : alphaTest || 1,
+        b() {
+          if (rebind) {
+            gl.bindTexture(GL_TEXTURE_2D, p.t);
+            gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST | +smooth);
+            gl.texParameteri(
+              GL_TEXTURE_2D,
+              GL_TEXTURE_MIN_FILTER,
+              GL_NEAREST | +smooth | +mipmap << 8 | +mipmap << 1
+            );
+            gl.texImage2D(GL_TEXTURE_2D, 0, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, canvas2);
+            mipmap && gl.generateMipmap(GL_TEXTURE_2D);
+            rebind = false;
+          }
+        }
+      };
+      textures.push(p);
+      return {
+        width: atlasWidth,
+        frame(source, extrude, x, y, width2 = source.width, height2 = source.height) {
+          if (width2 + border * 2 > atlasWidth - cx) {
+            cy += line;
+            cx = 0;
+            line = 0;
+          }
+          let multiple = 1;
+          while (height2 + border * 2 > canvasHeight * multiple - cy) {
+            multiple *= 2;
+          }
+          if (DEVELOPMENT) {
+            if (canvasHeight * multiple > maxTextureSize) {
+              throw new Error("Max texture size reached.");
+            }
+          }
+          if (multiple > 1) {
+            const [tmp, ctx2] = createCanvas(atlasWidth, canvasHeight);
+            ctx2.drawImage(canvas2, 0, 0);
+            canvasHeight *= multiple;
+            canvas2.height = canvasHeight;
+            drawImage(tmp, 0, 0);
+            rescales.forEach((rescale) => rescale(multiple));
+          }
+          const fcx = cx;
+          const fcy = cy;
+          const redraw = (source2, x2, y2, newWidth = source2.width, newHeight = source2.height) => {
+            ctx.clearRect(fcx, fcy, width2 + border * 2, height2 + border * 2);
+            if (extrude) {
+              drawImage(
+                source2,
+                x2 || 0,
+                y2 || 0,
+                newWidth,
+                newHeight,
+                fcx,
+                fcy,
+                width2 + 2,
+                height2 + 2
+              );
+            }
+            drawImage(
+              source2,
+              x2 || 0,
+              y2 || 0,
+              newWidth,
+              newHeight,
+              fcx + border,
+              fcy + border,
+              width2,
+              height2
+            );
+            rebind = true;
+          };
+          redraw(source, x, y, width2, height2);
+          const uvs = [
+            (cx + border) / atlasWidth,
+            (cy + border) / canvasHeight,
+            width2 / atlasWidth,
+            height2 / canvasHeight
+          ];
+          rescales.add((multiple2) => {
+            uvs[1] /= multiple2;
+            uvs[3] /= multiple2;
+          });
+          cx += width2 + border * 2;
+          line = Math.max(line, height2 + border * 2);
+          const frame = {
+            size: new vector_default(width2, height2),
+            uvs,
+            p,
+            redraw,
+            subframe(fx, fy, fw, fh) {
+              const suvs = [
+                uvs[0] + fx / atlasWidth,
+                uvs[1] + fy / canvasHeight,
+                fw / atlasWidth,
+                fh / canvasHeight
+              ];
+              let subframeHeight = canvasHeight;
+              return {
+                size: new vector_default(fw, fh),
+                get uvs() {
+                  if (subframeHeight !== canvasHeight) {
+                    const multiple2 = canvasHeight / subframeHeight;
+                    suvs[1] /= multiple2;
+                    suvs[3] /= multiple2;
+                    subframeHeight = canvasHeight;
+                  }
+                  return suvs;
+                },
+                p
+              };
+            }
+          };
+          return frame;
+        }
+      };
+    };
+    let count = 0;
+    let currentTexture;
+    let currentMask;
+    let alphaTestMode;
+    let cameraAngle;
+    let width;
+    let height;
+    let change;
+    let first;
+    const resize = () => {
+      width = canvas.clientWidth * (scale || devicePixelRatio) | 0;
+      height = canvas.clientHeight * (scale || devicePixelRatio) | 0;
+      change = canvas.width !== width || canvas.height !== height;
+      return change;
+    };
+    const flush = () => {
+      if (!count) return;
+      if (first) {
+        if (change) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        gl.viewport(0, 0, width, height);
+        gl.clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        first = change = false;
+      }
+      gl.depthFunc(alphaTestMode ? GL_LESS : GL_LEQUAL);
+      gl.uniform1f(alphaTestLocation, alphaTestMode ? currentTexture.a : 0);
+      gl.activeTexture(GL_TEXTURE0);
+      gl.bindTexture(GL_TEXTURE_2D, currentTexture.t);
+      gl.activeTexture(GL_TEXTURE0 + 1);
+      gl.bindTexture(GL_TEXTURE_2D, currentMask || currentTexture.t);
+      gl.bufferSubData(GL_ARRAY_BUFFER, 0, floatView.subarray(0, count * floatSize));
+      ext.drawElementsInstancedANGLE(GL_TRIANGLES, 6, GL_UNSIGNED_BYTE, 0, count);
+      count = 0;
+      if (DEVELOPMENT) {
+        drawcalls++;
+      }
+    };
+    const nullUvs = [0, 0, 0, 0];
+    const draw2 = (sprite) => {
+      if (!sprite.visible) return;
+      if (count === maxBatch) flush();
+      const { frame } = sprite;
+      if (currentTexture.t !== frame.p.t) {
+        flush();
+        currentTexture = frame.p;
+      }
+      const mask3 = sprite.m;
+      if (mask3 && currentMask !== mask3.p.t) {
+        flush();
+        currentMask = mask3.p.t;
+      }
+      let i = count * floatSize;
+      floatView[i++] = sprite.position.x;
+      floatView[i++] = sprite.position.y;
+      floatView[i++] = sprite.position.rotation || sprite.rotation - +sprite.billboard * cameraAngle;
+      floatView[i++] = sprite.anchor.x;
+      floatView[i++] = sprite.anchor.y;
+      floatView[i++] = sprite.scale.x * frame.size.x;
+      floatView[i++] = sprite.scale.y * frame.size.y;
+      uintView[i++] = ((sprite.tint & 16777215) << 8 | sprite.a * 255 & 255) >>> 0;
+      floatView[i++] = sprite.l.z;
+      floatView.set(frame.uvs, i);
+      floatView.set(mask3 ? mask3.uvs : nullUvs, i + 4);
+      count++;
+      if (DEVELOPMENT) {
+        sprites++;
+      }
+    };
+    const getLayer = (ls, z) => {
+      let l = ls.find((layer) => layer.z === z);
+      if (!l) {
+        l = new Layer(z);
+        ls.push(l);
+        ls.sort((a2, b) => b.z - a2.z);
+      }
+      return l;
+    };
+    const renderer = {
+      gl,
+      atlas,
+      get width() {
+        return width;
+      },
+      get height() {
+        return height;
+      },
+      camera: {
+        at: new vector_default(),
+        to: new vector_default(),
+        // 0 -> 1
+        angle: 0
+      },
+      background(r, g, b, a2 = 1) {
+        gl.clearColor(r * a2, g * a2, b * a2, a2);
+      },
+      layer: getLayer.bind(null, sceneLayers),
+      ui: getLayer.bind(null, uiLayers),
+      add(sprite) {
+        zeroLayer.add(sprite);
+      },
+      resize,
+      /* eslint-disable-next-line consistent-return */
+      render() {
+        if (DEVELOPMENT) {
+          var begin = (performance || Date).now();
+          sprites = 0;
+          drawcalls = 0;
+        }
+        !change && resize();
+        first = true;
+        textures.forEach((texture) => texture.b());
+        currentTexture = nullTexture;
+        currentMask = 0;
+        const { at, to, angle } = renderer.camera;
+        const x = at.x - width * to.x;
+        const y = at.y - height * to.y;
+        const c2 = Math.cos(angle);
+        const s = Math.sin(angle);
+        const w = 2 / width;
+        const h = -2 / height;
+        const sceneProjection = [
+          c2 * w,
+          s * h,
+          0,
+          0,
+          -s * w,
+          c2 * h,
+          0,
+          0,
+          0,
+          0,
+          -1 / depth,
+          0,
+          (at.x * (1 - c2) + at.y * s) * w - 2 * x / width - 1,
+          (at.y * (1 - c2) - at.x * s) * h + 2 * y / height + 1,
+          0,
+          1
+        ];
+        const uiProjection = [
+          w,
+          0,
+          0,
+          0,
+          0,
+          h,
+          0,
+          0,
+          0,
+          0,
+          -1 / depth,
+          0,
+          -1,
+          1,
+          0,
+          1
+        ];
+        [true, false].forEach((atm) => {
+          alphaTestMode = atm;
+          (atm ? [uiLayers, sceneLayers] : [sceneLayers, uiLayers]).forEach((layers) => {
+            gl.uniformMatrix4fv(
+              matrixLocation,
+              false,
+              layers === uiLayers ? uiProjection : sceneProjection
+            );
+            cameraAngle = layers === uiLayers ? 0 : angle;
+            if (atm) {
+              const { length: length2 } = layers;
+              for (let l = 0; l < length2; l++) {
+                layers[l].o.forEach(draw2);
+              }
+            } else {
+              for (let l = layers.length - 1; l >= 0; l--) {
+                layers[l].t.forEach(draw2);
+              }
+            }
+            flush();
+          });
+        });
+        if (DEVELOPMENT) {
+          return {
+            time: (performance || Date).now() - begin,
+            sprites,
+            drawcalls
+          };
+        }
+      }
+    };
+    resize();
+    return renderer;
+  };
+  Renderer.anchor = new vector_default();
+  Renderer.Sprite = class Sprite {
+    constructor(frame, props) {
+      if (DEVELOPMENT) {
+        if (!frame) {
+          throw new Error("A frame parameter is required");
+        }
+      }
+      Object.assign(
+        this,
+        {
+          frame,
+          visible: true,
+          billboard: false,
+          position: new vector_default(),
+          rotation: 0,
+          anchor: new vector_default().from(Renderer.anchor),
+          scale: new vector_default(1),
+          tint: 16777215,
+          m: null,
+          a: 1,
+          l: null,
+          n: null
+        },
+        props
+      );
+    }
+    get alpha() {
+      return this.a;
+    }
+    set alpha(value) {
+      if (DEVELOPMENT) {
+        if (value < 0 || value > 1) {
+          throw new Error("An alpha of a sprite should be in the range from 0 to 1.");
+        }
+      }
+      const change = value < 1 && this.a === 1 || value === 1 && this.a < 1;
+      this.a = value;
+      change && this.frame.p.a > 0 && this.l && this.l.add(this);
+    }
+    get mask() {
+      return this.m;
+    }
+    set mask(value) {
+      this.m = value;
+      this.l && this.l.add(this);
+    }
+    remove() {
+      this.n && this.n.delete(this);
+      this.n = null;
+      this.l = null;
+    }
+  };
+  var renderer_default = Renderer;
+
+  // bib/w/src/seedrandom.js
+  var m = 2 ** 32;
+  var a = 134775813;
+  var c = 1;
+  var seedrandom_default = (seed) => () => {
+    seed = (a * seed + c) % m;
+    return seed / m;
+  };
+
+  // bib/w/src/pds.js
+  var pds_default = (width, height, radius2, k = 5, rng = Math.random, enable = () => true) => {
+    const sector = PI2 / k;
+    const cellSize = radius2 / Math.SQRT2;
+    const radius22 = radius2 * radius2;
+    const gridWidth = Math.ceil(width / cellSize);
+    const gridHeight = Math.ceil(height / cellSize);
+    const grid = new Array(gridWidth * gridHeight);
+    const queue = [];
+    const check = (x2, y2) => {
+      if (!enable(x2, y2)) {
+        return false;
+      }
+      let cellX = x2 / cellSize | 0;
+      let cellY = y2 / cellSize | 0;
+      const left = Math.max(cellX - 2, 0);
+      const top = Math.max(cellY - 2, 0);
+      const right = Math.min(cellX + 3, gridWidth);
+      const bottom = Math.min(cellY + 3, gridHeight);
+      for (cellY = top; cellY < bottom; cellY++) {
+        const offset = cellY * gridWidth;
+        for (cellX = left; cellX < right; cellX++) {
+          const cell = grid[offset + cellX];
+          if (cell) {
+            const dx = cell[0] - x2;
+            const dy = cell[1] - y2;
+            if (dx * dx + dy * dy < radius22) {
+              return false;
+            }
+          }
+        }
+      }
+      return true;
+    };
+    const put = (x2, y2) => {
+      const sample = [x2, y2];
+      grid[~~(y2 / cellSize) * gridWidth + ~~(x2 / cellSize)] = sample;
+      queue.push(sample);
+      return sample;
+    };
+    let x = rng() * width;
+    let y = rng() * height;
+    while (!check(x, y)) {
+      x = rng() * width;
+      y = rng() * height;
+    }
+    const first = [put(x, y)];
+    return () => {
+      while (queue.length) {
+        const i = rng() * queue.length | 0;
+        const sample = queue[i];
+        const phase = rng() * PI2;
+        for (let j = 0; j < k; ++j) {
+          const a2 = phase + j * sector;
+          const r = (1 + rng() * 0.4) * radius2;
+          const x2 = sample[0] + r * Math.cos(a2);
+          const y2 = sample[1] + r * Math.sin(a2);
+          if (x2 >= 0 && x2 <= width && y2 >= 0 && y2 <= height && check(x2, y2)) {
+            return put(x2, y2);
+          }
+        }
+        const last = queue.pop();
+        sample !== last && (queue[i] = last);
+      }
+      return first.pop();
+    };
+  };
+
+  // bib/w/src/noise.js
+  var size = 12;
+  var length = 1 << size;
+  var mask2 = length - 1;
+  var wrap = 1 << ~~(size / 2);
+  var gradients = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1]
+  ];
+  var dot = (g, x, y) => g[0] * x + g[1] * y;
+  var noise_default = (rnd) => {
+    const table = getArray(length).map(() => gradients[rnd() * 4 | 0]);
+    const perlin = (x, y, fade) => {
+      let X = Math.floor(x);
+      let Y = Math.floor(y);
+      const offset = X + Y * wrap;
+      x -= X;
+      y -= Y;
+      const u = fade(x);
+      return lerp(
+        lerp(dot(table[offset & mask2], x, y), dot(table[offset + 1 & mask2], x - 1, y), u),
+        lerp(
+          dot(table[offset + wrap & mask2], x, y - 1),
+          dot(table[offset + wrap + 1 & mask2], x - 1, y - 1),
+          u
+        ),
+        fade(y)
+      );
+    };
+    return (x, y, octaves, persistence, fade) => {
+      let noise = 0;
+      let amplitude = 1;
+      for (let octave = 0; octave < (octaves || 4); octave++) {
+        const frequency = 1 << octave;
+        noise += perlin(x * frequency, y * frequency, fade || quintic) * amplitude;
+        amplitude *= persistence || 0.5;
+      }
+      return noise;
+    };
+  };
+
+  // bib/w/src/map.js
+  var map_default = (mapSize2, random, skipNeighbours) => {
+    const mapHalfSize = mapSize2 / 2;
+    const maxDistance = mapHalfSize * mapHalfSize * Math.SQRT2;
+    const k = mapSize2 / 4;
+    const map = new Array(mapSize2 * mapSize2);
+    const [minimap, ctx] = createCanvas(mapSize2);
+    const noise = noise_default(random);
+    let min = 9;
+    doubleFor(0, mapSize2, 0, mapSize2, (x, y) => {
+      const nx = x / k;
+      const ny = y / k;
+      const _elevation = noise(nx, ny, 6);
+      min = Math.min(min, _elevation);
+      const dx = x - mapHalfSize;
+      const dy = y - mapHalfSize;
+      const _distance = (dx * dx + dy * dy) / maxDistance;
+      map[x + y * mapSize2] = {
+        _elevation,
+        _distance,
+        x,
+        y,
+        _neighbours: []
+      };
+    });
+    let max = 0;
+    map.forEach((cell) => {
+      cell._elevation = lerp(cell._elevation - min, 0, quintic(cell._distance));
+      max = Math.max(max, cell._elevation);
+    });
+    map.forEach((cell) => {
+      const elevation = cell._elevation /= max;
+      for (let i = 0; i < levels.length; i++) {
+        const top = levels[i + 1] && levels[i + 1].s || 1;
+        if (elevation <= top) {
+          const bottom = levels[i].s;
+          const range = top - bottom;
+          const diffusion = range * levels[i].d;
+          const height = elevation - bottom;
+          cell.level = i - (height < diffusion && random() > height / diffusion && i > 0);
+          break;
+        }
+      }
+      ctx.fillStyle = `#${levels[cell.level].c}`;
+      ctx.fillRect(cell.x, cell.y, 1, 1);
+    });
+    !skipNeighbours && map.forEach((cell) => {
+      const { x, y } = cell;
+      for (let level = cell.level + 1; level < levels.length; level++) {
+        let mask3 = 0;
+        let bit2 = 1;
+        for (let cy = y - 1; cy <= y + 1; cy++) {
+          for (let cx = x - 1; cx <= x + 1; cx++) {
+            if (cx !== x || cy !== y) {
+              if (cx >= 0 && cy >= 0 && cx < mapSize2 && cy < mapSize2 && map[cx + cy * mapSize2].level === level) {
+                mask3 |= bit2;
+              }
+              bit2 <<= 1;
+            }
+          }
+        }
+        mask3 && (cell._neighbours[level] = mask3);
+      }
+    });
+    return [map, minimap];
+  };
+
+  // bib/w/src/controller.js
+  var Controller = class {
+    constructor(element) {
+      __publicField(this, "_keys", {});
+      __publicField(this, "_callbacks", {});
+      const contextmenu = (event) => event.preventDefault();
+      const onKeyDown = (event) => this.onKeyChange(event, true);
+      const onKeyUp = (event) => {
+        this._callbacks._onKeyUp(event.keyCode, event.shiftKey);
+        this.onKeyChange(event, false);
+      };
+      element.addEventListener("contextmenu", contextmenu, false);
+      window.addEventListener("keydown", onKeyDown, false);
+      window.addEventListener("keyup", onKeyUp, false);
+    }
+    onKeyChange(event, pressed) {
+      if (event.target === document.body) {
+        this._keys[event.keyCode] = pressed;
+      }
+    }
+  };
+  var controller_default = Controller;
+
+  // bib/w/src/names.js
+  var geo = [
+    "Bay",
+    "Bush",
+    "Cave",
+    "Crag",
+    "Dale",
+    "Down",
+    "Fern",
+    "Fork",
+    "Hill",
+    "Lake",
+    "Pass",
+    "Peak",
+    "Pond",
+    "Reef",
+    "Tree",
+    "Vale"
+  ];
+  var choose = (rnd) => geo[~~(rnd() * geo.length)];
+  var names_default = (rnd) => () => {
+    const pref = choose(rnd);
+    let suf = pref;
+    while (suf === pref) {
+      suf = choose(rnd);
+    }
+    return pref + suf.toLowerCase();
+  };
+
+  // bib/w/src/consts.js
+  var mapSize = 160;
+  var minimapSize = 256;
+  var extMinimapSize = minimapSize * 3;
+  var tileSize = 48;
+  var radius = 1.5 * ~~Math.sqrt(mapSize);
+  var realRadius = radius * tileSize;
+  var realMapSize = mapSize * tileSize;
+  var hunterSize = 64;
+  var baseSize = hunterSize * 2.1;
+  var uiPanelWidth = 500;
+  var uiPanelHeight = 250;
+  var uiAvatarRectSize = 80;
+  var uiPadding = 15;
+  var uiMargin = 30;
+  var uiKeycapSize = 44;
+
+  // bib/w/src/mechanics.js
+  var hunterCost = 100;
+  var baseUpgradeCost = 200;
+  var baseUpgradeTime = 10;
+  var baseLoyalty = 30;
+  var baseSpawnDuration = 5;
+  var cooldownBountySpawn = 1;
+  var cargoCost = 0.25;
+  var maxBountyCount = 10;
+  var mineCooldown = 1;
+  var startBaseMineValue = 1;
+  var startBaseHealValue = 1;
+  var gunRateOfFire = 1 / 3;
+  var bulletSpeed = 15 * tileSize;
+
+  // bib/w/src/ecs/components.js
+  var VectorWithRotation = class extends vector_default {
+    constructor(x, y, rotation) {
+      super(x, y);
+      this.rotation = rotation || 0;
+    }
+    from(vec) {
+      super.from(vec);
+      this.rotation = vec.rotation || 0;
+      return this;
+    }
+  };
+  var Position = class extends VectorWithRotation {
+  };
+  var Velocity = class extends VectorWithRotation {
+  };
+  var Sprite2 = class extends renderer_default.Sprite {
+    destructor() {
+      this.remove();
+    }
+  };
+  var Transform = class {
+    constructor(transformer) {
+      this._transformer = transformer;
+      this._remaining = transformer._duration;
+    }
+  };
+  var Bounty = class {
+    constructor(base, spawn, price) {
+      this._base = base;
+      this._spawn = spawn;
+      this._price = price;
+      this._targeted = null;
+    }
+  };
+  var Hunter = class {
+    constructor(base, destination, props) {
+      this._home = base;
+      this._destination = destination;
+      this._speed = props._speed;
+      this._cspeed = 0;
+      this._capacity = props._capacity;
+      this._cargo = 0;
+      this._price = 0;
+      this._hp = props._hp;
+      this._chp = props._hp;
+      this._agi = 1.2 * Math.PI;
+      this._target = null;
+    }
+    _changeTarget(target) {
+      const bounty = this._target?.get(Bounty);
+      bounty && (bounty._targeted = null);
+      this._target = target;
+    }
+    destructor() {
+      this._changeTarget(null);
+    }
+  };
+  var Base = class {
+    constructor(type, spawns, antagonist) {
+      this._type = type;
+      this._aviableSpawns = spawns;
+      this._neighbours = [];
+      this._bounties = [];
+      this._cooldownBountySpawn = 0;
+      this._huntersLimit = 1;
+      this._ownHunters = [];
+      this._upgrades = [0, 0, 0];
+      this._destination = null;
+      this._loyalty = baseLoyalty;
+      this._loyaltyInvolved = /* @__PURE__ */ new Map();
+      this._alliesCount = 0;
+      this._enemiesCount = 0;
+      this._nextUpgrade = -1;
+      this._antagonist = antagonist;
+    }
+    _changeDestination(destination) {
+      if (this._destination !== destination) {
+        this._destination = destination;
+        this._ownHunters.forEach((entity) => {
+          const hunter = entity.get(Hunter);
+          if (hunter) {
+            hunter._destination = destination;
+            hunter._changeTarget(destination);
+          }
+        });
+      }
+    }
+    _apllyUpgrades(entity, upgrades) {
+      this._upgrades = upgrades;
+      this._huntersLimit = 1 + upgrades[2];
+      const [miner, kit] = entity.get(Miner, RepairKit);
+      miner._value = startBaseMineValue + upgrades[0];
+      kit._repair = startBaseHealValue + upgrades[1];
+      this._nextUpgrade = -1;
+    }
+    _upgradePrice(upgrade) {
+      const upgradeLevel = this._upgrades[upgrade];
+      return baseUpgradeCost * 2 ** upgradeLevel + baseUpgradeCost * (this._upgradeCount() / 4);
+    }
+    _upgradeCount() {
+      return this._upgrades.reduce((a2, i) => a2 + i, 0);
+    }
+    _startUpgrade(entity, index) {
+      const [fraction, transform] = entity.get(Fraction, Transform);
+      if (!transform && this._upgradePrice(index) < fraction._fraction._gold) {
+        fraction._fraction._gold -= this._upgradePrice(index);
+        const upgrades = [...this._upgrades];
+        upgrades[index]++;
+        entity.add(
+          new Transform({
+            _duration: baseUpgradeTime + baseUpgradeTime / 2 * this._upgradeCount(),
+            _name: "upgrading",
+            end: () => this._apllyUpgrades(entity, upgrades)
+          })
+        );
+      }
+    }
+  };
+  var Name = class {
+    constructor(name) {
+      this._name = name;
+    }
+  };
+  var Collider = class {
+    constructor(radius2) {
+      this._radius = radius2;
+      this._cell = null;
+    }
+    destructor(entity) {
+      this._cell?.delete(entity);
+    }
+  };
+  var Attractor = class {
+    constructor(radius2, speed) {
+      this._radius = radius2;
+      this._speed = speed;
+    }
+  };
+  var Selector = class {
+  };
+  var Gun = class {
+    constructor(radius2, damage) {
+      this._radius = radius2;
+      this._damage = damage;
+      this._cooldownOfFire = 0;
+    }
+  };
+  var Bullet = class {
+    constructor(target, damage) {
+      this._target = target;
+      this._damage = damage;
+      this._ttl = 1;
+    }
+  };
+  var RepairKit = class {
+    constructor(radius2, cooldown, repair, mass) {
+      this._radius = radius2;
+      this._cooldown = cooldown;
+      this._repair = repair;
+      this._mass = mass;
+      this._repairCooldown = 0;
+    }
+  };
+  var Fraction = class {
+    constructor(fraction) {
+      this._fraction = fraction;
+    }
+  };
+  var Exhaust = class {
+    constructor(cooldown, tint, scale, offset, transform) {
+      this._tint = tint;
+      this._scale = scale;
+      this._offset = offset;
+      this._transform = transform;
+      this._cooldown = cooldown;
+      this._exhaustCooldown = 0;
+    }
+  };
+  var Player = class {
+  };
+  var Miner = class {
+    constructor(value) {
+      this._value = value;
+      this._mineCooldown = 0;
+    }
+  };
+
+  // bib/w/src/ecs/systems.js
+  var createParticle = (ecs, layer, frame, scale, alpha, position, velocity, tint, transform) => {
+    const sprite = new Sprite2(frame, {
+      position,
+      tint,
+      alpha,
+      scale: new vector_default(scale)
+    });
+    layer.add(sprite);
+    ecs.create().add(sprite, position, velocity, new Transform(transform));
+  };
+  var updateAlpha = (entity, stage, from, to, fn = identity) => {
+    const sprite = entity.get(Sprite2);
+    sprite && (sprite.alpha = lerp(from, to, fn(1 - stage)));
+  };
+  var updateScale = (entity, stage, from, to, fn = identity) => {
+    entity.get(Sprite2)?.scale.set(lerp(from, to, fn(1 - stage)));
+  };
+  var endTransformEject = (entity) => entity.eject();
+  var getAlphaTransform = (duration, from, to) => ({
+    _duration: duration,
+    end: endTransformEject,
+    update(entity, stage) {
+      updateAlpha(entity, stage, from, to);
+    }
+  });
+  var getExhaustTransform = (duration, scale) => ({
+    _duration: duration / 6,
+    update(entity, stage) {
+      updateAlpha(entity, stage, 0, 1);
+      updateScale(entity, stage, scale, scale * 1.5);
+    },
+    next: {
+      _duration: duration,
+      update(entity, stage) {
+        updateAlpha(entity, stage, 1, 0);
+        updateScale(entity, stage, scale * 1.5, scale * 3);
+      },
+      end: endTransformEject
+    }
+  });
+  var destinationTransform = {
+    _duration: 2,
+    end: endTransformEject,
+    update(entity, stage) {
+      updateAlpha(entity, stage, 1, 0);
+      updateScale(entity, stage, 0.9, 0.5);
+    }
+  };
+  var Movement = class {
+    constructor(ecs) {
+      const selector = ecs.select(Position, Velocity);
+      this.update = (delta) => {
+        selector.iterate((entity, [position, velocity]) => {
+          position.x += velocity.x * delta;
+          position.y += velocity.y * delta;
+          position.rotation += velocity.rotation * delta;
+        });
+      };
+    }
+  };
+  var Transformer = class {
+    constructor(ecs) {
+      const selector = ecs.select(Transform);
+      this.update = (delta) => {
+        selector.iterate((entity, transform) => {
+          transform._remaining -= delta;
+          if (transform._remaining <= 0) {
+            transform._transformer.end?.(entity);
+            transform._transformer = transform._transformer.next;
+            if (!transform._transformer) {
+              entity.remove(Transform);
+              return;
+            }
+            transform._remaining += transform._transformer._duration;
+          }
+          transform._transformer.update?.(
+            entity,
+            transform._remaining / transform._transformer._duration
+          );
+        });
+      };
+    }
+  };
+  var HunterTargetIntersectionProcessor = class {
+    constructor(ecs) {
+      const selector = ecs.select(Hunter, Position, Fraction);
+      this.update = (delta) => {
+        selector.iterate((entity, [hunter, position, fraction]) => {
+          const targetEntity = hunter._target;
+          if (targetEntity) {
+            const [targetPosition, targetBounty, targetBase, targetFraction] = targetEntity.get(Position, Bounty, Base, Fraction);
+            const distance = position.distanceSq(targetPosition);
+            if (distance < 8 * 8) {
+              hunter._changeTarget(null);
+              if (targetBounty) {
+                hunter._cargo++;
+                hunter._price += targetBounty._price;
+                const bountyBase = targetBounty._base.get(Base);
+                bountyBase._bounties = bountyBase._bounties.filter(
+                  (r) => r !== targetEntity
+                );
+                bountyBase._aviableSpawns.push(targetBounty._spawn);
+                targetEntity.eject();
+                if (hunter._cargo >= hunter._capacity) {
+                  hunter._changeTarget(hunter._destination);
+                }
+              }
+              if (targetBase && fraction._fraction === targetFraction._fraction) {
+                targetFraction._fraction._gold += hunter._price;
+                hunter._cargo = 0;
+                hunter._price = 0;
+              }
+            }
+          }
+        });
+      };
+    }
+  };
+  var HunterTargetingSystem = class {
+    constructor(ecs) {
+      const selector = ecs.select(Hunter, Position, Fraction);
+      this.update = () => {
+        selector.iterate((hunterEntity, [hunter, hunterPosition, hunterFraction]) => {
+          if (hunter._target) {
+            return;
+          }
+          const [destinationBase, destinationFraction] = hunter._destination.get(
+            Base,
+            Fraction
+          );
+          if (destinationFraction._fraction === hunterFraction._fraction) {
+            let nearestBounty = null;
+            let nearestDistance = realRadius * realRadius;
+            destinationBase._bounties.forEach((bountyEntity) => {
+              const [bounty, bountyPosition] = bountyEntity.get(Bounty, Position);
+              if (!bounty || bounty._targeted && bounty._targeted !== hunterEntity) {
+                return;
+              }
+              const distance = hunterPosition.distanceSq(bountyPosition);
+              if (nearestDistance > distance) {
+                nearestBounty = bountyEntity;
+                nearestDistance = distance;
+              }
+            });
+            if (nearestBounty) {
+              hunter._changeTarget(nearestBounty);
+              nearestBounty.get(Bounty)._targeted = hunterEntity;
+            }
+          }
+          if (hunter._target === null) {
+            hunter._changeTarget(hunter._destination);
+          }
+        });
+      };
+    }
+  };
+  var HunterMovementProcessor = class {
+    constructor(ecs) {
+      const selector = ecs.select(Hunter, Fraction, Position, Velocity);
+      this.update = (delta, time) => {
+        let i = 0;
+        selector.iterate((entity, [hunter, hunterFraction, hunterPosition, velocity]) => {
+          i++;
+          const { _target, _speed, _agi, _capacity, _cargo } = hunter;
+          let { _cspeed } = hunter;
+          if (_target) {
+            const dist = _speed / 5;
+            const aroundInc = dist * dist;
+            const targetPosition = _target.get(Position);
+            const distance = hunterPosition.distanceSq(targetPosition);
+            let dir = targetPosition.clone().sub(hunterPosition).norm();
+            const destinationFraction = hunter._destination.get(Fraction);
+            if (hunter._target === hunter._destination && destinationFraction._fraction !== hunterFraction._fraction && distance < realRadius * realRadius) {
+              const lvls = 12;
+              const minRadius = realRadius / 8 + i % lvls * (realRadius / 8 / lvls);
+              const maxRadius = realRadius / 8 + (i + 1) % lvls * (realRadius / 8 / lvls);
+              const normal = new vector_default().from(hunterPosition).sub(targetPosition);
+              const currentRadius = normal.length();
+              if (currentRadius < realRadius / 3) {
+                const sign = 1;
+                normal.norm();
+                const angle2 = PI2 / 32;
+                if (currentRadius > maxRadius) {
+                  normal.rotate((PI2 / 4 + angle2) * sign);
+                } else if (currentRadius < minRadius) {
+                  normal.rotate((PI2 / 4 - angle2) * sign);
+                } else {
+                  normal.rotate(PI2 / 4 * sign);
+                }
+                dir = normal;
+              }
+            }
+            const maxAngle = _agi * delta;
+            const direction = vecFromAngle(hunterPosition.rotation).norm();
+            let angle = Math.atan2(direction.cross(dir), direction.dot(dir));
+            if (Math.abs(angle) > maxAngle) {
+              angle = Math.sign(angle) * maxAngle;
+            }
+            const maxSpeed = _speed * (1 - _cargo / _capacity * cargoCost);
+            const minSpeed = _speed / 3;
+            if (distance < aroundInc) {
+              _cspeed -= _speed * (delta * 4);
+              if (_cspeed < minSpeed) {
+                _cspeed = minSpeed;
+              }
+            } else {
+              _cspeed += _speed * delta;
+              if (_cspeed > maxSpeed) {
+                _cspeed = maxSpeed;
+              }
+            }
+            hunter._cspeed = _cspeed;
+            velocity.from(direction).mul(_cspeed);
+            velocity.rotation = angle / delta;
+          } else {
+            velocity.x = 0;
+            velocity.y = 0;
+            velocity.rotation = 0;
+          }
+        });
+      };
+    }
+  };
+  var AttractorProcessor = class {
+    constructor(ecs) {
+      const selector = ecs.select(Hunter, Position, Attractor);
+      this.update = (delta) => {
+        selector.iterate((entity, [hunter, position, attractor]) => {
+          const [bounty, p] = hunter._target?.get(Bounty, Position) || [];
+          if (bounty && p && position.distanceSq(p) < attractor._radius ** 2) {
+            const vec = position.clone().sub(p);
+            const speed = attractor._speed * (1 + 3 * (1 - vec.length() / attractor._radius));
+            p.add(vec.norm().mul(speed * delta));
+          }
+        });
+      };
+    }
+  };
+  var Spawner = class {
+    constructor(ecs, frames, layer, levels2, map, hunterColoredFrames, hunterLayer) {
+      const baseSelector = ecs.select(Base, Position, Fraction);
+      this.update = (delta) => {
+        baseSelector.iterate((entity, [baseComponent, basePosition, baseFraction]) => {
+          baseComponent._cooldownBountySpawn -= delta;
+          if (baseComponent._cooldownBountySpawn < 0 && baseComponent._bounties.length < maxBountyCount) {
+            const spawn = baseComponent._aviableSpawns.splice(
+              ~~(Math.random() * baseComponent._aviableSpawns.length),
+              1
+            );
+            const position = new Position().from(ecs._spawns[spawn]);
+            const cx = ~~(position.x / tileSize);
+            const cy = ~~(position.y / tileSize);
+            const level = map[cx + cy * mapSize].level;
+            const sprite = new Sprite2(frames[level], { position });
+            sprite.scale.set();
+            layer.add(sprite);
+            const bounty = ecs.create().add(
+              new Name("Bounty"),
+              position,
+              new Velocity(0, 0, signRandom(2) * Math.PI),
+              sprite,
+              new Transform({
+                _duration: 1,
+                update(entity2, stage) {
+                  updateScale(entity2, stage, 0, 1, quint);
+                },
+                end(e) {
+                  e.add(new Bounty(entity, spawn, 1 + level), new Collider());
+                }
+              })
+            );
+            baseComponent._bounties.push(bounty);
+            baseComponent._cooldownBountySpawn = cooldownBountySpawn;
+          }
+          const fraction = baseFraction._fraction;
+          if (entity.get(Transform) || baseComponent._ownHunters.length >= baseComponent._huntersLimit || fraction._gold < hunterCost) {
+            return;
+          }
+          fraction._gold -= hunterCost;
+          const hunterProps = [
+            {
+              _speed: 5 * tileSize,
+              _hp: 120,
+              _capacity: 3,
+              _damage: 2
+            },
+            {
+              _speed: 6 * tileSize,
+              _hp: 60,
+              _capacity: 1,
+              _damage: 2
+            },
+            {
+              _speed: 7 * tileSize,
+              _hp: 80,
+              _capacity: 2,
+              _damage: 4
+            }
+          ];
+          entity.add(
+            new Transform({
+              _duration: baseSpawnDuration,
+              _name: "spawning",
+              end() {
+                const type = baseComponent._type;
+                const position = new Position(
+                  basePosition.x,
+                  basePosition.y,
+                  pi2random()
+                );
+                const sprite = new Sprite2(hunterColoredFrames[type][fraction._index], {
+                  position
+                });
+                hunterLayer.add(sprite);
+                const hunterExhaustScale = 1.4;
+                const hunter = ecs.create().add(
+                  new Hunter(
+                    entity,
+                    baseComponent._destination,
+                    hunterProps[type]
+                  ),
+                  new Fraction(fraction),
+                  position,
+                  new Name(typeNames[type]),
+                  new Collider(),
+                  new Velocity(),
+                  new Exhaust(
+                    0.07,
+                    11217942,
+                    hunterExhaustScale,
+                    hunterSize / 2,
+                    getExhaustTransform(1, hunterExhaustScale)
+                  ),
+                  new Attractor(tileSize, tileSize),
+                  new Gun(realRadius / 1.5, hunterProps[type]._damage),
+                  sprite,
+                  entity.get(Player) && new Player()
+                );
+                if (type === 1) {
+                  hunter.add(
+                    new RepairKit(
+                      realRadius / 2,
+                      /*cooldown*/
+                      1 / 3,
+                      /*repair*/
+                      1
+                    )
+                  );
+                }
+                if (type === 0) {
+                  hunter.add(new Miner(1, 1));
+                }
+                baseComponent._ownHunters.push(hunter);
+              }
+            })
+          );
+        });
+      };
+    }
+  };
+  var SpaceUpdater = class {
+    constructor(ecs) {
+      const selector = ecs.select(Position, Collider);
+      this.update = () => {
+        selector.iterate(ecs.sm.update);
+      };
+    }
+  };
+  var SelectUpdater = class {
+    constructor(ecs, layer, allframe, baseFrame, uiUpdater) {
+      const selector = ecs.select(Position, Selector, Sprite2);
+      let selected = [];
+      this.update = () => {
+        selected.forEach(([entity2, sprite2]) => sprite2.remove());
+        selected = [];
+        selector.iterate((entity2, [position]) => {
+          const frame = entity2.get(Base) ? baseFrame : allframe;
+          const selPosition = new vector_default().from(position);
+          const sprite2 = new Sprite2(frame, {
+            billboard: true,
+            position: selPosition
+          });
+          layer.add(sprite2);
+          selected.push([entity2, sprite2]);
+        });
+        let info = [];
+        let name = "";
+        let sprite = null;
+        let entity = null;
+        if (selected.length) {
+          entity = selected[0][0];
+          name = entity.get(Name)?._name;
+          const [
+            base,
+            hunter,
+            fraction,
+            spriteComponent,
+            kit,
+            bounty,
+            gun,
+            miner,
+            transform
+          ] = entity.get(
+            Base,
+            Hunter,
+            Fraction,
+            Sprite2,
+            RepairKit,
+            Bounty,
+            Gun,
+            Miner,
+            Transform
+          );
+          sprite = spriteComponent;
+          if (bounty) {
+            info.push(`worth: ${bounty._price} gold`);
+          }
+          const getPercent = (current, all) => ~~(100 * (1 - current / all));
+          if (hunter) {
+            const hunterDestination = hunter._destination.get(Base);
+            const hunterHome = hunter._home.get(Name);
+            info.push(
+              `from: ${hunterHome._name}`,
+              `destination: ${hunterDestination._destination.get(Name)._name}`,
+              `speed: ${hunter._cspeed | 0}/${hunter._speed}`,
+              `hp: ${hunter._chp}/${hunter._hp}`,
+              `damage: ${gun._damage / gunRateOfFire}/s`,
+              `cargo: ${hunter._cargo}/${hunter._capacity} (${hunter._price} gold)`
+            );
+          }
+          if (base) {
+            const destination = base._destination.get(Name)._name;
+            info.push(`gold: ${fraction._fraction._gold}`);
+            info.push(`destination: ${destination}`);
+            info.push(`loyalty: ${100 - getPercent(base._loyalty, baseLoyalty)}%`);
+            info.push(`upgrades: ${base._upgradeCount()}`);
+            info.push(`limit: ${base._ownHunters.length}/${base._huntersLimit}`);
+          }
+          miner && info.push(`mine: ${miner._value} gold/s`);
+          kit && info.push(
+            `heal: ${kit._repair / kit._cooldown} hp/s${kit._mass ? " aoe" : ""}`
+          );
+          if (base && transform) {
+            info.push(
+              `${transform._transformer._name}: ${getPercent(
+                transform._remaining,
+                transform._transformer._duration
+              )}%`
+            );
+          }
+        }
+        uiUpdater(entity, name, sprite, info);
+      };
+    }
+  };
+  var GunProcessor = class {
+    constructor(ecs, frame, layer) {
+      const selector = ecs.select(Gun, Fraction, Position, Gun);
+      this.update = (delta) => {
+        selector.iterate((entity, [gun, gunFraction, position]) => {
+          if (gun._cooldownOfFire > 0) {
+            gun._cooldownOfFire -= delta;
+            return;
+          }
+          const fraction = gunFraction._fraction;
+          const candidats = [];
+          ecs.sm.get(position, gun._radius, (entity2) => {
+            const [h, p, f] = entity2.get(Hunter, Position, Fraction);
+            if (h && f._fraction !== fraction) {
+              candidats.push({ e: entity2, p, d: p.distanceSq(position) });
+            }
+          });
+          candidats.sort((a2, b) => a2.d - b.d);
+          const candidat = candidats[0];
+          if (candidat) {
+            const offset = vecFromAngle(position.rotation).mul(-32);
+            const bulletPosition = new Position().from(position).sub(offset);
+            const sprite = new Sprite2(frame, {
+              position: bulletPosition
+              // tint: fraction._color,
+            });
+            layer.add(sprite);
+            ecs.create().add(
+              new Bullet(candidat.e, gun._damage),
+              bulletPosition,
+              new Velocity(),
+              sprite,
+              new Exhaust(
+                0.01,
+                // fraction._color,
+                16777215,
+                0.6,
+                12,
+                getAlphaTransform(0.05, 1, 0.3)
+              )
+            );
+            gun._cooldownOfFire = gunRateOfFire;
+          }
+        });
+      };
+    }
+  };
+  var ExhaustProcessor = class {
+    constructor(ecs, frame, layer) {
+      const selector = ecs.select(Exhaust, Position);
+      this.update = (delta) => {
+        selector.iterate((entity, [exhaust, position]) => {
+          exhaust._exhaustCooldown -= delta;
+          if (exhaust._exhaustCooldown <= 0) {
+            const direction = vecFromAngle(position.rotation + signRandom(PI2 / 8)).mul(-1);
+            direction.rotation = signRandom(PI2);
+            const offset = vecFromAngle(position.rotation).mul(exhaust._offset);
+            const exhaustPosition = new Position().from(position).sub(offset);
+            let tint = exhaust._tint;
+            const hunter = entity.get(Hunter);
+            if (hunter) {
+              const k = hunter._chp / hunter._hp;
+              tint = k > 0.5 ? colorGradient(15590462, 14934232, (k - 0.5) * 2) : colorGradient(13386025, 15590462, k * 2);
+            }
+            createParticle(
+              ecs,
+              layer,
+              frame,
+              exhaust._scale,
+              0,
+              exhaustPosition,
+              new Velocity().from(direction).mul((1 + Math.random()) * 30),
+              tint,
+              exhaust._transform
+            );
+            exhaust._exhaustCooldown = exhaust._cooldown;
+          }
+        });
+      };
+    }
+  };
+  var BulletProcessor = class {
+    constructor(ecs, particleFrame, particleLayer) {
+      const selector = ecs.select(Bullet, Position, Velocity, Sprite2);
+      const deathTransform = {
+        _duration: 1,
+        end(entity) {
+          const position = entity.get(Position);
+          for (let angle = 0; angle < PI2; angle += PI2 / 20) {
+            const velocity = vecFromAngle(angle + signRandom(0.1)).mul(
+              100 * (0.5 + Math.random())
+            );
+            createParticle(
+              ecs,
+              particleLayer,
+              particleFrame,
+              3,
+              1,
+              new Position().from(position),
+              new Velocity().from(velocity),
+              colorGradient(16711680, 6030854, Math.random()),
+              getAlphaTransform(1 + 1 / 8 * (1 + Math.random()), 1, 0)
+            );
+          }
+          entity.eject();
+        },
+        update(entity, stage) {
+          updateScale(entity, stage, 0.3, 1);
+        }
+      };
+      this.update = (delta) => {
+        selector.iterate((entity, [bullet, position, velocity, sprite]) => {
+          bullet._ttl -= delta;
+          if (bullet._ttl <= 0) {
+            entity.eject();
+            return;
+          }
+          const target = bullet._target;
+          const [hunter, targetPosition, targetVelocity] = target.get(
+            Hunter,
+            Position,
+            Velocity
+          );
+          if (!hunter) {
+            return;
+          }
+          if (position.distanceSq(targetPosition) < 5 * 5) {
+            hunter._chp -= bullet._damage;
+            if (hunter._chp <= 0) {
+              target.remove(Hunter, Gun, RepairKit, Miner);
+              target.add(new Transform(deathTransform));
+              targetVelocity.rotation = PI2 * 2;
+            }
+            velocity.mul(1 / 2);
+            sprite.frame = particleFrame;
+            sprite.tint = 16711680;
+            entity.remove(Bullet, Exhaust);
+            entity.add(
+              new Transform({
+                _duration: 1 / 4,
+                end: endTransformEject,
+                update(entity2, stage) {
+                  updateAlpha(entity2, stage, 1, 0, quint);
+                  updateScale(entity2, stage, 1, 2);
+                }
+              })
+            );
+            return;
+          }
+          const direction = targetPosition.clone().sub(position).norm();
+          velocity.from(direction).mul(bulletSpeed);
+          position.rotation = direction.angle();
+        });
+      };
+    }
+  };
+  var RepairKitProcessor = class {
+    constructor(ecs, frame, layer) {
+      const selector = ecs.select(Position, RepairKit, Fraction);
+      this.update = (delta) => {
+        selector.iterate((entity, [position, kit, fractionComponent]) => {
+          if (kit._repairCooldown > 0) {
+            kit._repairCooldown -= delta;
+            return;
+          }
+          const fraction = fractionComponent._fraction;
+          let candidats = [];
+          ecs.sm.get(position, kit._radius, (entity2) => {
+            const [h, f] = entity2.get(Hunter, Fraction);
+            if (h && f._fraction === fraction) {
+              const p = entity2.get(Position);
+              candidats.push({ e: entity2, p, h: h._hp - h._chp });
+            }
+          });
+          candidats = kit._mass ? candidats : [candidats.sort((a2, b) => b.h - a2.h)[0]];
+          candidats.forEach((candidat) => {
+            if (candidat) {
+              const [repairTarget, position2] = candidat.e.get(Hunter, Position);
+              if (repairTarget._hp > repairTarget._chp) {
+                repairTarget._chp = clamp(
+                  0,
+                  repairTarget._hp,
+                  repairTarget._chp + kit._repair
+                );
+                const direction = vecFromAngle(position2.rotation + PI2 * signRandom());
+                const velocity = new Velocity().from(direction).mul(tileSize * 1);
+                velocity.rotation = PI2 * 2;
+                createParticle(
+                  ecs,
+                  layer,
+                  frame,
+                  1,
+                  1,
+                  new Position().from(position2),
+                  velocity,
+                  16777215,
+                  getAlphaTransform(0.4, 1, 0.5)
+                );
+              }
+            }
+          });
+          kit._repairCooldown = kit._cooldown;
+        });
+      };
+    }
+  };
+  var MineProcessor = class {
+    constructor(ecs) {
+      const selector = ecs.select(Miner, Fraction);
+      this.update = (delta) => {
+        selector.iterate((entity, [miner, fractionComponent]) => {
+          if (miner._mineCooldown > 0) {
+            miner._mineCooldown -= delta;
+            return;
+          }
+          const fraction = fractionComponent._fraction;
+          fraction._gold += miner._value;
+          miner._mineCooldown = mineCooldown;
+        });
+      };
+    }
+  };
+  var BaseProcessor = class {
+    constructor(ecs, baseColoredFrames) {
+      const selector = ecs.select(Base, Position, Fraction, Sprite2);
+      this.update = (delta) => {
+        selector.iterate((entity, [base, position, fraction, sprite]) => {
+          const enemies = [];
+          const enemiesFractions = /* @__PURE__ */ new Map();
+          const allies = [];
+          const addToMap = (map, fraction2, value) => {
+            const old = map.get(fraction2) || 0;
+            map.set(fraction2, old + value);
+          };
+          const maxFromMap = (map) => {
+            let max = 0;
+            let key = null;
+            map.forEach((v, k) => {
+              if (v > max) {
+                max = v;
+                key = k;
+              }
+            });
+            return [max, key];
+          };
+          ecs.sm.get(position, realRadius / 2, (e) => {
+            const [f, h] = e.get(Fraction, Hunter);
+            if (f && h) {
+              if (fraction._fraction === f._fraction) {
+                allies.push(f);
+              } else {
+                enemies.push(f);
+                addToMap(enemiesFractions, f._fraction, 1);
+              }
+            }
+          });
+          base._alliesCount = allies.length;
+          base._enemiesCount = enemies.length;
+          const [maxFractionsHuntersLength] = maxFromMap(enemiesFractions);
+          let l = maxFractionsHuntersLength - allies.length;
+          if (maxFractionsHuntersLength && l >= 0) {
+            l = l === 0 ? 0 : -1;
+          } else {
+            l = 0.5;
+          }
+          const deltaLoyalty = l * delta;
+          const newLoyalty = clamp(0, baseLoyalty, base._loyalty + deltaLoyalty);
+          if (deltaLoyalty < 0) {
+            enemies.forEach((f) => {
+              addToMap(
+                base._loyaltyInvolved,
+                f._fraction,
+                -deltaLoyalty / enemies.length
+              );
+            });
+          }
+          base._loyalty = newLoyalty;
+          if (base._loyalty === baseLoyalty) {
+            base._loyaltyInvolved.clear();
+          }
+          if (base._loyalty <= 0) {
+            const [_, newFraction] = maxFromMap(base._loyaltyInvolved);
+            fraction._fraction = newFraction;
+            if (base._antagonist && !newFraction._isPlayer) {
+              newFraction._antagonist = true;
+            }
+            sprite.frame = baseColoredFrames[base._type][newFraction._index];
+            base._loyalty = 1;
+            base._loyaltyInvolved.delete(newFraction);
+            entity.remove(Transform, Player).add(
+              new Transform({
+                _duration: 0,
+                end() {
+                  base._apllyUpgrades(
+                    entity,
+                    base._upgrades.map((v) => Math.max(0, v - 1))
+                  );
+                }
+              })
+            );
+            if (newFraction._isPlayer) {
+              entity.add(new Player());
+            }
+          }
+          base._ownHunters = base._ownHunters.filter((e) => e.exists);
+        });
+      };
+    }
+  };
+  var BaseAIProcessor = class {
+    constructor(ecs) {
+      const selector = ecs.select(Base, Position, Fraction);
+      this.update = (delta) => {
+        selector.iterate((entity, [base, position, fraction]) => {
+          if (entity.get(Player)) {
+            return;
+          }
+          let nextUpgrade = base._nextUpgrade;
+          if (nextUpgrade === -1) {
+            nextUpgrade = fraction._fraction._antagonist ? 2 : ~~(Math.random() * 3);
+          }
+          base._nextUpgrade = nextUpgrade;
+          base._startUpgrade(entity, nextUpgrade);
+          if (base._loyalty < baseLoyalty * 0.75) {
+            base._changeDestination(entity);
+            return;
+          }
+          const [destinationBase, destinationFraction] = base._destination.get(
+            Base,
+            Fraction
+          );
+          if (destinationFraction._fraction === fraction._fraction && (destinationBase._enemiesCount > 0 || destinationBase._loyalty < baseLoyalty * 0.75)) {
+            return;
+          }
+          let target = null;
+          let targetDistance = (realRadius * 2) ** 2;
+          let defTarget = null;
+          let enemyDefCount = 99;
+          base._neighbours.forEach((e) => {
+            const [canditateBase, canditateFraction, canditatePosition] = e.get(
+              Base,
+              Fraction,
+              Position
+            );
+            if (canditateFraction._fraction === fraction._fraction) {
+              if (canditateBase._enemiesCount && canditateBase._enemiesCount < enemyDefCount) {
+                defTarget = e;
+                enemyDefCount = canditateBase._enemiesCount;
+              }
+              return;
+            }
+            const distance = canditatePosition.distanceSq(position);
+            if (canditateBase._alliesCount < base._ownHunters.length && distance < targetDistance) {
+              target = e;
+              targetDistance = distance;
+            }
+          });
+          if (defTarget) {
+            base._changeDestination(defTarget);
+            return;
+          }
+          if (target && fraction._fraction._gold > (fraction._fraction._antagonist ? hunterCost * 5 : hunterCost)) {
+            base._changeDestination(target);
+          } else {
+            base._changeDestination(entity);
+          }
+        });
+      };
+    }
+  };
+
+  // bib/w/src/ecs/ecs.js
+  var DEVELOPMENT2 = false;
+  var selectors = [];
+  var systems = [];
+  var entities = /* @__PURE__ */ new Set();
+  var ecsComponentMask = Symbol("m");
+  var bit = 0;
+  var noop = () => null;
+  var empty = { set: noop, get: noop, delete: noop };
+  var matchEntity = (entity) => {
+    entity.exists && selectors.forEach((selector) => selector._match(entity));
+  };
+  var ejectEntity = (entity) => {
+    entity._components.forEach((component) => component?.destructor?.(entity));
+    selectors.forEach((selector) => selector._remove(entity));
+    entities.delete(entity);
+    entity._components = empty;
+  };
+  var Entity = class {
+    constructor() {
+      this._components = /* @__PURE__ */ new Map();
+      this._mask = 0;
+    }
+    get exists() {
+      return this._components !== empty;
+    }
+    add(...components) {
+      components.forEach((component) => {
+        const mask3 = component?.constructor?.[ecsComponentMask];
+        if (mask3) {
+          this._components.set(mask3, component);
+          this._mask |= mask3;
+        }
+      });
+      matchEntity(this);
+      return this;
+    }
+    remove(...Components) {
+      Components.forEach((Component) => {
+        const sign = Component[ecsComponentMask];
+        const component = this._components.get(sign);
+        if (component) {
+          component.destructor?.(this);
+          this._components.delete(sign);
+          this._mask &= ~sign;
+        }
+      });
+      matchEntity(this);
+      return this;
+    }
+    get(...Components) {
+      const result = Components.map(
+        (Component) => this._components.get(Component[ecsComponentMask])
+      );
+      return result.length > 1 ? result : result[0];
+    }
+    eject() {
+      ejectEntity(this);
+    }
+  };
+  var Selector2 = class {
+    constructor(mask3, Components, parent) {
+      if (DEVELOPMENT2) {
+        if (!mask3) {
+          throw new Error("Empty selector");
+        }
+      }
+      const set = /* @__PURE__ */ new Set();
+      this._mask = mask3;
+      this.size = () => parent ? parent.size() : set.size;
+      this._check = (Comps) => Components.every((c2, i) => c2 === Comps[i]);
+      this._match = (entity) => (mask3 & entity._mask) === mask3 && set.add(entity) || set.delete(entity);
+      this._remove = (entity) => set.delete(entity);
+      this.iterate = (fn, skipGetComponents) => parent ? parent.iterate((entity) => fn(entity, entity.get(...Components)), true) : set.forEach(
+        (entity) => fn(entity, !skipGetComponents && entity.get(...Components))
+      );
+      !parent && entities.forEach(this._match);
+    }
+  };
+  var ecs_default = {
+    register(...Components) {
+      Components.forEach((Component) => {
+        if (Component[ecsComponentMask]) {
+          return;
+        }
+        if (DEVELOPMENT2) {
+          if (bit > 31) {
+            throw new Error("Components limit (32) reached");
+          }
+        }
+        Component[ecsComponentMask] = 1 << bit++ >>> 0;
+      });
+    },
+    process(...s) {
+      systems.push(...s);
+    },
+    create() {
+      const entity = new Entity();
+      entities.add(entity);
+      return entity;
+    },
+    select(...Components) {
+      let mask3 = 0;
+      Components.forEach((Component) => {
+        mask3 |= Component[ecsComponentMask];
+      });
+      let selector = selectors.find((s) => s._mask === mask3);
+      if (!selector) {
+        selector = new Selector2(mask3, Components);
+        selectors.push(selector);
+      }
+      if (!selector._check(Components)) {
+        return new Selector2(mask3, Components, selector);
+      }
+      return selector;
+    },
+    update(delta, now) {
+      return systems.reduce((result, system) => {
+        const begin = now && now();
+        system.update(delta, begin);
+        now && (result[system.constructor.name] = now() - begin);
+        return result;
+      }, {});
+    }
+  };
+
+  // bib/w/src/spaceManager.js
+  var SpaceManager = class {
+    constructor() {
+      const cellSize = tileSize * 8;
+      const size2 = Math.ceil(realMapSize / cellSize);
+      const space = getArray(size2 * size2).map(() => /* @__PURE__ */ new Set());
+      const getCellCoords = (x, y) => {
+        const cx = clamp(0, size2 - 1, ~~(x / cellSize));
+        const cy = clamp(0, size2 - 1, ~~(y / cellSize));
+        return [cx, cy];
+      };
+      const getCell = (x, y) => {
+        const [cx, cy] = getCellCoords(x, y);
+        return space[cx + cy * size2];
+      };
+      this.get = (point, radius2, iterator) => {
+        const { x, y } = point;
+        const [left, top] = getCellCoords(x - radius2, y - radius2);
+        const [right, bottom] = getCellCoords(x + radius2, y + radius2);
+        doubleFor(top, bottom + 1, left, right + 1, (cx, cy) => {
+          const cell = space[cx + cy * size2];
+          cell.forEach((entity) => {
+            const position = entity.get(Position);
+            position && position.distanceSq(point) < radius2 * radius2 && iterator(entity);
+          });
+        });
+      };
+      this.update = (entity, [{ x, y }, collider]) => {
+        const cell = getCell(x, y);
+        cell.add(entity);
+        const colliderCell = collider._cell;
+        collider._cell = cell;
+        colliderCell && colliderCell !== cell && colliderCell.delete(entity);
+      };
+    }
+  };
+
+  // bib/w/src/shapes.js
+  var context = () => {
+    const size2 = 4;
+    const [canvas, ctx] = createCanvas(size2);
+    const data = ctx.getImageData(0, 0, size2, size2);
+    return [canvas, ctx, data];
+  };
+  var fill = (data, mask3) => {
+    const gradients2 = [0, 34, 85, 136, 187, 255];
+    mask3.forEach((p, i) => {
+      if (p > 0) {
+        let offset = i * data.width;
+        data.data[offset] = 255;
+        data.data[++offset] = 255;
+        data.data[++offset] = 255;
+        data.data[++offset] = gradients2[p];
+      }
+    });
+  };
+  var getMask = (mask3) => {
+    const [canvas, ctx, data] = context();
+    fill(data, mask3);
+    ctx.putImageData(data, 0, 0);
+    return canvas;
+  };
+  var empty2 = () => context()[0];
+  var corner = () => {
+    const mask3 = [
+      2,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ];
+    return getMask(mask3);
+  };
+  var edge = () => {
+    const mask3 = [
+      3,
+      2,
+      0,
+      0,
+      5,
+      2,
+      1,
+      0,
+      5,
+      3,
+      1,
+      0,
+      4,
+      2,
+      1,
+      0
+    ];
+    return getMask(mask3);
+  };
+  var inner = () => {
+    const mask3 = [
+      5,
+      5,
+      4,
+      3,
+      5,
+      4,
+      2,
+      1,
+      3,
+      2,
+      1,
+      0,
+      4,
+      1,
+      1,
+      0
+    ];
+    return getMask(mask3);
+  };
+  var shapes = [empty2(), corner(), edge(), inner()];
+  var wood = (x, y, k, noise) => (1 + Math.sin(x * 0.5 + Math.sqrt((x / k) ** 2 + (y / k) ** 2) + 8 * noise) / 8) / 2;
+  var drawPerlinNoiseRect = (ctx, k, tint, random, width, height, fn = wood) => {
+    const noise = noise_default(random);
+    doubleFor(0, height, 0, width, (x, y) => {
+      const c2 = fn(x, y, k, noise(x / k, y / k));
+      const mask3 = 255;
+      ctx.fillStyle = `rgb(${c2 * (tint >> 16 & mask3)}, ${c2 * (tint >> 8 & mask3)}, ${c2 * (tint & mask3)})`;
+      ctx.fillRect(x, y, 1, 1);
+    });
+  };
+  var getBackground = (random, size2 = 2e3) => {
+    const [canvas, ctx] = createCanvas(size2);
+    const fn = (x, y, k, n) => quint((1 + Math.sin(0.1 * x + 60 * n) / 2) / 2);
+    drawPerlinNoiseRect(ctx, 200, 16777215, random, size2, size2, fn);
+    return canvas;
+  };
+  var getTileImg = (random, light = 25) => {
+    const [canvas, ctx] = createCanvas(8);
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const color = ~~(random() * light + (255 - light));
+        ctx.fillStyle = `rgb(${color}, ${color}, ${color})`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return canvas;
+  };
+  var getPixelImg = (color) => {
+    const [canvas, ctx] = createCanvas(1);
+    if (color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+    }
+    return canvas;
+  };
+  var getMinimapMask = () => {
+    const [canvas, ctx] = createCanvas(minimapSize);
+    ctx.beginPath();
+    ctx.arc(minimapSize / 2, minimapSize / 2, minimapSize / 2 - 2, 0, PI2);
+    ctx.closePath();
+    ctx.fillStyle = `#ffffff`;
+    ctx.fill();
+    return canvas;
+  };
+  var draw = (ctx, color, lineWidth, strokeWidth) => {
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = lineWidth;
+    ctx.strokeStyle = `#4f3710`;
+    ctx.stroke();
+    ctx.lineWidth = strokeWidth ? lineWidth - strokeWidth : lineWidth / 3;
+    ctx.strokeStyle = `#c49242`;
+    ctx.stroke();
+  };
+  var drawCircle = (ctx, color, size2, lineWidth, strokeWidth) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, size2 / 2 - lineWidth / 2, 0, PI2);
+    ctx.closePath();
+    draw(ctx, color, lineWidth, strokeWidth);
+  };
+  var drawRect = (ctx, color, width, height, radius2, lineWidth) => {
+    ctx.beginPath();
+    ctx.roundRect(
+      -width / 2 + lineWidth / 2,
+      -height / 2 + lineWidth / 2,
+      width - lineWidth,
+      height - lineWidth,
+      radius2
+    );
+    ctx.closePath();
+    draw(ctx, color, lineWidth);
+  };
+  var drawDefaultVenicle = (ctx, color, size2, lineWidth) => {
+    const padding = lineWidth / 2;
+    const halfSize = size2 / 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-halfSize + padding, -halfSize * (3 / 4));
+    ctx.lineTo(-halfSize / 4, -halfSize / 4);
+    ctx.lineTo(halfSize - padding, 0);
+    ctx.lineTo(-halfSize / 4, halfSize / 4);
+    ctx.lineTo(-halfSize + padding, halfSize * (3 / 4));
+    ctx.lineTo(-halfSize / 2, 0);
+    ctx.closePath();
+    draw(ctx, color, lineWidth);
+  };
+  var drawRepairer = (ctx, color, size2, lineWidth) => {
+    drawDefaultVenicle(ctx, color, size2, lineWidth);
+    const halfSize = size2 / 2;
+    ctx.translate(-halfSize / 3, 0);
+    drawCircle(ctx, color, halfSize, lineWidth);
+  };
+  var drawFighter = (ctx, color, size2, lineWidth) => {
+    drawDefaultVenicle(ctx, color, size2, lineWidth);
+  };
+  var drawTriangle = (ctx, color, size2, lineWidth) => {
+    const padding = lineWidth / 2;
+    const halfSize = size2 / 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-halfSize + padding, -halfSize + padding);
+    ctx.lineTo(halfSize - padding, 0);
+    ctx.lineTo(-halfSize + padding, halfSize - padding);
+    ctx.lineTo(-halfSize / 2, 0);
+    ctx.closePath();
+    draw(ctx, color, lineWidth);
+  };
+  var getMinimapCover = (size2) => {
+    const [canvas, ctx] = createCanvas(size2);
+    ctx.translate(size2 / 2, size2 / 2);
+    drawCircle(ctx, "#ffffff00", size2, 10, 4);
+    drawCircle(ctx, "#ffffff00", size2 / 8, 6);
+    ctx.resetTransform();
+    ctx.translate(size2 / 2, 25);
+    ctx.rotate(PI2 / 4);
+    drawTriangle(ctx, "#4f3710", 20, 6);
+    return canvas;
+  };
+  var getBigMinimap = (bigMinimap, size2) => {
+    const [canvas, ctx] = createCanvas(size2);
+    const halfSize = size2 / 2;
+    ctx.arc(halfSize, halfSize, halfSize - 2, 0, PI2, true);
+    ctx.clip();
+    ctx.drawImage(bigMinimap, 0, 0);
+    ctx.resetTransform();
+    ctx.translate(halfSize, halfSize);
+    drawCircle(ctx, "#ffffff00", size2 - 3, 6);
+    drawCircle(ctx, "#ffffff00", size2 - 13, 6);
+    drawCircle(ctx, "#ffffff00", size2 - 23, 6);
+    return canvas;
+  };
+  var getHunterImg = (i, color) => {
+    const [canvas, ctx] = createCanvas(hunterSize);
+    ctx.translate(hunterSize / 2, hunterSize / 2);
+    const hunderProps = [drawTriangle, drawRepairer, drawFighter];
+    hunderProps[i](ctx, colorToHex(color), hunterSize, 6);
+    return canvas;
+  };
+  var getBaseImg = (i, color) => {
+    const baseColor = colorToHex(color);
+    const size2 = baseSize;
+    const k = 2 / 3;
+    const circleSize = size2 / 1.7;
+    const aSize = circleSize * k;
+    const baseProps = [
+      { f: (ctx2) => drawRect(ctx2, baseColor, aSize, aSize, 3, 6), c: 3, s: aSize * k },
+      { f: (ctx2) => drawCircle(ctx2, baseColor, aSize, 6), c: 3, s: aSize * k },
+      { f: (ctx2) => drawDefaultVenicle(ctx2, baseColor, aSize, 6), c: 3, s: aSize * k * 1.1 }
+    ];
+    const props = baseProps[i];
+    const [canvas, ctx] = createCanvas(size2);
+    for (let angle = 0; angle < PI2; angle += PI2 / props.c) {
+      ctx.translate(size2 / 2 + Math.cos(angle) * props.s, size2 / 2 + Math.sin(angle) * props.s);
+      ctx.rotate(angle);
+      props.f(ctx);
+      ctx.resetTransform();
+    }
+    ctx.translate(size2 / 2, size2 / 2);
+    drawCircle(ctx, baseColor, circleSize, 6);
+    return canvas;
+  };
+  var getSelectImg = (size2) => {
+    const [canvas, ctx] = createCanvas(size2);
+    const padding = size2 / 6;
+    ctx.rect(3, 3, size2 - 6, size2 - 6);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = `#000`;
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = `#fff`;
+    ctx.stroke();
+    ctx.clearRect(padding, 0, size2 - padding * 2, size2);
+    ctx.clearRect(0, padding, size2, size2 - padding * 2);
+    return canvas;
+  };
+  var getHealImg = (size2) => {
+    const [canvas, ctx] = createCanvas(size2);
+    const lineHalfWidth = size2 / 6;
+    const halfSize = size2 / 2;
+    ctx.moveTo(halfSize, lineHalfWidth);
+    ctx.lineTo(halfSize, size2 - lineHalfWidth);
+    ctx.moveTo(lineHalfWidth, halfSize);
+    ctx.lineTo(size2 - lineHalfWidth, halfSize);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = lineHalfWidth * 2;
+    ctx.strokeStyle = `#fff`;
+    ctx.stroke();
+    ctx.lineWidth = lineHalfWidth;
+    ctx.strokeStyle = `#124a0d`;
+    ctx.stroke();
+    return canvas;
+  };
+  var getBountyImg = (i) => {
+    const size2 = 24 + i * 1.1;
+    const halfSize = size2 / 2;
+    const lineWidth = 4;
+    const [canvas, ctx] = createCanvas(size2);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.moveTo(halfSize, halfSize);
+    for (let angle = 0; angle < Math.PI * 2; angle += PI2 / 5) {
+      ctx.lineTo(
+        halfSize + Math.cos(angle) * (halfSize - lineWidth),
+        halfSize + Math.sin(angle) * (halfSize - lineWidth)
+      );
+    }
+    ctx.lineTo(halfSize, halfSize);
+    draw(ctx, "#fff", lineWidth);
+    return canvas;
+  };
+  var getBulletImg = () => {
+    const width = 12;
+    const height = 8;
+    const [canvas, ctx] = createCanvas(width, height);
+    ctx.translate(width / 2, height / 2);
+    drawRect(ctx, "#fff", width, height, 4, 2);
+    return canvas;
+  };
+  var getParticleImg = (size2) => {
+    const [canvas, ctx] = createCanvas(size2);
+    for (let i = 0.2; i <= 1; i += 0.2) {
+      ctx.fillStyle = `rgba(255,255,255,${i})`;
+      ctx.arc(size2 / 2, size2 / 2, size2 / 2 - i * size2 / 3, 0, PI2);
+      ctx.fill();
+    }
+    return canvas;
+  };
+  var getPatternImg = (width, height) => {
+    const [canvas, ctx] = createCanvas(width, height);
+    drawPerlinNoiseRect(ctx, 40, 12882498, Math.random, width, height);
+    return canvas;
+  };
+  var patternImg = getPatternImg(uiPanelWidth, uiPanelHeight);
+  var drawText = (ctx, text, size2, bold, center, fill2, x = 0, y = 0, stroke) => {
+    ctx.font = `${bold ? "bold " : ""}${size2}px sans-serif`;
+    ctx.textAlign = center ? "center" : "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = fill2;
+    ctx.fillText(text, x, y);
+    stroke && ctx.strokeText(text, x, y);
+  };
+  var drawKeycap = (ctx, pressed, key, text) => {
+    const size2 = uiKeycapSize;
+    const offset = size2 / 5;
+    ctx.save();
+    const hintWidth = 200;
+    const hintTranslate = hintWidth / 2 + size2 / 2 + uiPadding * 3;
+    ctx.translate(hintTranslate, 0);
+    drawRect(ctx, "#baa88abb", hintWidth, size2 * 0.8, 5, 2);
+    drawText(ctx, text, 16, false, true, "#362414", 0, 2);
+    ctx.translate(-hintTranslate, 0);
+    drawRect(ctx, "#baa88a", size2, size2, 10, 2);
+    ctx.translate(0, (pressed ? 1 : -1) * offset / 6);
+    drawRect(ctx, "#e6d6be", size2 - offset, size2 - offset, 8, 1);
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = "#4f3710";
+    drawText(ctx, key, 25, true, true, "#baa88a", 0, 2, true);
+    ctx.restore();
+  };
+  var getStartInterface = (width, height, keys, finished, win, triskaidekaphobia) => {
+    const [canvas, ctx] = createCanvas(width * 3, height);
+    ctx.translate(width / 2, height / 2);
+    const pattern = ctx.createPattern(patternImg, null);
+    const matrix = new DOMMatrix();
+    pattern.setTransform(matrix.translate(width / 2, height / 2));
+    drawRect(ctx, pattern, width, height, 10, 6);
+    const padding = height / 5;
+    drawRect(ctx, "#baa88a99", width - padding, height - padding, 10, 3);
+    const buttonOffset = 47;
+    ctx.translate(-width / 5, -buttonOffset);
+    if (!finished) {
+      drawKeycap(ctx, keys[83], "S", `Start game`);
+      ctx.translate(0, buttonOffset);
+      drawKeycap(ctx, keys[67], "C", `Change island`);
+      ctx.translate(0, buttonOffset);
+      drawKeycap(ctx, keys[84], "T", triskaidekaphobia);
+    } else {
+      ctx.translate(0, buttonOffset);
+      drawKeycap(ctx, false, "R", `Restart game`);
+      ctx.translate(width / 13, -buttonOffset);
+      drawText(ctx, `The island is ${win ? "captured" : "lost"}!`, 25, true, false, "#362414");
+    }
+    return canvas;
+  };
+  var getGameTitle = (text, color = "#c49242", big, size2 = 400) => {
+    const [canvas, ctx] = createCanvas(size2, size2);
+    ctx.translate(size2 / 2, size2 / 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#4f3710";
+    ctx.shadowColor = "#baa88a";
+    ctx.shadowBlur = 20;
+    drawText(ctx, text, big ? size2 : 80, true, true, color, 0, big ? 40 : 0, true);
+    return canvas;
+  };
+  var getInterface = (controller, entity, name, sprite, info = [], bind) => {
+    const [canvas, ctx] = createCanvas(uiPanelWidth * 2, uiPanelHeight);
+    if (!name) {
+      return [canvas];
+    }
+    ctx.translate(uiPanelWidth / 2, uiPanelHeight / 2);
+    const pattern = ctx.createPattern(patternImg, null);
+    const matrix = new DOMMatrix();
+    pattern.setTransform(matrix.translate(uiPanelWidth / 2, uiPanelHeight / 2));
+    drawRect(ctx, pattern, uiPanelWidth, uiPanelHeight, 10, 6);
+    ctx.resetTransform();
+    if (name) {
+      ctx.translate(uiAvatarRectSize / 2 + uiPadding, uiAvatarRectSize / 2 + uiPadding);
+      drawRect(ctx, "#baa88a", uiAvatarRectSize, uiAvatarRectSize, 10, 3);
+      if (bind !== -1) {
+        drawText(ctx, bind, 25, true, true, "#baa88a", 0, uiAvatarRectSize * 0.8, true);
+      }
+      ctx.resetTransform();
+      ctx.translate(uiPanelWidth / 2 + uiAvatarRectSize / 2 + uiPadding / 2, uiPanelHeight / 2);
+      drawRect(
+        ctx,
+        "#baa88a99",
+        uiPanelWidth - uiAvatarRectSize - uiPadding * 3,
+        uiPanelHeight - uiPadding * 2,
+        10,
+        3
+      );
+      ctx.resetTransform();
+    }
+    let offetX = uiAvatarRectSize + uiPadding * 3;
+    let offetY = uiPadding * 2 + 25 / 2;
+    if (name) {
+      drawText(ctx, name, 25, true, false, "#362414", offetX, offetY);
+      offetY += 30;
+    }
+    const baseOffsetY = offetY;
+    let maxTextWidth = 0;
+    info.forEach((text, i) => {
+      if (i && i % 8 === 0) {
+        offetX += uiPadding + maxTextWidth;
+        maxTextWidth = 0;
+        offetY = baseOffsetY;
+      }
+      maxTextWidth = Math.max(maxTextWidth, ctx.measureText(text).width);
+      drawText(ctx, text, 18, false, false, "#362414", offetX, offetY);
+      offetY += 20;
+    });
+    if (entity.get(Player)) {
+      const [base, hunter, transform] = entity.get(Base, Hunter, Transform);
+      if (base || hunter) {
+        ctx.translate(450, uiPadding * 2 + uiKeycapSize / 2);
+        drawKeycap(ctx, controller._keys[66], "B", "Back to home");
+      }
+      if (base && !transform) {
+        const buttonOffset = ~~(uiPadding / 4) + uiKeycapSize;
+        ctx.translate(0, buttonOffset);
+        drawKeycap(
+          ctx,
+          controller._keys[76],
+          "L",
+          `+1 to limit (${base._upgradePrice(2)} gold)`
+        );
+        ctx.translate(0, buttonOffset);
+        drawKeycap(
+          ctx,
+          controller._keys[77],
+          "M",
+          `+1 to mine (${base._upgradePrice(0)} gold)`
+        );
+        ctx.translate(0, buttonOffset);
+        drawKeycap(
+          ctx,
+          controller._keys[72],
+          "H",
+          `+1 to heal (${base._upgradePrice(1)} gold)`
+        );
+      }
+    }
+    return [canvas, sprite];
+  };
+
+  // bib/w/src/index.js
+  var view = document.getElementById("view");
+  var loading = document.getElementById("l");
+  view.style.background = "#000";
+  document.addEventListener("DOMContentLoaded", () => {
+    ecs_default.register(
+      Position,
+      Velocity,
+      Sprite2,
+      Bounty,
+      Hunter,
+      Transform,
+      Base,
+      Collider,
+      Attractor,
+      Selector,
+      Name,
+      Gun,
+      Bullet,
+      RepairKit,
+      Fraction,
+      Exhaust,
+      Player,
+      Miner
+    );
+    renderer_default.anchor = new vector_default(0.5);
+    const controller = new controller_default(view);
+    const scene = renderer_default(view);
+    const { camera } = scene;
+    const atlas = scene.atlas(0.5, false, false, 1024);
+    const smoothAtlas = scene.atlas(0, true);
+    const bountyFrames = levels.map((_, i) => smoothAtlas.frame(getBountyImg(i)));
+    const selectorFrame = smoothAtlas.frame(getSelectImg(hunterSize * 1.3));
+    const selectorBaseFrame = smoothAtlas.frame(getSelectImg(baseSize * 1.3));
+    const minimapMask = atlas.frame(getMinimapMask());
+    const minimapCoverFrame = smoothAtlas.frame(getMinimapCover(minimapSize));
+    const particleFrame = atlas.frame(getParticleImg(8));
+    const bulletFrame = smoothAtlas.frame(getBulletImg());
+    const healFrame = smoothAtlas.frame(getHealImg(20));
+    const damageFrame = smoothAtlas.frame(getParticleImg(8));
+    const interfaceFrame = smoothAtlas.frame(getInterface()[0]);
+    const avatarFrame = smoothAtlas.frame(getPixelImg());
+    const overlayFrame = smoothAtlas.frame(getPixelImg("#000"));
+    overlayFrame.size.set(9999);
+    const mapRadius = realMapSize / 2;
+    const mapCenter = new vector_default(mapRadius, mapRadius);
+    const groundLayer = scene.layer(21);
+    const particleLayer = scene.layer(22);
+    const hunterLayer = scene.layer(23);
+    const bulletLayer = scene.layer(24);
+    const selectLayer = groundLayer;
+    const uiInterfaceLayer = scene.ui(25);
+    const uiAvatarLayer = scene.ui(26);
+    const uiMapLayer = scene.ui(27);
+    const uiMapCoverLayer = scene.ui(28);
+    const overlayLayer = scene.ui(29);
+    const menuLayer = scene.ui(30);
+    let started = false;
+    let win = false;
+    let finished = false;
+    let seed = +(location.hash || "#").substring(1) || 253667892;
+    let random = seedrandom_default(seed);
+    view.style.background = `center / cover url(${getBackground(seedrandom_default(seed)).toDataURL(
+      "image/jpeg"
+    )})`;
+    loading.remove();
+    const changeRandomSeed = () => {
+      seed = Math.floor(Math.random() * 4294967296);
+      random = seedrandom_default(seed);
+    };
+    const bigMinimapSize = mapSize * 4;
+    const generateBigMap = () => {
+      const [_, bigMinimap] = map_default(bigMinimapSize, random, true);
+      const bm = getBigMinimap(bigMinimap, bigMinimapSize);
+      return bm;
+    };
+    const interfaceSpritePosition = new vector_default();
+    const startInterfaceFrame = smoothAtlas.frame(
+      getStartInterface(500, 300, controller._keys),
+      true
+    );
+    const startInterfaceSprite = new Sprite2(startInterfaceFrame, {
+      position: interfaceSpritePosition,
+      anchor: new vector_default(0, 0.5)
+    });
+    const bigMinimapPosition = new vector_default();
+    const bigMinimapFrame = smoothAtlas.frame(generateBigMap(), true);
+    const bigMinimapSprite = new Sprite2(bigMinimapFrame, {
+      position: bigMinimapPosition
+    });
+    const gameTitleBountySpritePosition = new vector_default();
+    const gameTitleBountyFrame = smoothAtlas.frame(getGameTitle("Bounty"));
+    const gameTitleBountySprite = new Sprite2(gameTitleBountyFrame, {
+      position: gameTitleBountySpritePosition,
+      anchor: new vector_default(0, 0.5)
+    });
+    const gameTitleIslandsSpritePosition = new vector_default();
+    const gameTitleIslandsFrame = smoothAtlas.frame(getGameTitle("Islands"));
+    const gameTitleIslandsSprite = new Sprite2(gameTitleIslandsFrame, {
+      position: gameTitleIslandsSpritePosition,
+      anchor: new vector_default(0, 0.5)
+    });
+    const menuSprites = [
+      startInterfaceSprite,
+      bigMinimapSprite,
+      gameTitleBountySprite,
+      gameTitleIslandsSprite
+    ];
+    menuLayer.add(
+      startInterfaceSprite,
+      bigMinimapSprite,
+      gameTitleBountySprite,
+      gameTitleIslandsSprite
+    );
+    let triskaidekaphobiaIndex = 0;
+    const triskaidekaphobia = ["Triskaidekaphobia!", "Not included", "But this is not certain..."];
+    const resizeMenu = () => {
+      bigMinimapPosition.set(scene.width / 2 - bigMinimapSize / 3, scene.height / 2);
+      interfaceSpritePosition.from(bigMinimapPosition).add(new vector_default(bigMinimapSize / 2 - 100, 0));
+      gameTitleBountySpritePosition.from(bigMinimapPosition).add(new vector_default(bigMinimapSize / 2 - 20, -200));
+      gameTitleIslandsSpritePosition.from(bigMinimapPosition).add(new vector_default(bigMinimapSize / 2 - 20, 200));
+      startInterfaceFrame.redraw(
+        getStartInterface(
+          500,
+          300,
+          controller._keys,
+          finished,
+          win,
+          triskaidekaphobia[triskaidekaphobiaIndex % 3]
+        )
+      );
+      bigMinimapSprite.rotation += 1e-3;
+      if (!started) {
+        scene.render();
+        requestAnimationFrame(resizeMenu);
+      }
+    };
+    requestAnimationFrame(resizeMenu);
+    const requestFullscreen = () => {
+    };
+    controller._callbacks._onKeyUp = (keyCode) => {
+      if (keyCode === 83) {
+        menuSprites.forEach((s) => {
+          s.visible = false;
+        });
+        started = true;
+        init();
+      }
+      if (keyCode === 67) {
+        changeRandomSeed();
+        bigMinimapFrame.redraw(generateBigMap());
+        location.hash = seed;
+      }
+      if (keyCode === 70) {
+        requestFullscreen();
+      }
+      if (keyCode === 84) {
+        triskaidekaphobiaIndex++;
+      }
+    };
+    const init = () => {
+      view.style.background = "#1a4ea3";
+      random = seedrandom_default(seed);
+      const [map, minimap] = map_default(mapSize, random);
+      const enable = (x, y) => {
+        return map[(x | 0) + (y | 0) * mapSize].level > 4;
+      };
+      let basesPoints = [];
+      let playerIndex = 0;
+      while (basesPoints.length < 10) {
+        basesPoints = [];
+        const generator2 = pds_default(mapSize, mapSize, radius, 20, random, enable);
+        let playerDistance = 0;
+        let bi = 0;
+        let basePoint;
+        while (basePoint = generator2()) {
+          const position = new Position(
+            basePoint[0] * tileSize,
+            basePoint[1] * tileSize,
+            random() * PI2
+          );
+          const distance = position.distanceSq(mapCenter);
+          if (distance > playerDistance) {
+            playerIndex = bi;
+            playerDistance = distance;
+          }
+          basesPoints.push(position);
+          bi++;
+        }
+      }
+      let antagonistIndex = 0;
+      let antagonistDistance = 0;
+      basesPoints.forEach((position, i) => {
+        const distance = position.distanceSq(basesPoints[playerIndex]);
+        if (distance > antagonistDistance) {
+          antagonistIndex = i;
+          antagonistDistance = distance;
+        }
+      });
+      const playerColor = 4671303;
+      const colorsCount = basesPoints.length;
+      const colorPallete = ~~(colorsCount / 3) + 1;
+      const colorDelta = 360 / colorPallete;
+      const lights = [70, 55, 40];
+      const saturations = [100, 80, 60];
+      const getColor = (i) => {
+        if (i === playerIndex) {
+          return playerColor;
+        }
+        const light = ~~(i / colorPallete);
+        const color = i % colorPallete;
+        return hslToColor(
+          color * colorDelta + light * colorDelta / 3,
+          saturations[light],
+          lights[light]
+        );
+      };
+      const hunterColoredFrames = getArray(3).map(
+        (_, i) => getArray(colorsCount).map((_2, c2) => smoothAtlas.frame(getHunterImg(i, getColor(c2))))
+      );
+      const baseColoredFrames = getArray(3).map(
+        (_, i) => getArray(colorsCount).map((_2, c2) => smoothAtlas.frame(getBaseImg(i, getColor(c2))))
+      );
+      const generator = pds_default(realMapSize, realMapSize, tileSize * 2, 10, random);
+      let spawnPoints = [];
+      let spawn;
+      while (spawn = generator()) {
+        spawnPoints.push(spawn);
+      }
+      const spawns = spawnPoints.map((p) => new Position(p[0], p[1], pi2random()));
+      const fractions = [];
+      const nameGenetator = names_default(random);
+      const bases = basesPoints.map((position, i) => {
+        const type = i === antagonistIndex ? 0 : ~~(random() * 3);
+        const sprite = new Sprite2(baseColoredFrames[type][i], { position });
+        groundLayer.add(sprite);
+        const fraction = {
+          _color: getColor(i),
+          _index: i,
+          _gold: hunterCost * 3,
+          _isPlayer: i === playerIndex,
+          _antagonist: i === antagonistIndex
+        };
+        fractions.push(fraction);
+        const spawnMaxRadius = realRadius / 2;
+        const spawnMinRadius = tileSize * 3;
+        const baseSpawns = spawns.map((p, i2) => {
+          const distance = p.distanceSq(position);
+          return distance < spawnMaxRadius * spawnMaxRadius && distance > spawnMinRadius * spawnMinRadius ? i2 : 0;
+        }).filter(Boolean);
+        const base = new Base(type, baseSpawns, i === antagonistIndex);
+        const entity = ecs_default.create().add(
+          base,
+          sprite,
+          position,
+          new RepairKit(realRadius / 2, 1, startBaseHealValue, true),
+          new Miner(startBaseMineValue, 1),
+          new Fraction(fraction),
+          new Name(i === antagonistIndex ? "Triskaidekaphobia" : nameGenetator()),
+          new Collider(),
+          i === playerIndex && new Selector(),
+          i === playerIndex && new Player()
+        );
+        base._destination = entity;
+        i === playerIndex && (playerBasePosition = position);
+        return entity;
+      });
+      const playerSelector = ecs_default.select(Player);
+      const huntersSelector = ecs_default.select(Hunter);
+      const baseSelector = ecs_default.select(Base);
+      const ctx = minimap.getContext("2d");
+      bases.forEach((entity) => {
+        const base = entity.get(Base);
+        const position = entity.get(Position);
+        base._neighbours = bases.filter(
+          (b) => b !== entity && b.get(Position).distanceSq(position) < (realRadius * 2) ** 2
+        ).sort(
+          (a2, b) => a2.get(Position).distanceSq(position) - b.get(Position).distanceSq(position)
+        );
+        ctx.fillStyle = `#4f3710`;
+        ctx.fillRect(~~(position.x / tileSize - 1), ~~(position.y / tileSize - 1), 3, 3);
+        ctx.fillStyle = `#ffffff`;
+        ctx.fillRect(~~(position.x / tileSize), ~~(position.y / tileSize), 1, 1);
+      });
+      const [extMinimap, mctx] = createCanvas(extMinimapSize);
+      mctx.rect(0, 0, extMinimapSize, extMinimapSize);
+      mctx.fillStyle = `#${levels[0].c}`;
+      mctx.fill();
+      mctx.drawImage(
+        minimap,
+        extMinimapSize / 2 - minimapSize / 2,
+        extMinimapSize / 2 - minimapSize / 2
+      );
+      const minimapFrame = atlas.frame(extMinimap, true);
+      const mapSprite = new Sprite2(minimapFrame, {
+        mask: minimapMask,
+        scale: new vector_default(0.94)
+      });
+      uiMapLayer.add(mapSprite);
+      const mapCoverSprite = new Sprite2(minimapCoverFrame);
+      uiMapCoverLayer.add(mapCoverSprite);
+      const interfaceSprite = new Sprite2(interfaceFrame, {
+        anchor: new vector_default(0, 1)
+      });
+      uiInterfaceLayer.add(interfaceSprite);
+      const avatarSprite = new Sprite2(avatarFrame, {
+        rotation: -PI2 / 8
+      });
+      uiAvatarLayer.add(avatarSprite);
+      const corners = [
+        [3, 0, 1],
+        [1, 2, 4],
+        [4, 7, 6],
+        [6, 5, 3]
+      ];
+      const calcMask = (mask3) => {
+        const submask = (corner2) => {
+          const cornerMask = !!(mask3 & 1 << corners[corner2][0]) | !!(mask3 & 1 << corners[corner2][1]) << 1 | !!(mask3 & 1 << corners[corner2][2]) << 2;
+          if (!cornerMask) {
+            return `00`;
+          }
+          if (cornerMask === 2) {
+            return `1${corner2}`;
+          }
+          if ((cornerMask & 5) === 5) {
+            return `3${corner2}`;
+          }
+          if (cornerMask & 1) {
+            return `2${corner2}`;
+          }
+          return `2${(corner2 + 1) % 4}`;
+        };
+        return submask(0) + submask(1) + submask(2) + submask(3);
+      };
+      const drawMask = (mask3) => {
+        const [canvas, ctx2] = createCanvas(8);
+        const x = [0, 4, 4, 0];
+        const y = [0, 0, 4, 4];
+        for (let i = 0; i < 4; i++) {
+          const shape = shapes[+mask3.charAt(i * 2)];
+          const hw = shape.width / 2;
+          const hh = shape.height / 2;
+          ctx2.save();
+          ctx2.translate(x[i] + hw, y[i] + hh);
+          ctx2.rotate(+mask3.charAt(i * 2 + 1) * (Math.PI / 2));
+          ctx2.drawImage(shape, -hw, -hh);
+          ctx2.restore();
+        }
+        return canvas;
+      };
+      const framesTable = getArray(255).map((_, i) => {
+        const mask3 = calcMask(i);
+        const frame = atlas.frame(drawMask(mask3), true);
+        frame.size.set(tileSize);
+        return frame;
+      });
+      const textures = levels.map((l, i) => {
+        const frame = atlas.frame(
+          getTileImg(i === 0 ? () => 1 : seedrandom_default(l.r || i), l.l),
+          true
+        );
+        frame.size.set(tileSize);
+        return frame;
+      });
+      map.forEach((cell) => {
+        const { x, y, level } = cell;
+        const sprite = new Sprite2(textures[level], {
+          position: new vector_default(x * tileSize, y * tileSize),
+          tint: hexToColor(levels[level].c)
+        });
+        const tile = {
+          _base: sprite,
+          _neighbours: []
+        };
+        cell._neighbours.forEach((mask3, level2) => {
+          const sprite2 = new Sprite2(textures[level2], {
+            position: new vector_default(x * tileSize, y * tileSize),
+            tint: hexToColor(levels[level2].c),
+            mask: framesTable[mask3]
+          });
+          tile._neighbours[level2] = sprite2;
+        });
+        cell.tile = tile;
+      });
+      const bindings = getArray(10).map(() => null);
+      const bindKey = (index, entity) => {
+        const oldindex = bindings.indexOf(entity);
+        oldindex !== -1 && (bindings[oldindex] = null);
+        bindings[index] = entity;
+      };
+      const uiUpdater = (entity, name, sprite, info) => {
+        interfaceFrame.redraw(
+          getInterface(controller, entity, name, sprite, info, bindings.indexOf(entity))[0]
+        );
+        const frame = sprite?.frame || avatarFrame;
+        const scale = frame.size.x > 40 ? 0.5 : 1;
+        avatarSprite.frame = frame;
+        avatarSprite.scale.set(scale);
+      };
+      ecs_default.process(
+        new Movement(ecs_default),
+        new Transformer(ecs_default),
+        new BaseProcessor(ecs_default, baseColoredFrames),
+        new Spawner(
+          ecs_default,
+          bountyFrames,
+          groundLayer,
+          levels,
+          map,
+          hunterColoredFrames,
+          hunterLayer
+        ),
+        new BaseAIProcessor(ecs_default),
+        new HunterTargetIntersectionProcessor(ecs_default),
+        new HunterTargetingSystem(ecs_default),
+        new HunterMovementProcessor(ecs_default),
+        new ExhaustProcessor(ecs_default, particleFrame, particleLayer),
+        new GunProcessor(ecs_default, bulletFrame, bulletLayer),
+        new BulletProcessor(ecs_default, damageFrame, particleLayer),
+        new RepairKitProcessor(ecs_default, healFrame, bulletLayer),
+        new AttractorProcessor(ecs_default),
+        new MineProcessor(ecs_default),
+        new SpaceUpdater(ecs_default),
+        new SelectUpdater(ecs_default, selectLayer, selectorFrame, selectorBaseFrame, uiUpdater)
+      );
+      ecs_default.sm = new SpaceManager();
+      ecs_default._spawns = spawns;
+      ecs_default._fractions = fractions;
+      camera.at.from(basesPoints[playerIndex]);
+      camera.to.set(0.5);
+      const speed = 3e3;
+      let direction = -PI2 / 4 - new vector_default().from(mapCenter).sub(basesPoints[playerIndex]).angle();
+      const selectSelector = ecs_default.select(Selector);
+      const baseInterfaceSelector = ecs_default.select(Base, Fraction, Selector, Player);
+      const hunterInterfaceSelector = ecs_default.select(Hunter, Fraction, Selector, Player);
+      const changeDestination = (destination) => {
+        const createTarget = (destination2) => {
+          if (baseInterfaceSelector.size() || hunterInterfaceSelector.size()) {
+            const [destinationPosition, destinationPlayer] = destination2.get(
+              Position,
+              Player
+            );
+            const position = new Position().from(destinationPosition);
+            const sprite = new Sprite2(selectorBaseFrame, {
+              tint: destinationPlayer ? 65280 : 16711680,
+              position
+            });
+            selectLayer.add(sprite);
+            ecs_default.create().add(
+              position,
+              sprite,
+              new Velocity(0, 0, 3),
+              new Transform(destinationTransform)
+            );
+          }
+        };
+        baseInterfaceSelector.iterate((entity, [base]) => {
+          base._changeDestination(destination || entity);
+          createTarget(destination || entity);
+        });
+        hunterInterfaceSelector.iterate((entity, [hunter]) => {
+          const hunterHome = hunter._home.get(Base);
+          hunterHome._changeDestination(destination || hunter._home);
+          createTarget(destination || hunter._home);
+        });
+      };
+      controller._callbacks._onKeyUp = (keyCode, shiftKey) => {
+        if (finished && keyCode === 82) {
+          location.reload();
+        }
+        if (keyCode === 66) {
+          changeDestination();
+        }
+        if (keyCode >= 48 && keyCode <= 57) {
+          const index = keyCode - 48;
+          if (shiftKey) {
+            baseInterfaceSelector.iterate((entity) => bindKey(index, entity));
+            hunterInterfaceSelector.iterate(
+              (entity, [hunter]) => bindKey(index, hunter._home)
+            );
+          } else {
+            if (bindings[index]) {
+              selectSelector.iterate((entity) => entity.remove(Selector));
+              bindings[index].add(new Selector());
+            }
+          }
+        }
+        baseInterfaceSelector.iterate((entity, [base]) => {
+          const index = keyCode === 77 ? 0 : keyCode === 72 ? 1 : keyCode === 76 ? 2 : -1;
+          index !== -1 && base._startUpgrade(entity, index);
+        });
+      };
+      view.addEventListener(
+        "mouseup",
+        (event) => {
+          const rightButton = !!event.button;
+          !rightButton && selectSelector.iterate((entity) => entity.remove(Selector));
+          const point = new vector_default(
+            (event.x - view.clientWidth / 2) * devicePixelRatio,
+            (event.y - view.clientHeight / 2) * devicePixelRatio
+          ).rotate(-direction).add(camera.at);
+          const candidats = [];
+          ecs_default.sm.get(point, tileSize, (entity) => {
+            if (rightButton && !entity.get(Base)) {
+              return;
+            }
+            const position = entity.get(Position);
+            candidats.push({ e: entity, p: position, d: point.distanceSq(position) });
+          });
+          candidats.sort((a2, b) => a2.d - b.d);
+          const candidat = candidats.find((c2) => c2.e.get(Base)) || candidats[0];
+          if (candidat) {
+            if (rightButton) {
+              changeDestination(candidat.e);
+            } else {
+              candidat.e.add(new Selector());
+            }
+          }
+        },
+        false
+      );
+      const resize = () => {
+        const mx = scene.width - minimapSize / 2 - uiMargin;
+        const my = minimapSize / 2 + uiMargin;
+        mapSprite.position.set(mx, my);
+        mapCoverSprite.position.set(mx, my);
+        interfaceSprite.position.set(uiMargin, scene.height - uiMargin);
+        avatarSprite.position.set(
+          uiMargin + uiPadding + uiAvatarRectSize / 2,
+          scene.height - uiMargin - uiPanelHeight + uiPadding + uiAvatarRectSize / 2
+        );
+      };
+      resize();
+      let minimapZoom = 1 / 2;
+      const finish = () => {
+        menuSprites.forEach((s) => {
+          s.visible = true;
+        });
+        const gameFinishFrame = smoothAtlas.frame(
+          win ? getGameTitle("V", "#6ffc03", true) : getGameTitle("X", "red", true)
+        );
+        const gameFinishSprite = new Sprite2(gameFinishFrame, {
+          position: bigMinimapPosition
+        });
+        menuLayer.add(gameFinishSprite);
+        const overlaySprite = new Sprite2(overlayFrame, {
+          position: bigMinimapPosition,
+          alpha: 0
+        });
+        overlayLayer.add(overlaySprite);
+        const transform = getAlphaTransform(5, 0, 0.8);
+        transform.end = null;
+        ecs_default.create().add(overlaySprite, new Transform(transform));
+      };
+      let last = 0;
+      const loop = () => {
+        if (!finished && playerSelector.size() < 1) {
+          finished = true;
+          finish();
+        }
+        if (!finished && playerSelector.size() === huntersSelector.size() + baseSelector.size()) {
+          finished = true;
+          win = true;
+          finish();
+        }
+        if (finished) {
+          resizeMenu();
+        }
+        const getNow = () => performance.now();
+        const now = getNow();
+        let delta = now - last || now;
+        if (delta > 100) {
+          delta = 20;
+        }
+        const secondsDelta = delta / 1e3;
+        ecs_default.update(secondsDelta / 1, getNow);
+        last = now;
+        const { _keys } = controller;
+        _keys[33] && (minimapZoom -= secondsDelta);
+        _keys[34] && (minimapZoom += secondsDelta);
+        minimapZoom = clamp(1 / 2, 1, minimapZoom);
+        _keys[81] && (direction += secondsDelta * 4);
+        _keys[69] && (direction -= secondsDelta * 4);
+        const vecDirection = new vector_default(Math.sin(direction), Math.cos(direction));
+        const vecStrafe = new vector_default(
+          Math.sin(direction + PI2 / 4),
+          Math.cos(direction + PI2 / 4)
+        );
+        const point = new vector_default();
+        (_keys[65] || _keys[37]) && point.sub(vecStrafe);
+        (_keys[68] || _keys[39]) && point.add(vecStrafe);
+        (_keys[87] || _keys[38]) && point.sub(vecDirection);
+        (_keys[83] || _keys[40]) && point.add(vecDirection);
+        const offset = point.length() ? point.norm().mul(speed * secondsDelta) : point;
+        const newPosition = offset.add(camera.at);
+        if (mapCenter.distanceSq(newPosition) < mapRadius * mapRadius) {
+          camera.at = newPosition;
+        }
+        camera.angle = direction;
+        const minimapVisibleSize = minimapZoom * mapSize;
+        const frame = minimapFrame.subframe(
+          camera.at.x / tileSize - minimapVisibleSize / 2 + minimapSize,
+          camera.at.y / tileSize - minimapVisibleSize / 2 + minimapSize,
+          minimapVisibleSize,
+          minimapVisibleSize
+        );
+        frame.size.set(minimapSize);
+        avatarSprite.rotation += secondsDelta / 2;
+        mapSprite.frame = frame;
+        mapSprite.rotation = direction;
+        mapCoverSprite.rotation = direction;
+        resize();
+        scene.layer(0).clear();
+        levels.forEach((_, level) => scene.layer(level + 1).clear());
+        const mx = Math.floor(camera.at.x / tileSize);
+        const my = Math.floor(camera.at.y / tileSize);
+        const dx = Math.ceil(view.width / tileSize / 2) + 1;
+        const dy = Math.ceil(view.height / tileSize / 2) + 1;
+        const dv = Math.ceil(Math.sqrt(dx * dx + dy * dy));
+        doubleFor(my - dv, my + dv, mx - dv, mx + dv, (x, y) => {
+          if (x >= 0 && y >= 0 && x < mapSize && y < mapSize) {
+            const { tile } = map[x + y * mapSize];
+            scene.add(tile._base);
+            tile._neighbours.forEach((sprite, level) => scene.layer(level + 1).add(sprite));
+          }
+        });
+        scene.render();
+        requestAnimationFrame(loop);
+      };
+      loop();
+    };
+  });
+})();
+
+/* store copy: give keyboard focus on click */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script></body></html>

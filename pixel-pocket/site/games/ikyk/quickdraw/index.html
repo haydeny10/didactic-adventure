@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- From IKYK Games by vipinganireddy, https://github.com/vipinganireddy/ikyk-games (MIT licence, see ../LICENSE.txt).
+     Split out of the single-page collection onto its own page. -->
+<title>quickdraw</title>
+<style>
+:root{--bg:#0b0716;--ink:#f6f3ff;--muted:rgba(246,243,255,.62);--dim:rgba(246,243,255,.45);--faint:rgba(246,243,255,.38);--line:rgba(255,255,255,.12);--cream:#fff6e6;--pink:#ff4d9d;--violet:#9b5cff;--cyan:#31e1ff;--lime:#8dff5a;--amber:#ffc23d;--coral:#ff7a4d;--x:#31e1ff;--o:#ff4d9d;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html{background:#0b0716;min-height:100%}
+body{margin:0;background:#0b0716;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;justify-content:center;padding:12px}
+button{font-family:inherit}
+
+  :root{--ink:#f6f3ff;--muted:rgba(246,243,255,.6);--line:rgba(255,255,255,.16);--sans:"Outfit",-apple-system,system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);font-family:var(--sans);padding:14px;-webkit-tap-highlight-color:transparent}
+  .wrap{width:100%;max-width:400px;text-align:center}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  h1{margin:0;font-size:18px;font-weight:800}
+  .hud{display:flex;gap:14px;font-family:var(--mono);font-weight:700;font-size:14px}
+  .pad{position:relative;height:250px;border-radius:20px;display:grid;place-items:center;
+    cursor:pointer;user-select:none;border:1px solid var(--line);
+    background:linear-gradient(160deg,rgba(155,92,255,.18),rgba(49,225,255,.12));
+    transition:background .12s}
+  .pad.wait{background:linear-gradient(160deg,rgba(255,77,110,.3),rgba(255,122,77,.2))}
+  .pad.go{background:linear-gradient(160deg,#8dff5a,#31c96b)}
+  .pad.early{background:linear-gradient(160deg,rgba(255,194,61,.35),rgba(255,122,77,.25))}
+  .pad .big{font-size:30px;font-weight:800;letter-spacing:-.02em}
+  .pad .sub{font-size:13px;color:rgba(255,255,255,.75);font-weight:600;margin-top:6px}
+  .pad.go .big,.pad.go .sub{color:#0d2a06}
+  .rounds{display:flex;gap:6px;justify-content:center;margin-top:14px}
+  .dot{width:26px;height:5px;border-radius:3px;background:rgba(255,255,255,.15)}
+  .dot.done{background:linear-gradient(90deg,#31e1ff,#8dff5a)}
+  .list{margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--muted);min-height:20px}
+  .hint{font-size:11px;color:var(--muted);font-weight:600;margin-top:10px}
+
+</style></head><body>
+<main class="wrap">
+  <header><h1>Reflex</h1><div class="hud"><span id="avg">—</span><span style="opacity:.6">best <span id="best">—</span></span></div></header>
+  <div class="pad" id="pad"><div><div class="big" id="big">Tap to start</div><div class="sub" id="sub">5 rounds · react when it turns green</div></div></div>
+  <div class="rounds" id="rounds"></div>
+  <div class="list" id="list"></div>
+  <p class="hint">Wait for green, then tap or press Space as fast as you can</p>
+</main>
+<script>
+(function(){
+
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const store=(()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');
+    return{get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}}}
+    catch(e){const m={};return{get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=v}}}})();
+  const ROUNDS=5;
+  let state='idle', round, times, greenAt, timer, best;
+  best=store.get('draw.best')||null;
+  $('best').textContent = best? best+'ms' : '—';
+
+  const dots=$('rounds');
+  function paintDots(){
+    dots.innerHTML='';
+    for(let i=0;i<ROUNDS;i++){
+      const d=document.createElement('div');
+      d.className='dot'+(i<times.length?' done':'');
+      dots.appendChild(d);
+    }
+  }
+
+  function begin(){
+    round=0; times=[]; $('list').textContent='';
+    paintDots(); next();
+  }
+
+  function next(){
+    if(times.length>=ROUNDS) return finish();
+    state='wait';
+    $('pad').className='pad wait';
+    $('big').textContent='Wait…';
+    $('sub').textContent='green in a moment';
+    clearTimeout(timer);
+    const delay=900+Math.random()*2600;
+    timer=setTimeout(()=>{
+      state='go'; greenAt=performance.now();
+      $('pad').className='pad go';
+      $('big').textContent='TAP!';
+      $('sub').textContent='';
+    }, delay);
+  }
+
+  function hit(){
+    if(state==='idle'||state==='done'){ begin(); return; }
+    if(state==='wait'){
+      // jumped the gun
+      clearTimeout(timer);
+      state='early';
+      $('pad').className='pad early';
+      $('big').textContent='Too early!';
+      $('sub').textContent='tap to try that round again';
+      state='earlyWait';
+      return;
+    }
+    if(state==='earlyWait'){ next(); return; }
+    if(state==='go'){
+      const ms=Math.round(performance.now()-greenAt);
+      times.push(ms);
+      paintDots();
+      $('list').textContent=times.join('ms · ')+'ms';
+      state='between';
+      $('pad').className='pad';
+      $('big').textContent=ms+'ms';
+      $('sub').textContent = times.length>=ROUNDS? 'tap for results' : 'tap for the next round';
+      return;
+    }
+    if(state==='between'){ next(); return; }
+  }
+
+  function finish(){
+    state='done';
+    const avg=Math.round(times.reduce((a,b)=>a+b,0)/times.length);
+    $('avg').textContent=avg+'ms';
+    $('pad').className='pad';
+    $('big').textContent=avg+'ms average';
+    let msg;
+    if(avg<220) msg='Lightning reflexes!';
+    else if(avg<280) msg='Very sharp.';
+    else if(avg<350) msg='Solid.';
+    else msg='Room to sharpen up.';
+    if(best===null||avg<best){ best=avg; store.set('draw.best',best); $('best').textContent=best+'ms'; msg='New best! '+msg; }
+    $('sub').textContent=msg+' Tap to go again.';
+  }
+
+  $('pad').addEventListener('pointerdown',e=>{ e.preventDefault(); hit(); });
+  window.addEventListener('keydown',e=>{ if(e.key===' '){ e.preventDefault(); hit(); } });
+  times=[]; paintDots();
+
+})();
+</script>
+</body></html>

@@ -1,0 +1,3820 @@
+<!doctype html><meta charset=utf-8>
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Elematter by Jack Rugile, js13k 2014 — MIT licence; jsfxr by Thomas Vian (Apache 2.0)
+-->
+
+<title>Elematter</title>
+
+	<style>/*==============================================================================
+
+General
+
+==============================================================================*/
+
+*,
+*:before,
+*:after {
+	-moz-box-sizing: border-box;
+	box-sizing: border-box;
+	transition-duration: 500ms;
+	transition-property: none;
+	-webkit-touch-callout: none;
+	-moz-user-select: none;
+	-moz-user-select: none;
+	user-select: none;
+}
+
+html,
+body {
+	height: 100%;
+}
+
+body {
+	background: #0c0c0c;
+	font-family: helvetica, sans-serif;
+	overflow: hidden;
+	
+}
+
+/*==============================================================================
+
+Game
+
+==============================================================================*/
+
+.g {
+	box-shadow: 0 0 0 20px #000, 0 0 0 21px #222;
+	left: 50%;
+	opacity: 0;
+	overflow: hidden;
+	pointer-events: none;
+	position: absolute;
+	transform: translate(-50%, -50%);
+	transition: opacity 500ms;
+	top: 50%;
+}
+
+.g.loaded {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.s {
+	bottom: 0;
+	left: 0;
+	position: absolute;
+	right: 0;
+	top: 0;
+}
+
+/*==============================================================================
+
+Play State - Tiles - Base
+
+==============================================================================*/
+
+.tile {
+	background: #222;
+	left: 0;
+	position: absolute;
+	top: 0;
+	transition-property: background;
+}
+
+.tile:hover {
+	background: #666;
+	transition-duration: 0ms;
+}
+
+/*==============================================================================
+
+Play State - Tiles - Path
+
+==============================================================================*/
+
+.tile.path {
+	background: #111;
+}
+
+.tile.path:hover {
+	cursor: not-allowed;
+}
+
+/*==============================================================================
+
+Play State - Buttons - General
+
+==============================================================================*/
+
+.row {
+	background: #000;
+	height: 40px;
+	left: 0;
+	position: absolute;
+	transform: translateZ(0);
+	width: 100%;
+	z-index: 200;
+}
+
+.top-row {
+	top: 0;
+}
+
+.bot-row {
+	bottom: 0;
+	padding-top: 1px;
+}
+
+.game-title {
+	background: #090909;
+	box-shadow: inset 0 0 0 1px hsla(0, 0%, 100%, 0.05);
+	color: #fff;
+	display: block;
+	float: left;
+	font-size: 15px;
+	font-weight: bold;
+	height: 39px;
+	line-height: 37px;
+	margin-right: 1px;
+	position: relative;
+	text-align: center;
+	text-shadow: 0 1px 1px #000;
+	width: 360px;
+}
+
+.game-title span {
+	color: hsla(0, 0%, 100%, 0.3);
+	font-size: 11px;
+	font-weight: normal;
+	margin-left: 10px;
+}
+
+.game-title:before {
+	background: linear-gradient(to bottom, transparent 0%, hsla(0, 0%, 100%, 0.075) 100%);
+	content: '';
+	height: 50%;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+
+.b {
+	background: #333;
+	box-shadow: inset 0 0 0 1px hsla(0, 0%, 100%, 0.15);
+	color: hsla(0, 0%, 100%, 0.6);
+	cursor: pointer;
+	display: block;
+	float: left;
+	font-size: 13px;
+	height: 39px;
+	line-height: 37px;
+	margin: 0 1px 0 0;
+	position: relative;
+	text-align: center;
+	text-shadow: 0 1px 1px #000;
+	transition-property:
+		background,
+		box-shadow,
+		color,
+		opacity
+	;
+}
+
+.b:before {
+	background: linear-gradient(to bottom, transparent 0%, hsla(0, 0%, 100%, 0.075) 100%);
+	content: '';
+	height: 50%;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+
+.b:hover {
+	background: #444;
+	color: #fff;
+	transition-duration: 0ms;
+}
+
+.s1 { width: 39px; }
+.s2 { width: 79px; }
+.s2:last-child { margin-right: 0; }
+.s3 { width: 119px; }
+.s4 { width: 159px; }
+.s4:last-child { width: 160px; margin-right: 0; }
+.s5 { width: 199px; };
+.s6 { width: 239px; }
+
+.b i {
+	display: inline-block;
+	font-size: 16px;
+	font-style: normal;
+	margin-right: 3px;
+}
+
+/*==============================================================================
+
+Play State - Buttons - Play/Pause
+
+==============================================================================*/
+
+.playing .b-play {
+	background: #222;
+	box-shadow:
+		inset 0 0 0 1px #333,
+		inset 0 0 10px hsla(0, 0%, 0%, 0.75)
+	;
+	color: #fff;
+}
+
+.playing .b-play:hover {
+	background: #333;
+}
+
+/*==============================================================================
+
+Play State - Buttons - Speed
+
+==============================================================================*/
+
+.x1 .b-x1,
+.x1 .b-x1:hover,
+.x2 .b-x2,
+.x2 .b-x2:hover,
+.x3 .b-x3,
+.x3 .b-x3:hover {
+	background: #222;
+	box-shadow:
+		inset 0 0 0 1px #333,
+		inset 0 0 10px hsla(0, 0%, 0%, 0.75)
+	;
+	color: #fff;
+	cursor: default;
+}
+
+/*==============================================================================
+
+Play State - Buttons - Send Next Early
+
+==============================================================================*/
+
+.b-send {
+	opacity: 0.25;
+}
+
+.playing .b-send:hover {
+	background: #444;
+	color: #fff;
+	cursor: pointer;
+}
+
+.b-send:hover,
+.no-more-waves.playing .b-send {
+	background: #333;
+	color: hsla(0, 0%, 100%, 0.6);
+	cursor: not-allowed;
+	opacity: 0.25;
+}
+
+.playing .b-send {
+	opacity: 1;
+}
+
+/*==============================================================================
+
+Play State - Labels and Displays
+
+==============================================================================*/
+
+.l,
+.d {
+	background: #090909;
+	box-shadow: inset 0 0 0 1px hsla(0, 0%, 100%, 0.05);
+	color: hsla(0, 0%, 100%, 0.6);
+	display: block;
+	float: left;
+	font-size: 13px;
+	height: 39px;
+	line-height: 37px;
+	margin: 0 1px 0 0;
+	position: relative;
+	text-align: center;
+	text-shadow: 0 1px 1px #000;
+	transition-property:
+		background,
+		box-shadow,
+		color
+	;
+}
+
+.l:before,
+.d:before {
+	background: linear-gradient(to bottom, transparent 0%, hsla(0, 0%, 100%, 0.075) 100%);
+	content: '';
+	height: 50%;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 100%;
+}
+
+.l i,
+.d i {
+	font-size: 16px;
+	font-style: normal;
+}
+
+.l {
+	background: #111;
+}
+
+.d {
+}
+
+.w {
+	margin: 0 2px;
+}
+
+.w-e {
+	color: hsl(120, 90%, 60%);
+}
+
+.w-w {
+	color: hsl(200, 90%, 60%);
+}
+
+.w-a {
+	color: hsl(60, 90%, 60%);
+}
+
+.w-f {
+	color: hsl(0, 90%, 60%);
+}
+
+/*==============================================================================
+
+Play State - Tower Select/Build Menu
+
+==============================================================================*/
+
+.build-menu-wrap,
+.tower-menu-wrap {
+	background: hsla(0, 0%, 10%, 0.6);
+	bottom: 0;
+	left: 0;
+	position: absolute;
+	right: 0;
+	top: 0;
+	visibility: hidden;
+	z-index: 200;
+}
+
+.build-menu-open .build-menu-wrap,
+.tower-menu-open .tower-menu-wrap {
+	visibility: visible;
+}
+
+.build-menu,
+.tower-menu {
+	cursor: default;
+	left: 0;
+	position: absolute;
+	top: 0;
+	width: 280px;
+}
+
+.build-buttons,
+.tower-buttons {
+	background: hsla(0, 0%, 0%, 0.75);
+	height: 80px;
+	position: relative;
+	width: 100%;
+}
+
+.build-buttons:before,
+.tower-buttons:before {
+	background: linear-gradient(to bottom, transparent 0%, hsla(0, 0%, 100%, 0.1) 100%);
+	content: '';
+	height: 50%;
+	left: 0;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+	width: 100%;
+	z-index: 2;
+}
+
+.build-button,
+.tower-button {
+	background: #fff;
+	border: 2px solid transparent;
+	box-shadow: inset 0 0 0 20px hsla(0, 0%, 100%, 0);
+	cursor: pointer;
+	height: 40px;
+	position: absolute;
+	top: 20px;
+	transition:
+		background 150ms,
+		border-color 150ms,
+		opacity 150ms
+	;
+	width: 40px;
+}
+
+.build-button:hover,
+.tower-button:hover {
+	border-color: #fff;
+	opacity: 0.75;
+}
+
+.build-d.anim {
+	background: hsla(0, 0%, 100%, 0.15);
+	border: 2px dashed #fff;
+	cursor: default;
+	-webkit-animation: pulse 500ms ease-in-out infinite alternate;
+	animation: pulse 500ms ease-in-out infinite alternate;
+}
+
+.build-d { background: #fff; }
+.build-e { background: hsl(120, 90%, 60%); }
+.build-w { background: hsl(200, 90%, 60%); }
+.build-a { background: hsl(60, 90%, 60%); }
+.build-f { background: hsl(0, 90%, 60%); }
+
+.no-b-e .build-e,
+.no-b-w .build-w,
+.no-b-a .build-a,
+.no-b-f .build-f,
+.no-b-e.hover-e .build-info > *,
+.no-b-w.hover-w .build-info > *,
+.no-b-a.hover-a .build-info > *,
+.no-b-f.hover-f .build-info > *,
+.no-upgrade .tower-button.upgrade,
+.no-upgrade.hover-tower-upgrade .tower-info > * {
+	cursor: not-allowed;
+	opacity: 0.2;
+}
+
+.no-upgrade.maxed-upgrade.hover-tower-upgrade .tower-info > * {
+	opacity: 1;
+}
+
+.pos-w .build-d { left: 20px; }
+.pos-w .build-e { left: 70px; }
+.pos-w .build-w { left: 120px; }
+.pos-w .build-a { left: 170px; }
+.pos-w .build-f { left: 220px; }
+
+.pos-e .build-d { left: 220px; }
+.pos-e .build-e { left: 20px; }
+.pos-e .build-w { left: 70px; }
+.pos-e .build-a { left: 120px; }
+.pos-e .build-f { left: 170px; }
+
+.build-info,
+.tower-info {
+	background: hsla(0, 0%, 0%, 0.75);
+	font-size: 13px;
+	height: 140px;
+	left: 0;
+	line-height: 1.7;
+	opacity: 0;
+	padding: 15px 20px;
+	pointer-events: none;
+	position: absolute;
+	transform: scale(0.75);
+	transition: 
+		opacity 150ms 150ms,
+		transform 150ms 150ms;
+	width: 100%;
+}
+
+.hover-build-button .build-info,
+.hover-tower-button .tower-info {
+	opacity: 1;
+	transform: scale(1);
+	transition-delay: 0ms;
+}
+
+.pos-n .build-info,
+.pos-n .tower-info {
+	top: 81px;
+}
+
+.pos-s .build-info,
+.pos-s .tower-info {
+	bottom: 81px;
+}
+
+.build-title,
+.tower-title {
+	border-bottom: 1px solid #333;
+	font-size: 16px;
+	font-weight: bold;
+	margin-bottom: 7px;
+	padding-bottom: 7px;
+}
+
+.build-title i,
+.tower-title i {
+	color: #fff;
+	font-style: normal;
+	margin-right: 14px;
+}
+
+.hover-e .build-type { color: hsl(120, 90%, 60%); }
+.hover-w .build-type { color: hsl(200, 90%, 60%); }
+.hover-a .build-type { color: hsl(60, 90%, 60%); }
+.hover-f .build-type { color: hsl(0, 90%, 60%); }
+
+.build-cost,
+.tower-cost {
+	color: #fff;
+}
+
+.build-stat,
+.tower-stat {
+	color: #aaa;
+}
+
+.build-stat strong,
+.tower-stat strong {
+	display: inline-block;
+	margin-right: 3px;
+	text-align: right;
+	width: 58px;
+}
+
+.build-mtr {
+	display: inline-block;
+	margin-right: 3px;
+	vertical-align: top;
+}
+
+.build-mtr span {
+	background: #444;
+	display: inline-block;
+	height: 12px;
+	margin-right: 1px;
+	position: relative;
+	top: 6px;
+	vertical-align: top;
+	width: 8px;
+}
+
+.hover-e .build-mtr span { background: hsl(120, 90%, 60%); }
+.hover-w .build-mtr span { background: hsl(200, 90%, 60%); }
+.hover-a .build-mtr span { background: hsl(60, 90%, 60%); }
+.hover-f .build-mtr span { background: hsl(0, 90%, 60%); }
+
+.dmg1 .build-dmg-wrap .build-mtr span:nth-child(2),
+.dmg1 .build-dmg-wrap .build-mtr span:nth-child(3),
+.rng1 .build-rng-wrap .build-mtr span:nth-child(2),
+.rng1 .build-rng-wrap .build-mtr span:nth-child(3),
+.rte1 .build-rte-wrap .build-mtr span:nth-child(2),
+.rte1 .build-rte-wrap .build-mtr span:nth-child(3),
+.dmg2 .build-dmg-wrap .build-mtr span:nth-child(3),
+.rng2 .build-rng-wrap .build-mtr span:nth-child(3),
+.rte2 .build-rte-wrap .build-mtr span:nth-child(3) { background: #444; }
+
+/*==============================================================================
+
+Play State - Tower Upgrade/Reclaim Menu
+
+==============================================================================*/
+
+.tower-button.highlight.anim {
+	background: hsla(0, 0%, 100%, 0.15);
+	border: 2px solid #fff;
+	cursor: default;
+	-webkit-animation: pulse 500ms ease-in-out infinite alternate;
+	animation: pulse 500ms ease-in-out infinite alternate;
+}
+
+.t-menu-e .tower-button.highlight { border-color: hsl(120, 90%, 60%); }
+.t-menu-w .tower-button.highlight { border-color: hsl(200, 90%, 60%); }
+.t-menu-a .tower-button.highlight { border-color: hsl(60, 90%, 60%); }
+.t-menu-f .tower-button.highlight { border-color: hsl(0, 90%, 60%); }
+
+.tower-button.upgrade {
+}
+
+.t-menu-e .tower-button.upgrade { background: hsl(120, 90%, 60%); }
+.t-menu-w .tower-button.upgrade { background: hsl(200, 90%, 60%); }
+.t-menu-a .tower-button.upgrade { background: hsl(60, 90%, 60%); }
+.t-menu-f .tower-button.upgrade { background: hsl(0, 90%, 60%); }
+
+.tower-button.reclaim {
+	background: #444;
+}
+
+.tower-button .icon {
+	bottom: 0;
+	height: 22px;
+	left: 0;
+	margin: auto;
+	pointer-events: none;
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: 20px;
+}
+
+.tower-button.reclaim .icon {
+	transform: rotate(180deg);
+}
+
+.tower-button .icon div {
+	border-color: transparent;
+	border-style: solid;
+	left: 50%;
+	position: absolute;
+}
+
+.tower-button .icon div:nth-child(1),
+.tower-button .icon div:nth-child(3),
+.tower-button .icon div:nth-child(5) {
+	border-width: 10px;
+	margin-left: -10px;
+}
+
+.tower-button .icon div:nth-child(2),
+.tower-button .icon div:nth-child(4),
+.tower-button .icon div:nth-child(6) {
+	border-bottom-color: #444;
+	border-width: 5px;
+	margin-left: -5px;
+}
+
+.tower-button .icon div:nth-child(1) { border-bottom-color: hsla(0, 0%, 0%, 0.8); top: -10px; }
+.tower-button .icon div:nth-child(2) { top: 0; }
+.tower-button .icon div:nth-child(3) { border-bottom-color: hsla(0, 0%, 0%, 0.55); top: -4px; }
+.tower-button .icon div:nth-child(4) { top: 6px; }
+.tower-button .icon div:nth-child(5) { border-bottom-color: hsla(0, 0%, 0%, 0.3); top: 2px; }
+.tower-button .icon div:nth-child(6) { top: 12px; }
+
+.t-menu-e .tower-button.upgrade .icon div:nth-child(2),
+.t-menu-e .tower-button.upgrade .icon div:nth-child(4),
+.t-menu-e .tower-button.upgrade .icon div:nth-child(6) {
+	border-bottom-color: hsl(120, 90%, 60%);
+}
+
+.t-menu-w .tower-button.upgrade .icon div:nth-child(2),
+.t-menu-w .tower-button.upgrade .icon div:nth-child(4),
+.t-menu-w .tower-button.upgrade .icon div:nth-child(6) {
+	border-bottom-color: hsl(200, 90%, 60%);
+}
+
+.t-menu-a .tower-button.upgrade .icon div:nth-child(2),
+.t-menu-a .tower-button.upgrade .icon div:nth-child(4),
+.t-menu-a .tower-button.upgrade .icon div:nth-child(6) {
+	border-bottom-color: hsl(60, 90%, 60%);
+}
+
+.t-menu-f .tower-button.upgrade .icon div:nth-child(2),
+.t-menu-f .tower-button.upgrade .icon div:nth-child(4),
+.t-menu-f .tower-button.upgrade .icon div:nth-child(6) {
+	border-bottom-color: hsl(0, 90%, 60%);
+}
+
+.pos-w .tower-button.highlight { left: 20px; }
+.pos-w .tower-button.upgrade   { left: 70px; }
+.pos-w .tower-button.reclaim   { left: 120px; }
+
+.pos-e .tower-button.highlight { left: 220px; }
+.pos-e .tower-button.upgrade   { left: 120px; }
+.pos-e .tower-button.reclaim   { left: 170px; }
+
+.t-menu-e .tower-label { color: hsl(120, 90%, 60%); }
+.t-menu-w .tower-label { color: hsl(200, 90%, 60%); }
+.t-menu-a .tower-label { color: hsl(60, 90%, 60%); }
+.t-menu-f .tower-label { color: hsl(0, 90%, 60%); }
+
+.tower-stat i {
+	color: #fff;
+	font-style: normal;
+}
+
+.hover-tower-reclaim .tower-stat i,
+.hover-tower-reclaim .tower-stat span:last-child {
+	display: none;
+}
+
+.t-menu-e .tower-stat span:last-child { color: hsl(120, 90%, 60%); }
+.t-menu-w .tower-stat span:last-child { color: hsl(200, 90%, 60%); }
+.t-menu-a .tower-stat span:last-child { color: hsl(60, 90%, 60%); }
+.t-menu-f .tower-stat span:last-child { color: hsl(0, 90%, 60%); }
+
+/*==============================================================================
+
+Towers
+
+==============================================================================*/
+
+.t-wrap,
+.t-wrap div {
+	position: absolute;
+}
+
+.t-tower,
+.t-slab,
+.t-base,
+.t-core {
+	bottom: 0;
+	left: 0;
+	right: 0;
+	top: 0;
+}
+
+.t-wrap {
+	height: 40px;
+	transition: background 300ms;
+	width: 40px;
+	z-index: 100;
+}
+
+.t-wrap:before,
+.t-wrap:after {
+	content: '';
+	opacity: 0;
+	right: 0;
+	position: absolute;
+	top: 0;
+	transition: opacity 400ms;
+}
+
+.t-wrap.upgradable:before,
+.t-wrap.upgradable:after {
+	background: #fff;
+	opacity: 1;
+}
+
+.t-wrap:before {
+	height: 2px;
+	top: 3px;
+	width: 8px;
+}
+
+.t-wrap:after {
+	height: 8px;
+	right: 3px;
+	width: 2px;
+}
+
+.t-wrap.targeting {
+	background: hsla(0, 0%, 100%, 0.2);
+}
+
+.t-wrap:hover {
+	transition-duration: 0ms;
+	z-index: 101;
+}
+
+	.t-wrap.t-type-e:hover { background: hsla(120, 50%, 50%, 0.2); }
+	.t-wrap.t-type-w:hover { background: hsla(200, 50%, 50%, 0.2); }
+	.t-wrap.t-type-a:hover { background: hsla(60, 50%, 50%, 0.2); }
+	.t-wrap.t-type-f:hover { background: hsla(0, 50%, 50%, 0.2); }
+
+.t-tower {
+	cursor: pointer;
+	height: 28px;
+	margin: auto;
+	width: 28px;
+}
+
+.t-range {
+	border: 2px solid transparent;
+	border-radius: 100%;
+	left: 50%;
+	opacity: 0;
+	pointer-events: none;
+	top: 50%;
+	transform: translate(-50%, -50%) scale(0.5);
+	transition: all 150ms ease-in-out;
+	z-index: 1;
+}
+
+	.t-type-e .t-range {
+		background: hsla(120, 100%, 90%, 0.1);
+		border-color: hsla(120, 100%, 70%, 0.3);
+	}
+	.t-type-w .t-range {
+		background: hsla(200, 100%, 90%, 0.1);
+		border-color: hsla(200, 100%, 70%, 0.3);
+	}
+	.t-type-a .t-range {
+		background: hsla(60, 100%, 90%, 0.1);
+		border-color: hsla(60, 100%, 70%, 0.3);
+	}
+	.t-type-f .t-range {
+		background: hsla(0, 100%, 90%, 0.1);
+		border-color: hsla(0, 100%, 70%, 0.3);
+	}
+
+.t-wrap.selected .t-range,
+.t-wrap:hover .t-range {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+	/*transition-duration: 0ms;*/
+}
+
+.t-slab {
+	background: #121;
+	border: 1px solid transparent;
+}
+
+	.t-type-e .t-slab {
+		background: hsl(120, 50%, 10%);
+		border-color: hsl(120, 60%, 30%);
+	}
+	.t-type-w .t-slab {
+		background: hsl(200, 50%, 10%);
+		border-color: hsl(200, 60%, 30%);
+	}
+	.t-type-a .t-slab {
+		background: hsl(60, 50%, 10%);
+		border-color: hsl(60, 60%, 30%);
+	}
+	.t-type-f .t-slab {
+		background: hsl(0, 50%, 10%);
+		border-color: hsl(0, 60%, 30%);
+	}
+
+.t-base {
+	border: 4px solid #111;
+	border-radius: 50%;
+}
+
+	.t-type-e .t-base {
+		background: hsl(120, 40%, 30%);
+		box-shadow: 0 0 0 1px hsl(120, 40%, 30%);
+	}
+	.t-type-w .t-base {
+		background: hsl(200, 40%, 30%);
+		box-shadow: 0 0 0 1px hsl(200, 40%, 30%);
+	}
+	.t-type-a .t-base {
+		background: hsl(60, 40%, 30%);
+		box-shadow: 0 0 0 1px hsl(60, 40%, 30%);
+	}
+	.t-type-f .t-base {
+		background: hsl(0, 40%, 30%);
+		box-shadow: 0 0 0 1px hsl(0, 40%, 30%);
+	}
+
+.t-turret {
+	background: #6c6;
+	height: 50%;
+	left: 0;
+	top: 0;
+	transform-origin: 100% 100%;
+	width: 50%;
+}
+
+	.t-type-e .t-turret { background: hsl(120, 70%, 70%); }
+	.t-type-w .t-turret { background: hsl(200, 70%, 70%); }
+	.t-type-a .t-turret { background: hsl(60, 70%, 70%); }
+	.t-type-f .t-turret { background: hsl(0, 70%, 70%); }
+
+.t-core {
+	border-radius: 50%;
+	margin: auto;
+}
+
+	.t-type-e .t-core {
+		background: hsl(120, 100%, 70%);
+	}
+	.t-type-w .t-core {
+		background: hsl(200, 100%, 70%);
+	}
+	.t-type-a .t-core {
+		background: hsl(60, 100%, 70%);
+	}
+	.t-type-f .t-core {
+		background: hsl(0, 100%, 70%);
+	}
+
+.t-lvl-bar {
+	background: hsla(0, 0%, 100%, 0.25);
+	bottom: 0;
+	height: 2px;
+	width: 12px;
+}
+
+.t-lvl-bar-0 { left: 0px; }
+.t-lvl-bar-1 { left: 13px; width: 13px; }
+.t-lvl-bar-2 { left: 27px;}
+
+.t-type-e.t-lvl-0 .t-lvl-bar-0,
+.t-type-e.t-lvl-1 .t-lvl-bar-0,
+.t-type-e.t-lvl-1 .t-lvl-bar-1,
+.t-type-e.t-lvl-2 .t-lvl-bar-0,
+.t-type-e.t-lvl-2 .t-lvl-bar-1,
+.t-type-e.t-lvl-2 .t-lvl-bar-2 { background: hsl(120, 80%, 60%); }
+
+.t-type-w.t-lvl-0 .t-lvl-bar-0,
+.t-type-w.t-lvl-1 .t-lvl-bar-0,
+.t-type-w.t-lvl-1 .t-lvl-bar-1,
+.t-type-w.t-lvl-2 .t-lvl-bar-0,
+.t-type-w.t-lvl-2 .t-lvl-bar-1,
+.t-type-w.t-lvl-2 .t-lvl-bar-2 { background: hsl(200, 80%, 60%); }
+
+.t-type-a.t-lvl-0 .t-lvl-bar-0,
+.t-type-a.t-lvl-1 .t-lvl-bar-0,
+.t-type-a.t-lvl-1 .t-lvl-bar-1,
+.t-type-a.t-lvl-2 .t-lvl-bar-0,
+.t-type-a.t-lvl-2 .t-lvl-bar-1,
+.t-type-a.t-lvl-2 .t-lvl-bar-2 { background: hsl(60, 80%, 60%); }
+
+.t-type-f.t-lvl-0 .t-lvl-bar-0,
+.t-type-f.t-lvl-1 .t-lvl-bar-0,
+.t-type-f.t-lvl-1 .t-lvl-bar-1,
+.t-type-f.t-lvl-2 .t-lvl-bar-0,
+.t-type-f.t-lvl-2 .t-lvl-bar-1,
+.t-type-f.t-lvl-2 .t-lvl-bar-2 { background: hsl(0, 80%, 60%); }
+
+/*==============================================================================
+
+Enemies
+
+==============================================================================*/
+
+.enemy {
+	border-style: solid;
+	border-width: 4px;
+	left: 0;
+	pointer-events: none;
+	position: absolute;
+	top: 0;
+	transition:
+		box-shadow 100ms,
+		opacity 100ms
+	;
+	z-index: 100;
+}
+
+.enemy.slow {
+	box-shadow: 0 0 0 8px hsla(200, 100%, 30%, 0.5);
+	opacity: 0.5;
+}
+
+.hp {
+	border: 1px solid hsla(0, 0%, 100%, 0.5);
+	border-top: none;
+	border-right: none;
+	height: 300%;
+	left: -8px;
+	position: absolute;
+	bottom: -8px;
+	width: 300%;
+	z-index: 5
+}
+
+.enemy.boss .hp {
+	left: -10px;
+	bottom: -10px;
+}
+
+.enemy.type-e .hp {	border-color: hsl(120, 100%, 80%); }
+.enemy.type-w .hp {	border-color: hsl(200, 100%, 80%); }
+.enemy.type-a .hp {	border-color: hsl(60, 100%, 80%); }
+.enemy.type-f .hp {	border-color: hsl(0, 100%, 80%); }
+
+.hl {
+	border: 1px solid #fff;
+	border-bottom: none;
+	border-left: none;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	position: absolute;
+	top: 0;
+}
+
+.enemy.boss {
+	border-width: 6px;
+}
+
+.enemy.type-e {
+	border-color: hsl(120, 80%, 60%);
+	border-top-color: hsl(120, 70%, 15%);
+	border-right-color: hsl(120, 70%, 15%);
+}
+
+.enemy.type-w {
+	border-color: hsl(200, 80%, 60%);
+	border-top-color: hsl(200, 70%, 15%);
+	border-right-color: hsl(200, 70%, 15%);
+}
+
+.enemy.type-a {
+	border-color: hsl(60, 80%, 60%);
+	border-top-color: hsl(60, 70%, 15%);
+	border-right-color: hsl(60, 70%, 15%);
+}
+
+.enemy.type-f {
+	border-color: hsl(0, 80%, 60%);
+	border-top-color: hsl(0, 70%, 15%);
+	border-right-color: hsl(0, 70%, 15%);
+}
+
+.enemy.type-e .hl { border-color: hsl(120, 80%, 60%); }
+.enemy.type-w .hl { border-color: hsl(200, 80%, 60%); }
+.enemy.type-a .hl { border-color: hsl(60, 80%, 60%); }
+.enemy.type-f .hl { border-color: hsl(0, 80%, 60%); }
+
+.enemy.boss:before {
+	border: 2px solid transparent;
+	border-left: none;
+	border-bottom: none;
+	border-radius: 100%;
+	bottom: -18px;
+	content: '';
+	left: -18px;
+	right: -18px;
+	position: absolute;
+	top: -18px;
+}
+
+.enemy.type-e:before { border-color: hsl(120, 80%, 60%); }
+.enemy.type-w:before { border-color: hsl(200, 80%, 60%); }
+.enemy.type-a:before { border-color: hsl(60, 80%, 60%); }
+.enemy.type-f:before { border-color: hsl(0, 80%, 60%); }
+
+.enemy:after {
+	background: hsla(0, 0%, 100%, 0.5);
+	bottom: -4px;
+	content: '';
+	left: -4px;
+	right: -4px;
+	opacity: 0;
+	position: absolute;
+	top: -4px;
+	transition: opacity 300ms ease-out;
+}
+
+.enemy.boss:after {
+	bottom: -6px;
+	left: -6px;
+	right: -6px;
+	top: -6px;
+}
+
+.enemy.hit:after {
+	opacity: 1;
+	transition-duration: 0ms;
+}
+
+.enemy.type-e:after {
+	box-shadow: 0 0 0 4px hsl(120, 100%, 80%);
+}
+
+.enemy.type-w:after {
+	box-shadow: 0 0 0 4px hsl(200, 100%, 80%);
+}
+
+.enemy.type-a:after {
+	box-shadow: 0 0 0 4px hsl(60, 100%, 80%);
+}
+
+.enemy.type-f:after {
+	box-shadow: 0 0 0 4px hsl(0, 100%, 80%);
+}
+
+/*==============================================================================
+
+Bullets
+
+==============================================================================*/
+
+.bullet {
+	border-radius: 10px 10px 10px 0;
+	left: 0;
+	position: absolute;
+	top: 0;
+	z-index: 150;
+}
+
+.bullet.type-e {
+	background: hsl(120, 100%, 80%);
+}
+
+.bullet.type-w {
+	background: hsl(200, 100%, 80%);
+}
+
+.bullet.type-a {
+	background: hsl(60, 100%, 80%);
+}
+
+.bullet.type-f {
+	background: hsl(0, 100%, 80%);
+}
+
+/*==============================================================================
+
+Keyframes
+
+==============================================================================*/
+
+@-webkit-keyframes pulse {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes pulse {
+	to {
+		opacity: 0;
+	}
+}</style>
+
+<!--==============================================================================
+Game Element
+===============================================================================-->
+<div class="g x1">
+	<!--==============================================================================
+	Play State
+	===============================================================================-->
+	<div class="s s-play">
+		<!--==============================================================================
+		UI Top Row
+		===============================================================================-->
+		<div class="row top-row">
+			<div class="game-title">Elematter <span>by Jack Rugile for js13kGames</span></div>
+			<a class="b b-play s5"><i>&rtrif;</i>Play</a>
+			<a class="b b-x1 s2">&times;1</a>
+			<a class="b b-x2 s2">&times;2</a>
+			<a class="b b-x3 s2">&times;3</a>
+		</div>
+		<!--==============================================================================
+		UI Bottom Row
+		===============================================================================-->
+		<div class="row bot-row">
+			<div class="l s1"><i>&hearts;</i></div>
+			<div class="d d-lives s2"> </div>
+			<div class="l s1"><i>&there4;</i></div>
+			<div class="d d-fragments s2"> </div>
+			<div class="l s2">Wave</div>
+			<div class="d d-wave s2"> </div>
+			<div class="l s2">Next</div>
+			<div class="d d-next s4">
+				&times;<span class="w w-e"> </span>
+				&times;<span class="w w-w"> </span>
+				&times;<span class="w w-a"> </span>
+				&times;<span class="w w-f"> </span>
+			</div>
+			<a class="b b-send s4"><i>&raquo;</i>Send Next +<span class="send"> </span> <i>&there4;</i></a>
+		</div>
+		<!--==============================================================================
+		Tower Select/Build Menu
+		===============================================================================-->
+		<div class="build-menu-wrap">
+			<div class="build-menu">
+				<div class="build-buttons">
+					<a class="build-button build-d"></a>
+					<a class="build-button build-e" data-type="e"></a>
+					<a class="build-button build-w" data-type="w"></a>
+					<a class="build-button build-a" data-type="a"></a>
+					<a class="build-button build-f" data-type="f"></a>
+				</div>
+				<div class="build-info">
+					<div class="build-title">
+						<span class="build-cost"> </span> <i>&there4;</i>
+						<span class="build-type"> </span>
+					</div>
+					<div class="build-stat build-dmg-wrap">
+						<strong>Damage:</strong> <span class="build-mtr"><span></span><span></span><span></span></span> <span class="build-dmg"> </span>
+					</div>
+					<div class="build-stat build-rng-wrap">
+						<strong>Range:</strong> <span class="build-mtr"><span></span><span></span><span></span></span> <span class="build-rng"> </span>
+					</div>
+					<div class="build-stat build-rte-wrap">
+						<strong>Rate:</strong> <span class="build-mtr"><span></span><span></span><span></span></span> <span class="build-rte"> </span>
+					</div>
+				</div>
+			</div>
+		</div>
+		<!--==============================================================================
+		Tower Upgrade/Reclaim Menu
+		===============================================================================-->
+		<div class="tower-menu-wrap">
+			<div class="tower-menu">
+				<div class="tower-buttons">
+					<a class="tower-button highlight anim"></a>
+					<a class="tower-button upgrade" data-action="upgrade">
+						<div class="icon">
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+						</div>
+					</a>
+					<a class="tower-button reclaim" data-action="reclaim">
+						<div class="icon">
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+							<div></div>
+						</div>
+					</a>
+				</div>
+				<div class="tower-info">
+					<div class="tower-title">
+						<span class="tower-cost"> </span> <i>&there4;</i>
+						<span class="tower-label"> </span>
+					</div>
+					<div class="tower-stat tower-dmg-wrap">
+						<strong>Damage:</strong> <span class="tower-dmg"> </span> <i>&raquo;</i> <span class="tower-dmg-next"> </span>
+					</div>
+					<div class="tower-stat tower-rng-wrap">
+						<strong>Range:</strong> <span class="tower-rng"> </span> <i>&raquo;</i> <span class="tower-rng-next"> </span>
+					</div>
+					<div class="tower-stat tower-rte-wrap">
+						<strong>Rate:</strong> <span class="tower-rte"> </span> <i>&raquo;</i> <span class="tower-rte-next"> </span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+	<script>
+/**
+ * SfxrParams
+ *
+ * Copyright 2010 Thomas Vian
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @author Thomas Vian
+ */
+/** @constructor */
+function SfxrParams() {
+  //--------------------------------------------------------------------------
+  //
+  //  Settings String Methods
+  //
+  //--------------------------------------------------------------------------
+
+  /**
+   * Parses a settings array into the parameters
+   * @param array Array of the settings values, where elements 0 - 23 are
+   *                a: waveType
+   *                b: attackTime
+   *                c: sustainTime
+   *                d: sustainPunch
+   *                e: decayTime
+   *                f: startFrequency
+   *                g: minFrequency
+   *                h: slide
+   *                i: deltaSlide
+   *                j: vibratoDepth
+   *                k: vibratoSpeed
+   *                l: changeAmount
+   *                m: changeSpeed
+   *                n: squareDuty
+   *                o: dutySweep
+   *                p: repeatSpeed
+   *                q: phaserOffset
+   *                r: phaserSweep
+   *                s: lpFilterCutoff
+   *                t: lpFilterCutoffSweep
+   *                u: lpFilterResonance
+   *                v: hpFilterCutoff
+   *                w: hpFilterCutoffSweep
+   *                x: masterVolume
+   * @return If the string successfully parsed
+   */
+  this.setSettings = function(values)
+  {
+    for ( var i = 0; i < 24; i++ )
+    {
+      this[String.fromCharCode( 97 + i )] = values[i] || 0;
+    }
+
+    // I moved this here from the reset(true) function
+    if (this['c'] < .01) {
+      this['c'] = .01;
+    }
+
+    var totalTime = this['b'] + this['c'] + this['e'];
+    if (totalTime < .18) {
+      var multiplier = .18 / totalTime;
+      this['b']  *= multiplier;
+      this['c'] *= multiplier;
+      this['e']   *= multiplier;
+    }
+  }
+}
+
+/**
+ * SfxrSynth
+ *
+ * Copyright 2010 Thomas Vian
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *
+ * @author Thomas Vian
+ */
+/** @constructor */
+function SfxrSynth() {
+  // All variables are kept alive through function closures
+
+  //--------------------------------------------------------------------------
+  //
+  //  Sound Parameters
+  //
+  //--------------------------------------------------------------------------
+
+  this._params = new SfxrParams();  // Params instance
+
+  //--------------------------------------------------------------------------
+  //
+  //  Synth Variables
+  //
+  //--------------------------------------------------------------------------
+
+  var _envelopeLength0, // Length of the attack stage
+      _envelopeLength1, // Length of the sustain stage
+      _envelopeLength2, // Length of the decay stage
+
+      _period,          // Period of the wave
+      _maxPeriod,       // Maximum period before sound stops (from minFrequency)
+
+      _slide,           // Note slide
+      _deltaSlide,      // Change in slide
+
+      _changeAmount,    // Amount to change the note by
+      _changeTime,      // Counter for the note change
+      _changeLimit,     // Once the time reaches this limit, the note changes
+
+      _squareDuty,      // Offset of center switching point in the square wave
+      _dutySweep;       // Amount to change the duty by
+
+  //--------------------------------------------------------------------------
+  //
+  //  Synth Methods
+  //
+  //--------------------------------------------------------------------------
+
+  /**
+   * Resets the runing variables from the params
+   * Used once at the start (total reset) and for the repeat effect (partial reset)
+   */
+  this.reset = function() {
+    // Shorter reference
+    var p = this._params;
+
+    _period       = 100 / (p['f'] * p['f'] + .001);
+    _maxPeriod    = 100 / (p['g']   * p['g']   + .001);
+
+    _slide        = 1 - p['h'] * p['h'] * p['h'] * .01;
+    _deltaSlide   = -p['i'] * p['i'] * p['i'] * .000001;
+
+    if (!p['a']) {
+      _squareDuty = .5 - p['n'] / 2;
+      _dutySweep  = -p['o'] * .00005;
+    }
+
+    _changeAmount =  1 + p['l'] * p['l'] * (p['l'] > 0 ? -.9 : 10);
+    _changeTime   = 0;
+    _changeLimit  = p['m'] == 1 ? 0 : (1 - p['m']) * (1 - p['m']) * 20000 + 32;
+  }
+
+  // I split the reset() function into two functions for better readability
+  this.totalReset = function() {
+    this.reset();
+
+    // Shorter reference
+    var p = this._params;
+
+    // Calculating the length is all that remained here, everything else moved somewhere
+    _envelopeLength0 = p['b']  * p['b']  * 100000;
+    _envelopeLength1 = p['c'] * p['c'] * 100000;
+    _envelopeLength2 = p['e']   * p['e']   * 100000 + 12;
+    // Full length of the volume envelop (and therefore sound)
+    // Make sure the length can be divided by 3 so we will not need the padding "==" after base64 encode
+    return ((_envelopeLength0 + _envelopeLength1 + _envelopeLength2) / 3 | 0) * 3;
+  }
+
+  /**
+   * Writes the wave to the supplied buffer ByteArray
+   * @param buffer A ByteArray to write the wave to
+   * @return If the wave is finished
+   */
+  this.synthWave = function(buffer, length) {
+    // Shorter reference
+    var p = this._params;
+
+    // If the filters are active
+    var _filters = p['s'] != 1 || p['v'],
+        // Cutoff multiplier which adjusts the amount the wave position can move
+        _hpFilterCutoff = p['v'] * p['v'] * .1,
+        // Speed of the high-pass cutoff multiplier
+        _hpFilterDeltaCutoff = 1 + p['w'] * .0003,
+        // Cutoff multiplier which adjusts the amount the wave position can move
+        _lpFilterCutoff = p['s'] * p['s'] * p['s'] * .1,
+        // Speed of the low-pass cutoff multiplier
+        _lpFilterDeltaCutoff = 1 + p['t'] * .0001,
+        // If the low pass filter is active
+        _lpFilterOn = p['s'] != 1,
+        // masterVolume * masterVolume (for quick calculations)
+        _masterVolume = p['x'] * p['x'],
+        // Minimum frequency before stopping
+        _minFreqency = p['g'],
+        // If the phaser is active
+        _phaser = p['q'] || p['r'],
+        // Change in phase offset
+        _phaserDeltaOffset = p['r'] * p['r'] * p['r'] * .2,
+        // Phase offset for phaser effect
+        _phaserOffset = p['q'] * p['q'] * (p['q'] < 0 ? -1020 : 1020),
+        // Once the time reaches this limit, some of the    iables are reset
+        _repeatLimit = p['p'] ? ((1 - p['p']) * (1 - p['p']) * 20000 | 0) + 32 : 0,
+        // The punch factor (louder at begining of sustain)
+        _sustainPunch = p['d'],
+        // Amount to change the period of the wave by at the peak of the vibrato wave
+        _vibratoAmplitude = p['j'] / 2,
+        // Speed at which the vibrato phase moves
+        _vibratoSpeed = p['k'] * p['k'] * .01,
+        // The type of wave to generate
+        _waveType = p['a'];
+
+    var _envelopeLength      = _envelopeLength0,     // Length of the current envelope stage
+        _envelopeOverLength0 = 1 / _envelopeLength0, // (for quick calculations)
+        _envelopeOverLength1 = 1 / _envelopeLength1, // (for quick calculations)
+        _envelopeOverLength2 = 1 / _envelopeLength2; // (for quick calculations)
+
+    // Damping muliplier which restricts how fast the wave position can move
+    var _lpFilterDamping = 5 / (1 + p['u'] * p['u'] * 20) * (.01 + _lpFilterCutoff);
+    if (_lpFilterDamping > .8) {
+      _lpFilterDamping = .8;
+    }
+    _lpFilterDamping = 1 - _lpFilterDamping;
+
+    var _finished = false,     // If the sound has finished
+        _envelopeStage    = 0, // Current stage of the envelope (attack, sustain, decay, end)
+        _envelopeTime     = 0, // Current time through current enelope stage
+        _envelopeVolume   = 0, // Current volume of the envelope
+        _hpFilterPos      = 0, // Adjusted wave position after high-pass filter
+        _lpFilterDeltaPos = 0, // Change in low-pass wave position, as allowed by the cutoff and damping
+        _lpFilterOldPos,       // Previous low-pass wave position
+        _lpFilterPos      = 0, // Adjusted wave position after low-pass filter
+        _periodTemp,           // Period modified by vibrato
+        _phase            = 0, // Phase through the wave
+        _phaserInt,            // Integer phaser offset, for bit maths
+        _phaserPos        = 0, // Position through the phaser buffer
+        _pos,                  // Phase expresed as a Number from 0-1, used for fast sin approx
+        _repeatTime       = 0, // Counter for the repeats
+        _sample,               // Sub-sample calculated 8 times per actual sample, averaged out to get the super sample
+        _superSample,          // Actual sample writen to the wave
+        _vibratoPhase     = 0; // Phase through the vibrato sine wave
+
+    // Buffer of wave values used to create the out of phase second wave
+    var _phaserBuffer = new Array(1024),
+        // Buffer of random values used to generate noise
+        _noiseBuffer  = new Array(32);
+    for (var i = _phaserBuffer.length; i--; ) {
+      _phaserBuffer[i] = 0;
+    }
+    for (var i = _noiseBuffer.length; i--; ) {
+      _noiseBuffer[i] = Math.random() * 2 - 1;
+    }
+
+    for (var i = 0; i < length; i++) {
+      if (_finished) {
+        return i;
+      }
+
+      // Repeats every _repeatLimit times, partially resetting the sound parameters
+      if (_repeatLimit) {
+        if (++_repeatTime >= _repeatLimit) {
+          _repeatTime = 0;
+          this.reset();
+        }
+      }
+
+      // If _changeLimit is reached, shifts the pitch
+      if (_changeLimit) {
+        if (++_changeTime >= _changeLimit) {
+          _changeLimit = 0;
+          _period *= _changeAmount;
+        }
+      }
+
+      // Acccelerate and apply slide
+      _slide += _deltaSlide;
+      _period *= _slide;
+
+      // Checks for frequency getting too low, and stops the sound if a minFrequency was set
+      if (_period > _maxPeriod) {
+        _period = _maxPeriod;
+        if (_minFreqency > 0) {
+          _finished = true;
+        }
+      }
+
+      _periodTemp = _period;
+
+      // Applies the vibrato effect
+      if (_vibratoAmplitude > 0) {
+        _vibratoPhase += _vibratoSpeed;
+        _periodTemp *= 1 + Math.sin(_vibratoPhase) * _vibratoAmplitude;
+      }
+
+      _periodTemp |= 0;
+      if (_periodTemp < 8) {
+        _periodTemp = 8;
+      }
+
+      // Sweeps the square duty
+      if (!_waveType) {
+        _squareDuty += _dutySweep;
+        if (_squareDuty < 0) {
+          _squareDuty = 0;
+        } else if (_squareDuty > .5) {
+          _squareDuty = .5;
+        }
+      }
+
+      // Moves through the different stages of the volume envelope
+      if (++_envelopeTime > _envelopeLength) {
+        _envelopeTime = 0;
+
+        switch (++_envelopeStage)  {
+          case 1:
+            _envelopeLength = _envelopeLength1;
+            break;
+          case 2:
+            _envelopeLength = _envelopeLength2;
+        }
+      }
+
+      // Sets the volume based on the position in the envelope
+      switch (_envelopeStage) {
+        case 0:
+          _envelopeVolume = _envelopeTime * _envelopeOverLength0;
+          break;
+        case 1:
+          _envelopeVolume = 1 + (1 - _envelopeTime * _envelopeOverLength1) * 2 * _sustainPunch;
+          break;
+        case 2:
+          _envelopeVolume = 1 - _envelopeTime * _envelopeOverLength2;
+          break;
+        case 3:
+          _envelopeVolume = 0;
+          _finished = true;
+      }
+
+      // Moves the phaser offset
+      if (_phaser) {
+        _phaserOffset += _phaserDeltaOffset;
+        _phaserInt = _phaserOffset | 0;
+        if (_phaserInt < 0) {
+          _phaserInt = -_phaserInt;
+        } else if (_phaserInt > 1023) {
+          _phaserInt = 1023;
+        }
+      }
+
+      // Moves the high-pass filter cutoff
+      if (_filters && _hpFilterDeltaCutoff) {
+        _hpFilterCutoff *= _hpFilterDeltaCutoff;
+        if (_hpFilterCutoff < .00001) {
+          _hpFilterCutoff = .00001;
+        } else if (_hpFilterCutoff > .1) {
+          _hpFilterCutoff = .1;
+        }
+      }
+
+      _superSample = 0;
+      for (var j = 8; j--; ) {
+        // Cycles through the period
+        _phase++;
+        if (_phase >= _periodTemp) {
+          _phase %= _periodTemp;
+
+          // Generates new random noise for this period
+          if (_waveType == 3) {
+            for (var n = _noiseBuffer.length; n--; ) {
+              _noiseBuffer[n] = Math.random() * 2 - 1;
+            }
+          }
+        }
+
+        // Gets the sample from the oscillator
+        switch (_waveType) {
+          case 0: // Square wave
+            _sample = ((_phase / _periodTemp) < _squareDuty) ? .5 : -.5;
+            break;
+          case 1: // Saw wave
+            _sample = 1 - _phase / _periodTemp * 2;
+            break;
+          case 2: // Sine wave (fast and accurate approx)
+            _pos = _phase / _periodTemp;
+            _pos = (_pos > .5 ? _pos - 1 : _pos) * 6.28318531;
+            _sample = 1.27323954 * _pos + .405284735 * _pos * _pos * (_pos < 0 ? 1 : -1);
+            _sample = .225 * ((_sample < 0 ? -1 : 1) * _sample * _sample  - _sample) + _sample;
+            break;
+          case 3: // Noise
+            _sample = _noiseBuffer[Math.abs(_phase * 32 / _periodTemp | 0)];
+        }
+
+        // Applies the low and high pass filters
+        if (_filters) {
+          _lpFilterOldPos = _lpFilterPos;
+          _lpFilterCutoff *= _lpFilterDeltaCutoff;
+          if (_lpFilterCutoff < 0) {
+            _lpFilterCutoff = 0;
+          } else if (_lpFilterCutoff > .1) {
+            _lpFilterCutoff = .1;
+          }
+
+          if (_lpFilterOn) {
+            _lpFilterDeltaPos += (_sample - _lpFilterPos) * _lpFilterCutoff;
+            _lpFilterDeltaPos *= _lpFilterDamping;
+          } else {
+            _lpFilterPos = _sample;
+            _lpFilterDeltaPos = 0;
+          }
+
+          _lpFilterPos += _lpFilterDeltaPos;
+
+          _hpFilterPos += _lpFilterPos - _lpFilterOldPos;
+          _hpFilterPos *= 1 - _hpFilterCutoff;
+          _sample = _hpFilterPos;
+        }
+
+        // Applies the phaser effect
+        if (_phaser) {
+          _phaserBuffer[_phaserPos % 1024] = _sample;
+          _sample += _phaserBuffer[(_phaserPos - _phaserInt + 1024) % 1024];
+          _phaserPos++;
+        }
+
+        _superSample += _sample;
+      }
+
+      // Averages out the super samples and applies volumes
+      _superSample *= .125 * _envelopeVolume * _masterVolume;
+
+      // Clipping if too loud
+      buffer[i] = _superSample >= 1 ? 32767 : _superSample <= -1 ? -32768 : _superSample * 32767 | 0;
+    }
+
+    return length;
+  }
+}
+
+// Adapted from http://codebase.es/riffwave/
+var synth = new SfxrSynth();
+// Export for the Closure Compiler
+window['jsfxr'] = function(settings) {
+  // Initialize SfxrParams
+  synth._params.setSettings(settings);
+  // Synthesize Wave
+  var envelopeFullLength = synth.totalReset();
+  var data = new Uint8Array(((envelopeFullLength + 1) / 2 | 0) * 4 + 44);
+  var used = synth.synthWave(new Uint16Array(data.buffer, 44), envelopeFullLength) * 2;
+  var dv = new Uint32Array(data.buffer, 0, 44);
+  // Initialize header
+  dv[0] = 0x46464952; // "RIFF"
+  dv[1] = used + 36;  // put total size here
+  dv[2] = 0x45564157; // "WAVE"
+  dv[3] = 0x20746D66; // "fmt "
+  dv[4] = 0x00000010; // size of the following
+  dv[5] = 0x00010001; // Mono: 1 channel, PCM format
+  dv[6] = 0x0000AC44; // 44,100 samples per second
+  dv[7] = 0x00015888; // byte rate: two bytes per sample
+  dv[8] = 0x00100002; // 16 bits per sample, aligned on every two bytes
+  dv[9] = 0x61746164; // "data"
+  dv[10] = used;      // put number of samples here
+
+  // Base64 encoding written by me, @maettig
+  used += 44;
+  var i = 0,
+      base64Characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
+      output = 'data:audio/wav;base64,';
+  for (; i < used; i += 3)
+  {
+    var a = data[i] << 16 | data[i + 1] << 8 | data[i + 2];
+    output += base64Characters[a >> 18] + base64Characters[a >> 12 & 63] + base64Characters[a >> 6 & 63] + base64Characters[a & 63];
+  }
+  return output;
+}
+
+</script>
+	<script>
+/*==============================================================================
+
+g
+
+==============================================================================*/
+
+g = {};
+g.data = {};
+g.audio = {};
+</script>
+	<script>
+/*==============================================================================
+
+Audio
+
+==============================================================================*/
+
+g.audio.sounds = {};
+
+g.audio.add = function( key, count, settings ) {
+	g.audio.sounds[ key ] = [];
+	settings.forEach( function( elem, index ) {
+		g.audio.sounds[ key ].push( {
+			tick: 0,
+			count: count,
+			pool: []
+		} );
+		while( count-- ) {
+			var audio = new Audio();
+			audio.src = jsfxr( elem );
+			g.audio.sounds[ key ][ index ].pool.push( audio );
+		}
+	}, this );
+};
+
+g.audio.play = function( key ) {
+	var sound = g.audio.sounds[ key ];
+	var soundData = sound.length > 1 ? sound[ Math.floor( Math.random() * sound.length ) ] : sound[ 0 ];
+	soundData.pool[ soundData.tick ].play().catch(function(){});
+	if( soundData.tick < soundData.count - 1 ) {
+		soundData.tick++;
+	} else {
+		soundData.tick = 0;
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Group
+
+==============================================================================*/
+
+g.Group = function() {
+	this.collection = [];
+	this.length = 0;
+};
+
+g.Group.prototype.push = function( item ) {
+	this.length++;
+	return this.collection.push( item );
+};
+
+g.Group.prototype.pop = function() {
+	this.length--;
+	return this.collection.pop();
+};
+
+g.Group.prototype.unshift = function( item ) {
+	this.length++;
+	return this.collection.unshift( item );
+};
+
+g.Group.prototype.shift = function() {
+	this.length--;
+	return this.collection.shift();
+};
+
+g.Group.prototype.getAt = function( index ) {
+	return this.collection[ index ];
+};
+
+g.Group.prototype.getByPropVal = function( prop, val ) {
+	var foundItem = null;
+	this.each( function( item, i, collection ) {
+		if( item[ prop ] == val ) {
+			foundItem = item;
+			return;
+		}
+	}, 0, this );
+	return foundItem;
+};
+
+g.Group.prototype.removeAt = function( index ) {
+	if( index < this.length ) {
+		this.collection.splice( index, 1 );
+		this.length--;
+	}
+};
+
+g.Group.prototype.remove = function( item ) {
+	var index = this.collection.indexOf( item );
+	if( index > -1 ) {
+		this.collection.splice( index, 1 );
+		this.length--;
+	}
+};
+
+g.Group.prototype.empty = function() {
+	this.collection.length = 0;
+	this.length = 0;
+};
+
+g.Group.prototype.each = function( action, asc, context ) {
+	var length = this.length,
+		isString = g.isString( action ),
+		ctx = context || window,
+		i;
+	if( asc ) {
+		for( i = 0; i < length; i++ ) {
+			if( isString ) {
+				this.collection[ i ][ action ]( i );
+			} else {
+				action.bind( ctx, this.collection[ i ], i, this.collection )();
+			}
+		}
+	} else {
+		i = length;
+		while( i-- ) {
+			if( isString ) {
+				this.collection[ i ][ action ]( i );
+			} else {
+				action.bind( ctx, this.collection[ i ], i, this.collection )();
+			}
+		}
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Pool
+
+==============================================================================*/
+
+g.Pool = function( base, preallocateAmount ) {
+	this.base = base;
+	this.preallocateAmount = preallocateAmount || 0;
+	this.alive = [];
+	this.dead = [];
+	this.length = 0;
+	this.deadLength = 0;
+	if( this.preallocateAmount ) {
+		this.preallocate();
+	}
+};
+
+g.Pool.prototype.preallocate = function() {
+	for( var i = 0; i < this.preallocateAmount; i++ ) {
+		this.dead.push( new this.base() );
+		this.deadLength++;
+	}
+};
+
+g.Pool.prototype.create = function( opt ) {
+	if( this.deadLength ) {
+		var obj = this.dead.pop();
+		obj.init( opt );
+		this.alive.push( obj );
+		this.deadLength--;
+		this.length++;
+	} else {
+		var newItem =  new this.base();
+		newItem.init( opt );
+		this.alive.push( newItem );
+		this.length++;
+	}
+};
+
+g.Pool.prototype.release = function( obj ) {
+	var i = this.alive.indexOf( obj );
+	if( i > -1 ) {
+		this.dead.push( this.alive.splice( i, 1 )[ 0 ] );
+		this.length--;
+		this.deadLength++;
+	}
+};
+
+g.Pool.prototype.empty = function() {
+	this.alive.length = 0;
+	this.dead.length = 0;
+	this.length = 0;
+	this.deadLength = 0;
+};
+
+g.Pool.prototype.each = function( action, asc ) {
+	var i = this.length;
+	while( i-- ) {
+		this.alive[ i ][ action ]( i );
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Utilities
+
+==============================================================================*/
+
+/*==============================================================================
+
+Math
+
+==============================================================================*/
+
+g.rand = function( min, max ) {
+	return Math.random() * ( max - min ) + min;
+};
+
+/*==============================================================================
+
+DOM
+
+==============================================================================*/
+
+g.qS = function( q ) {
+	var query = document.querySelectorAll( q );
+	if( query.length > 1 ) {
+		return query;
+	} else {
+		return query[ 0 ];
+	}
+};
+
+g.cE = function( appendParent, classes ) {
+	var elem = document.createElement( 'div' );
+	if( appendParent ) {
+		appendParent.appendChild( elem );
+	}
+	if( classes ) {
+		g.addClass( elem, classes );
+	}
+	return elem;
+};
+
+g.on = function( elem, e, cb, ctx ) {
+	ctx = ctx || window;
+	elem.addEventListener( e, cb.bind( ctx ) );
+};
+
+g.text = function( elem, content ) {
+	elem.firstChild.nodeValue = content;
+};
+
+g.resetAnim = function( elem ) {
+	g.removeClass( elem, 'anim' );
+	elem.offsetWidth = elem.offsetWidth;
+	g.addClass( elem, 'anim' );
+};
+
+// credit: Julian Shapiro - http://julian.com/research/velocity/
+g.prefixElement = g.cE();
+g.prefixMatches = {};
+g.prefixCheck = function (property) {
+	if (g.prefixMatches[property]) {
+		return [ g.prefixMatches[property], true ];
+	} else {
+		var vendors = [ "", "Webkit", "Moz", "ms", "O" ],
+			cb = function(match) { return match.toUpperCase(); };
+		for (var i = 0, vendorsLength = vendors.length; i < vendorsLength; i++) {
+			var propertyPrefixed;
+			if (i === 0) {
+				propertyPrefixed = property;
+			} else {
+				propertyPrefixed = vendors[i] + property.replace(/^\w/, cb);
+			}
+			if (g.isString(g.prefixElement.style[propertyPrefixed])) {
+				g.prefixMatches[property] = propertyPrefixed;
+				return [ propertyPrefixed, true ];
+			}
+		}
+		return [ property, false ];
+	}
+};
+
+g.css = function( elem, prop, val ) {
+	if( g.isObject( prop ) ) {
+		var cssProps = prop;
+		for( prop in cssProps ) {
+			if( cssProps.hasOwnProperty( prop ) ) {
+				g.css( elem, prop, cssProps[ prop ] );
+			}
+		}
+	} else {
+		prop = g.prefixCheck( prop );
+		if( prop[ 1 ] ) {
+			elem.style[ prop[ 0 ] ] = val;
+		}
+	}
+};
+
+// credit: Todd Motto - https://github.com/toddmotto/apollo
+g.hasClass = function ( elem, className ) {
+	if( className ) {
+		return elem.classList.contains( className );
+	}
+};
+
+g.addClass = function ( elem, className ) {
+	if( className.length ) {
+		if( className.indexOf( ' ' ) != -1 ) {
+			classes = className.split( ' ' );
+			classes.forEach( function( className ) {
+				if( !g.hasClass( elem, className ) ) {
+					g.addClass( elem, className );
+				}
+			});
+		} else {
+			elem.classList.add( className );
+		}
+	}
+};
+
+g.removeClass = function ( elem, className ) {
+	if( className.indexOf( ' ' ) != -1 ) {
+		classes = className.split( ' ' );
+		classes.forEach( function( className ) {
+			if( g.hasClass( elem, className ) ) {
+				g.removeClass( elem, className );
+			}
+		});
+	} else {
+		elem.classList.remove( className );
+	}
+};
+
+g.attr = function( elem, attr ) {
+	return elem.getAttribute( attr );
+};
+
+/*==============================================================================
+
+Collision
+
+==============================================================================*/
+
+g.distance = function( p1x, p1y, p2x, p2y ) {
+	var dx = p1x - p2x,
+		dy = p1y - p2y;
+	return Math.sqrt( dx * dx + dy * dy );
+};
+
+/*==============================================================================
+
+Formatting
+
+==============================================================================*/
+
+g.formatCommas = function( n ) {
+	n = Math.round( n );
+	return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+};
+
+/*==============================================================================
+
+Miscellaneous
+
+==============================================================================*/
+
+g.isString = function( variable ) {
+	return typeof variable === 'string';
+};
+
+g.isObject = function( variable ) {
+	return typeof variable === 'object';
+};
+
+g.isSet = function( prop ) {
+	return typeof prop != 'undefined';
+};
+
+g.isObjEmpty = function( obj ) {
+	for( var prop in obj ) {
+		if( obj.hasOwnProperty( prop ) ) {
+			return false;
+		}
+	}
+	return true;
+};
+
+g.merge = function( obj1, obj2 ) {
+	for( var prop in obj2 ) {
+		obj1[ prop ] = obj2[ prop ];
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Audio
+
+==============================================================================*/
+
+g.audio.add( 'ui-l', 6,
+	[
+		[0,0.42,0.07,0.5,0.13,0.61,,-0.0799,0.0032,,0.42,0.56,0.68,0.83,0.6799,,0.1799,0.6,0.69,0.58,,0.24,-0.0278,0.7]
+	]
+);
+
+
+g.audio.add( 'ui-m', 6,
+	[
+		[0,0.42,0.07,0.5,0.13,0.84,,0.0026,0.0032,,0.42,0.56,0.68,0.81,0.6799,,0.1799,0.6,0.69,0.58,,0.24,-0.0278,0.7]
+	]
+);
+
+g.audio.add( 'ui-h', 6,
+	[
+		[0,0.42,0.07,0.5,0.13,0.9,,,0.0032,,0.42,0.56,0.68,0.81,0.6799,,0.1799,0.6,0.69,0.58,,0.24,-0.0278,0.7]
+	]
+);
+
+g.audio.add( 'ui-open', 4,
+	[
+		[2,0.0206,0.2536,0.28,0.35,0.32,,0.02,0.06,0.54,0.7,0.9788,,,-1,,-0.64,0.7,0.89,0.74,0.93,0.37,0.1102,0.35]
+	]
+);
+
+g.audio.add( 'ui-tap', 15,
+	[
+		[2,0.16,0.0338,,0.0273,0.94,,1,1,,,-0.38,,0.0854,,,,,1,,,0.1,,0.45]
+	]
+);
+
+g.audio.add( 'fire-e', 15,
+	[
+		[0,0.0015,0.1454,0.1299,0.35,0.17,,0.0002,-0.0391,0.2938,0.2564,0.317,,,0.6036,0.5537,0.0251,0.8326,0.8964,-0.9428,0.7715,0.1282,,0.35]
+	]
+);
+
+g.audio.add( 'fire-w', 15,
+	[
+		[2,,0.1839,0.4625,0.2596,0.28,0.2,0.1799,0.24,0.4829,0.8777,-0.7658,0.0207,0.1163,-0.162,0.285,0.1058,-0.005,0.9952,0.027,0.0095,,0.0344,0.3]
+	]
+);
+
+g.audio.add( 'fire-a', 15,
+	[
+		[3,0.21,0.1784,0.3504,0.2841,0.84,0.0057,0.52,0.56,0.0752,0.735,0.5024,0.1312,0.452,0.5037,0.0798,-0.1418,-0.2362,0.4854,-0.0141,0.3018,0.0106,-0.0548,0.4]
+	]
+);
+
+g.audio.add( 'fire-f', 15,
+	[
+		[3,0.13,0.21,0.15,0.32,0.1701,0.0314,0.022,-0.0097,,,-0.5037,0.7324,0.0077,-0.1999,,0.5447,0.6625,1,0.0991,0.1081,0.0686,-0.078,0.3]
+	]
+);
+
+g.audio.add( 'hit-e', 15,
+	[
+		[3,0.0032,0.7122,0.3074,0.1242,0.4294,,-0.7643,0.0621,0.0073,0.9191,0.9475,,,-0.6928,-0.3204,0.9318,0.5246,0.9096,-0.8044,0.6524,0.0002,0.3206,0.32]
+	]
+);
+
+g.audio.add( 'hit-w', 15,
+	[
+		[3,0.0211,0.5274,0.0501,0.4198,0.1625,,0.8586,-0.0099,,,0.7094,,-0.6983,0.0269,,-0.0004,,0.301,-0.1429,,0.3653,,0.35]
+	]
+);
+
+g.audio.add( 'hit-a', 15,
+	[
+		[3,0.05,0.1,,0.1698,0.4,,0.76,-0.62,,,0.04,,,-0.58,0.35,1,0.4399,1,-0.36,1,,,0.35]
+	]
+);
+
+g.audio.add( 'hit-f', 15,
+	[
+		[3,,0.26,0.26,0.32,0.31,,-0.3399,-0.54,,,-0.2629,0.739,,,,0.72,0.72,1,-0.3399,0.73,,,0.3]
+	]
+);
+
+g.audio.add( 'wave', 5,
+	[
+		[2,0.3605,0.3137,0.2096,0.5834,0.5001,,-0.4232,,-0.0584,-0.7583,0.3493,0.627,-0.409,-0.5195,0.9178,,0.5519,0.8155,0.0368,-0.6577,0.183,-0.0001,0.3]
+	]
+);
+
+g.audio.add( 'life', 5,
+	[
+		[0,0.1219,0.5797,0.5152,0.3988,0.15,,-0.14,-1,0.93,0.91,-0.16,,0.03,0.62,1,-0.0167,-0.2123,0.9297,-0.5433,0.1666,,-0.0042,0.4]
+	]
+);
+
+g.audio.add( 'gameover', 1,
+	[
+		[0,,0.9466,0.34,0.72,0.1471,,-0.0999,-0.5,,,-0.7254,,0.2,0.58,0.56,-0.0921,-0.1867,0.9041,-0.0156,,,-0.006,0.3]
+	]
+);
+
+g.audio.add( 'boss', 1,
+	[
+		[3,,0.32,0.29,0.9,0.26,,-0.7,0.6599,,0.78,0.1667,,,-0.0784,0.9115,-0.12,0.6599,0.22,0.36,0.21,,-0.3399,0.3]
+	]
+);
+</script>
+	<script>
+/*==============================================================================
+
+Map
+
+==============================================================================*/
+
+g.data.map = [
+	[-1,2],
+	[8,2],
+	[8,3],
+	[10,3],
+	[10,2],
+	[12,2],
+	[12,1],
+	[14,1],
+	[14,2],
+	[18,2],
+	[18,5],
+	[14,5],
+	[14,6],
+	[10,6],
+	[10,5],
+	[7,5],
+	[7,8],
+	[11,8],
+	[11,10],
+	[13,10],
+	[13,8],
+	[17,8],
+	[17,10],
+	[19,10],
+	[19,12],
+	[13,12],
+	[13,13],
+	[8,13],
+	[8,10],
+	[5,10],
+	[5,4],
+	[1,4],
+	[1,6],
+	[3,6],
+	[3,8],
+	[0,8],
+	[0,10],
+	[1,10],
+	[1,12],
+	[6,12],
+	[6,14]
+];
+
+// testing map
+// g.data.map = [
+// 	[-1,2],
+// 	[6,2],
+// 	[6,10],
+// 	[20,10]
+// ];
+</script>
+	<script>
+/*==============================================================================
+
+Towers
+
+==============================================================================*/
+
+// gen from http://codepen.io/jackrugile/pen/tDJyv/
+
+g.data.towers = {
+	e: {
+		type: 'e',
+		counters: 'a',
+		title: 'Earth',
+		dmg: 'Medium',
+		bonus: '+50% vs Air',
+		rng: 'Medium',
+		rte: 'Medium',
+		stats: [{cst:200,dmg:15,rng:75,rte:30},{cst:250,dmg:21,rng:85,rte:28},{cst:313,dmg:30,rng:95,rte:26}]
+	},
+	w: {
+		type: 'w',
+		counters: 'f',
+		title: 'Water',
+		dmg: 'Medium',
+		bonus: '+50% vs Fire',
+		rng: 'Low',
+		rte: 'High',
+		stats: [{cst:300,dmg:15,rng:65,rte:25},{cst:375,dmg:21,rng:69,rte:22},{cst:469,dmg:30,rng:72,rte:19}]
+	},
+	a: {
+		type: 'a',
+		counters: 'w',
+		title: 'Air',
+		dmg: 'Low',
+		bonus: '+50% vs Water',
+		rng: 'High',
+		rte: 'Medium',
+		stats: [{cst:250,dmg:10,rng:85,rte:30},{cst:313,dmg:12,rng:102,rte:28},{cst:391,dmg:14,rng:121,rte:26}]
+	},
+	f: {
+		type: 'f',
+		counters: 'e',
+		title: 'Fire',
+		dmg: 'High',
+		bonus: '+50% vs Earth',
+		rng: 'Medium',
+		rte: 'Low',
+		stats: [{cst:250,dmg:20,rng:75,rte:35},{cst:313,dmg:33,rng:85,rte:33},{cst:391,dmg:55,rng:95,rte:32}]
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Waves
+
+==============================================================================*/
+
+g.data.waves = [
+	[ // Wave 1
+		'e 11'
+	],
+	[ // Wave 2
+		'e 9',
+		'w 2'
+	],
+	[ // Wave 3
+		'e 7',
+		'w 2',
+		'a 2'
+	],
+	[ // Wave 4
+		'e 5',
+		'w 2',
+		'a 2',
+		'f 2'
+	],
+	[ // Wave 5 - Earth Boss
+		'e 1 1',
+		'e 3',
+		'w 3',
+		'a 3',
+		'f 3'
+	],
+	[ // Wave 6
+		'w 13'
+	],
+	[ // Wave 7
+		'w 11',
+		'a 2'
+	], 
+	[ // Wave 8
+		'w 9',
+		'a 2',
+		'f 2'
+	],
+	[ // Wave 9
+		'w 7',
+		'a 2',
+		'f 2',
+		'e 2'
+	],
+	[ // Wave 10 - Water Boss
+		'w 1 1',
+		'w 5',
+		'a 5',
+		'f 5',
+		'e 5'
+	],
+	[ // Wave 11
+		'a 15'
+	],
+	[ // Wave 12
+		'a 13',
+		'f 2'
+	], 
+	[ // Wave 13
+		'a 11',
+		'f 2',
+		'e 2'
+	],
+	[ // Wave 14
+		'a 9',
+		'f 2',
+		'e 2',
+		'w 2'
+	],
+	[ // Wave 15 - Air Boss
+		'a 1, 1',
+		'a 7',
+		'f 7',
+		'e 7',
+		'w 7'
+	],
+	[ // Wave 16
+		'f 17'
+	],
+	[ // Wave 17
+		'f 15',
+		'e 2'
+	], 
+	[ // Wave 18
+		'f 13',
+		'e 2',
+		'w 2'
+	],
+	[ // Wave 19
+		'f 11',
+		'e 2',
+		'w 2',
+		'a 2'
+	],
+	[ // Wave 20 - Fire Boss
+		'f 1 1',
+		'f 9',
+		'e 9',
+		'w 9',
+		'a 9'
+	]
+];
+</script>
+	<script>
+/*==============================================================================
+
+Bullet
+
+==============================================================================*/
+
+g.B = function() {
+	this.dom = g.cE( g.qS( '.s-play' ), 'bullet' );
+};
+
+g.B.prototype.init = function( opt ) {
+	g.merge( this, opt );
+	this.guid = g.guid++;
+	this.size = 6;
+	this.radius = this.size / 2;
+	this.x -= this.radius; // actual x
+	this.y -= this.radius; // actual y
+	this.cx = 0; // center x
+	this.cy = 0; // center y
+	this.rx = 0; // render x
+	this.ry = 0; // render y
+	this.vx = 0; // velocity x
+	this.vy = 0; // velocity y
+	this.dx = 0; // dist x to target
+	this.dy = 0; // dist y to target
+	this.dist = 0; // dist to target
+	this.angle = 0; // angle to target
+	this.accel = 0.1;
+	this.speed = 0;
+	this.updateCoords();
+	g.removeClass( this.dom, 'type-e type-w type-a type-f' );
+	g.addClass( this.dom, 'type-' + this.type );
+	g.css( this.dom, {
+		'width': this.size + 'px',
+		'height': this.size + 'px',
+		'transform': 'translate3d(-999px, -999px, 0)'
+	});
+};
+
+g.B.prototype.step = function() {
+	if( this.state.isPlaying ) {
+		var target = this.state.enemies.getByPropVal( 'guid', this.target );
+		if( target ) {
+			this.dx = target.cx - this.cx;
+			this.dy = target.cy - this.cy;
+			this.dist = Math.sqrt( this.dx * this.dx + this.dy * this.dy );
+			this.angle = Math.atan2( this.dy, this.dx );
+			this.vx = Math.cos( this.angle ) * this.speed;
+			this.vy = Math.sin( this.angle ) * this.speed;
+			this.speed += this.accel;
+
+			if( Math.abs( this.dist ) > this.speed ) {
+				this.x += this.vx;
+				this.y += this.vy;
+			} else {
+				var dmg = this.dmg;
+				if( target.type == this.counters ) {
+					dmg *= 1.5;
+				}
+				g.audio.play( 'hit-' + this.type );
+				target.receiveDamage( dmg, this.slow );
+				this.destroy();
+			}
+		} else {
+			this.destroy();
+		}
+	}
+
+	this.updateCoords();
+};
+
+g.B.prototype.draw = function() {
+	g.css( this.dom, 'transform', 'translate3d(' + this.rx + 'px , ' + this.ry + 'px, 0) rotate(' + ( this.angle + Math.PI / 4 ) + 'rad)' );
+};
+
+g.B.prototype.destroy = function() {
+	g.css( this.dom, 'transform', 'translate3d(-999px , -999px, 0)');
+	this.state.bullets.release( this );
+};
+
+g.B.prototype.updateCoords = function() {
+	this.cx = this.x + this.size / 2;
+	this.cy = this.y + this.size / 2;
+	this.rx = this.x;
+	this.ry = this.y;
+};
+</script>
+	<script>
+/*==============================================================================
+
+Enemy
+
+==============================================================================*/
+
+g.E = function( opt ) {
+	g.merge( this, opt );
+	this.init();
+};
+
+g.E.prototype.init = function() {
+	this.guid = g.guid++;
+	this.size = 14;
+	this.dom = {};
+	this.dom.enemy = g.cE( null, 'enemy type-' + this.type );
+	if( this.isBoss ) {
+		g.addClass( this.dom.enemy, 'boss' );
+		this.size = 20;
+	}
+	this.dom.hl = g.cE( this.dom.enemy, 'hl' );
+	this.dom.hp = g.cE( this.dom.enemy, 'hp' );
+	this.hpTotal = 70;
+	
+	this.value = 30;
+	this.wp = 1; // current waypoint index
+	this.angleFlag = 1;
+	this.radius = this.size * 0.75;
+	this.x = g.data.map[ 0 ][ 0 ] * g.size; // actual x
+	this.y = g.data.map[ 0 ][ 1 ] * g.size; // actual y
+	this.cx = 0; // center x
+	this.cy = 0; // center y
+	this.rx = 0; // render x
+	this.ry = 0; // render y
+	this.vx = 0; // velocity x
+	this.vy = 0; // velocity y
+	this.dx = 0; // dist x to waypoint
+	this.dy = 0; // dist y to waypoint
+	this.dist = 0; // dist to waypoint
+	this.angle = 0; // angle to waypoint
+	this.rotation = 0;
+	this.speed = 1;
+	this.distanceTraveled = 0;
+	this.tick = 0;
+	this.slowTick = 0;
+	this.updateCoords();
+	g.css( this.dom.enemy, {
+		'width': this.size + 'px',
+		'height': this.size + 'px',
+		'transform': 'translate3d(' + this.rx + 'px , ' + this.ry + 'px, 0)'
+	});
+
+	// apply wave buffs
+	// hp
+	this.hpTotal += this.wave * 25;
+
+	// speed
+	this.speed += this.wave * 0.05;
+
+	// value
+	this.value += this.wave;
+
+	// apply boss buffs
+	if( this.isBoss ) {
+		this.hpTotal *= 20;
+		this.value *= 3;
+		this.speed *= 0.5;
+	}
+
+	this.hp = this.hpTotal; // hit points
+};
+
+g.E.prototype.step = function() {
+	if( this.state.isPlaying ) {
+
+		//apply slow
+		var speed = this.speed;
+		if( this.slowTick ) {
+			speed = speed * 0.5;
+			this.slowTick--;
+			g.addClass( this.dom.enemy, 'slow' );
+		} else {
+			g.removeClass( this.dom.enemy, 'slow' );
+		}
+
+		var wp = g.data.map[ this.wp ];
+		this.dx = ( wp[ 0 ] * g.size ) - this.x;
+		this.dy = ( wp[ 1 ] * g.size ) - this.y;
+		this.dist = Math.sqrt( this.dx * this.dx + this.dy * this.dy );
+		if( this.angleFlag ) {
+			this.angle = Math.atan2( this.dy, this.dx );
+			this.angleFlag = 0;
+		}
+		this.vx = Math.cos( this.angle ) * speed;
+		this.vy = Math.sin( this.angle ) * speed;
+
+		// weirdness to get proper rotation
+		var dx = this.dx,
+			dy = this.dy;
+		dx /= this.dist ? this.dist : 1.0; dy /= this.dist ? this.dist : 1.0;
+		var dirx = Math.cos(this.rotation),
+		diry = Math.sin(this.rotation);
+		dirx += (dx - dirx) * 0.125;
+		diry += (dy - diry) * 0.125;
+		this.rotation = Math.atan2( diry, dirx );
+
+		if( Math.abs( this.dist ) > speed ) {
+			this.x += this.vx;
+			this.y += this.vy;
+			this.distanceTraveled += ( Math.abs( this.vx ) + Math.abs( this.vy ) );
+		} else {
+			this.x = wp[ 0 ] * g.size;
+			this.y = wp[ 1 ] * g.size;
+			if( this.wp + 1 >= g.data.map.length ) {
+				this.destroy();
+				this.state.removeLife();
+			} else {
+				this.wp++;
+				this.angleFlag = 1;
+			}
+		}
+
+		if( this.hitTick > 0 ) {
+			this.hitTick--;
+		} else {
+			g.removeClass( this.dom.enemy, 'hit' );
+		}
+		this.tick++;
+	}
+
+	this.updateCoords();
+};
+
+g.E.prototype.draw = function() {
+	g.css( this.dom.enemy, 'transform', 'translate3d(' + this.rx + 'px , ' + this.ry + 'px, 0) rotate(' + ( this.rotation + Math.PI / 4 - Math.PI ) + 'rad)' );
+};
+
+g.E.prototype.receiveDamage = function( dmg, slow ) {
+	if( slow ) {
+		this.slowTick += slow;
+	}
+	this.hp -= dmg;
+	this.hitTick = 5;
+	g.addClass( this.dom.enemy, 'hit' );
+	g.css( this.dom.hp, {
+		'height': ( this.hp / this.hpTotal ) * 300 + '%',
+		'width': ( this.hp / this.hpTotal ) * 300 + '%'
+	});
+	if( this.hp <= 0 ) {
+		if( this.isBoss ) {
+			g.audio.play( 'boss' );
+		}
+		this.state.setFragments( this.value );
+		this.destroy();
+	}
+};
+
+g.E.prototype.activate = function() {
+	this.state.dom.state.appendChild( this.dom.enemy );
+};
+
+g.E.prototype.destroy = function() {
+	this.state.enemies.remove( this );
+	this.state.dom.state.removeChild( this.dom.enemy );
+};
+
+g.E.prototype.updateCoords = function() {
+	this.cx = this.x + g.size / 2;
+	this.cy = this.y + g.size / 2;
+	this.rx = this.cx - this.size / 2;
+	this.ry = this.cy - this.size / 2;
+};
+</script>
+	<script>
+/*==============================================================================
+
+Tile
+
+==============================================================================*/
+
+g.Ti = function( opt ) {
+	g.merge( this, opt );
+	this.init();
+};
+
+g.Ti.prototype.init = function() {
+	this.guid = g.guid++;
+	this.dom = g.cE( this.state.dom.state, this.classes );
+	g.css( this.dom, {
+		'transform': 'translate(' + this.col * g.size + 'px , ' + this.row * g.size + 'px )',
+		'width': g.size + 'px',
+		'height': g.size + 'px',
+		'zIndex': g.rows - this.row
+	});
+	g.on( this.dom, 'mouseenter', this.onMouseenter, this );
+	g.on( this.dom, 'click', this.onClick, this );
+};
+
+g.Ti.prototype.onMouseenter = function() {
+	if( !this.isPath ) {
+		g.audio.play( 'ui-tap' );
+	}
+};
+
+g.Ti.prototype.onClick = function( e ) {
+	if( !this.state.isBuildMenuOpen ) {
+		if( !this.isPath ) {
+			this.state.showBuildMenu( this );
+			this.state.lastClickedTile = this;
+		}
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Tower
+
+==============================================================================*/
+
+g.To = function( opt ) {
+	g.merge( this, opt );
+	this.init();
+};
+
+g.To.prototype.init = function() {
+	this.guid = g.guid++;
+	this.data = g.data.towers[ this.type ];
+	this.lvl = 0;
+	this.counters = this.data.counters;
+	this.spent = this.data.stats[ 0 ].cst;
+
+	this.cx = this.col * g.size + g.size / 2; // center x
+	this.cy = this.row * g.size + g.size / 2; // center y
+	
+	this.turretRotation = 0;
+
+	this.setupDom();
+	this.setupEvents();
+	this.setStats();
+};
+
+g.To.prototype.step = function() {
+	var angle = this.state.globalTurretRotation;
+	if( this.target ) {
+		var dx = this.target.cx - this.cx,
+			dy = this.target.cy - this.cy,
+			dist = Math.sqrt( dx * dx + dy * dy );
+		angle = Math.atan2( dy, dx ) + Math.PI * 0.75;
+	}
+	this.turretRotation = angle;
+
+	if( this.state.isPlaying ) {
+		this.fire();
+
+		if( this.bulletTick < this.rte ) {
+			this.bulletTick++;
+		}
+	}
+};
+
+g.To.prototype.draw = function() {
+	g.css( this.dom.slab, 'transform', 'rotate(' + this.state.globalSlabRotation+ 'rad)' );
+	g.css( this.dom.turret, 'transform', 'rotate(' + this.turretRotation + 'rad)' );
+	if( this.target ) {
+		g.addClass( this.dom.wrap, 'targeting' );
+		g.css( this.dom.core, 'transform', 'scale(' + (0.25 + Math.sin( this.state.tick * 0.75 ) * 0.05) + ')' );
+	} else {
+		g.css( this.dom.core, 'transform', 'scale(' + this.state.globalCoreScale + ')' );
+		g.removeClass( this.dom.wrap, 'targeting' );
+	}
+};
+
+g.To.prototype.setStats = function() {
+	var stats = this.data.stats[ this.lvl ];
+	this.dmg = stats.dmg;
+	this.rng = stats.rng;
+	this.rte = stats.rte;
+
+	this.bulletTick = this.rte;
+
+	g.css( this.dom.range, {
+		'width': this.rng * 2 + 'px',
+		'height': this.rng * 2 + 'px'
+	});
+};
+
+g.To.prototype.upgrade = function() {
+	this.lvl++;
+	this.spent += this.data.stats[ this.lvl ].cst;
+	this.setStats();
+	g.removeClass( this.dom.wrap, 't-lvl-0 t-lvl-1 t-lvl-2' );
+	g.addClass( this.dom.wrap, 't-lvl-' + this.lvl );
+};
+
+g.To.prototype.reclaim = function() {
+	this.state.setFragments( Math.ceil( this.spent * 0.75 ) );
+	this.state.towers.remove( this );
+	this.state.dom.state.removeChild( this.dom.wrap );
+};
+
+g.To.prototype.getTarget = function() {
+	var enemies = this.state.enemies,
+		enemiesInRange = [];
+	// if enemies are on the map
+	if( enemies.length ) {
+		// loop over enemies to get which ones are in range
+		enemies.each( function( enemy, i, collection ) {
+			var dist = g.distance( this.cx, this.cy, enemy.cx, enemy.cy );
+			if( this.rng + enemy.radius > dist ) {
+				enemiesInRange.push( enemy );
+			}
+		}, 1, this );
+		// if enemies are in range
+		if( enemiesInRange.length ) {
+			if( this.type =='w' ) {
+				// water tower, which slows, so pick a random target for best use
+				this.target = enemiesInRange[ Math.floor( g.rand( 0, enemiesInRange.length ) ) ];
+			} else {
+				enemiesInRange.sort(function( a, b ) {
+					return a.distanceTraveled - b.distanceTraveled;
+				});
+				this.target = enemiesInRange.pop();
+			}
+		} else {
+			this.target = null;
+		}
+	} else {
+		this.target = null;
+	}
+};
+
+g.To.prototype.fire = function() {
+	// if we can fire a bullet at current rate
+	if( this.bulletTick >= this.rte ) {
+		this.getTarget();
+		// if this tower has a target enemy
+		if( this.target ) {
+			g.audio.play( 'fire-' + this.type );
+			this.bulletTick = 0;
+			var slow = 0;
+			if( this.type == 'w' ) {
+				slow = 20 + this.lvl * 20;
+			}
+			this.state.bullets.create({
+				state: this.state,
+				type: this.type,
+				counters: this.counters,
+				dmg: this.dmg,
+				target: this.target.guid,
+				x: this.cx,
+				y: this.cy,
+				slow: slow
+			});
+		}
+	}
+};
+
+g.To.prototype.setupDom = function() {
+	this.dom = {};
+	this.dom.wrap   = g.cE( this.state.dom.state, 't-wrap t-lvl-' + this.lvl + ' t-type-' + this.type );
+	this.dom.tower  = g.cE( this.dom.wrap, 't-tower' );
+	this.dom.slab   = g.cE( this.dom.tower, 't-slab' );
+	this.dom.turret = g.cE( this.dom.tower, 't-turret' );
+	this.dom.base   = g.cE( this.dom.tower, 't-base' );
+	this.dom.core   = g.cE( this.dom.tower, 't-core' );
+	this.dom.range  = g.cE( this.dom.tower, 't-range' );
+	g.cE( this.dom.wrap, 't-lvl-bar t-lvl-bar-0' );
+	g.cE( this.dom.wrap, 't-lvl-bar t-lvl-bar-1' );
+	g.cE( this.dom.wrap, 't-lvl-bar t-lvl-bar-2' );
+	g.css( this.dom.wrap, 'transform', 'translate3d(' + this.col * g.size + 'px , ' + this.row * g.size + 'px, 0 )');
+};
+
+g.To.prototype.setupEvents = function() {
+	g.on( this.dom.wrap, 'click', this.onClick, this );
+};
+
+g.To.prototype.onClick = function() {
+	if( !this.state.isTowerMenuOpen ) {
+		this.state.showTowerMenu( this );
+		this.state.lastClickedTowerId = this.guid;
+		this.state.updateTowerMenuAvailability();
+		g.addClass( this.dom.wrap, 'selected' );
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Wave
+
+==============================================================================*/
+
+g.W = function( opt ) {
+	g.merge( this, opt );
+	this.init();
+};
+
+g.W.prototype.init = function() {
+	this.guid = g.guid++;
+	this.tick = 0;
+	this.tickMax = 50 - this.num;
+	this.enemies = new g.Group();
+	this.counts = {
+		e: 0,
+		w: 0,
+		a: 0,
+		f: 0
+	};
+};
+
+g.W.prototype.step = function() {
+	if( this.state.isPlaying ) {
+		if( this.tick >= this.tickMax && this.enemies.length ) {
+			this.tick = 0;
+			var enemy = this.enemies.shift();
+			enemy.activate();
+			this.state.enemies.push( enemy );
+		} else {
+			this.tick++;
+		}
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Play State
+
+==============================================================================*/
+
+var StatePlay = function(){};
+
+/*==============================================================================
+
+Initialize
+
+==============================================================================*/
+
+StatePlay.prototype.init = function() {
+	// general booleans
+	this.isPlaying = 0;
+	this.isBuildMenuOpen = 0;
+	this.isTowerMenuOpen = 0;
+	this.isBuildable = 0;
+
+	// state vars
+		// general
+		this.won = 0;
+		this.tick = 0;
+		this.hasPlayed = 0;
+		this.speed = 1;
+		// waves
+		this.wave = 0;
+		this.waveNext = this.wave + 1;
+		this.wavesTotal = g.data.waves.length;
+		// lives
+		this.livesTotal = 13;
+		this.lives = this.livesTotal;
+		// fragments
+		this.fragments = 500;
+		this.fragmentsDisplay = this.fragments;
+		this.fragmentsDisplayLast = 0;
+		this.sendEarlyAmt = 0;
+		// tiles
+		this.lastClickedTile = null;
+		// global draw vars
+		this.globalSlabRotation = 0;
+		this.globalTurretRotation = 0;
+		this.globalCoreScale = 0.1;
+		// towers
+		this.lastClickedTowerId = null;
+		this.towers = new g.Group();
+		// waves
+		this.waves = new g.Group();
+		this.activeWaves = new g.Group();
+		// enemies
+		this.enemies = new g.Group();
+		// bullets
+		this.bullets = new g.Pool( g.B, 20 );
+
+	// setup dom
+		this.dom = {};
+		// get state dom
+		this.dom.state = g.qS( '.s-play' );
+		// get ui button dom
+		this.dom.button   = g.qS( '.b' );
+		this.dom.play     = g.qS( '.b-play' );
+		this.dom.x1       = g.qS( '.b-x1' );
+		this.dom.x2       = g.qS( '.b-x2' );
+		this.dom.x3       = g.qS( '.b-x3' );
+		this.dom.send     = g.qS( '.b-send' );
+		this.dom.sendText = g.qS( '.send' );
+		// get ui display dom
+		this.dom.lives     = g.qS( '.d-lives' );
+		this.dom.fragments = g.qS( '.d-fragments' );
+		this.dom.wave      = g.qS( '.d-wave' );
+		this.dom.next      = g.qS( '.d-next' );
+		this.dom.eWave     = g.qS( '.w-e' );
+		this.dom.wWave     = g.qS( '.w-w' );
+		this.dom.aWave     = g.qS( '.w-a' );
+		this.dom.fWave     = g.qS( '.w-f' );
+		// get build menu dom
+		this.dom.buildMenuWrap = g.qS( '.build-menu-wrap' );
+		this.dom.buildMenu     = g.qS( '.build-menu' );
+		this.dom.buildButton   = g.qS( '.build-button' );
+		this.dom.buildDefault  = g.qS( '.build-d' );
+		this.dom.buildEarth    = g.qS( '.build-e' );
+		this.dom.buildWater    = g.qS( '.build-w' );
+		this.dom.buildAir      = g.qS( '.build-a' );
+		this.dom.buildFire     = g.qS( '.build-f' );
+		this.dom.buildCost     = g.qS( '.build-cost' );
+		this.dom.buildType     = g.qS( '.build-type' );
+		this.dom.buildDmg      = g.qS( '.build-dmg' );
+		this.dom.buildRng      = g.qS( '.build-rng' );
+		this.dom.buildRte      = g.qS( '.build-rte' );
+		// get tower menu dom
+		this.dom.towerMenuWrap  = g.qS( '.tower-menu-wrap' );
+		this.dom.towerMenu      = g.qS( '.tower-menu' );
+		this.dom.towerButton    = g.qS( '.tower-button' );
+		this.dom.towerHighlight = g.qS( '.tower-button.highlight' );
+		this.dom.towerUpgrade   = g.qS( '.tower-button.upgrade' );
+		this.dom.towerReclaim   = g.qS( '.tower-button.reclaim' );
+		this.dom.towerCost      = g.qS( '.tower-cost' );
+		this.dom.towerLabel     = g.qS( '.tower-label' );
+		this.dom.towerDmg       = g.qS( '.tower-dmg' );
+		this.dom.towerRng       = g.qS( '.tower-rng' );
+		this.dom.towerRte       = g.qS( '.tower-rte' );
+		this.dom.towerDmgNext   = g.qS( '.tower-dmg-next' );
+		this.dom.towerRngNext   = g.qS( '.tower-rng-next' );
+		this.dom.towerRteNext   = g.qS( '.tower-rte-next' );
+
+	// events
+		// set general events
+		document.onselectstart = function(){ return false; };
+		g.on( window, 'click', this.onWinClick, this );
+		// set ui buttons events
+		g.on( this.dom.play, 'click', this.onPlayClick, this );
+		g.on( this.dom.x1, 'click', this.onX1Click, this );
+		g.on( this.dom.x2, 'click', this.onX2Click, this );
+		g.on( this.dom.x3, 'click', this.onX3Click, this );
+		g.on( this.dom.send, 'click', this.onSendClick, this );
+		for( var i = 0, length = this.dom.button.length; i < length; i++ ) {
+			var button = this.dom.button[ i ];
+			g.on( button, 'mouseenter', this.onButtonMouseenter, this );
+			g.on( button, 'click', this.onButtonClick, this );
+		}
+		// set build menu events
+		g.on( this.dom.buildMenuWrap, 'click', this.onBuildMenuWrapClick, this );
+		g.on( this.dom.buildMenu, 'click', this.onBuildMenuClick, this );
+		for( var j = 0, lengthj = this.dom.buildButton.length; j < lengthj; j++ ) {
+			var buildButton = this.dom.buildButton[ j ];
+			g.on( buildButton, 'mouseenter', this.onBuildButtonMouseenter, this );
+			g.on( buildButton, 'mouseleave', this.onBuildButtonMouseleave, this );
+			g.on( buildButton, 'click', this.onBuildButtonClick, this );
+		}
+		// set tower menu events
+		g.on( this.dom.towerMenuWrap, 'click', this.onTowerMenuWrapClick, this );
+		g.on( this.dom.towerMenu, 'click', this.onTowerMenuClick, this );
+		for( var k = 0, lengthk = this.dom.towerButton.length; k < lengthk; k++ ) {
+			var towerButton = this.dom.towerButton[ k ];
+			g.on( towerButton, 'mouseenter', this.onTowerButtonMouseenter, this );
+			g.on( towerButton, 'mouseleave', this.onTowerButtonMouseleave, this );
+			g.on( towerButton, 'click', this.onTowerButtonClick, this );
+		}
+
+	// initialization
+		this.updateLife();
+		// setup tiles
+		this.setupTiles();
+		// setup waves
+		this.setupWaves();
+		// one step for init
+		this.isPlaying = 1;
+		this.step();
+		this.isPlaying = 0;
+};
+
+/*==============================================================================
+
+Step
+
+==============================================================================*/
+
+StatePlay.prototype.step = function() {
+	// update fragments
+	this.updateFragments();
+
+	for( var i = 0; i < this.speed; i++ ) {
+		// update global properties
+		this.updateGlobals();
+		// towers
+		this.towers.each( 'step' );
+		// enemies
+		this.enemies.each( 'step' );
+		// bullets
+		this.bullets.each( 'step' );
+		// waves
+		this.updateWaves();
+	}
+	this.tick++;
+};
+
+/*==============================================================================
+
+Draw
+
+==============================================================================*/
+
+StatePlay.prototype.draw = function() {
+	// towers
+	this.towers.each( 'draw' );
+	// enemies
+	this.enemies.each( 'draw' );
+	// bullets
+	this.bullets.each( 'draw' );
+};
+
+/*==============================================================================
+
+General Events
+
+==============================================================================*/
+
+StatePlay.prototype.onWinClick = function() {
+	// if the area outside of the game is clicked
+	// and the build menu is open, hide it
+	if( this.isBuildMenuOpen ) {
+		g.audio.play( 'ui-l' );
+		this.hideBuildMenu();
+	}
+	// and the tower menu is open, hide it
+	if( this.isTowerMenuOpen ) {
+		g.audio.play( 'ui-l' );
+		this.hideTowerMenu();
+	}
+};
+
+/*==============================================================================
+
+Button Events
+
+==============================================================================*/
+
+StatePlay.prototype.onButtonMouseenter = function() {
+	g.audio.play( 'ui-m' );
+};
+
+StatePlay.prototype.onButtonClick = function() {
+	g.audio.play( 'ui-h' );
+};
+
+StatePlay.prototype.onPlayClick = function() {
+	if( !this.hasPlayed ) {
+		this.advanceWave();
+		this.hasPlayed = 1;
+	}
+	this.isPlaying = !this.isPlaying;
+	if( this.isPlaying ) {
+		g.addClass( g.dom, 'playing' );
+	} else {
+		g.removeClass( g.dom, 'playing' );
+	}
+};
+
+StatePlay.prototype.onX1Click = function() {
+	this.speed = 1;
+	g.removeClass( g.dom, 'x1 x2 x3' );
+	g.addClass( g.dom, 'x1' );
+};
+
+StatePlay.prototype.onX2Click = function() {
+	this.speed = 2;
+	g.removeClass( g.dom, 'x1 x2 x3' );
+	g.addClass( g.dom, 'x2' );
+};
+
+StatePlay.prototype.onX3Click = function() {
+	this.speed = 3;
+	g.removeClass( g.dom, 'x1 x2 x3' );
+	g.addClass( g.dom, 'x3' );
+};
+
+StatePlay.prototype.onSendClick = function() {
+	if( this.isPlaying ) {
+		this.setFragments( this.sendEarlyAmt );
+		this.advanceWave();
+	}
+};
+
+/*==============================================================================
+
+Map/Tile Generation
+
+==============================================================================*/
+
+StatePlay.prototype.setupTiles = function() {
+	// create a full grid of tiles, broken up into two separate arrays
+	// they can be base or be path
+	this.baseTiles = new g.Group();
+	this.pathTiles = new g.Group();
+	for( var x = 0; x < g.cols; x++ ) {
+		for( var y = 0; y < g.rows; y++ ) {
+			var isPath = this.isPath( x, y ),
+				classes = [ 'tile' ];
+			if( isPath ) {
+				classes += ' path';
+			}
+			var tile = new g.Ti({
+				state: this,
+				col: x,
+				row: y,
+				isPath: isPath || 0,
+				classes: classes,
+				horizontal: x > g.cols / 2 ? 'e' : 'w',
+				vertical: y > g.rows / 2 ? 's' : 'n'
+			});
+			if( isPath ) {
+				this.pathTiles.push( tile );
+			} else {
+				this.baseTiles.push( tile );
+			}
+		}
+	}
+};
+
+StatePlay.prototype.isPath = function( x, y ) {
+	// based on the map waypoint data
+	// determine whether a tile is a base tile or a path tile
+	var mapLength = g.data.map.length;
+	for( var i = 0; i < mapLength - 1; i++ ) {
+		var p1 = g.data.map[ i ],
+			p2 = g.data.map[ i + 1 ],
+			minX = Math.min( p1[ 0 ], p2[ 0 ] ),
+			minY = Math.min( p1[ 1 ], p2[ 1 ] ),
+			maxX = Math.max( p1[ 0 ], p2[ 0 ] ),
+			maxY = Math.max( p1[ 1 ], p2[ 1 ] );
+		if( x >= minX && x <= maxX && y >= minY && y <= maxY ) {
+			return 1;
+		}
+	}
+};
+
+/*==============================================================================
+
+Globals
+
+==============================================================================*/
+
+StatePlay.prototype.updateGlobals = function() {
+	this.globalSlabRotation -= 0.025;
+	this.globalTurretRotation += 0.025;
+	this.globalCoreScale = 0.3 + Math.sin( this.tick / 30 ) * 0.15;
+};
+
+/*==============================================================================
+
+Lives
+
+==============================================================================*/
+
+StatePlay.prototype.removeLife = function() {
+	g.audio.play( 'life' );
+	this.lives--;
+	this.updateLife();
+	if( !this.lives ) {
+		g.audio.play( 'gameover' );
+		setTimeout( function() {
+			alert( 'You lost.' );
+			location.reload();
+		}, 1000 );
+	}
+};
+
+StatePlay.prototype.updateLife = function() {
+	g.text( this.dom.lives, Math.max( 0, this.lives ) + ' / ' + this.livesTotal );
+};
+
+/*==============================================================================
+
+Fragments / Cash / Spending / Money / Currency
+
+==============================================================================*/
+
+StatePlay.prototype.setFragments = function( amt ) {
+	this.fragments += amt;
+	// update build menu availability
+	this.updateBuildMenuAvailability();
+	// update tower menu availability
+	this.updateTowerMenuAvailability();
+	// update tower upgrade availability
+	this.updateTowerUpgradeAvailability();
+};
+
+StatePlay.prototype.updateFragments = function() {
+	this.fragmentsDisplay += ( this.fragments - this.fragmentsDisplay ) * 0.2;
+	if( Math.round( this.fragmentsDisplay ) != Math.round( this.fragmentsDisplayLast ) ) {
+		g.text( this.dom.fragments, g.formatCommas( this.fragmentsDisplay ) );
+	}
+	this.fragmentsDisplayLast = this.fragmentsDisplay;
+};
+
+/*==============================================================================
+
+Waves
+
+==============================================================================*/
+
+StatePlay.prototype.setupWaves = function() {
+	// loop over each wave data
+	for( var i = 0, ilength = g.data.waves.length; i < ilength; i++ ) {
+		var wave = g.data.waves[ i ],
+			newWave = new g.W({
+				state: this,
+				num: i
+			});
+		// loop over each set in that wave
+		for( var j = 0, jlength = wave.length; j < jlength; j++ ) {
+			var set = wave[ j ].split( ' ' ),
+				type = set[ 0 ],
+				count = set[ 1 ],
+				isBoss = set.length >= 3 ? 1 : 0;
+			// loop to create the correct amount of enemies for that set
+			for( var k = 0, klength = count; k < klength; k++ ) {
+				var enemy = new g.E({
+					state: this,
+					type: type,
+					isBoss: isBoss,
+					wave: i
+				});
+				newWave.enemies.push( enemy );
+				newWave.counts[ type ]++;
+			}
+		}
+		this.waves.push( newWave );
+	}
+};
+
+StatePlay.prototype.updateWaves = function() {
+	// update early send amt
+	if( this.isPlaying ) {
+		if( this.waves.length ) {
+			this.sendEarlyAmt -= ( 50 + ( 10 * this.wave ) ) * 0.0003;
+			this.sendEarlyAmt = Math.max( 0, this.sendEarlyAmt );
+		} else {
+			this.sendEarlyAmt = 0;
+		}
+		g.text( this.dom.sendText, Math.ceil( this.sendEarlyAmt ) );
+	}
+
+	// step each active wave
+	this.activeWaves.each( 'step' );
+
+	// move next wave to active if active waves are empty
+	if( !this.activeWaves.length && this.waves.length && !this.enemies.length ) {
+		this.advanceWave();
+	}
+
+	// check if active waves are empty
+	this.activeWaves.each( function( wave, i , collection ) {
+		if( !wave.enemies.length ) {
+			this.activeWaves.removeAt( i );
+		}
+	}, 0, this );
+
+	// check win
+	if( !this.activeWaves.length && !this.waves.length && !this.enemies.length && !this.won ) {
+		this.won = 1;
+		var score = ( this.lives * 100 ) + ( this.fragments );
+		setTimeout( function() {
+			alert( 'You won! Based on lives and elemental fragments left, your score is: ' + g.formatCommas( score ) );
+			location.reload();
+		}, 1000 );
+	}
+};
+
+StatePlay.prototype.advanceWave = function() {
+	// what a mess, dealing with waves
+	if( this.hasPlayed ) {
+		if( this.waves.length ) {
+			this.activeWaves.push( this.waves.shift() );
+			g.text( this.dom.wave, ( this.wave + 1 ) + ' / ' + this.wavesTotal );
+			this.wave++;
+			g.audio.play( 'wave' );
+			if( this.wave < this.wavesTotal ) {
+				this.waveNext++;
+				var waveNext = this.waves.getAt( 0 );
+				this.sendEarlyAmt = 50 + ( 10 * this.wave );
+				g.text( this.dom.eWave, waveNext.counts.e );
+				g.text( this.dom.wWave, waveNext.counts.w );
+				g.text( this.dom.aWave, waveNext.counts.a );
+				g.text( this.dom.fWave, waveNext.counts.f );
+			} else {
+				this.waveNext = null;
+				g.text( this.dom.eWave, '--' );
+				g.text( this.dom.wWave, '--' );
+				g.text( this.dom.aWave, '--' );
+				g.text( this.dom.fWave, '--' );
+				g.addClass( g.dom, 'no-more-waves' );
+			}
+		}
+	} else {
+		var next = this.waves.getAt( 0 );
+		g.text( this.dom.eWave, next.counts.e );
+		g.text( this.dom.wWave, next.counts.w );
+		g.text( this.dom.aWave, next.counts.a );
+		g.text( this.dom.fWave, next.counts.f );
+		g.text( this.dom.wave, this.wave + ' / ' + this.wavesTotal );
+	}
+};
+
+/*==============================================================================
+
+Build Menu
+
+==============================================================================*/
+
+StatePlay.prototype.showBuildMenu = function( tile ) {
+	g.audio.play( 'ui-open' );
+	this.isBuildMenuOpen = 1;
+	this.isBuildable = 1;
+	g.addClass( g.dom, 'build-menu-open' );
+
+	// set the proper positioning to prevent overflow of main game wrap
+	g.removeClass( g.dom, 'pos-n pos-e pos-s pos-w' );
+	g.addClass( g.dom, 'pos-' + tile.horizontal + ' ' + 'pos-' + tile.vertical );
+
+	// determine proper coordinates
+	var x = tile.col * g.size - 20,
+		y = tile.row * g.size - 20;
+
+	if( tile.horizontal == 'e' ) {
+		x -= 200;
+	}
+
+	// set position based on tile
+	g.css( this.dom.buildMenu, 'transform', 'translateX(' + x + 'px) translateY(' + y + 'px)' );
+
+	// reset anim on pulsing default box
+	g.resetAnim( this.dom.buildDefault );
+};
+
+StatePlay.prototype.hideBuildMenu = function() {
+	this.isBuildMenuOpen = 0;
+	g.removeClass( g.dom, 'build-menu-open' );
+};
+
+StatePlay.prototype.updateBuildMenuText = function( type ) {
+	// get the tower data based on type
+	var data = g.data.towers[ type ];
+	// set all text nodes
+	g.text( this.dom.buildCost, data.stats[ 0 ].cst );
+	g.text( this.dom.buildType, data.title );
+	g.text( this.dom.buildDmg, data.dmg + ' ' + data.bonus );
+	g.text( this.dom.buildRng, data.rng );
+	g.text( this.dom.buildRte, data.rte );
+	// reset classes and add proper type classes based on tower data
+	g.removeClass( g.dom, 'hover-e hover-w hover-a hover-f' );
+	g.addClass( g.dom, 'hover-build-button hover-' + type );
+	g.removeClass( g.dom, 'dmg1 dmg2 dmg3 rng1 rng2 rng3 rte1 rte2 rte3' );
+
+	// default to 1, or "low"
+	var meterDmg = 1,
+		meterRng = 1,
+		meterRte = 1;
+
+	// get meter values based on keyword descriptions
+	if( data.dmg == 'Medium' ) {
+		meterDmg = 2;
+	} else if( data.dmg == 'High' ) {
+		meterDmg = 3;
+	}
+	if( data.rng == 'Medium' ) {
+		meterRng = 2;
+	} else if( data.rng == 'High' ) {
+		meterRng = 3;
+	}
+	if( data.rte == 'Medium' ) {
+		meterRte = 2;
+	} else if( data.rte == 'High' ) {
+		meterRte = 3;
+	}
+
+	// set classes based on meter values
+	g.addClass( g.dom, 'dmg' + meterDmg );
+	g.addClass( g.dom, 'rng' + meterRng );
+	g.addClass( g.dom, 'rte' + meterRte );
+};
+
+StatePlay.prototype.updateBuildMenuAvailability = function() {
+	g.removeClass( g.dom, 'no-b-e no-b-w no-b-a no-b-f' );
+	var classes = '';
+	if( this.fragments < g.data.towers.e.stats[ 0 ].cst ) {
+		classes += 'no-b-e ';
+	}
+	if( this.fragments < g.data.towers.w.stats[ 0 ].cst ) {
+		classes += 'no-b-w ';
+	}
+	if( this.fragments < g.data.towers.a.stats[ 0 ].cst ) {
+		classes += 'no-b-a ';
+	}
+	if( this.fragments < g.data.towers.f.stats[ 0 ].cst ) {
+		classes += 'no-b-f ';
+	}
+
+	g.addClass( g.dom, classes );
+};
+
+StatePlay.prototype.onBuildMenuWrapClick = function( e ) {
+	// if the outer wrap is clicked, close the build menu
+	g.audio.play( 'ui-l' );
+	this.hideBuildMenu();
+};
+
+StatePlay.prototype.onBuildMenuClick = function( e ) {
+	// prevent any clicks from bubbling up to any other tiles or buttons
+	e.stopPropagation();
+};
+
+StatePlay.prototype.onBuildButtonMouseenter = function( e ) {
+	// set the build menu text based on the element that is hovered
+	var type = g.attr( e.target, 'data-type' );
+	if( type ) {
+		g.audio.play( 'ui-m' );
+		this.updateBuildMenuText( type );
+	}
+};
+
+StatePlay.prototype.onBuildButtonMouseleave = function( e ) {
+	// remove hover class, which fades out the description
+	g.removeClass( g.dom, 'hover-build-button' );
+};
+
+StatePlay.prototype.onBuildButtonClick = function( e ) {
+	var type = g.attr( e.target, 'data-type' );
+	if( type ) {
+		var cost = g.data.towers[ type ].stats[ 0 ].cst;
+		if( cost <= this.fragments && this.isBuildable ) {
+			g.audio.play( 'ui-h' );
+			this.setFragments( -cost );
+			var tile = this.lastClickedTile;
+			var tower = new g.To({
+				state: this,
+				col: tile.col,
+				row: tile.row,
+				horizontal: tile.horizontal,
+				vertical: tile.vertical,
+				type: type
+			});
+			this.towers.push( tower );
+			this.isBuildable = 0;
+			this.hideBuildMenu();
+			this.updateTowerUpgradeAvailability();
+		}
+	}
+};
+
+/*==============================================================================
+
+Tower Menu
+
+==============================================================================*/
+
+StatePlay.prototype.showTowerMenu = function( tower ) {
+	g.audio.play( 'ui-open' );
+	this.isTowerMenuOpen = 1;
+	g.addClass( g.dom, 'tower-menu-open' );
+
+	// set the proper type class
+	g.removeClass( g.dom, 't-menu-e t-menu-w t-menu-a t-menu-f' );
+	g.addClass( g.dom, 't-menu-' + tower.type );
+
+	// set the proper positioning to prevent overflow of main game wrap
+	g.removeClass( g.dom, 'pos-n pos-e pos-s pos-w' );
+	g.addClass( g.dom, 'pos-' + tower.horizontal + ' ' + 'pos-' + tower.vertical );
+
+	// determine proper coordinates
+	var x = tower.col * g.size - 20,
+		y = tower.row * g.size - 20;
+
+	if( tower.horizontal == 'e' ) {
+		x -= 200;
+	}
+
+	// set position based on tile
+	g.css( this.dom.towerMenu, 'transform', 'translateX(' + x + 'px) translateY(' + y + 'px)' );
+
+	// reset anim on pulsing default box
+	g.resetAnim( this.dom.towerHighlight );
+};
+
+StatePlay.prototype.hideTowerMenu = function() {
+	this.isTowerMenuOpen = 0;
+	g.removeClass( g.dom, 'tower-menu-open' );
+	this.towers.each( function( tower ) {
+		g.removeClass( tower.dom.wrap, 'selected' );
+	}, 1, this );
+};
+
+StatePlay.prototype.updateTowerMenuText = function( button ) {
+	var tower = this.getLastClickedTower();
+	if( tower ) {
+		var data = g.data.towers[ tower.type ];
+		if( button == 'upgrade' ) {
+			// upgrade button is hovered, get proper data
+			g.addClass( g.dom, 'hover-tower-button hover-tower-upgrade' );
+			// if not fully upgraded
+			if( tower.lvl < 2 ) {
+				g.text( this.dom.towerCost, data.stats[ tower.lvl + 1 ].cst );
+				g.text( this.dom.towerLabel, 'Upgrade to Level ' + ( tower.lvl + 2 ) );
+				g.text( this.dom.towerDmg, data.stats[ tower.lvl ].dmg );
+				g.text( this.dom.towerRng, data.stats[ tower.lvl ].rng );
+				g.text( this.dom.towerRte, 60 - data.stats[ tower.lvl ].rte );
+				g.text( this.dom.towerDmgNext, data.stats[ tower.lvl + 1 ].dmg );
+				g.text( this.dom.towerRngNext, data.stats[ tower.lvl + 1 ].rng );
+				g.text( this.dom.towerRteNext, 60 - data.stats[ tower.lvl + 1 ].rte );
+			} else {
+				g.text( this.dom.towerCost, 'Maxed' );
+				g.text( this.dom.towerLabel, data.title + ' Level ' + ( tower.lvl + 1 ) );
+				g.text( this.dom.towerDmg, data.stats[ tower.lvl ].dmg );
+				g.text( this.dom.towerRng, data.stats[ tower.lvl ].rng );
+				g.text( this.dom.towerRte, 60 - data.stats[ tower.lvl ].rte );
+				g.text( this.dom.towerDmgNext, 'Maxed' );
+				g.text( this.dom.towerRngNext, 'Maxed' );
+				g.text( this.dom.towerRteNext, 'Maxed' );
+			}
+		} else if( button == 'reclaim' ) {
+			// sell button is hovered, get proper data
+			g.addClass( g.dom, 'hover-tower-button hover-tower-reclaim' );
+			g.text( this.dom.towerCost, '+' + Math.ceil( tower.spent * 0.75 ) );
+			g.text( this.dom.towerLabel, 'Reclaim 75%' );
+			g.text( this.dom.towerDmg, data.stats[ tower.lvl ].dmg );
+			g.text( this.dom.towerRng, data.stats[ tower.lvl ].rng );
+			g.text( this.dom.towerRte, 60 - data.stats[ tower.lvl ].rte );
+		}
+	}
+};
+
+StatePlay.prototype.updateTowerMenuAvailability = function() {
+	var lastClickedTower = this.getLastClickedTower();
+	if( lastClickedTower ) {
+		g.removeClass( g.dom, 'no-upgrade maxed-upgrade' );
+		var lvl = lastClickedTower.lvl;
+		if( lvl == 2 ) {
+			g.addClass( g.dom, 'no-upgrade maxed-upgrade' );
+		} else {
+			if( this.fragments < g.data.towers[ lastClickedTower.type ].stats[ lvl + 1 ].cst ) {
+				g.addClass( g.dom, 'no-upgrade' );
+			}
+		}
+	}
+};
+
+StatePlay.prototype.updateTowerUpgradeAvailability = function() {
+	this.towers.each( function( tower ) {
+		if( tower.lvl < 2 ) {
+			if( this.fragments >= g.data.towers[ tower.type ].stats[ tower.lvl + 1 ].cst ) {
+				tower.upgradable = 1;
+				g.addClass( tower.dom.wrap, 'upgradable' );
+			} else {
+				tower.upgradable = 0;
+				g.removeClass( tower.dom.wrap, 'upgradable' );
+			}
+		} else {
+			tower.upgradable = 0;
+			g.removeClass( tower.dom.wrap, 'upgradable' );
+		}
+	}, 0, this );
+	
+};
+
+StatePlay.prototype.onTowerMenuWrapClick = function( e ) {
+	// if the outer wrap is clicked, close the tower menu
+	g.audio.play( 'ui-l' );
+	this.hideTowerMenu();
+};
+
+StatePlay.prototype.onTowerMenuClick = function( e ) {
+	// prevent any clicks from bubbling up to any other tiles or buttons
+	e.stopPropagation();
+};
+
+StatePlay.prototype.onTowerButtonMouseenter = function( e ) {
+	// set the tower menu text based on the button that is hovered
+	g.audio.play( 'ui-m' );
+	this.updateTowerMenuText( g.attr( e.target, 'data-action' ) );
+};
+
+StatePlay.prototype.onTowerButtonMouseleave = function( e ) {
+	// remove hover class, which fades out the description
+	g.removeClass( g.dom, 'hover-tower-button hover-tower-upgrade hover-tower-reclaim' );
+};
+
+StatePlay.prototype.onTowerButtonClick = function( e ) {
+	g.audio.play( 'ui-h' );
+	var action = g.attr( e.target, 'data-action' ),
+		lastClickedTower = this.getLastClickedTower();
+	if( action == 'upgrade') {
+		if( lastClickedTower.upgradable ) {
+			lastClickedTower.upgrade();
+			this.setFragments( -g.data.towers[ lastClickedTower.type ].stats[ lastClickedTower.lvl ].cst );
+			this.updateTowerMenuText( 'upgrade' );
+		}
+	} else if( action == 'reclaim' ) {
+		lastClickedTower.reclaim();
+		this.hideTowerMenu();
+	}
+};
+
+StatePlay.prototype.getLastClickedTower = function() {
+	if( this.lastClickedTowerId ) {
+		return this.towers.getByPropVal( 'guid', this.lastClickedTowerId );
+	}
+};
+</script>
+	<script>
+/*==============================================================================
+
+Game
+
+==============================================================================*/
+
+g.init = function() {
+	// for unique ids
+	g.guid = 0;
+
+	// game dimensions
+	g.size = 40;
+	g.width = 800;
+	g.height = 600;
+	g.cols = g.width / g.size;
+	g.rows = g.height / g.size;
+
+	// setup game element
+	g.dom = g.qS( '.g' );
+	g.css( g.dom, {
+		'width': g.width + 'px',
+		'height': g.height + 'px'
+	});
+
+	g.on( window, 'load', g.onLoad );
+	g.on( g.dom, 'click', g.onClick );
+
+	g.play = new StatePlay();
+	g.play.init();
+	g.step();
+};
+
+g.step = function() {
+	requestAnimationFrame( g.step );
+	g.play.step();
+	g.play.draw();
+};
+
+g.onLoad = function() {
+	g.addClass( g.dom, 'loaded' );
+};
+
+g.onClick = function( e ) {
+	e.stopPropagation();
+};
+
+g.init();
+</script>
+<script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>

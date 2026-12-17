@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Triskai-deka-phobia card game by Romuald Kowalczyk, js13k 2024 — MIT licence; ZzFX by Frank Force (MIT)
+-->
+
+  <title>Triskai-deka-phobia</title>
+  <meta name="description" content="Card game with deadly 13th card.">
+	<meta name="author" content="Romuald Kowalczyk">
+	<meta name="theme-color" content="#3770ea">
+  <style>html, body {
+  margin: 0px;
+  padding: 0px;
+}
+
+html {
+  background-image: linear-gradient(#3252d7, #213581);
+}
+
+body {
+  width: 100vw;
+  height: 100vh;
+  background: repeating-conic-gradient(from 45deg, rgba(0,0,0, 0) 0 25%, #3770ea 0 50%);
+  background-size: 70px 70px;
+  overflow: hidden;
+}
+
+div, svg {
+  position: absolute;
+}
+
+#ctx {
+  background-color: #00000050;
+  left: 0px;
+  top: 0px;
+  width: 730px;
+  height: 1270px;
+  overflow: hidden;
+}
+
+
+text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: white;
+}
+
+
+.card {
+  position: absolute;
+  display: block;
+  width: 120px;
+  height: 160px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 5px;
+  filter: drop-shadow(8px 10px 2px #17171780);
+}
+
+.card .bg,
+.card .attackbg,
+.card .defensebg {
+  width: 120px;
+  height: 160px;
+  border-radius: 10px;
+}
+
+.card.attack .bg {
+  background: #ff679b;
+}
+
+.card.attack text,
+.card.attack .icon {
+  filter: drop-shadow(2px 2px 0 #af2563);
+}
+
+.card.defense .bg {
+  background: #ffe415;
+}
+
+.card.defense text,
+.card.defense .icon {
+  filter: drop-shadow(2px 2px 0 #e27f1b);
+}
+
+.card.shamrock .bg {
+  background: #48cc8b;
+}
+
+.card.shamrock text,
+.card.shamrock .icon {
+  filter: drop-shadow(2px 2px 0 #227a6d);
+}
+
+.card.death text,
+.card.death .icon {
+  filter: drop-shadow(2px 2px 0 #808080);
+}
+
+.card.death .bg {
+  background: #000;
+}
+
+.card .value {
+  font: bold 32px serif;
+  text-anchor: start;
+}
+
+.card.defense .value {
+  fill: #e27f1b;
+  filter: drop-shadow(2px 2px 0 #fff);
+}
+
+.card .numeral {
+  font: bold 48px serif;
+}
+
+.card .icon {
+  font-size: 64px;
+}
+
+.card .pattern {
+  width: 120px;
+  height: 160px;
+  border-radius: 10px;
+  
+}
+
+.card .attackbg {
+  background: #ff679b;
+}
+.card .defensebg {
+  background: #ffe415;
+}
+
+.card.back .bg {
+  display: none
+}
+
+.card.front .attackbg,
+.card.front .defensebg,
+.card.front .pattern {
+  display: none
+}
+
+.pattern.attack {
+  background: repeating-conic-gradient(from 45deg, rgba(0,0,0, 0) 0 25%, #af2563 0 50%);
+  background-size: 30px 34px;
+}
+
+.pattern.defense {
+  background: repeating-conic-gradient(from 45deg, rgba(0,0,0, 0) 0 25%, #e27f1b 0 50%);
+  background-size: 30px 34px;
+}
+
+.button {
+  position: absolute;
+  width: 200px;
+  height: 140px;
+  border: 3px solid #213581;
+  background: #213581;
+  border-radius: 15px;
+  filter: drop-shadow(8px 10px 2px #17171780);
+}
+
+.button.stage {
+  width: 540px;
+  height: 100px;
+}
+
+.button.stage text {
+  font-family: 'Arial', sans-serif;
+  font-size: 60px;
+  filter: drop-shadow(3px 3px 0 #3b7ebb);
+}
+
+.button .icon {
+  font-size: 96px;
+}
+
+.button .bg {
+  width: 100%;
+  height: 85%;
+  position: relative;
+  top: 15%;
+  border-radius: 15px;
+  background: #3b7ebb;
+}
+
+.button .surface {
+  width: 100%;
+  height: 85%;
+  background: #44cdff;
+  border-radius: 15px;
+  position: relative;
+  top: -85%;
+}
+
+.showcardAnim {
+  animation: 0.5s linear showcard forwards;
+  z-index: 100;
+}
+
+text.name {
+  font-family: 'Arial', sans-serif;
+  font-size: 48px;
+  text-anchor: start;
+  font-weight: bold;
+  stroke: none;
+  fill: #ffdb6b;
+  filter: drop-shadow(3px 3px 0 black);
+}
+
+text.info {
+  font-family: 'Arial', sans-serif;
+  font-size: 34px;
+  text-anchor: start;
+  font-weight: bold;
+  stroke: none;
+  fill: #fff;
+  filter: drop-shadow(3px 3px 0 black);
+}
+
+.spot {
+  width: 150px;
+  height: 190px;
+  border-radius: 15px;
+  background: #00000040;
+  border: 2px solid #fff;
+}
+
+.spot text {
+  fill: #fff;
+  font-size: 128px;
+}
+
+.hand {
+  position: absolute;
+  font-size: 100px;
+  color: white;
+  z-index: 200;
+  filter: drop-shadow(4px 15px 0 #000);
+  animation: 1s ease-in hand infinite;
+}
+
+@keyframes hand {
+  0% {translate: 40px 0px}
+  15% {translate: 0px 0px}
+  100% {translate: 40px 0px}
+}
+
+#cputurn,
+#playerturn {
+  display: none;
+}
+
+#cputurn.active,
+#playerturn.active {
+  display: block;
+}</style>
+</head>
+<body>
+<div id="ctx">
+  <svg style="translate: 18px 25px">
+    <circle cx="52" cy="52" r="50" fill="black" stroke="#3770ea" stroke-width="4" />
+    <circle id="timer" cx="52" cy="52" r="40" fill="none" stroke="white" stroke-width="8" stroke-dasharray="360" stroke-dashoffset="0" transform="rotate(-90, 52, 52)">
+    </circle>
+    <rect x="22" y="37" width="28" height="40" fill="white" stroke="black" stroke-width="2" rx="4" ry="4" transform="rotate(-10)" />
+    <rect x="58" y="19" width="28" height="40" fill="white" stroke="black" stroke-width="2" rx="4" ry="4" transform="rotate(15)" />
+  </svg>
+
+  <div class="button stage" style="translate: 155px 25px">
+    <div class="bg"></div>
+    <div class="surface">
+    <svg width="100%" height="100%">
+      <text id="stage" class="icon" x="50%" y="50%"></text>
+    </svg>
+  </div>
+  </div>
+
+  <div class="spot" id="attack" style="translate: 70px 740px">
+    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iODAiIHZpZXdCb3g9Ii0zNSAtNDAgNzAgODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxkZWZzPgogIDxnIGlkPSJzd29yZCI+CiAgICA8cGF0aCBkPSJNIDAgLTQwIEwgNSAtMjUgTCA0IDEzIEwgMTUgMTQgTCAxMyAyMCBMIDMgMjAgTCAzIDMwIEwgLTMgMzAgTCAtMyAyMCBMIC0xMyAyMCBMIC0xNSAxNCBMIC00IDEzIEwgLTUgLTI1IFoiIC8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iMzAiIHI9IjUiIC8+CiAgPC9nPgogIDxjbGlwUGF0aCBpZD0icmlnaHQiPgogICAgPHBhdGggZD0iTSAtMzUgLTQwIEwgMzUgLTM1IEwgMzUgLTEwIEwgLTM1IC0yMCBaIiAvPgogICAgPHBhdGggZD0iTSAtMzUgLTQgTCAzNSAzIEwgMzUgMzUgTCAtMzUgMzUgWiIgLz4KICA8L2NsaXBQYXRoPgo8L2RlZnM+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc3dvcmQiIGZpbGw9IndoaXRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNSAwKSByb3RhdGUoNDApIiBjbGlwLXBhdGg9InVybCgjcmlnaHQpIiAvPgogIDx1c2UgeD0iMCIgeT0iMCIgaHJlZj0iI3N3b3JkIiBmaWxsPSJ3aGl0ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNSAwKSByb3RhdGUoLTQwKSIgLz4KPC9zdmc+"  style="transform: translate(40px, 60px) scale(2);" />
+  </div>
+
+  <div class="spot" id="shamrock" style="translate: 285px 740px">
+    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iLTUwIC01MCAxMDAgMTAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8ZGVmcz4KICA8cGF0aCBpZD0iaGVhcnQiIGQ9Ik0wIDEwMCB2LTEwMCBoMTAwIGE1MCw1MCA0NSAwLDEgMCwxMDAgYTUwLDUwIDQ1IDAsMSAtMTAwLDAgeiIgLz4KPC9kZWZzPgo8ZyBmaWxsPSJ3aGl0ZSI+CiAgPHVzZSBocmVmPSIjaGVhcnQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMikgc2NhbGUoMC4yNSkgcm90YXRlKDQ1KSIgLz4KICA8dXNlIGhyZWY9IiNoZWFydCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTIgMCkgc2NhbGUoMC4yNSkgcm90YXRlKDEzNSkiIC8+CiAgPHVzZSBocmVmPSIjaGVhcnQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgLTIpIHNjYWxlKDAuMjUpIHJvdGF0ZSgyMjUpIiAvPgogIDx1c2UgaHJlZj0iI2hlYXJ0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyIDApIHNjYWxlKDAuMjUpIHJvdGF0ZSgzMTUpIiAvPgo8L2c+Cjwvc3ZnPg==" style="transform: translate(25px, 45px) scale(1.5);" />
+  </div>
+
+  <div class="spot" id="defense" style="translate: 500px 740px">
+    <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iNzAiIHZpZXdCb3g9Ii0zNSAtMzUgNzAgNzAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxkZWZzPgogIDxwYXRoIGlkPSJzaGllbGQiIGQ9Ik0gMCAtMzAgUSAxNSAtMjAgMjggLTIwIEwgMjUgLTUgUSAyMiAyMCAwIDMwIFEgLTIyIDIwIC0yNSAtNSBMIC0yOCAtMjAgUSAtMTUgLTIwIDAgLTMwIFoiIC8+CiAgPGNsaXBQYXRoIGlkPSJyaWdodCI+CiAgICA8cmVjdCB4PSIwIiB5PSItMzUiIHdpZHRoPSIzNSIgaGVpZ2h0PSI3MCIgLz4KICA8L2NsaXBQYXRoPgo8L2RlZnM+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc2hpZWxkIiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQiIC8+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc2hpZWxkIiBmaWxsPSJ3aGl0ZSIgdHJhbnNmb3JtPSJzY2FsZSgwLjgpIiBjbGlwLXBhdGg9InVybCgjcmlnaHQpIiAvPgo8L3N2Zz4=" style="transform: translate(40px, 60px) scale(2);" />
+  </div>
+
+  <div id="hands">
+    <div class="hand" style="left: 250px; top: 450px;"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTUiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGZpbGw9IndoaXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgPHBhdGggZD0iTSAxMyAyOCBRIDkgMzUgNiAyNSBRIDUuNSAyMyA2IDIwIFEgMTEgNyAxNSAxNiIgLz4KICA8cGF0aCBkPSJNIDEyIDE4IFEgMjQgNiAzMiA5IEwgNTAgOSBRIDU0IDEzIDQ2IDE2IEwgMzUgMTcgTCAyMiAyOCBMIDEzIDI4IiAvPgogIDxwYXRoIGQ9Ik0gMzUgMTggTCAzOCAxOSBRIDQ1IDIzIDM5IDI1IEwgMzUgMjUiIC8+CiAgPHBhdGggZD0iTSAzMyAxNSBRIDM4IDE4IDM2IDI1IFEgMzQgMzAgMzAgMjYgTCAyMyAyNCIgLz4KICA8cGF0aCBkPSJNIDI5IDE4IFEgMzMgMjAgMzIgMjggUSAzMCAzMyAyNiAyOSBMIDIzIDI0IiAvPgogIDxwYXRoIGQ9Ik0gMjUgMjIgUSAyOSAyNCAyNyAzMCBRIDI1IDM0IDIyIDMzIFEgMTkgMzAgMjIgMjggUSAxNSAzNCAxMSAyNiIgLz4KPC9nPgo8L3N2Zz4=" style="transform: scale(-1.3, 1.3);" /></div>
+    <div class="hand" style="left: 550px; top: 450px;"><img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTUiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGZpbGw9IndoaXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgPHBhdGggZD0iTSAxMyAyOCBRIDkgMzUgNiAyNSBRIDUuNSAyMyA2IDIwIFEgMTEgNyAxNSAxNiIgLz4KICA8cGF0aCBkPSJNIDEyIDE4IFEgMjQgNiAzMiA5IEwgNTAgOSBRIDU0IDEzIDQ2IDE2IEwgMzUgMTcgTCAyMiAyOCBMIDEzIDI4IiAvPgogIDxwYXRoIGQ9Ik0gMzUgMTggTCAzOCAxOSBRIDQ1IDIzIDM5IDI1IEwgMzUgMjUiIC8+CiAgPHBhdGggZD0iTSAzMyAxNSBRIDM4IDE4IDM2IDI1IFEgMzQgMzAgMzAgMjYgTCAyMyAyNCIgLz4KICA8cGF0aCBkPSJNIDI5IDE4IFEgMzMgMjAgMzIgMjggUSAzMCAzMyAyNiAyOSBMIDIzIDI0IiAvPgogIDxwYXRoIGQ9Ik0gMjUgMjIgUSAyOSAyNCAyNyAzMCBRIDI1IDM0IDIyIDMzIFEgMTkgMzAgMjIgMjggUSAxNSAzNCAxMSAyNiIgLz4KPC9nPgo8L3N2Zz4=" style="transform: scale(-1.3, 1.3);" /></div>
+  </div>
+</div>
+<script>
+let
+zzfxV=.3,
+zzfxX=new AudioContext,
+zzfx=
+(p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=0,B=0
+,N=0)=>{let M=Math,d=2*M.PI,R=44100,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,
+g=0,H=0,a=0,n=1,I=0,J=0,f=0,h=N<0?-1:1,x=d*h*N*2/R,L=M.cos(x),Z=M.sin,K=Z(x)/4,O=1+K,
+X=-2*L/O,Y=(1-K)/O,P=(1+h*L)/2/O,Q=-(h+L)/O,S=P,T=0,U=0,V=0,W=0;e=R*e+9;m*=R;r*=R;t*=
+R;c*=R;y*=500*d/R**3;A*=d/R;v*=d/R;z*=R;l=R*l|0;p*=zzfxV;for(h=e+m+r+t+c|0;a<h;k[a++]
+=f*p)++J%(100*F|0)||(f=q?1<q?2<q?3<q?Z(g**3):M.max(M.min(M.tan(g),1),-1):1-(2*g/d%2+2)
+%2:1-4*M.abs(M.round(g/d)-g/d):Z(g),f=(l?1-B+B*Z(d*a/l):1)*(f<0?-1:1)*M.abs(f)**D*(a<
+e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)/t*w:0),f=c?f/2+(c>a?0:(a<h-c?1:(h
+-a)/c)*k[a-c|0]/2/p):f,N?f=W=S*T+Q*(T=U)+P*(U=f)-Y*V-X*(V=W):0),x=(b+=u+=y)*M.cos(A*
+H++),g+=x+x*E*Z(a**5),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l||(b=C,u=G,n=n||1);p=zzfxX.
+createBuffer(1,h,R);p.getChannelData(0).set(k);b=zzfxX.createBufferSource();
+b.buffer=p;b.connect(zzfxX.destination);b.start()}
+</script>
+<script>
+var __IMG={"shield": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iNzAiIHZpZXdCb3g9Ii0zNSAtMzUgNzAgNzAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxkZWZzPgogIDxwYXRoIGlkPSJzaGllbGQiIGQ9Ik0gMCAtMzAgUSAxNSAtMjAgMjggLTIwIEwgMjUgLTUgUSAyMiAyMCAwIDMwIFEgLTIyIDIwIC0yNSAtNSBMIC0yOCAtMjAgUSAtMTUgLTIwIDAgLTMwIFoiIC8+CiAgPGNsaXBQYXRoIGlkPSJyaWdodCI+CiAgICA8cmVjdCB4PSIwIiB5PSItMzUiIHdpZHRoPSIzNSIgaGVpZ2h0PSI3MCIgLz4KICA8L2NsaXBQYXRoPgo8L2RlZnM+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc2hpZWxkIiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjQiIC8+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc2hpZWxkIiBmaWxsPSJ3aGl0ZSIgdHJhbnNmb3JtPSJzY2FsZSgwLjgpIiBjbGlwLXBhdGg9InVybCgjcmlnaHQpIiAvPgo8L3N2Zz4=", "shamrock": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iLTUwIC01MCAxMDAgMTAwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8ZGVmcz4KICA8cGF0aCBpZD0iaGVhcnQiIGQ9Ik0wIDEwMCB2LTEwMCBoMTAwIGE1MCw1MCA0NSAwLDEgMCwxMDAgYTUwLDUwIDQ1IDAsMSAtMTAwLDAgeiIgLz4KPC9kZWZzPgo8ZyBmaWxsPSJ3aGl0ZSI+CiAgPHVzZSBocmVmPSIjaGVhcnQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMikgc2NhbGUoMC4yNSkgcm90YXRlKDQ1KSIgLz4KICA8dXNlIGhyZWY9IiNoZWFydCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTIgMCkgc2NhbGUoMC4yNSkgcm90YXRlKDEzNSkiIC8+CiAgPHVzZSBocmVmPSIjaGVhcnQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgLTIpIHNjYWxlKDAuMjUpIHJvdGF0ZSgyMjUpIiAvPgogIDx1c2UgaHJlZj0iI2hlYXJ0IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyIDApIHNjYWxlKDAuMjUpIHJvdGF0ZSgzMTUpIiAvPgo8L2c+Cjwvc3ZnPg==", "cpu": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHN0eWxlPgojZW5lbXkgeyBhbmltYXRpb246IGZsb2F0QW5pbSAzcyBlYXNlLWluLW91dCBpbmZpbml0ZTsgfQpAa2V5ZnJhbWVzIGZsb2F0QW5pbSB7CiAgMCUgeyB0cmFuc2Zvcm06IHRyYW5zbGF0ZSgxNHB4LDMwcHgpIHNjYWxlKDEpOyB9CiAgNTAlIHsgdHJhbnNmb3JtOiB0cmFuc2xhdGUoMHB4LDBweCkgc2NhbGUoMS4yKTsgfQogIDEwMCUgeyB0cmFuc2Zvcm06IHRyYW5zbGF0ZSgxNHB4LDMwcHgpIHNjYWxlKDEpOyB9Cn0KCiNzaGFkb3cgeyBhbmltYXRpb246IHNoYWRvd0FuaW0gM3MgZWFzZS1pbi1vdXQgaW5maW5pdGU7IH0KQGtleWZyYW1lcyBzaGFkb3dBbmltIHsKICAwJSB7IHRyYW5zZm9ybTogdHJhbnNsYXRlKDBweCwgMHB4KSBzY2FsZSgxKTsgfQogIDUwJSB7IHRyYW5zZm9ybTogdHJhbnNsYXRlKDE2cHgsIDMwcHgpIHNjYWxlKDAuOCk7IH0KICAxMDAlIHsgdHJhbnNmb3JtOiB0cmFuc2xhdGUoMHB4LCAwcHgpIHNjYWxlKDEpOyB9Cn0KCiN0aGVtb3V0aCB7IGFuaW1hdGlvbjogbW91dGhBbmltIDNzIGVhc2UtaW4tb3V0IGluZmluaXRlOyB9CkBrZXlmcmFtZXMgbW91dGhBbmltIHsKICAwJSB7IHRyYW5zZm9ybTogdHJhbnNsYXRlKDI5cHgsIDQwcHgpIHNjYWxlKDAuNik7IH0KICA1MCUgeyB0cmFuc2Zvcm06IHRyYW5zbGF0ZSgwcHgsIDBweCkgc2NhbGUoMSk7IH0KICAxMDAlIHsgdHJhbnNmb3JtOiB0cmFuc2xhdGUoMjlweCwgNDBweCkgc2NhbGUoMC42KTsgfQp9Cjwvc3R5bGU+CjxkZWZzPgogIDxjbGlwUGF0aCBpZD0ib3V0ZXItY2lyY2xlIj48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSI0NyIgLz48L2NsaXBQYXRoPgogIDxjbGlwUGF0aCBpZD0iaW5uZXItY2lyY2xlIj48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSIzOCIgLz48L2NsaXBQYXRoPgogIDxjbGlwUGF0aCBpZD0idG9uZ3VlIj48Y2lyY2xlIGN4PSI3MCIgY3k9IjcwIiByPSIzMyIgLz48L2NsaXBQYXRoPgogIDxjbGlwUGF0aCBpZD0ibW91dGgiPjxwYXRoIGQ9Ik0gNDcgOTcgTCA0NyA4NSBRIDQ4IDgwIDU0IDc3IEwgODYgNzcgUSA5MiA4MCA5MyA4NSBMIDkzIDk3IFEgNzAgMTE1IDQ3IDk3IFoiIC8+PC9jbGlwUGF0aD4KICA8cGF0aCBpZD0ic3Bpa2UxIiBkPSJNIDMwIDcwIEwgNyA1NSBMIDMwIDUzIiAvPgogIDxwYXRoIGlkPSJzcGlrZTIiIGQ9Ik0gNDAgOTcgTCAxNCA5NyBMIDMwIDgzIiAvPgogIDxwYXRoIGlkPSJob3JuIiBkPSJNIDQwIDUzIFEgMjUgMjUgNDAgNiBRIDM1IDI1IDU1IDQwIFEgNTAgNTAgNDAgNTMgWiIgLz4KPC9kZWZzPgo8ZWxsaXBzZSBpZD0ic2hhZG93IiBjeD0iODQiIGN5PSIxNTAiIHJ4PSI0MCIgcnk9IjE4IiBmaWxsPSIjMWYxNDM2ODgiIC8+CjxnIGlkPSJlbmVteSI+CiAgPGcgZmlsbD0iIzg2ZDc0MCI+CiAgICA8dXNlIGhyZWY9IiNzcGlrZTEiIC8+CiAgICA8dXNlIGhyZWY9IiNzcGlrZTIiIC8+CiAgICA8dXNlIGhyZWY9IiNzcGlrZTEiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0MCwgMCkgc2NhbGUoLTEsIDEpIiAvPgogICAgPHVzZSBocmVmPSIjc3Bpa2UyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNDAsIDApIHNjYWxlKC0xLCAxKSIgLz4KICAgIDxjaXJjbGUgY3g9IjcwIiBjeT0iNzAiIHI9IjQ3IiAvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI3MCIgY3k9IjEzMCIgcj0iNDciIGNsaXAtcGF0aD0idXJsKCNvdXRlci1jaXJjbGUpIiBmaWxsPSIjNTllNTk3IiAvPgogIDxjaXJjbGUgY3g9IjcwIiBjeT0iNzAiIHI9IjM4IiBmaWxsPSIjOThlZTI5IiAvPgogIDxjaXJjbGUgY3g9IjcwIiBjeT0iODAiIHI9IjM1IiBjbGlwLXBhdGg9InVybCgjaW5uZXItY2lyY2xlKSIgZmlsbD0iIzNiZDM0NSIgLz4KICA8ZWxsaXBzZSBjeD0iNDAiIGN5PSI3MiIgcng9IjYiIHJ5PSI5IiBmaWxsPSIjMDQ0MzFiIiBzdHJva2U9IiNhOWZkODQiIHN0cm9rZS13aWR0aD0iMiIgLz4KICA8ZWxsaXBzZSBjeD0iMTAwIiBjeT0iNzIiIHJ4PSI2IiByeT0iOSIgZmlsbD0iIzA0NDMxYiIgc3Ryb2tlPSIjYTlmZDg0IiBzdHJva2Utd2lkdGg9IjIiIC8+CiAgPGcgaWQ9InRoZW1vdXRoIj4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSIxNDAiIGhlaWdodD0iMTQwIiBjbGlwLXBhdGg9InVybCgjbW91dGgpIiBmaWxsPSIjMDk1MTRjIiAvPgogICAgPGcgY2xpcC1wYXRoPSJ1cmwoI3Rvbmd1ZSkiIGZpbGw9IiNjYzAwMDAiPgogICAgICA8Y2lyY2xlIGN4PSI2NCIgY3k9Ijk2IiByPSIxMCIgLz4KICAgICAgPGNpcmNsZSBjeD0iNzciIGN5PSI5NSIgcj0iMTAiIC8+CiAgICA8L2c+CiAgICA8cGF0aCBkPSJNIDc1IDc3IEwgODYgNzcgUSA3NyA5MCA3NSA3NyBaIiBmaWxsPSIjZjBmM2NhIiAvPgogICAgPHBhdGggZD0iTSA3NSA3NyBMIDg2IDc3IFEgNzcgOTAgNzUgNzcgWiIgZmlsbD0iI2YwZjNjYSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQwLCAwKSBzY2FsZSgtMSwgMSkiIC8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjYxIiBjeT0iNjAiIHI9IjQiIGZpbGw9IiM5OWZmODkiIC8+CiAgPGVsbGlwc2Ugcng9IjYiIHJ5PSI5IiBmaWxsPSIjYjhmNjc2IiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MyA1Mikgcm90YXRlKC02MCkiIC8+CiAgPGcgZmlsbD0iI2Y0ZWZjNSI+CiAgICA8dXNlIGhyZWY9IiNob3JuIiAvPgogICAgPHVzZSBocmVmPSIjaG9ybiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQwLCAwKSBzY2FsZSgtMSwgMSkiIC8+CiAgPC9nPgo8L2c+Cjwvc3ZnPg==", "skull": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iNzAiIHZpZXdCb3g9Ii0zNSAtMzUgNzAgNzAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxkZWZzPgogICAgPHBhdGggaWQ9ImhlYWQiIGQ9Ik0gLTQgLTIuNSBMIC00LjQgLTMuOSBMIC0xMCAtNy4zIEwgLTEwLjUgLTExIFEgLTEzIC0xNCAtMTMuNSAtMjAgUSAtMTMgLTMyIDAgLTMyIFEgMTMgLTMyIDEzLjUgLTIwIFEgMTMgLTE0IDEwLjUgLTExIEwgMTAgLTcuMyBMIDQuNCAtMy45IEwgNCAtMi41IFoiIC8+CiAgICA8cmVjdCBpZD0iZXllIiB3aWR0aD0iNi41IiBoZWlnaHQ9IjcuNSIgcng9IjMiIHJ5PSIzIiAvPgogICAgPHBhdGggaWQ9Im5vc2UiIGQ9Ik0gMCAtMTEgTCAtMi41IC03LjUgUSAtMi41IC01IDAgLTYgUSAyLjUgLTUgMi41IC03LjUgWiIgLz4KICAgIDxwYXRoIGlkPSJqYXciIGQ9Ik0gLTYuMSAtMy41IFEgLTMuNSAwLjggMCAwLjUgUSAzLjUgMC44IDYuMSAtMy41IEwgNy4zIC0zLjIgTCA2LjUgMC43IEwgMy43IDIuNSBRIDMgNC41IDAgNC44IFEgLTMgNC41IC0zLjcgMi41IEwgLTYuNSAwLjcgTCAtNy4zIC0zLjIgWiIgLz4KICAgIDxwYXRoIGlkPSJib25lIiBkPSJNIC0xMSA4IFEgLTE5IC0yIC0xOCA4IFEgLTIyIDE1IC0xNCAxMSBRIDAgMTUgMTAgMjQgUSAxMiAzMiAxNiAyNiBRIDI1IDIyIDEyIDIwIFEgMCAxMSAtMTEgOCBaIiAvPgogICAgPG1hc2sgaWQ9Im1hc2siPgogICAgICA8cmVjdCB4PSItMzUiIHk9Ii0zNSIgd2lkdGg9IjcwIiBoZWlnaHQ9IjcwIiBmaWxsPSJ3aGl0ZSIgLz4KICAgICAgPHVzZSBocmVmPSIjZXllIiB4PSItOC43IiB5PSItMTgiIGZpbGw9ImJsYWNrIiAvPgogICAgICA8dXNlIGhyZWY9IiNleWUiIHg9IjIuNSIgeT0iLTE4IiBmaWxsPSJibGFjayIgLz4KICAgICAgPHVzZSBocmVmPSIjbm9zZSIgZmlsbD0iYmxhY2siIC8+CiAgICA8L21hc2s+CjwvZGVmcz4KICA8dXNlIGhyZWY9IiNoZWFkIiBmaWxsPSJ3aGl0ZSIgbWFzaz0idXJsKCNtYXNrKSIgLz4KICA8dXNlIGhyZWY9IiNqYXciIGZpbGw9IndoaXRlIiAvPgogIDx1c2UgaHJlZj0iI2JvbmUiIGZpbGw9IndoaXRlIiAvPgogIDx1c2UgaHJlZj0iI2JvbmUiIGZpbGw9IndoaXRlIiB0cmFuc2Zvcm09InNjYWxlKC0xLCAxKSIgLz4KPC9zdmc+", "playerturn": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjQwIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8c3R5bGU+CnRleHQgewogIGZvbnQtc2l6ZTogMTJweDsKICBmb250LWZhbWlseTogc2Fucy1zZXJpZjsKfQoKI2JvcmRlciB7CiAgYW5pbWF0aW9uOiBhbmltQm9yZGVyIDNzIGluZmluaXRlOwp9CkBrZXlmcmFtZXMgYW5pbUJvcmRlciB7CiAgMCUgeyBzdHJva2Utd2lkdGg6IDAuNzUgfQogIDUwJSB7IHN0cm9rZS13aWR0aDogMS43NSB9CiAgMTAwJSB7IHN0cm9rZS13aWR0aDogMC43NSB9Cn0KPC9zdHlsZT4KPGRlZnM+CiAgPHBhdGggaWQ9InNpZ24iIGQ9Ik0gNiAxMCBMIDk0IDEwIFEgOTggMTAgOTggMTQgTCA5OCAyNiBRIDk4IDMwIDk0IDMwIEwgNTUgMzAgTCA1MCAzOCBMIDQ1IDMwIEwgNiAzMCBRIDIgMzAgMiAyNiBMIDIgMTQgUSAyIDEwIDYgMTAgWiIgLz4KPC9kZWZzPgogIDwhLS08cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIGZpbGw9ImdyYXkiIC8+LS0+CiAgPHVzZSBocmVmPSIjc2lnbiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwNTUiICBzdHJva2Utd2lkdGg9IjQiIC8+CiAgPHVzZSBpZD0iYm9yZGVyIiBocmVmPSIjc2lnbiIgZmlsbD0iIzAwMDAwMDU1IiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIC8+CiAgPHRleHQgeD0iOSIgeT0iMjQiIGZpbGw9IndoaXRlIj5QTEFZRVIgVFVSTjwvdGV4dD4KPC9zdmc+", "cputurn": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iMzUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxzdHlsZT4KdGV4dCB7CiAgZm9udC1zaXplOiAxMnB4OwogIGZvbnQtZmFtaWx5OiBzYW5zLXNlcmlmOwp9CgojYm9yZGVyIHsKICBhbmltYXRpb246IGFuaW1Cb3JkZXIgM3MgaW5maW5pdGU7Cn0KQGtleWZyYW1lcyBhbmltQm9yZGVyIHsKICAwJSB7IHN0cm9rZS13aWR0aDogMC43NSB9CiAgNTAlIHsgc3Ryb2tlLXdpZHRoOiAxLjc1IH0KICAxMDAlIHsgc3Ryb2tlLXdpZHRoOiAwLjc1IH0KfQo8L3N0eWxlPgo8ZGVmcz4KICA8cGF0aCBpZD0ic2lnbiIgZD0iTSAzNSAxMCBMIDQwIDIgTCA0NSAxMCBMIDc0IDEwIFEgNzggMTAgNzggMTQgTCA3OCAyNiBRIDc4IDMwIDc0IDMwIEwgNiAzMCBRIDIgMzAgMiAyNiBMIDIgMTQgUSAyIDEwIDYgMTAgWiIgLz4KPC9kZWZzPgogIDwhLS08cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iODAiIGhlaWdodD0iODAiIGZpbGw9ImdyYXkiIC8+LS0+CiAgPHVzZSBocmVmPSIjc2lnbiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwMDAwNTUiICBzdHJva2Utd2lkdGg9IjQiIC8+CiAgPHVzZSBpZD0iYm9yZGVyIiBocmVmPSIjc2lnbiIgZmlsbD0iIzAwMDAwMDU1IiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIC8+CiAgPHRleHQgeD0iOSIgeT0iMjQiIGZpbGw9IndoaXRlIj5DUFUgVFVSTjwvdGV4dD4KPC9zdmc+", "swords": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNzAiIGhlaWdodD0iODAiIHZpZXdCb3g9Ii0zNSAtNDAgNzAgODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxkZWZzPgogIDxnIGlkPSJzd29yZCI+CiAgICA8cGF0aCBkPSJNIDAgLTQwIEwgNSAtMjUgTCA0IDEzIEwgMTUgMTQgTCAxMyAyMCBMIDMgMjAgTCAzIDMwIEwgLTMgMzAgTCAtMyAyMCBMIC0xMyAyMCBMIC0xNSAxNCBMIC00IDEzIEwgLTUgLTI1IFoiIC8+CiAgICA8Y2lyY2xlIGN4PSIwIiBjeT0iMzAiIHI9IjUiIC8+CiAgPC9nPgogIDxjbGlwUGF0aCBpZD0icmlnaHQiPgogICAgPHBhdGggZD0iTSAtMzUgLTQwIEwgMzUgLTM1IEwgMzUgLTEwIEwgLTM1IC0yMCBaIiAvPgogICAgPHBhdGggZD0iTSAtMzUgLTQgTCAzNSAzIEwgMzUgMzUgTCAtMzUgMzUgWiIgLz4KICA8L2NsaXBQYXRoPgo8L2RlZnM+CiAgPHVzZSB4PSIwIiB5PSIwIiBocmVmPSIjc3dvcmQiIGZpbGw9IndoaXRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNSAwKSByb3RhdGUoNDApIiBjbGlwLXBhdGg9InVybCgjcmlnaHQpIiAvPgogIDx1c2UgeD0iMCIgeT0iMCIgaHJlZj0iI3N3b3JkIiBmaWxsPSJ3aGl0ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNSAwKSByb3RhdGUoLTQwKSIgLz4KPC9zdmc+", "player": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTYwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTSAyOSAxNTAgTCAzMSAxNDIgTCAzMCAxMzggTCAzNSAxMzIgUSAzMSAxMjcgMzcgMTI2IEwgMzggMTEzIEwgNDYgMTEwIEwgNDcgMTA1IEwgNDUgMTA0IEwgNDYgMTAwIFEgNTIgMTAwIDYyIDExMCBRIDY3IDEwOCA2NyAxMDIgTCA3MCAxMDIgTCA2OSAxMDAgTCA2NyA3OSBRIDkwIDU5IDEwMyA4NSBMIDk2IDEwNyBMIDk1IDEwOCBMIDk4IDExMSBRIDEwMCAxMDUgMTA4IDEwMSBRIDExOCA5OCAxMTUgMTExIEwgMTI2IDExNyBMIDEyNiAxMjcgTCAxMjggMTI4IEwgMTIxIDEzNiBMIDEzMSAxNTAgWiIgZmlsbD0iYmxhY2siIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgLz4KPC9zdmc+", "hand": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTUiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxnIGZpbGw9IndoaXRlIiBzdHJva2U9ImJsYWNrIiBzdHJva2Utd2lkdGg9IjEuNSI+CiAgPHBhdGggZD0iTSAxMyAyOCBRIDkgMzUgNiAyNSBRIDUuNSAyMyA2IDIwIFEgMTEgNyAxNSAxNiIgLz4KICA8cGF0aCBkPSJNIDEyIDE4IFEgMjQgNiAzMiA5IEwgNTAgOSBRIDU0IDEzIDQ2IDE2IEwgMzUgMTcgTCAyMiAyOCBMIDEzIDI4IiAvPgogIDxwYXRoIGQ9Ik0gMzUgMTggTCAzOCAxOSBRIDQ1IDIzIDM5IDI1IEwgMzUgMjUiIC8+CiAgPHBhdGggZD0iTSAzMyAxNSBRIDM4IDE4IDM2IDI1IFEgMzQgMzAgMzAgMjYgTCAyMyAyNCIgLz4KICA8cGF0aCBkPSJNIDI5IDE4IFEgMzMgMjAgMzIgMjggUSAzMCAzMyAyNiAyOSBMIDIzIDI0IiAvPgogIDxwYXRoIGQ9Ik0gMjUgMjIgUSAyOSAyNCAyNyAzMCBRIDI1IDM0IDIyIDMzIFEgMTkgMzAgMjIgMjggUSAxNSAzNCAxMSAyNiIgLz4KPC9nPgo8L3N2Zz4=", "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+Cjxzdmcgc3R5bGU9InRyYW5zbGF0ZTogMThweCAyNXB4Ij4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iYmxhY2siIHJ4PSI0IiByeT0iNCIgLz4KICAgIDxyZWN0IHg9IjEiIHk9IjUiIHdpZHRoPSIxNyIgaGVpZ2h0PSIyNCIgZmlsbD0id2hpdGUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMSIgcng9IjMiIHJ5PSIzIiB0cmFuc2Zvcm09InJvdGF0ZSgtMTApIiAvPgogICAgPHJlY3QgeD0iMTUiIHk9IjAiIHdpZHRoPSIxNyIgaGVpZ2h0PSIyNCIgZmlsbD0id2hpdGUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMSIgcng9IjMiIHJ5PSIzIiB0cmFuc2Zvcm09InJvdGF0ZSgxNSkiIC8+Cjwvc3ZnPgo8L3N2Zz4="};
+var numerals = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII']
+var icons = {
+  attack: ['swords', 25, 80, 1],
+  defense: ['shield', 25, 85, 1],
+  shamrock: ['shamrock', 10, 70, 0.65],
+  death: ['skull', 25, 87, 1] 
+}
+
+var ctx = getElement('ctx')
+var timer = getElement('timer')
+var hands = getElement('hands')
+var stage = getElement('stage')
+
+add(InfoArea('cpu'))
+add(InfoArea('player'))
+
+var playerInfo = getElement('playerinfo')
+var playerturn = getElement('playerturn')
+var playerHpBar = getElement('playerhpbar')
+var playerActionBar = getElement('playeractionbar')
+
+var cpuInfo = getElement('cpuinfo')
+var cputurn = getElement('cputurn')
+var cpuHpBar = getElement('cpuhpbar')
+var cpuActionBar = getElement('cpuactionbar')
+
+function getElement(id) {
+  return document.getElementById(id)
+}
+
+function add(element) {
+  ctx.appendChild(element)
+}
+
+var SHAMROCKS_ON_START = 1
+var IMMORTALS = false
+var SHAMROCK_AND_DEATH_TEST = false
+
+var TIMER_DURATION = 0.5 // seconds
+var SHOW_CARD_DURATION = 0.5
+var SHOW_CARD_DELAY = 1
+var MOVE_CARD_DURATION = 0.4
+var DEATH_DURATION = 3
+
+var HP_BAR_WIDTH = 352
+var AT_BAR_WIDTH = 352
+
+var sfxPick = [,,313,.02,.02,.02,1,2.4,-30,,-247,.08,,,,,,.98,.03]
+var sfxMove = [.4,,243,.01,.05,.19,,.2,,90,,,,.1,,,,.56,.05,,100]
+var sfxHit = [1.1,,101,.03,.05,.25,4,.6,,2,,,.04,1.3,,.1,,.75,.04,.19]
+var sfxVanish = [,,229,.05,.21,.09,1,1.3,,,,,.03,,3.8,.1,,.56,.3,.43,305]
+var sfxLuck = [5,,593,.03,.23,.3,,3.1,,,290,.08,.07,,,.1,,.65,.27,.12,-1406]
+var sfxDeath = [,,418,.06,.28,.35,,2,-7,-104,-57,.1,.01,,,,,.93,.26]
+var sfxWin = [1.8,,417,,.3,.05,3,2.7,-3,,373,.35,,.1,,,.3,.63,.09,.37]
+
+function playSound(sfx) {
+  zzfx(...sfx)
+}
+
+var turn = 0 // 0 = Player, 1 = CPU
+var isActionTime = false
+
+var stageNumber = 1
+
+var playerName = 'Knight'
+var playerLv = 1
+var playerMaxHP = 20
+var playerAttack = 2
+var playerHP = playerMaxHP
+var playerActionBarDuration = 10
+var playerActionBarAnimation = null
+
+var cpuName = 'Green Bomb'
+var cpuLv = 1
+var cpuMaxHP = 10
+var cpuAttack = 2
+var cpuHP = cpuMaxHP
+var cpuActionBarDuration = 13
+var cpuActionBarAnimation = null
+
+var cardsInDeck = 7
+var attackDeck = []
+var defenseDeck = []
+
+var playerAttackHand = []
+var playerLuckyHand = []
+var playerDefenseHand = []
+
+var cpuAttackHand = []
+var cpuLuckyHand = []
+var cpuDefenseHand = []
+
+var scale = 1
+window.onresize = resizeWindow;
+resizeWindow()
+
+function resizeWindow() {
+  var availableWidth = window.innerWidth
+  var availableHeight = window.innerHeight
+  var contentWidth = ctx.offsetWidth
+  var contentHeight = ctx.offsetHeight
+  
+  scale = Math.min(availableWidth / contentWidth, availableHeight / contentHeight)
+  ctx.style.transform = `scale(${scale})`
+
+  var x = (availableWidth - contentWidth) / 2
+  var y = (availableHeight - contentHeight) / 2
+  ctx.style.left = `${x}px`
+  ctx.style.top = `${y}px`
+}
+
+function vibrate(pat) {
+  if ("vibrate" in navigator) {
+    navigator.vibrate(pat)
+  }
+}
+
+function screenShake() {
+  var shakeKeyframes = []
+
+  for(var i = 0; i < 10; i++) {
+    var x = Math.round(Math.random() * 6) - 3
+    var y = Math.round(Math.random() * 6) - 3
+    var a = Math.round(Math.random() * 2) - 1
+    shakeKeyframes.push({transform: `translate(${x}px, ${y}px) scale(${scale}) rotate(${a}deg)`})
+  }
+
+  ctx.animate(shakeKeyframes, {duration: 500})
+  vibrate(500)
+}
+
+var timerAnim = document.createElementNS('http://www.w3.org/2000/svg','animate')
+timerAnim.setAttribute("attributeName", "stroke-dashoffset")
+timerAnim.setAttribute("from", 360)
+timerAnim.setAttribute("to", 0);
+timerAnim.setAttribute("dur", `${TIMER_DURATION}s`)
+timerAnim.setAttribute("fill", "forwards")
+timer.appendChild(timerAnim)
+
+/* START GAME */
+progressCpu()
+resetGame()
+
+function updateStageInfo() {
+  stage.innerHTML = `Stage ${stageNumber}`
+}
+
+function progressPlayer() {
+  playerLv += 1
+  playerMaxHP = 20 + playerLv * 5
+  playerAttack = 6 + playerLv * 3
+}
+
+function progressCpu() {
+  cpuLv = stageNumber + Math.round(Math.random(stageNumber * 4))
+  cpuMaxHP = cpuLv * 10
+  cpuAttack = cpuLv * 4
+  cpuActionBarDuration = 8 + Math.round(Math.random(6))
+}
+
+function nextStage() {
+  vibrate(500)
+  stageNumber += 1
+  progressCpu()
+  resetGame()
+}
+
+function gameOver() {
+  vibrate(500)
+  stageNumber = 1
+  progressCpu()
+  resetGame()
+}
+
+function resetGame() {
+  updatePlayerInfo()
+  updateCpuInfo()
+  updateStageInfo()
+
+  playerHP = playerMaxHP
+  cpuHP = cpuMaxHP
+  refreshPlayerHpBar()
+  refreshCpuHpBar()
+
+  removeAllCards()
+  attackDeck = []
+  defenseDeck = []
+  playerAttackHand = []
+  playerLuckyHand = []
+  playerDefenseHand = []
+  cpuAttackHand = []
+  cpuLuckyHand = []
+  cpuDefenseHand = []
+
+  turn = 0
+  isActionTime = false
+  toggleTurns()
+
+  addShamrocks(SHAMROCKS_ON_START)
+
+  addDecksIfEmpty()
+  resetTimer()
+  resetCpuActionBar()
+  resetPlayerActionBar()
+}
+
+function updatePlayerInfo() {
+  playerInfo.innerHTML = `${playerName} Lv. ${playerLv}`
+}
+
+function updateCpuInfo() {
+  cpuInfo.innerHTML = `${cpuName} Lv. ${cpuLv}`
+}
+
+function removeAllCards() {
+  var cards = document.querySelectorAll('.card');
+  cards.forEach(card => {
+    card.remove()
+  })
+}
+
+var turnTimer = null
+
+function resetTimer() {
+  timerAnim.beginElement()
+  clearTimeout(turnTimer)
+  turnTimer = setTimeout(onTimer, TIMER_DURATION * 1000)
+}
+
+function onTimer() {
+  toggleTurns()
+  toggleHands()
+
+  if(turn == 1) {
+    CPU()
+  }
+}
+
+var cpuMoveTimout = null
+
+function CPU() {
+  if(isActionTime == true) {
+    return false
+  }
+
+  clearTimeout(cpuMoveTimout)
+  cpuMoveTimout = setTimeout(() => { cpuPickCard() }, 500 + Math.floor(Math.random() * 1000))
+}
+
+function resumeCpu() {
+  if(turn == 1 && isActionTime == false) {
+    CPU()
+  }
+}
+
+function changeTurn() {
+  turn = (turn + 1) % 2
+}
+
+function toggleHands() {
+  toggleTurns()
+  hands.style.display = turn == 0 ? "block" : "none"
+}
+
+function toggleTurns() {
+  cputurn.classList.remove('active')
+  playerturn.classList.remove('active')
+
+  if(turn == 0) {
+    playerturn.classList.add('active')
+  }
+  else {
+    cputurn.classList.add('active')
+  }
+}
+
+function resetPlayerActionBar() {
+  playerActionBarAnimation = playerActionBar.animate(
+    [{width: '0px'}, {width: `${AT_BAR_WIDTH}px`}],
+    {duration: playerActionBarDuration * 1000, fill: 'forwards'}
+  )
+
+  playerActionBarAnimation.finished.then(() => {
+    doPlayerAction()
+  })
+}
+
+function doPlayerAction() {
+  isActionTime = true;
+  pauseActionBars();
+  playSound(sfxPick)
+
+  var playerAttackPoints = getHandActionPoints(playerAttackHand, playerLv)
+  var cpuDefensePoints = getHandActionPoints(cpuDefenseHand, cpuLv)
+  var hitPoints = playerAttackPoints - cpuDefensePoints
+
+  hitPoints = playerAttack + (hitPoints < 0 ? 0 : hitPoints)
+
+  if (hitPoints > 0) {
+    if(playerAttackHand.length == 0) {
+      cpuHP = cpuHP - hitPoints < 0 ? 0 : cpuHP - hitPoints
+      playSound(sfxHit)
+      screenShake()
+      refreshCpuHpBar()
+      removeCardsFromHand(cpuDefenseHand)
+
+      if(cpuHP == 0) {
+        cpuHP = 0
+        refreshCpuHpBar()
+        playSound(sfxWin)
+        progressPlayer()
+        setTimeout(nextStage, DEATH_DURATION * 1000)
+      }
+      else {
+        resumeActionBars()
+        resetPlayerActionBar()
+        isActionTime = false
+        resumeCpu()
+      }
+    }
+    else {
+      for(var i in playerAttackHand) {
+        var card = playerAttackHand[i]
+        card.style.zIndex = 500
+        var anim = card.animate(
+          [{transform: 'translate(475px, 185px) scale(0.75) rotate(-360deg)'}],
+          {duration: 800, fill: 'forwards'})
+  
+        anim.finished.then(() => {
+          if (i == playerAttackHand.length - 1) {
+            cpuHP = cpuHP - hitPoints < 0 ? 0 : cpuHP - hitPoints
+            playSound(sfxHit)
+            screenShake()
+            refreshCpuHpBar()
+            removeCardsFromHand(playerAttackHand)
+            removeCardsFromHand(cpuDefenseHand)
+  
+            if(cpuHP == 0) {
+              cpuHP = 0
+              refreshCpuHpBar()
+              playSound(sfxWin)
+              progressPlayer()
+              setTimeout(nextStage, DEATH_DURATION * 1000)
+            }
+            else {
+              resumeActionBars()
+              resetPlayerActionBar()
+              isActionTime = false
+              resumeCpu()
+            }
+          }
+        })
+      }
+    }
+  }
+  else {
+    resetPlayerActionBar()
+    resumeActionBars()
+    isActionTime = false
+    resumeCpu()
+  }
+}
+
+function refreshPlayerHpBar() {
+  var width = Math.round(playerHP / playerMaxHP * HP_BAR_WIDTH)
+  playerHpBar.style.width = `${width}px`
+}
+
+function refreshCpuHpBar() {
+  var width = Math.round(cpuHP / cpuMaxHP * HP_BAR_WIDTH)
+  cpuHpBar.style.width = `${width}px`
+}
+
+function resetCpuActionBar() {
+  cpuActionBarAnimation = cpuActionBar.animate(
+    [{width: '0px'}, {width: `${AT_BAR_WIDTH}px`}],
+    {duration: cpuActionBarDuration * 1000, fill: 'forwards'}
+  )
+
+  cpuActionBarAnimation.finished.then(() => {
+    doCpuAction()
+  })
+}
+
+function doCpuAction() {
+  isActionTime = true;
+  pauseActionBars();
+  playSound(sfxPick)
+
+  var cpuAttackPoints = getHandActionPoints(cpuAttackHand, cpuLv)
+  var playerDefensePoints = getHandActionPoints(playerDefenseHand, playerLv)
+  var hitPoints = cpuAttackPoints - playerDefensePoints
+
+  hitPoints = cpuAttack + (hitPoints < 0 ? 0 : hitPoints)
+
+  if (hitPoints > 0) {
+    if(cpuAttackHand.length == 0) {
+      playerHP = playerHP - hitPoints < 0 ? 0 : playerHP - hitPoints
+      playSound(sfxHit)
+      screenShake()
+      refreshPlayerHpBar()
+      removeCardsFromHand(playerDefenseHand)
+
+      if(playerHP == 0) {
+        playerHP = 0
+        refreshPlayerHpBar()
+        playSound(sfxDeath)
+        setTimeout(gameOver, DEATH_DURATION * 1000)
+      }
+      else {
+        resetCpuActionBar()
+        resumeActionBars()
+        isActionTime = false
+        resumeCpu()
+      }
+    }
+    else {
+      for(var i in cpuAttackHand) {
+        var card = cpuAttackHand[i]
+        card.style.display = 'block'
+        card.style.zIndex = 500
+        var anim = card.animate(
+          [{transform: 'translate(100px, 1000px) scale(0.75) rotate(-360deg)'}],
+          {duration: 800, fill: 'forwards'})
+  
+        anim.finished.then(() => {
+          if (i == cpuAttackHand.length - 1) {
+            playerHP = playerHP - hitPoints < 0 ? 0 : playerHP - hitPoints
+            playSound(sfxHit)
+            screenShake()
+            refreshPlayerHpBar()
+            removeCardsFromHand(cpuAttackHand)
+            removeCardsFromHand(playerDefenseHand)
+  
+            if(playerHP == 0) {
+              playerHP = 0
+              refreshPlayerHpBar()
+              playSound(sfxDeath)
+              setTimeout(gameOver, DEATH_DURATION * 1000)
+            }
+            else {
+              resumeActionBars()
+              resetCpuActionBar()
+              isActionTime = false
+              resumeCpu()
+            }
+          }
+        })
+      }
+    }
+  }
+  else {
+    resetCpuActionBar()
+    resumeActionBars()
+    isActionTime = false
+    resumeCpu()
+  }
+}
+
+function addShamrocks(quantity) {
+  for (var i = 0; i < quantity; i++) {
+    var c = newCard('defense', 12, 'front')
+    var l = playerLuckyHand.length
+    var dir = l % 2 == 0 ? -1 : 1
+    var x = 297 + 15 * dir
+    var y = 780 - 15 * l
+
+    c.style.transform = `translate(${x}px, ${y}px)`
+    playerLuckyHand.push(c)
+    add(c)
+  }
+}
+
+function addDeck(type, n, x, y, stack) {
+  var ShamrockTestDeck = [12,12,13,13,12,13,13]
+
+  var cards = []
+  for (var i = 1; i <= 13; i++) {
+    cards.push(i)
+    cards.push(i)
+  }
+
+  for(var i = 0; i < n; i++) {
+    if(SHAMROCK_AND_DEATH_TEST) {
+      value = ShamrockTestDeck[6-i]
+    }
+    else {
+      var cn = Math.floor(Math.random() * cards.length)
+      var value = cards[cn]
+      cards.splice(cn, 1)
+    }
+
+    var c = newCard(type, value)
+    var yy = y - i * 6
+    c.style.transform = `translate(${x}px, ${yy}px)`
+    c.onclick = playerPickCard
+    stack.push(c)
+    add(c)
+  }
+}
+
+function addDecksIfEmpty() {
+  if(attackDeck.length == 0) {
+    addDeck('attack', cardsInDeck, 150, 480, attackDeck)
+  }
+
+  if(defenseDeck.length == 0) {
+    addDeck('defense', cardsInDeck, 450, 480, defenseDeck)
+  }
+}
+
+function showCard(card, move, end) {
+  hands.style.display = "none"
+
+  card.style.zIndex = 500
+
+  setTimeout(function() {
+    if(card.classList.contains('back')) {
+      card.classList.remove('back')
+      card.classList.add('front')
+    }
+  }, SHOW_CARD_DURATION * 1000 / 2)
+  
+  
+  var anim = card.animate([
+      {transform: 'translate(300px, 450px) scale(1.5)'}
+    ], {duration: SHOW_CARD_DURATION * 1000, easing: 'ease-out', endDelay: SHOW_CARD_DELAY * 1000, fill: 'forwards'})
+
+  anim.finished.then(() => {
+    move(card, end)
+  })
+}
+
+function moveToHand(card, x, y, z, end) {
+  playSound(sfxMove)
+  card.style.zIndex = z
+
+  var anim = card.animate([
+        {transform: `translate(${x}px, ${y}px) scale(1) rotate(360deg)`},
+      ], {duration: MOVE_CARD_DURATION * 1000, easing: 'ease-out', fill: 'forwards'})
+  
+  anim.finished.then(() => {
+    card.style.transform = `translate(${x}px, ${y}px) scale(1) rotate(0deg)`
+    end()
+  })
+}
+
+function pauseActionBars() {
+  playerActionBarAnimation.pause()
+  cpuActionBarAnimation.pause()
+}
+
+function resumeActionBars() {
+  playerActionBarAnimation.play()
+  cpuActionBarAnimation.play()
+}
+
+function endTurn() {
+  addDecksIfEmpty()
+  changeTurn()
+  toggleHands()
+  resetTimer()
+  resumeActionBars()
+}
+
+function playerPickCard() {
+  var activeTime = hands.style.display == "none" ? false : true
+  if (turn == 1 || activeTime == false || isActionTime == true) {
+    return false
+  }
+
+  pauseActionBars()
+  playSound(sfxPick)
+  vibrate(50)
+
+  if(this.classList.contains('attack')) {
+    var c = attackDeck.pop()
+
+    var l = playerAttackHand.length
+    var x = 45 + 35 * l
+    var dir = l % 2 == 0 ? -1 : 1
+    var y = 752 + 15 * l * dir
+
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+          playerAttackHand.push(c)
+          flushHandIfNeeded(playerAttackHand)
+          endTurn()
+      })}
+    )
+  }
+  else if(this.classList.contains('defense')) {
+    var c = defenseDeck.pop()
+
+    var l = playerDefenseHand.length
+    var x = 472 + 35 * l
+    var dir = l % 2 == 0 ? -1 : 1
+    var y = 752 + 15 * l * dir
+
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+        playerDefenseHand.push(c)
+        flushHandIfNeeded(playerDefenseHand)
+        endTurn()
+      })}
+    )
+  }
+  else if(this.classList.contains('shamrock')) {
+    var deck = getCardDeck(this)
+    var c = deck.pop()
+
+    var l = playerLuckyHand.length
+    var dir = l % 2 == 0 ? -1 : 1
+    var x = 297 + 15 * dir
+    var y = 780 - 15 * l
+
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+        playerLuckyHand.push(c)
+        playSound(sfxLuck)
+        endTurn()
+      })}
+    )
+  }
+  else if(this.classList.contains('death')) {
+    var deck = getCardDeck(this)
+    var c = deck.pop()
+
+    showCard(c, () => {
+      playerUseShamrockOrDie(c, playerLuckyHand)
+    })
+  }
+}
+
+function cpuPickCard() {
+  if(turn == 0 || isActionTime == true) {
+    return false
+  }
+
+  pauseActionBars()
+  playSound(sfxPick)
+  vibrate(50)
+
+  var type = Math.round(Math.random(1))
+  var deck = type == 0 ? attackDeck : defenseDeck
+
+  var attackDeckPoints = getHandPoints(cpuAttackHand)
+  var defenseDeckPoints = getHandPoints(cpuDefenseHand)
+
+  if(defenseDeckPoints < attackDeckPoints) {
+    deck = defenseDeck
+  }
+  
+  var c = deck.pop()
+
+  var x = 475
+  var y = 185
+  var l = 50
+
+  if(c.classList.contains('attack')) {
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+        cpuAttackHand.push(c)
+        c.style.display = 'none'
+        flushHandIfNeeded(cpuAttackHand)
+        endTurn()
+      })}
+    )
+  }
+  else if (c.classList.contains('defense')) {
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+        cpuDefenseHand.push(c)
+        c.style.display = 'none'
+        flushHandIfNeeded(cpuDefenseHand)
+        endTurn()
+      })}
+    )
+  }
+  else if (c.classList.contains('shamrock')) {
+    showCard(c, () => { moveToHand(c, x, y, l, () => {
+        cpuLuckyHand.push(c)
+        c.style.display = 'none'
+        playSound(sfxLuck)
+        endTurn()
+      })}
+    )
+  }
+  else if (c.classList.contains('death')) {
+    showCard(c, () => {
+      cpuUseShamrockOrDie(c, cpuLuckyHand)
+    }, () => {})
+  }
+}
+
+function playerUseShamrockOrDie(deathCard, luckyHand) {
+  if(luckyHand.length == 0) {
+    if(IMMORTALS) {
+      moveToHand(deathCard, 297, 810, 500, () => {
+        playSound(sfxLuck)
+        deathCard.remove()
+        endTurn()
+      })
+    }
+    else {
+      playerHP = 0
+      refreshPlayerHpBar()
+      playSound(sfxDeath)
+      setTimeout(gameOver, DEATH_DURATION * 1000)
+    }
+  }
+  else {
+    moveToHand(deathCard, 297, 810, 500, () => {
+      var shamrock = luckyHand.pop()
+      playSound(sfxLuck)
+      shamrock.remove()
+      deathCard.remove()
+      endTurn()
+    })
+  }
+}
+
+function cpuUseShamrockOrDie(deathCard, luckyHand) {
+  if(luckyHand.length == 0) {
+    if(IMMORTALS) {
+      moveToHand(deathCard, 475, 185, 50, () => {
+        playSound(sfxLuck)
+        deathCard.remove()
+        endTurn()
+      })
+    }
+    else {
+      cpuHP = 0
+      refreshCpuHpBar()
+      playSound(sfxWin)
+      progressPlayer()
+      setTimeout(nextStage, DEATH_DURATION * 1000)
+    }
+  }
+  else {
+    moveToHand(deathCard, 475, 185, 50, () => {
+      var shamrock = luckyHand.pop()
+      playSound(sfxLuck)
+      shamrock.remove()
+      deathCard.remove()
+      endTurn()
+    })
+  }
+}
+
+function getCardDeck(card) {
+  var type = card.getAttribute('deck')
+
+  if(type == 'attack') {
+    return attackDeck
+  }
+  else if (type == 'defense') {
+    return defenseDeck
+  }
+}
+
+function getHandPoints(theHand) {
+  var v = 0
+  for(var i in theHand) {
+    v += theHand[i].getElementsByClassName("value")[0].textContent * 1
+  }
+
+  return v
+}
+
+function getHandActionPoints(theHand, multiplier) {
+  var v = 0
+  for(var i in theHand) {
+    v += theHand[i].getElementsByClassName("value")[0].textContent * 0.5 * multiplier
+  }
+
+  return v
+}
+
+function flushHandIfNeeded(theHand) {
+  var points = getHandPoints(theHand)
+
+  if(points >= 13) {
+    playSound(sfxVanish)
+    removeCardsFromHand(theHand)
+  }
+}
+
+function removeCardsFromHand(theHand) {
+  var l = theHand.length
+  for (var i = 0; i < l; i++) {
+    var c = theHand.pop()
+    c.remove()
+  }
+}
+
+function strToHtml(str) {
+  var parser = new DOMParser()
+  DOM = parser.parseFromString(str, 'text/html')
+  return DOM.body.childNodes[0]
+}
+
+function newCard(type, value = 0, side = 'back') {
+  var cardtype = value == 13 ? "death" : value == 12 ? "shamrock" : type
+  var numeral = numerals[value]
+
+  var icon = icons[cardtype][0]
+  var x = icons[cardtype][1]
+  var y = icons[cardtype][2]
+  var scale = icons[cardtype][3]
+
+  var str = `<div class="card ${cardtype} ${side}" deck="${type}">
+  <div class="bg">
+  <svg width="100%" height="100%">
+      <text class="value" x="6" y="17">${value}</text>
+      <text class="numeral" x="50%" y="38%">${numeral}</text>
+    </svg>
+    <img class="icon" src="${__IMG[icon]}" style="transform: translate(${x}px, ${y}px) scale(${scale})" />
+  </div>
+  <div class="${type}bg"></div>
+  <div class="pattern ${type}"></div>
+  </div>`
+
+  return strToHtml(str)
+}
+
+function InfoArea(type) {
+  if(type == 'cpu') {
+    t = 145
+    x = 18
+    x2 = 495
+    y2 = 40
+    s2 = 1.5
+    x3 = 540
+    y3 = 235
+    s3 = 2.5
+    l2 = 78
+  }
+  else {
+    t = 1000
+    x = 290
+    x2 = 40
+    y2 = 10
+    s2 = 3
+    x3 = 90
+    y3 = -15
+    s3 = 2.5
+    l2 = 350
+  }
+
+  var str = `<div id="${type}" style="left: 0px; top: ${t}px; width: 100%; height: 270px">
+    <svg width="100%" height="100%" style="position: absolute">
+      <text id="${type}info" class="name" x="${x}" y="55"></text>
+
+      <text class="info" x="${x}" y="113">HP</text>
+      <rect x="${x + 56}" y="95" width="360" height="40" fill="#262c45" />
+
+      <text class="info" x="${x}" y="155">AT</text>
+      <rect x="${x + 56}" y="145" width="360" height="24" fill="#262c45" />
+    </svg>
+
+    <img id="${type}image" src="${__IMG[type]}" style="position: absolute; left: ${x2}px; top: ${y2}px; transform: scale(${s2}); z-index: 2;"/>
+    <img id="${type}turn" src="${__IMG[type+'turn']}" style="position: absolute; left: ${x3}px; top: ${y3}px; transform: scale(${s3}); z-index: 3;"/>
+
+    <svg id="${type}hpbar" style="left: ${l2}px; top: 99px; width: 352px; height: 40px">
+      <rect class="hp" x="0" y="0" width="352" height="32" fill="#f00" />
+      <rect class="hp" x="0" y="0" width="352" height="8" fill="#d00" />
+    </svg>
+
+    <svg id="${type}actionbar" style="left: ${l2}px; top: 149px; width: 352; height: 18">
+      <rect x="0" y="0" width="352" height="16" fill="#ffe415" />
+      <rect x="0" y="0" width="352" height="6" fill="#e27f1b" />
+    </svg>
+  </div>`
+
+  return strToHtml(str)
+}
+</script>
+<script>
+window.addEventListener("pointerdown",function(){window.focus();try{window.zzfxX&&zzfxX.state!=="running"&&zzfxX.resume()}catch(e){}},true);
+
+</script>
+</body>
+</html>

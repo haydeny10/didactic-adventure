@@ -1,0 +1,5176 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Six and Seven by Ryan Malm (Rybar), js13k 2024 — MIT licence (built from source); SoundBox player by Marcus Geelnard (zlib licence); boilerplate by Jerome Lecomte (MIT)
+-->
+
+  <title>JS13K 2024</title>
+  <style>
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+    }
+
+    section {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background-color: black;
+    }
+  </style>
+
+<body>
+  <section id='game'>
+  </section>
+  <script>
+(() => {
+  // bu/ry/js/core/LCG.js
+  var LCG = class {
+    constructor(seed) {
+      this.seed = seed;
+      this.modulus = 2 ** 31 - 1;
+      this.multiplier = 48271;
+      this.increment = 0;
+      this.state = seed;
+    }
+    next() {
+      this.state = (this.multiplier * this.state + this.increment) % this.modulus;
+      return this.state / this.modulus;
+    }
+    randomInt(min, max) {
+      return Math.floor(this.next() * (max - min + 1)) + min;
+    }
+    randomFloat(min, max) {
+      return this.next() * (max - min) + min;
+    }
+    coinFlip() {
+      return this.next() > 0.5;
+    }
+    choice(arr) {
+      return arr[this.randomInt(0, arr.length - 1)];
+    }
+  };
+
+  // bu/ry/js/core/RetroBuffer.js
+  var RetroBuffer = class {
+    /**
+     * Creates an instance of RetroBuffer.
+     * @constructor
+     * @param {number} width - The width of the buffer.
+     * @param {number} height - The height of the buffer.
+     * @param {Uint32Array} atlas - The color atlas.
+     * @param {number} pages - The number of pages in the buffer.
+     */
+    constructor(width, height, atlas, pages) {
+      this.WIDTH = width;
+      this.HEIGHT = height;
+      this.PAGESIZE = this.WIDTH * this.HEIGHT;
+      this.PAGES = pages;
+      this.atlas = atlas;
+      this.LCG = new LCG(3735928559);
+      this.paintTransparent = false;
+      this.lightMode = false;
+      this.SCREEN = 0;
+      for (let i = 1; i <= this.PAGES; i++) {
+        this[`PAGE${i}`] = this.PAGESIZE * i;
+      }
+      this.stencil = false;
+      this.stencilSource = this.PAGE2;
+      this.stencilOffset = 0;
+      this.colors = this.atlas.slice(0, 64);
+      this.tileGraphics = this.atlas.slice(64 * 8, 64 * 72);
+      this.palDefault = Array.from({ length: 64 }, (_, i) => i);
+      this.c = document.createElement("canvas");
+      this.c.width = this.WIDTH;
+      this.c.height = this.HEIGHT;
+      this.ctx = this.c.getContext("2d");
+      this.renderTarget = 0;
+      this.renderSource = this.PAGESIZE;
+      this.fontString = `ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_!@#.'"?/<()`;
+      this.fontBitmapBase64 = "/H8Y+j6PvwhB/JRj78OQ/+HIQ/C8fxj+MfkIT/xCl6MuSjCEIfjusYxzWcXRjF3oy5B0Yyf6PoxfBwffIQhIxjF0YxUSMa1dFRFRiohCfERHyMIRzoiJ/wTB9KXxC/DwfPh6LvhEQjoui50Xhc6MYuAAAPkIQBPxvW6vq+oAAAIYRAA2mQAOiYBAiIiAiIIIRCEE";
+      const binaryString = atob(this.fontBitmapBase64);
+      this.fontBitmap = new Uint8Array(binaryString.length * 8);
+      for (let i = 0; i < binaryString.length; i++) {
+        let byte = binaryString.charCodeAt(i);
+        for (let bit = 0; bit < 8; bit++) {
+          this.fontBitmap[i * 8 + bit] = byte >> 7 - bit & 1;
+        }
+      }
+      this.pal = Array.from({ length: 64 }, (_, i) => i);
+      this.dither = [
+        65535,
+        65527,
+        65015,
+        65013,
+        62965,
+        62901,
+        58805,
+        58789,
+        42405,
+        42401,
+        42145,
+        42144,
+        41120,
+        40992,
+        32800,
+        32768,
+        0,
+        23130
+      ];
+      this.pat = 65535;
+      this.ctx.imageSmoothingEnabled = false;
+      this.imageData = this.ctx.getImageData(0, 0, this.WIDTH, this.HEIGHT);
+      this.buf = new ArrayBuffer(this.imageData.data.length);
+      this.buf8 = new Uint8Array(this.buf);
+      this.data = new Uint32Array(this.buf);
+      this.ram = new Uint8Array(this.WIDTH * this.HEIGHT * this.PAGES);
+      this.charBuffer = new Uint8Array(25);
+      this.brightness = [];
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 64; j++) {
+          this.brightness[i * 64 + j] = this.colors.indexOf(
+            this.atlas[i * 64 + j]
+          );
+        }
+      }
+      for (let i = 0; i < 128; i++) {
+        for (let j = 0; j < 144; j++) {
+          let x = i >> 1;
+          let y = j >> 1;
+          this.ram[this.PAGE1 + i + j * 480] = this.colors.indexOf(this.tileGraphics[x + y * 64]);
+        }
+      }
+    }
+    /**
+     * Clears the buffer with the specified color.
+     * @param {number} color - The color to clear the buffer with.
+     * @param {number} page - The page to clear.
+     */
+    clear(color, page) {
+      this.ram.fill(color, page, page + this.PAGESIZE);
+    }
+    /**
+     * Sets a pixel at the specified coordinates.
+     * @param {number} x - The x-coordinate.
+     * @param {number} y - The y-coordinate.
+     * @param {number} color - The primary color of the pixel.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    pset(x, y, color, color2 = 64) {
+      x = x | 0;
+      y = y | 0;
+      if (x < 0 || x > this.WIDTH - 1) return;
+      if (y < 0 || y > this.HEIGHT - 1) return;
+      const ramIndex = this.renderTarget + y * this.WIDTH + x;
+      const currentColor = this.ram[ramIndex];
+      if (color >= 65 && color <= 70) {
+        color = this.brightness[(color - 65) * 64 + currentColor];
+      } else {
+        color = color % 64;
+      }
+      if (color2 >= 65 && color2 <= 70) {
+        color2 = this.brightness[(color2 - 65) * 64 + currentColor];
+      } else {
+        color2 = color2 % 64;
+      }
+      if (this.lightMode) {
+        color = color < currentColor ? color : currentColor;
+        color2 = color2 < currentColor ? color2 : currentColor;
+      }
+      let px = y % 4 * 4 + x % 4;
+      let pcolor = this.pat & 1 << px ? color : color2;
+      if (pcolor != 0) {
+        this.ram[ramIndex] = pcolor;
+      } else if (this.paintTransparent) {
+        this.ram[ramIndex] = pcolor;
+      }
+    }
+    /**
+     * Gets the color of the pixel at the specified coordinates.
+     * @param {number} x - The x-coordinate.
+     * @param {number} y - The y-coordinate.
+     * @param {number} [page=0] - The page to read from.
+     * @returns {number} - The color of the pixel.
+     */
+    pget(x, y, page = 0) {
+      x = x | 0;
+      y = y | 0;
+      return this.ram[page + x + y * this.WIDTH];
+    }
+    /**
+     * Draws a line between two points.
+     * @param {number} x1 - The x-coordinate of the first point.
+     * @param {number} y1 - The y-coordinate of the first point.
+     * @param {number} x2 - The x-coordinate of the second point.
+     * @param {number} y2 - The y-coordinate of the second point.
+     * @param {number} color - The primary color of the line.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    line(x1, y1, x2, y2, color, color2 = 64) {
+      x1 = x1 | 0;
+      x2 = x2 | 0;
+      y1 = y1 | 0;
+      y2 = y2 | 0;
+      var dy = y2 - y1;
+      var dx = x2 - x1;
+      var stepx, stepy;
+      if (dy < 0) {
+        dy = -dy;
+        stepy = -1;
+      } else {
+        stepy = 1;
+      }
+      if (dx < 0) {
+        dx = -dx;
+        stepx = -1;
+      } else {
+        stepx = 1;
+      }
+      dy <<= 1;
+      dx <<= 1;
+      this.pset(x1, y1, color, color2);
+      if (dx > dy) {
+        var fraction = dy - (dx >> 1);
+        while (x1 != x2) {
+          if (fraction >= 0) {
+            y1 += stepy;
+            fraction -= dx;
+          }
+          x1 += stepx;
+          fraction += dy;
+          this.pset(x1, y1, color, color2);
+        }
+      } else {
+        fraction = dx - (dy >> 1);
+        while (y1 != y2) {
+          if (fraction >= 0) {
+            x1 += stepx;
+            fraction -= dy;
+          }
+          y1 += stepy;
+          fraction += dx;
+          this.pset(x1, y1, color, color2);
+        }
+      }
+    }
+    /**
+     * 
+     * @param {number} cx  
+     * @param {number} cy 
+     * @param {number} radius 
+     * @param {number} sides 
+     * @param {number} color1 
+     * @param {number} color2 
+     * @returns 
+     */
+    polygon(cx, cy, radius, sides, rotation, color1, color2 = 64) {
+      if (sides < 3) return;
+      const angleStep = Math.PI * 2 / sides;
+      let x1 = cx + radius * Math.cos(rotation);
+      let y1 = cy + radius * Math.sin(rotation);
+      for (let i = 0; i <= sides; i++) {
+        const angle = i * angleStep;
+        const x2 = cx + radius * Math.cos(angle + rotation);
+        const y2 = cy + radius * Math.sin(angle + rotation);
+        this.line(x1, y1, x2, y2, color1, color2);
+        x1 = x2;
+        y1 = y2;
+      }
+    }
+    /**
+     * Triangulates a polygon into a set of triangles.
+     * @param {Array} points - The array of points representing the polygon.
+     * @returns {Array} - The array of triangles.
+     */
+    // triangulate(points) {
+    //   const triangles = [];
+    //   const n = points.length;
+    //   if (n < 3) return triangles;
+    //   const V = [];
+    //   for (let i = 0; i < n; i++) V[i] = i;
+    //   let nv = n;
+    //   let count = 2 * nv;
+    //   for (let m = 0, v = nv - 1; nv > 2;) {
+    //     if ((count--) <= 0) return triangles;
+    //     let u = v;
+    //     if (nv <= u) u = 0;
+    //     v = u + 1;
+    //     if (nv <= v) v = 0;
+    //     let w = v + 1;
+    //     if (nv <= w) w = 0;
+    //     if (this.snip(points, u, v, w, nv, V)) {
+    //       const a = V[u];
+    //       const b = V[v];
+    //       const c = V[w];
+    //       triangles.push([points[a], points[b], points[c]]);
+    //       m++;
+    //       for (let s = v, t = v + 1; t < nv; s++, t++) V[s] = V[t];
+    //       nv--;
+    //       count = 2 * nv;
+    //     }
+    //   }
+    //   return triangles;
+    // }
+    /**
+     * Determines if a point is inside a triangle.
+     * @param {Array} points - The array of points representing the polygon.
+     * @param {number} u - The first vertex index.
+     * @param {number} v - The second vertex index.
+     * @param {number} w - The third vertex index.
+     * @param {number} n - The number of vertices in the polygon.
+     * @param {Array} V - The array of vertex indices.
+     * @returns {boolean} - True if the point is inside the triangle, false otherwise.
+     */
+    // snip(points, u, v, w, n, V) {
+    //   const Ax = points[V[u]].x;
+    //   const Ay = points[V[u]].y;
+    //   const Bx = points[V[v]].x;
+    //   const By = points[V[v]].y;
+    //   const Cx = points[V[w]].x;
+    //   const Cy = points[V[w]].y;
+    //   if (0 > (Bx - Ax) * (Cy - Ay) - (By - Ay) * (Cx - Ax)) return false;
+    //   for (let p = 0; p < n; p++) {
+    //     if ((p === u) || (p === v) || (p === w)) continue;
+    //     const Px = points[V[p]].x;
+    //     const Py = points[V[p]].y;
+    //     if (this.pointInTriangle({ x: Px, y: Py }, { x: Ax, y: Ay }, { x: Bx, y: By }, { x: Cx, y: Cy })) return false;
+    //   }
+    //   return true;
+    // }
+    /**
+     * Fills a polygon with a solid color.
+     * @param {number} x - The x-coordinate of the polygon.
+     * @param {number} y - The y-coordinate of the polygon.
+     * @param {Array} points - The array of points representing the polygon.
+     * @param {number} color1 - The primary color of the polygon.
+     * @param {number} color2 - The secondary color used for dithering.
+     */
+    // polyfill(x, y, points, color1, color2) {
+    //   const triangles = this.triangulate(points);
+    //   for (const triangle of triangles) {
+    //     const [p1, p2, p3] = triangle;
+    //     this.fillTriangle(
+    //       { x: p1.x + x, y: p1.y + y },
+    //       { x: p2.x + x, y: p2.y + y },
+    //       { x: p3.x + x, y: p3.y + y },
+    //       color1,
+    //       color2
+    //     );
+    //   }
+    // }
+    /**
+     * Draws a circle.
+     * @param {number} xm - The x-coordinate of the center of the circle.
+     * @param {number} ym - The y-coordinate of the center of the circle.
+     * @param {number} r - The radius of the circle.
+     * @param {number} color - The primary color of the circle.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    lCircle(xm, ym, r2, color, color2 = 64) {
+      xm = xm | 0;
+      ym = ym | 0;
+      r2 = r2 | 0;
+      color = color | 0;
+      var x = -r2, y = 0, err = 2 - 2 * r2;
+      do {
+        this.pset(xm - x, ym + y, color, color2);
+        this.pset(xm - y, ym - x, color, color2);
+        this.pset(xm + x, ym - y, color, color2);
+        this.pset(xm + y, ym + x, color, color2);
+        r2 = err;
+        if (r2 <= y) err += ++y * 2 + 1;
+        if (r2 > x || err > y) err += ++x * 2 + 1;
+      } while (x < 0);
+    }
+    /**
+     * Fills a circle.
+     * @param {number} xm - The x-coordinate of the center of the circle.
+     * @param {number} ym - The y-coordinate of the center of the circle.
+     * @param {number} r - The radius of the circle.
+     * @param {number} color - The primary color of the circle.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    fCircle(xm, ym, r2, color, color2 = 64) {
+      if (r2 < 0) return;
+      for (let x = -r2; x < r2; x++) {
+        let height = Math.sqrt(r2 * r2 - x * x);
+        for (let y = -height; y < height; y++) {
+          this.pset(xm + x, ym + y, color, color2);
+        }
+      }
+    }
+    /**
+     * Lerps between multiple colors and returns the two colors and a dither step.
+     * @param {Array<number>} colors - An array of color indices.
+     * @param {number} t - A normalized percentage (0 to 1) representing position along the gradient.
+     * @returns {Object} - An object with color1, color2, and ditherStep.
+     */
+    colorLerp(colors, t2) {
+      t2 = Math.max(0, Math.min(1, t2));
+      const steps = (colors.length - 1) * 16;
+      const exactPosition = t2 * steps;
+      const segment = Math.floor(exactPosition / 16);
+      const stepWithinSegment = Math.floor(exactPosition % 16);
+      const color1 = colors[segment];
+      const color2 = colors[segment + 1] || colors[segment];
+      return {
+        color1,
+        color2,
+        ditherStep: stepWithinSegment
+      };
+    }
+    /**
+     * Draws a radial gradient filled circle with a smooth transition between colors.
+     * @param {number} cx - The x-coordinate of the center of the circle.
+     * @param {number} cy - The y-coordinate of the center of the circle.
+     * @param {number} radius - The radius of the circle.
+     * @param {Array<number>} colors - An array of color indices for the gradient.
+     */
+    radialCircle(cx, cy, radius, colors) {
+      for (let y = -radius; y <= radius; y++) {
+        for (let x = -radius; x <= radius; x++) {
+          const distance = Math.sqrt(x * x + y * y);
+          if (distance <= radius) {
+            const t2 = distance / radius;
+            const { color1, color2, ditherStep } = this.colorLerp(colors, t2);
+            this.pat = this.dither[ditherStep];
+            this.pset(cx + x, cy + y, color1, color2);
+          }
+        }
+      }
+      this.pat = this.dither[0];
+    }
+    /**
+     * Draws a horizontal line from x1 to x2 at the specified y coordinate.
+     * more efficent in fill functions that only need to draw horizontal lines
+     * @param {number} x1 - The starting x-coordinate.
+     * @param {number} x2 - The ending x-coordinate.
+     * @param {number} y - The y-coordinate.
+     * @param {number} color - The primary color.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    span(x1, x2, y, color, color2 = 64) {
+      for (let x = x1; x <= x2; x++) {
+        this.pset(x, y, color, color2);
+      }
+    }
+    /**
+     * Draws a rectangle.
+     * @param {number} x - The x-coordinate of the top-left corner of the rectangle.
+     * @param {number} y - The y-coordinate of the top-left corner of the rectangle.
+     * @param {number} w - The width of the rectangle.
+     * @param {number} h - The height of the rectangle.
+     * @param {number} color - The primary color of the rectangle.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    lRect(x, y, w, h, color, color2 = 64) {
+      color = color;
+      let x1 = x | 0;
+      let y1 = y | 0;
+      let x2 = x + w | 0;
+      let y2 = y + h | 0;
+      this.line(x1, y1, x2, y1, color, color2);
+      this.line(x2, y1, x2, y2, color, color2);
+      this.line(x1, y2, x2, y2, color, color2);
+      this.line(x1, y1, x1, y2, color, color2);
+    }
+    /**
+     * Fills a rectangle.
+     * @param {number} x - The x-coordinate of the top-left corner of the rectangle.
+     * @param {number} y - The y-coordinate of the top-left corner of the rectangle.
+     * @param {number} w - The width of the rectangle.
+     * @param {number} h - The height of the rectangle.
+     * @param {number} color - The primary color of the rectangle.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    fRect(x, y, w, h, color, color2 = 64, ditherPattern = 0) {
+      let x1 = x | 0;
+      let y1 = y | 0;
+      let x2 = (x + w | 0) - 1;
+      let y2 = (y + h | 0) - 1;
+      color = color;
+      this.pat = this.dither[ditherPattern];
+      var i = Math.abs(y2 - y1);
+      this.span(x1, x2, y1, color, color2);
+      if (i > 0) {
+        while (--i) {
+          this.span(x1, x2, y1 + i, color, color2);
+        }
+      }
+      this.span(x1, x2, y2, color, color2);
+      this.pat = this.dither[0];
+    }
+    /**
+     * Draws a scaled sprite from a rectangular area in renderSource to a rectangular area in renderTarget.
+     * @param {number} sx - The x-coordinate of the top-left corner of the sprite in the source image.
+     * @param {number} sy - The y-coordinate of the top-left corner of the sprite in the source image.
+     * @param {number} sw - The width of the sprite in the source image.
+     * @param {number} sh - The height of the sprite in the source image.
+     * @param {number} x - The x-coordinate of the top-left corner of the sprite on the screen.
+     * @param {number} y - The y-coordinate of the top-left corner of the sprite on the screen.
+     * @param {number} dw - The width of the sprite on the screen.
+     * @param {number} dh - The height of the sprite on the screen.
+     * @param {boolean} flipx - Whether to flip the sprite horizontally.
+     * @param {boolean} flipy - Whether to flip the sprite vertically.
+     */
+    sspr(sx = 0, sy = 0, sw = 16, sh = 16, x = 0, y = 0, dw = 32, dh = 32, flipx = false, flipy = false) {
+      var xratio = sw / dw;
+      var yratio = sh / dh;
+      for (var i = 0; i < dh; i++) {
+        for (var j = 0; j < dw; j++) {
+          let px = j * xratio | 0;
+          let py = i * yratio | 0;
+          sy = flipy ? sh - py - i : sy;
+          sx = flipx ? sw - px - j : sx;
+          let source = this.pget(sx + px, sy + py, this.renderSource);
+          source = this.pal[source];
+          if (source == 0) continue;
+          this.pset(x + j, y + i, source);
+        }
+      }
+    }
+    /**
+    * Draws a portion of the buffer to the screen without scaling or flipping.
+    * @param {number} sx - The x-coordinate of the top-left corner of the sprite in the source image.
+    * @param {number} sy - The y-coordinate of the top-left corner of the sprite in the source image.
+    * @param {number} sw - The width of the sprite in the source image.
+    * @param {number} sh - The height of the sprite in the source image.
+    * @param {number} x - The x-coordinate of the top-left corner of the sprite on the screen.
+    * @param {number} y - The y-coordinate of the top-left corner of the sprite on the screen.
+    */
+    spr(sx = 0, sy = 0, sw = 8, sh = 8, x = 0, y = 0) {
+      for (let i = 0; i < sh; i++) {
+        for (let j = 0; j < sw; j++) {
+          const source = this.pget(sx + j, sy + i, this.renderSource);
+          const color = this.pal[source];
+          if (color == 0) continue;
+          this.pset(x + j, y + i, color);
+        }
+      }
+    }
+    /**
+     * Draws a tile from the tile atlas.
+     * @param {number} tileIndex - The index of the tile in the tile atlas.
+     * @param {number} x - The x-coordinate to draw the tile.
+     * @param {number} y - The y-coordinate to draw the tile.
+     * @param {number} color1 - The primary color to use for the tile.
+     * @param {number} [color2=64] - The secondary color used for dithering.
+     */
+    drawTile(tileIndex, x, y, color1, color2 = 64, tileSize2 = 16) {
+      this.pal[0] = color1;
+      this.pal[22] = color2;
+      let tileX = tileIndex % tileSize2 * tileSize2;
+      let tileY = Math.floor(tileIndex / tileSize2) * tileSize2;
+      this.renderSource = this["PAGE1"];
+      this.spr(tileX, tileY, tileSize2, tileSize2, x, y);
+      this.pal[0] = this.palDefault[0];
+      this.pal[22] = this.palDefault[22];
+    }
+    /**
+     * Draws a tile asset to the buffer.
+     * @param {number} startX - The x-coordinate to start drawing the asset.
+     * @param {number} startY - The y-coordinate to start drawing the asset.
+     * @param {object} asset - The asset to draw.
+     * @param {number} asset.width - The width of the asset in tiles.
+     * @param {number} asset.height - The height of the asset in tiles.
+     * @param {Array} asset.data - The asset data.
+     **/
+    drawTileAsset(startX, startY, asset) {
+      const { width, height, data } = asset;
+      const tileSize2 = 16;
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          if (startX + col * tileSize2 < -tileSize2 || startX + col * tileSize2 > this.WIDTH) continue;
+          const index = (row * width + col) * 3;
+          const tileIndex = data[index];
+          const color1 = data[index + 1];
+          const color2 = data[index + 2];
+          const x = startX + col * tileSize2;
+          const y = startY + row * tileSize2;
+          this.drawTile(tileIndex, x, y, color2, color1);
+        }
+      }
+    }
+    /**
+     * Fills a circle with a gradient between two colors.
+     * @param {number} xm - The x-coordinate of the circle center.
+     * @param {number} ym - The y-coordinate of the circle center.
+     * @param {number} r - The radius of the circle.
+     * @param {number} color1 - The starting color index.
+     * @param {number} color2 - The ending color index.
+     * @param {number} angle - The angle of the gradient in degrees.
+     */
+    // gradCircle(xm, ym, r, color1, color2, angle) {
+    //   let prevPat = this.pat; // Preserve the existing pattern setting
+    //   // Convert angle to radians
+    //   const rad = angle * (Math.PI / 180);
+    //   const cos = Math.cos(rad);
+    //   const sin = Math.sin(rad);
+    //   for (let y = -r; y <= r; y++) {
+    //     for (let x = -r; x <= r; x++) {
+    //       if (x * x + y * y <= r * r) {
+    //         // Calculate position within the gradient
+    //         const dx = x;
+    //         const dy = y;
+    //         const distance = dx * cos + dy * sin;
+    //         // Normalize distance to range 0 to 1
+    //         const normalizedDistance = (distance + r) / (2 * r);
+    //         // Map normalized distance to a range of 0 to 15 for dither patterns
+    //         const patternIndex = Math.floor(normalizedDistance * 15);
+    //         const pattern = Math.max(0, Math.min(15, patternIndex));
+    //         // Set the dither pattern
+    //         this.pat = this.dither[pattern];
+    //         // Draw the pixel with interpolated colors
+    //         this.pset(xm + x, ym + y, color1, color2);
+    //       }
+    //     }
+    //   }
+    //   this.pat = prevPat; // Restore the previous pattern setting
+    // }
+    /**
+     * Fills a triangle with a solid color.
+     * @param {object} p1 - The first vertex of the triangle.
+     * @param {object} p2 - The second vertex of the triangle.
+     * @param {object} p3 - The third vertex of the triangle.
+     * @param {number} color - The color index to fill the triangle.
+     */
+    // fillTriangle(p1, p2, p3, color) {
+    //   // Find bounding box
+    //   const minX = Math.min(p1.x, p2.x, p3.x);
+    //   const maxX = Math.max(p1.x, p2.x, p3.x);
+    //   const minY = Math.min(p1.y, p2.y, p3.y);
+    //   const maxY = Math.max(p1.y, p2.y, p3.y);
+    //   for (let y = minY; y <= maxY; y++) {
+    //     for (let x = minX; x <= maxX; x++) {
+    //       if (this.pointInTriangle({ x, y }, p1, p2, p3)) {
+    //         this.pset(x, y, color);
+    //       }
+    //     }
+    //   }
+    // }
+    /**
+     * Fills a triangle with a gradient between two colors.
+     * @param {object} p1 - The first vertex of the triangle.
+     * @param {object} p2 - The second vertex of the triangle.
+     * @param {object} p3 - The third vertex of the triangle.
+     * @param {number} color1 - The starting color index.
+     * @param {number} color2 - The ending color index.
+     * @param {number} angle - The angle of the gradient in degrees.
+     */
+    // gradTriangle(p1, p2, p3, color1, color2, angle) {
+    //   let prevPat = this.pat; // Preserve the existing pattern setting
+    //   // Convert angle to radians
+    //   const rad = angle * (Math.PI / 180);
+    //   const cos = Math.cos(rad);
+    //   const sin = Math.sin(rad);
+    //   // Find bounding box
+    //   const minX = Math.min(p1.x, p2.x, p3.x);
+    //   const maxX = Math.max(p1.x, p2.x, p3.x);
+    //   const minY = Math.min(p1.y, p2.y, p3.y);
+    //   const maxY = Math.max(p1.y, p2.y, p3.y);
+    //   for (let y = minY; y <= maxY; y++) {
+    //     for (let x = minX; x <= maxX; x++) {
+    //       if (this.pointInTriangle({ x, y }, p1, p2, p3)) {
+    //         // Calculate position within the gradient
+    //         const dx = x - (p1.x + p2.x + p3.x) / 3;
+    //         const dy = y - (p1.y + p2.y + p3.y) / 3;
+    //         const distance = dx * cos + dy * sin;
+    //         // Normalize distance to range 0 to 1
+    //         const maxDist = Math.max(maxX - minX, maxY - minY);
+    //         const normalizedDistance = (distance + maxDist / 2) / maxDist;
+    //         // Map normalized distance to a range of 0 to 15 for dither patterns
+    //         const patternIndex = Math.floor(normalizedDistance * 15);
+    //         const pattern = Math.max(0, Math.min(15, patternIndex));
+    //         // Set the dither pattern
+    //         this.pat = this.dither[pattern];
+    //         // Draw the pixel with interpolated colors
+    //         this.pset(x, y, color1, color2);
+    //       }
+    //     }
+    //   }
+    //   this.pat = prevPat; // Restore the previous pattern setting
+    // }
+    /**
+     * Helper function to determine if a point is inside a triangle.
+     * @param {object} p - The point to test.
+     * @param {object} p1 - The first vertex of the triangle.
+     * @param {object} p2 - The second vertex of the triangle.
+     * @param {object} p3 - The third vertex of the triangle.
+     * @returns {boolean} - True if the point is inside the triangle, false otherwise.
+     */
+    // pointInTriangle(p, p1, p2, p3) {
+    //   const d1 = this.sign(p, p1, p2);
+    //   const d2 = this.sign(p, p2, p3);
+    //   const d3 = this.sign(p, p3, p1);
+    //   const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+    //   const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+    //   return !(hasNeg && hasPos);
+    // }
+    /**
+     * Helper function to calculate the sign of a point relative to a line.
+     * @param {object} p1 - The point to test.
+     * @param {object} p2 - The first vertex of the line.
+     * @param {object} p3 - The second vertex of the line.
+     * @returns {number} - The sign value.
+     */
+    // sign(p1, p2, p3) {
+    //   return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y);
+    // }
+    /**
+     * Loads an image into the buffer.
+     * @param {HTMLImageElement} image - The image to load.
+     * @param {number} address - The address in the buffer to load the image into.
+     */
+    imageToRam(image, address) {
+      let tempCanvas = document.createElement("canvas");
+      tempCanvas.width = this.WIDTH;
+      tempCanvas.height = this.HEIGHT;
+      let context = tempCanvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      let imageData = context.getImageData(0, 0, this.WIDTH, this.HEIGHT);
+      let data = new Uint32Array(imageData.data.buffer);
+      for (var i = 0; i < data.length; i++) {
+        this.ram[address + i] = this.colors.indexOf(data[i]);
+      }
+    }
+    /**
+     * Renders the buffer to the canvas.
+     */
+    render() {
+      var i = this.PAGESIZE + 1;
+      while (i--) {
+        if (i > 0) this.data[i - 1] = this.colors[this.pal[this.ram[i - 1]]];
+      }
+      this.imageData.data.set(this.buf8);
+      this.ctx.putImageData(this.imageData, 0, 0);
+    }
+    getCharacter(char, buffer) {
+      let index = this.fontString.indexOf(char);
+      let start = index * 25;
+      for (let i = 0; i < 25; i++) {
+        buffer[i] = this.fontBitmap[start + i];
+      }
+      return buffer;
+    }
+    /**
+     * Renders a single line of text.
+     * @param {string} text - The text to render.
+     * @param {number} x - The x-coordinate of the text.
+     * @param {number} y - The y-coordinate of the text.
+     * @param {number} hspacing - The horizontal spacing between characters.
+     * @param {number} vspacing - The vertical spacing between lines.
+     * @param {string} halign - The horizontal alignment of the text.
+     * @param {string} valign - The vertical alignment of the text.
+     * @param {number} scale - The scale of the text.
+     * @param {number} color - The color of the text.
+     */
+    textLine(text2, x, y, hspacing, vspacing, halign, valign, scale, color, color2 = 64) {
+      var textLength = text2.length;
+      var size = 5;
+      for (var i = 0; i < textLength; i++) {
+        var letter = this.getCharacter(text2.charAt(i), this.charBuffer);
+        for (var yi = 0; yi < size; yi++) {
+          for (var xi = 0; xi < size; xi++) {
+            if (letter[yi * size + xi] == 1) {
+              if (scale == 1) {
+                this.pset(
+                  x + xi * scale + (size * scale + hspacing) * i,
+                  y + yi * scale,
+                  color,
+                  color2
+                );
+              } else {
+                this.fRect(
+                  x + xi * scale + (size * scale + hspacing) * i,
+                  y + yi * scale,
+                  scale,
+                  scale,
+                  color,
+                  color2
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    /**
+     * Renders text with multiple lines.
+     * @param {string} text - The text to render.
+     * @param {number} x - The x-coordinate of the text.
+     * @param {number} y - The y-coordinate of the text.
+     * @param {number} hspacing - The horizontal spacing between characters.
+     * @param {number} vspacing - The vertical spacing between lines.
+     * @param {string} halign - The horizontal alignment of the text.
+     * @param {string} valign - The vertical alignment of the text.
+     * @param {number} scale - The scale of the text.
+     * @param {number} color - The color of the text.
+     * @returns {object} - The bounding box of the rendered text.
+     */
+    text(text2, x, y, hspacing, vspacing, halign, valign, scale, color) {
+      var size = 5;
+      var letterSize = size * scale;
+      var lines = text2.split("\n");
+      var linesCopy = lines.slice(0);
+      var lineCount = lines.length;
+      var longestLine = linesCopy.sort(function(a, b) {
+        return b.length - a.length;
+      })[0];
+      var textWidth = longestLine.length * letterSize + (longestLine.length - 1) * hspacing;
+      var textHeight = lineCount * letterSize + (lineCount - 1) * vspacing;
+      if (!halign) halign = "left";
+      if (!valign) valign = "bottom";
+      var sx = x, sy = y, ex = x + textWidth, ey = y + textHeight;
+      if (halign == "center") {
+        sx = x - textWidth / 2;
+        ex = x + textWidth / 2;
+      } else if (halign == "right") {
+        sx = x - textWidth;
+        ex = x;
+      }
+      if (valign == "center") {
+        sy = y - textHeight / 2;
+        ey = y + textHeight / 2;
+      } else if (valign == "bottom") {
+        sy = y - textHeight;
+        ey = y;
+      }
+      var cx = sx + textWidth / 2, cy = sy + textHeight / 2;
+      for (var i = 0; i < lineCount; i++) {
+        var line = lines[i];
+        var lineWidth = line.length * letterSize + (line.length - 1) * hspacing;
+        var lx = x;
+        var ly = y + (letterSize + vspacing) * i;
+        if (halign == "center") {
+          lx = x - lineWidth / 2;
+        } else if (halign == "right") {
+          lx = x - lineWidth;
+        }
+        if (valign == "center") {
+          ly = y - textHeight / 2;
+        } else if (valign == "bottom") {
+          ly = y - textHeight;
+        }
+        this.textLine(
+          line,
+          lx,
+          ly,
+          hspacing,
+          vspacing,
+          halign,
+          valign,
+          scale,
+          color
+        );
+      }
+      return {
+        sx,
+        sy,
+        cx,
+        cy,
+        ex,
+        ey,
+        width: textWidth,
+        height: textHeight
+      };
+    }
+  };
+  var RetroBuffer_default = RetroBuffer;
+
+  // bu/ry/js/core/musicplayer.js
+  var MusicPlayer = function() {
+    var oscsin = function(value) {
+      return Math.sin(value * 6.283184);
+    };
+    var oscsaw = function(value) {
+      return 2 * (value % 1) - 1;
+    };
+    var oscsquare = function(value) {
+      return value % 1 < 0.5 ? 1 : -1;
+    };
+    var osctri = function(value) {
+      var v2 = value % 1 * 4;
+      if (v2 < 2) return v2 - 1;
+      return 3 - v2;
+    };
+    var getnotefreq = function(n) {
+      return 0.003959503758 * 2 ** ((n - 128) / 12);
+    };
+    var createNote = function(instr, n, rowLen) {
+      var osc1 = mOscillators[instr.i[0]], o1vol = instr.i[1], o1xenv = instr.i[3] / 32, osc2 = mOscillators[instr.i[4]], o2vol = instr.i[5], o2xenv = instr.i[8] / 32, noiseVol = instr.i[9], attack = instr.i[10] * instr.i[10] * 4, sustain = instr.i[11] * instr.i[11] * 4, release = instr.i[12] * instr.i[12] * 4, releaseInv = 1 / release, expDecay = -instr.i[13] / 16, arp = instr.i[14], arpInterval = rowLen * 2 ** (2 - instr.i[15]);
+      var noteBuf = new Int32Array(attack + sustain + release);
+      var c1 = 0, c2 = 0;
+      var j, j2, e, t2, rsample, o1t, o2t;
+      for (j = 0, j2 = 0; j < attack + sustain + release; j++, j2++) {
+        if (j2 >= 0) {
+          arp = arp >> 8 | (arp & 255) << 4;
+          j2 -= arpInterval;
+          o1t = getnotefreq(n + (arp & 15) + instr.i[2] - 128);
+          o2t = getnotefreq(n + (arp & 15) + instr.i[6] - 128) * (1 + 8e-4 * instr.i[7]);
+        }
+        e = 1;
+        if (j < attack) {
+          e = j / attack;
+        } else if (j >= attack + sustain) {
+          e = (j - attack - sustain) * releaseInv;
+          e = (1 - e) * 3 ** (expDecay * e);
+        }
+        c1 += o1t * e ** o1xenv;
+        rsample = osc1(c1) * o1vol;
+        c2 += o2t * e ** o2xenv;
+        rsample += osc2(c2) * o2vol;
+        if (noiseVol) {
+          rsample += (2 * Math.random() - 1) * noiseVol;
+        }
+        noteBuf[j] = 80 * rsample * e | 0;
+      }
+      return noteBuf;
+    };
+    var mOscillators = [
+      oscsin,
+      oscsquare,
+      oscsaw,
+      osctri
+    ];
+    var mSong, mLastRow, mCurrentCol, mNumWords, mMixBuf;
+    this.init = function(song) {
+      mSong = song;
+      mLastRow = song.endPattern;
+      mCurrentCol = 0;
+      mNumWords = song.rowLen * song.patternLen * (mLastRow + 1) * 2;
+      mMixBuf = new Int32Array(mNumWords);
+    };
+    this.generate = function() {
+      var i, j, b, p, row, col, n, cp, k, t2, lfor, e, x, rsample, rowStartSample, f, da;
+      var chnBuf = new Int32Array(mNumWords), instr = mSong.songData[mCurrentCol], rowLen = mSong.rowLen, patternLen = mSong.patternLen;
+      var low = 0, band = 0, high;
+      var lsample, filterActive = false;
+      var noteCache = [];
+      for (p = 0; p <= mLastRow; ++p) {
+        cp = instr.p[p];
+        for (row = 0; row < patternLen; ++row) {
+          var cmdNo = cp ? instr.c[cp - 1].f[row] : 0;
+          if (cmdNo) {
+            instr.i[cmdNo - 1] = instr.c[cp - 1].f[row + patternLen] || 0;
+            if (cmdNo < 17) {
+              noteCache = [];
+            }
+          }
+          var oscLFO = mOscillators[instr.i[16]], lfoAmt = instr.i[17] / 512, lfoFreq = 2 ** (instr.i[18] - 9) / rowLen, fxLFO = instr.i[19], fxFilter = instr.i[20], fxFreq = instr.i[21] * 43.23529 * 3.141592 / 44100, q = 1 - instr.i[22] / 255, dist = instr.i[23] * 1e-5, drive = instr.i[24] / 32, panAmt = instr.i[25] / 512, panFreq = 6.283184 * 2 ** (instr.i[26] - 9) / rowLen, dlyAmt = instr.i[27] / 255, dly = instr.i[28] * rowLen & ~1;
+          rowStartSample = (p * patternLen + row) * rowLen;
+          for (col = 0; col < 4; ++col) {
+            n = cp ? instr.c[cp - 1].n[row + col * patternLen] : 0;
+            if (n) {
+              if (!noteCache[n]) {
+                noteCache[n] = createNote(instr, n, rowLen);
+              }
+              var noteBuf = noteCache[n];
+              for (j = 0, i = rowStartSample * 2; j < noteBuf.length; j++, i += 2) {
+                chnBuf[i] += noteBuf[j];
+              }
+            }
+          }
+          for (j = 0; j < rowLen; j++) {
+            k = (rowStartSample + j) * 2;
+            rsample = chnBuf[k];
+            if (rsample || filterActive) {
+              f = fxFreq;
+              if (fxLFO) {
+                f *= oscLFO(lfoFreq * k) * lfoAmt + 0.5;
+              }
+              f = 1.5 * Math.sin(f);
+              low += f * band;
+              high = q * (rsample - band) - low;
+              band += f * high;
+              rsample = fxFilter == 3 ? band : fxFilter == 1 ? high : low;
+              if (dist) {
+                rsample *= dist;
+                rsample = rsample < 1 ? rsample > -1 ? oscsin(rsample * 0.25) : -1 : 1;
+                rsample /= dist;
+              }
+              rsample *= drive;
+              filterActive = rsample * rsample > 1e-5;
+              t2 = Math.sin(panFreq * k) * panAmt + 0.5;
+              lsample = rsample * (1 - t2);
+              rsample *= t2;
+            } else {
+              lsample = 0;
+            }
+            if (k >= dly) {
+              lsample += chnBuf[k - dly + 1] * dlyAmt;
+              rsample += chnBuf[k - dly] * dlyAmt;
+            }
+            chnBuf[k] = lsample | 0;
+            chnBuf[k + 1] = rsample | 0;
+            mMixBuf[k] += lsample | 0;
+            mMixBuf[k + 1] += rsample | 0;
+          }
+        }
+      }
+      mCurrentCol++;
+      return mCurrentCol / mSong.numChannels;
+    };
+    this.createAudioBuffer = function(context) {
+      var buffer = context.createBuffer(2, mNumWords / 2, 44100);
+      for (var i = 0; i < 2; i++) {
+        var data = buffer.getChannelData(i);
+        for (var j = i; j < mNumWords; j += 2) {
+          data[j >> 1] = mMixBuf[j] / 65536;
+        }
+      }
+      return buffer;
+    };
+    this.createWave = function() {
+      var headerLen = 44;
+      var l1 = headerLen + mNumWords * 2 - 8;
+      var l2 = l1 - 36;
+      var wave = new Uint8Array(headerLen + mNumWords * 2);
+      wave.set(
+        [
+          82,
+          73,
+          70,
+          70,
+          l1 & 255,
+          l1 >> 8 & 255,
+          l1 >> 16 & 255,
+          l1 >> 24 & 255,
+          87,
+          65,
+          86,
+          69,
+          102,
+          109,
+          116,
+          32,
+          16,
+          0,
+          0,
+          0,
+          1,
+          0,
+          2,
+          0,
+          68,
+          172,
+          0,
+          0,
+          16,
+          177,
+          2,
+          0,
+          4,
+          0,
+          16,
+          0,
+          100,
+          97,
+          116,
+          97,
+          l2 & 255,
+          l2 >> 8 & 255,
+          l2 >> 16 & 255,
+          l2 >> 24 & 255
+        ]
+      );
+      for (var i = 0, idx = headerLen; i < mNumWords; ++i) {
+        var y = mMixBuf[i];
+        y = y < -32767 ? -32767 : y > 32767 ? 32767 : y;
+        wave[idx++] = y & 255;
+        wave[idx++] = y >> 8 & 255;
+      }
+      return wave;
+    };
+    this.getData = function(t2, n) {
+      var i = 2 * Math.floor(t2 * 44100);
+      var d = new Array(n);
+      for (var j = 0; j < 2 * n; j += 1) {
+        var k = i + j;
+        d[j] = t2 > 0 && k < mMixBuf.length ? mMixBuf[k] / 32768 : 0;
+      }
+      return d;
+    };
+  };
+  var musicplayer_default = MusicPlayer;
+
+  // bu/ry/js/core/utils.js
+  function rand(min, max) {
+    return Math.floor(Math.random() * (max + 1 - min) + min);
+  }
+  function randFloat(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+  function choice(values) {
+    return values[rand(0, values.length - 1)];
+  }
+  function lerp(a, b, x) {
+    return a + (b - a) * x;
+  }
+  function inView(o, padding = 0) {
+    return o.x - view.x + padding > 0 && o.y - view.y + padding > 0 && o.x - view.x - padding < screenWidth && o.y - view.y - padding < screenHeight;
+  }
+  function callOnce(fn) {
+    let called = false;
+    return function() {
+      if (called) return;
+      called = true;
+      fn();
+    };
+  }
+  function getPan(entity) {
+    return (entity.x - view.x) / screenWidth * 2 - 1;
+  }
+  function radians(degrees) {
+    return degrees * Math.PI / 180;
+  }
+  function lightRadial(cx, cy, radius, colors = [0, 1, 2, 3]) {
+    r.renderTarget = r["PAGE7"];
+    r.paintTransparent = true;
+    r.lightMode = true;
+    r.radialCircle(cx, cy, radius, colors);
+    r.renderTarget = r["SCREEN"];
+    r.paintTransparent = false;
+    r.lightMode = false;
+  }
+  function tileCollisionCheck(map3, entity) {
+    if (map3.getTileAtPixel(entity.x, entity.y) === 0 | map3.getTileAtPixel(entity.x + entity.width, entity.y) === 0 | map3.getTileAtPixel(entity.x, entity.y - entity.height) === 0 | map3.getTileAtPixel(entity.x + entity.width, entity.y - entity.height) === 0) {
+      return true;
+    }
+    return false;
+  }
+  function playSound(buffer, playbackRate = 1, pan = 0, volume = 0.5, loop = false) {
+    var source = window.audioCtx.createBufferSource();
+    var gainNode = window.audioCtx.createGain();
+    var panNode = window.audioCtx.createStereoPanner();
+    source.buffer = buffer;
+    source.connect(panNode);
+    panNode.connect(gainNode);
+    gainNode.connect(audioMaster);
+    source.playbackRate.value = playbackRate;
+    source.loop = loop;
+    gainNode.gain.value = volume;
+    panNode["pan"].value = pan;
+    source.start();
+    return { volume: gainNode, sound: source };
+  }
+  var Key = {
+    pressed: {},
+    released: {},
+    LEFT: 37,
+    UP: 38,
+    RIGHT: 39,
+    DOWN: 40,
+    SPACE: 32,
+    ONE: 49,
+    TWO: 50,
+    THREE: 51,
+    FOUR: 52,
+    FIVE: 53,
+    ESC: 27,
+    a: 65,
+    b: 66,
+    n: 78,
+    c: 67,
+    w: 87,
+    s: 83,
+    d: 68,
+    z: 90,
+    x: 88,
+    f: 70,
+    p: 80,
+    r: 82,
+    m: 77,
+    h: 72,
+    v: 86,
+    isDown(keyCode) {
+      return this.pressed[keyCode];
+    },
+    justReleased(keyCode) {
+      return this.released[keyCode];
+    },
+    onKeydown(event) {
+      this.pressed[event.keyCode] = true;
+    },
+    onKeyup(event) {
+      this.released[event.keyCode] = true;
+      delete this.pressed[event.keyCode];
+    },
+    update() {
+      for (let key in this.released) {
+        delete this.released[key];
+      }
+    }
+  };
+  function resizeCanvas(canvas, baseWidth, baseHeight) {
+    const aspectRatio = baseWidth / baseHeight;
+    let newWidth = Math.floor(window.innerWidth / baseWidth) * baseWidth;
+    let newHeight = newWidth / aspectRatio;
+    if (newHeight > window.innerHeight) {
+      newHeight = Math.floor(window.innerHeight / baseHeight) * baseHeight;
+      newWidth = newHeight * aspectRatio;
+    }
+    canvas.style.width = `${newWidth}px`;
+    canvas.style.height = `${newHeight}px`;
+  }
+  function loadAtlas(atlasURL, callback) {
+    const atlasImage = new Image();
+    atlasImage.src = atlasURL;
+    atlasImage.onload = function() {
+      let c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 32;
+      let ctx = c.getContext("2d");
+      ctx.drawImage(atlasImage, 0, 0);
+      const atlas = new Uint32Array(ctx.getImageData(0, 0, 64, 32).data.buffer);
+      callback(atlas);
+    };
+  }
+  var rectangle = class {
+    constructor(x, y, width, height) {
+      this.x = x;
+      this.y = y;
+      this.width = width;
+      this.height = height;
+    }
+    intersects(other) {
+      return this.x < other.x + other.width && this.x + this.width > other.x && this.y < other.y + other.height && this.y + this.height > other.y;
+    }
+    contains(x, y) {
+      return x >= this.x && x <= this.x + this.width && y >= this.y && y <= this.y + this.height;
+    }
+  };
+
+  // bu/ry/js/sounds/potBreak.js
+  var potBreak_default = potBreak = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          0,
+          // OSC1WAVEFORM
+          0,
+          // OSC1VOL
+          140,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          81,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          10,
+          // ENVSUSTAIN
+          47,
+          // ENVRELEASE
+          55,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          187,
+          // LFOAMT
+          5,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          1,
+          // FXFILTER
+          239,
+          // FXFREQ
+          135,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          108,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          16,
+          // FXDELAYAMT
+          4
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [159, 147, 147, , 147, , 147, , , 147, , , , , , , , , , , , 147, , , , , , , , , , , 147],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 1
+        i: [
+          0,
+          // OSC1WAVEFORM
+          0,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          125,
+          // NOISEVOL
+          0,
+          // ENVATTACK
+          1,
+          // ENVSUSTAIN
+          59,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          193,
+          // FXFREQ
+          171,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          29,
+          // FXDRIVE
+          39,
+          // FXPANAMT
+          3,
+          // FXPANFREQ
+          88,
+          // FXDELAYAMT
+          3
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [2],
+        // Columns
+        c: [
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [147],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 2
+        i: [
+          3,
+          // OSC1WAVEFORM
+          116,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          154,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          59,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          127,
+          // NOISEVOL
+          2,
+          // ENVATTACK
+          2,
+          // ENVSUSTAIN
+          47,
+          // ENVRELEASE
+          61,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          96,
+          // LFOAMT
+          3,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          3,
+          // FXFILTER
+          94,
+          // FXFREQ
+          79,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          84,
+          // FXPANAMT
+          2,
+          // FXPANFREQ
+          48,
+          // FXDELAYAMT
+          4
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [3],
+        // Columns
+        c: [
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [167, 167, , 164, , , , 163, , , , , , , , , , , , , , , , , , , , , , , , , 157, , 159, , 150, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 159, 147],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 3
+        i: [
+          0,
+          // OSC1WAVEFORM
+          255,
+          // OSC1VOL
+          116,
+          // OSC1SEMI
+          64,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          255,
+          // OSC2VOL
+          120,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          64,
+          // OSC2XENV
+          127,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          6,
+          // ENVSUSTAIN
+          35,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          14,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          3,
+          // FXDIST
+          72,
+          // FXDRIVE
+          0,
+          // FXPANAMT
+          0,
+          // FXPANFREQ
+          25,
+          // FXDELAYAMT
+          3
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [4],
+        // Columns
+        c: [
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [135, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 148],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 2205,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 4
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/torch.js
+  var torch_default = torch = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          0,
+          // OSC1WAVEFORM
+          0,
+          // OSC1VOL
+          140,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          81,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          11,
+          // ENVSUSTAIN
+          9,
+          // ENVRELEASE
+          1,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          187,
+          // LFOAMT
+          5,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          47,
+          // FXFREQ
+          135,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          108,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          16,
+          // FXDELAYAMT
+          4
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [135, 147, , 135],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 1
+        i: [
+          0,
+          // OSC1WAVEFORM
+          101,
+          // OSC1VOL
+          140,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          255,
+          // NOISEVOL
+          0,
+          // ENVATTACK
+          19,
+          // ENVSUSTAIN
+          119,
+          // ENVRELEASE
+          89,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          51,
+          // LFOAMT
+          2,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          21,
+          // FXFREQ
+          239,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          88,
+          // FXPANAMT
+          1,
+          // FXPANFREQ
+          157,
+          // FXDELAYAMT
+          2
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [2],
+        // Columns
+        c: [
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [99],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 2
+        i: [
+          0,
+          // OSC1WAVEFORM
+          0,
+          // OSC1VOL
+          140,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          81,
+          // NOISEVOL
+          23,
+          // ENVATTACK
+          10,
+          // ENVSUSTAIN
+          47,
+          // ENVRELEASE
+          55,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          187,
+          // LFOAMT
+          5,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          69,
+          // FXFREQ
+          135,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          108,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          16,
+          // FXDELAYAMT
+          0
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [2],
+        // Columns
+        c: [
+          {
+            n: [],
+            f: []
+          },
+          {
+            n: [99],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 3308,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 3
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/spawn.js
+  var spawn_default = spawn = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          0,
+          // OSC1WAVEFORM
+          160,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          37,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          160,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          38,
+          // OSC2DETUNE
+          64,
+          // OSC2XENV
+          210,
+          // NOISEVOL
+          23,
+          // ENVATTACK
+          7,
+          // ENVSUSTAIN
+          52,
+          // ENVRELEASE
+          85,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          20,
+          // LFOAMT
+          3,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          69,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          13,
+          // FXDRIVE
+          61,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          76,
+          // FXDELAYAMT
+          2
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [147],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/gremlinHurt.js
+  var gremlinHurt_default = gremlinHurt = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1WAVEFORM
+          100,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          135,
+          // OSC1XENV
+          3,
+          // OSC2WAVEFORM
+          201,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          101,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          5,
+          // ENVATTACK
+          6,
+          // ENVSUSTAIN
+          58,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          195,
+          // LFOAMT
+          6,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          49,
+          // FXFREQ
+          168,
+          // FXRESONANCE
+          18,
+          // FXDIST
+          32,
+          // FXDRIVE
+          147,
+          // FXPANAMT
+          6,
+          // FXPANFREQ
+          107,
+          // FXDELAYAMT
+          1
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [142],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/playerHurt.js
+  var playerHurt_default = playerHurt = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1WAVEFORM
+          100,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          219,
+          // OSC1XENV
+          3,
+          // OSC2WAVEFORM
+          201,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          183,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          5,
+          // ENVATTACK
+          6,
+          // ENVSUSTAIN
+          58,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          195,
+          // LFOAMT
+          6,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          49,
+          // FXFREQ
+          168,
+          // FXRESONANCE
+          18,
+          // FXDIST
+          21,
+          // FXDRIVE
+          147,
+          // FXPANAMT
+          6,
+          // FXPANFREQ
+          33,
+          // FXDELAYAMT
+          2
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [168, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 159, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 160],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/pickup.js
+  var pickup_default = pickup = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1_WAVEFORM
+          100,
+          // OSC1_VOL
+          128,
+          // OSC1_SEMI
+          0,
+          // OSC1_XENV
+          3,
+          // OSC2_WAVEFORM
+          201,
+          // OSC2_VOL
+          128,
+          // OSC2_SEMI
+          0,
+          // OSC2_DETUNE
+          0,
+          // OSC2_XENV
+          0,
+          // NOISE_VOL
+          5,
+          // ENV_ATTACK
+          6,
+          // ENV_SUSTAIN
+          28,
+          // ENV_RELEASE
+          0,
+          // ENV_EXP_DECAY
+          0,
+          // ARP_CHORD
+          0,
+          // ARP_SPEED
+          0,
+          // LFO_WAVEFORM
+          195,
+          // LFO_AMT
+          6,
+          // LFO_FREQ
+          1,
+          // LFO_FX_FREQ
+          2,
+          // FX_FILTER
+          135,
+          // FX_FREQ
+          0,
+          // FX_RESONANCE
+          0,
+          // FX_DIST
+          12,
+          // FX_DRIVE
+          135,
+          // FX_PAN_AMT
+          6,
+          // FX_PAN_FREQ
+          115,
+          // FX_DELAY_AMT
+          1
+          // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [157, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 159],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/gamemusic.js
+  var gamemusic_default = gamemusic = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1WAVEFORM
+          48,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          2,
+          // OSC2WAVEFORM
+          51,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          18,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          158,
+          // ENVATTACK
+          40,
+          // ENVSUSTAIN
+          136,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          5,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          32,
+          // FXDRIVE
+          0,
+          // FXPANAMT
+          0,
+          // FXPANFREQ
+          24,
+          // FXDELAYAMT
+          8
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1, 2, 3, 4, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 1, 2, 3, 4, 5, 6],
+        // Columns
+        c: [
+          {
+            n: [102],
+            f: []
+          },
+          {
+            n: [99],
+            f: []
+          },
+          {
+            n: [101],
+            f: []
+          },
+          {
+            n: [104],
+            f: []
+          },
+          {
+            n: [106],
+            f: []
+          },
+          {
+            n: [110],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 1
+        i: [
+          0,
+          // OSC1WAVEFORM
+          138,
+          // OSC1VOL
+          116,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          138,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          4,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          47,
+          // ENVATTACK
+          48,
+          // ENVSUSTAIN
+          162,
+          // ENVRELEASE
+          63,
+          // ENVEXPDECAY
+          124,
+          // ARPCHORD
+          3,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          139,
+          // LFOAMT
+          4,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          3,
+          // FXFILTER
+          64,
+          // FXFREQ
+          160,
+          // FXRESONANCE
+          3,
+          // FXDIST
+          32,
+          // FXDRIVE
+          147,
+          // FXPANAMT
+          4,
+          // FXPANFREQ
+          121,
+          // FXDELAYAMT
+          5
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , 1, 1],
+        // Columns
+        c: [
+          {
+            n: [123, 126],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 2
+        i: [
+          0,
+          // OSC1WAVEFORM
+          255,
+          // OSC1VOL
+          116,
+          // OSC1SEMI
+          79,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          255,
+          // OSC2VOL
+          116,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          83,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          6,
+          // ENVSUSTAIN
+          69,
+          // ENVRELEASE
+          52,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          14,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          9,
+          // FXDRIVE
+          0,
+          // FXPANAMT
+          0,
+          // FXPANFREQ
+          0,
+          // FXDELAYAMT
+          0
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , , 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        // Columns
+        c: [
+          {
+            n: [135, , , , , , , , 135, , , , , , , , 135, , , , , , , , 135],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 3
+        i: [
+          0,
+          // OSC1WAVEFORM
+          160,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          64,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          160,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          64,
+          // OSC2XENV
+          210,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          7,
+          // ENVSUSTAIN
+          52,
+          // ENVRELEASE
+          85,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          60,
+          // LFOAMT
+          4,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          255,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          9,
+          // FXDRIVE
+          61,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          32,
+          // FXDELAYAMT
+          6
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , , 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        // Columns
+        c: [
+          {
+            n: [, , , , , , , , 147, , , , , , , , , , , , , , , , 147],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 4
+        i: [
+          0,
+          // OSC1WAVEFORM
+          0,
+          // OSC1VOL
+          140,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          0,
+          // OSC2VOL
+          140,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          81,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          10,
+          // ENVSUSTAIN
+          47,
+          // ENVRELEASE
+          55,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          187,
+          // LFOAMT
+          5,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          1,
+          // FXFILTER
+          239,
+          // FXFREQ
+          135,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          8,
+          // FXDRIVE
+          108,
+          // FXPANAMT
+          5,
+          // FXPANFREQ
+          16,
+          // FXDELAYAMT
+          4
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , , 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        // Columns
+        c: [
+          {
+            n: [, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 147, 147, 147, , , , , , 135, , , , , , , , 135, 135, 135],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 5
+        i: [
+          0,
+          // OSC1WAVEFORM
+          192,
+          // OSC1VOL
+          104,
+          // OSC1SEMI
+          64,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          80,
+          // OSC2VOL
+          99,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          4,
+          // ENVATTACK
+          0,
+          // ENVSUSTAIN
+          66,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          3,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          1,
+          // FXFILTER
+          0,
+          // FXFREQ
+          1,
+          // FXRESONANCE
+          2,
+          // FXDIST
+          7,
+          // FXDRIVE
+          37,
+          // FXPANAMT
+          4,
+          // FXPANFREQ
+          0,
+          // FXDELAYAMT
+          0
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , , 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        // Columns
+        c: [
+          {
+            n: [, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 150, , , 150, , , 150, , , , , , , , , , , , , , , 147],
+            f: []
+          }
+        ]
+      },
+      {
+        // Instrument 6
+        i: [
+          0,
+          // OSC1WAVEFORM
+          43,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          0,
+          // OSC2WAVEFORM
+          47,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          12,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          12,
+          // ENVATTACK
+          0,
+          // ENVSUSTAIN
+          51,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          0,
+          // LFOAMT
+          0,
+          // LFOFREQ
+          0,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          255,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          16,
+          // FXDRIVE
+          83,
+          // FXPANAMT
+          3,
+          // FXPANFREQ
+          19,
+          // FXDELAYAMT
+          2
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [, , , , , , , , , , 1, 1, 3, 2, 1, 1, 3, 2],
+        // Columns
+        c: [
+          {
+            n: [138, 135, 138, , , , 138, 135, 138, , , , , , , , 138, 135, 138, , , , 138, 135, 138],
+            f: []
+          },
+          {
+            n: [140, 138, 137, , , , 140, 138, 137, , , , , , , , 140, 138, 137, , , , 140, 138, 137],
+            f: []
+          },
+          {
+            n: [137, 138, 140, 142, 140, 138, 137, 135, 137, , , , , , , , 140, 138, 137, 135, 134],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 19,
+    // End pattern
+    numChannels: 7
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/playerDeath.js
+  var playerDeath_default = playerDeath = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1_WAVEFORM
+          100,
+          // OSC1_VOL
+          128,
+          // OSC1_SEMI
+          219,
+          // OSC1_XENV
+          3,
+          // OSC2_WAVEFORM
+          201,
+          // OSC2_VOL
+          128,
+          // OSC2_SEMI
+          0,
+          // OSC2_DETUNE
+          183,
+          // OSC2_XENV
+          0,
+          // NOISE_VOL
+          5,
+          // ENV_ATTACK
+          6,
+          // ENV_SUSTAIN
+          58,
+          // ENV_RELEASE
+          0,
+          // ENV_EXP_DECAY
+          0,
+          // ARP_CHORD
+          0,
+          // ARP_SPEED
+          0,
+          // LFO_WAVEFORM
+          195,
+          // LFO_AMT
+          6,
+          // LFO_FREQ
+          0,
+          // LFO_FX_FREQ
+          2,
+          // FX_FILTER
+          49,
+          // FX_FREQ
+          168,
+          // FX_RESONANCE
+          18,
+          // FX_DIST
+          21,
+          // FX_DRIVE
+          147,
+          // FX_PAN_AMT
+          6,
+          // FX_PAN_FREQ
+          175,
+          // FX_DELAY_AMT
+          2
+          // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [168, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 159, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 160, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 135],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 3675,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/playerAttack.js
+  var playerAttack_default = playerAttack = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          0,
+          // OSC1_WAVEFORM
+          214,
+          // OSC1_VOL
+          104,
+          // OSC1_SEMI
+          255,
+          // OSC1_XENV
+          3,
+          // OSC2_WAVEFORM
+          204,
+          // OSC2_VOL
+          104,
+          // OSC2_SEMI
+          0,
+          // OSC2_DETUNE
+          255,
+          // OSC2_XENV
+          229,
+          // NOISE_VOL
+          13,
+          // ENV_ATTACK
+          19,
+          // ENV_SUSTAIN
+          57,
+          // ENV_RELEASE
+          212,
+          // ENV_EXP_DECAY
+          0,
+          // ARP_CHORD
+          0,
+          // ARP_SPEED
+          0,
+          // LFO_WAVEFORM
+          134,
+          // LFO_AMT
+          6,
+          // LFO_FREQ
+          1,
+          // LFO_FX_FREQ
+          3,
+          // FX_FILTER
+          59,
+          // FX_FREQ
+          15,
+          // FX_RESONANCE
+          47,
+          // FX_DIST
+          68,
+          // FX_DRIVE
+          128,
+          // FX_PAN_AMT
+          4,
+          // FX_PAN_FREQ
+          57,
+          // FX_DELAY_AMT
+          2
+          // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [147],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/altarDone.js
+  var altarDone_default = altarDone = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1WAVEFORM
+          100,
+          // OSC1VOL
+          128,
+          // OSC1SEMI
+          0,
+          // OSC1XENV
+          3,
+          // OSC2WAVEFORM
+          201,
+          // OSC2VOL
+          128,
+          // OSC2SEMI
+          0,
+          // OSC2DETUNE
+          0,
+          // OSC2XENV
+          0,
+          // NOISEVOL
+          5,
+          // ENVATTACK
+          6,
+          // ENVSUSTAIN
+          58,
+          // ENVRELEASE
+          0,
+          // ENVEXPDECAY
+          0,
+          // ARPCHORD
+          0,
+          // ARPSPEED
+          0,
+          // LFOWAVEFORM
+          195,
+          // LFOAMT
+          6,
+          // LFOFREQ
+          1,
+          // LFOFXFREQ
+          2,
+          // FXFILTER
+          135,
+          // FXFREQ
+          0,
+          // FXRESONANCE
+          0,
+          // FXDIST
+          12,
+          // FXDRIVE
+          135,
+          // FXPANAMT
+          6,
+          // FXPANFREQ
+          80,
+          // FXDELAYAMT
+          2
+          // FXDELAYTIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [147, 154],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 5513,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/sounds/gremlinAttack.js
+  var gremlinAttack_default = gremlinAttack = {
+    songData: [
+      {
+        // Instrument 0
+        i: [
+          2,
+          // OSC1_WAVEFORM
+          138,
+          // OSC1_VOL
+          116,
+          // OSC1_SEMI
+          0,
+          // OSC1_XENV
+          2,
+          // OSC2_WAVEFORM
+          138,
+          // OSC2_VOL
+          128,
+          // OSC2_SEMI
+          4,
+          // OSC2_DETUNE
+          0,
+          // OSC2_XENV
+          0,
+          // NOISE_VOL
+          0,
+          // ENV_ATTACK
+          41,
+          // ENV_SUSTAIN
+          16,
+          // ENV_RELEASE
+          63,
+          // ENV_EXP_DECAY
+          124,
+          // ARP_CHORD
+          5,
+          // ARP_SPEED
+          0,
+          // LFO_WAVEFORM
+          139,
+          // LFO_AMT
+          4,
+          // LFO_FREQ
+          1,
+          // LFO_FX_FREQ
+          2,
+          // FX_FILTER
+          64,
+          // FX_FREQ
+          160,
+          // FX_RESONANCE
+          3,
+          // FX_DIST
+          80,
+          // FX_DRIVE
+          147,
+          // FX_PAN_AMT
+          4,
+          // FX_PAN_FREQ
+          60,
+          // FX_DELAY_AMT
+          5
+          // FX_DELAY_TIME
+        ],
+        // Patterns
+        p: [1],
+        // Columns
+        c: [
+          {
+            n: [123, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 142, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , 140],
+            f: []
+          }
+        ]
+      }
+    ],
+    rowLen: 2544,
+    // In sample lengths
+    patternLen: 32,
+    // Rows per pattern
+    endPattern: 0,
+    // End pattern
+    numChannels: 1
+    // Number of channels
+  };
+
+  // bu/ry/js/entities/particle.js
+  var Particle = class {
+    constructor(x, y, xVelocity, yVelocity, options = {}) {
+      this.xVelocity = xVelocity;
+      this.yVelocity = yVelocity;
+      this.color = options.color || 22;
+      this.drawLight = options.drawLight || false;
+      this.life = options.life || 100;
+      this.maxLife = this.life;
+      this.drop = options.drop || 0;
+      this.dropChance = options.dropChance || 0;
+      this.customUpdate = options.customUpdate || null;
+      this.x = x;
+      this.y = y;
+      this.prevX = this.x;
+      this.prevY = this.y;
+      this.alive = true;
+      if (Array.isArray(this.color)) {
+        this.colorArray = this.color;
+        this.color = this.colorArray[0];
+      } else {
+        this.colorArray = null;
+      }
+    }
+    update() {
+      this.prevX = this.x;
+      this.prevY = this.y;
+      if (!inView({ x: this.x, y: this.y })) {
+        this.die();
+      }
+      this.x += this.xVelocity;
+      this.y += this.yVelocity;
+      if (this.customUpdate) {
+        this.customUpdate(this);
+      }
+      this.life--;
+      if (this.colorArray) {
+        const colorIndex = Math.floor((1 - this.life / this.maxLife) * (this.colorArray.length - 1));
+        this.color = this.colorArray[colorIndex];
+      }
+      if (!inView({ x: this.x, y: this.y })) {
+        this.die();
+      }
+      if (this.life <= 0) {
+        this.die();
+      }
+    }
+    draw(r2, view2) {
+      r2.line(this.x - view2.x, this.y - view2.y, this.prevX - view2.x, this.prevY - view2.y, this.color);
+      if (this.drawLight) {
+        lightRadial(this.x - view2.x, this.y - view2.y, 10 * this.life / this.maxLife, [2, 3, 4]);
+      }
+    }
+    die() {
+      this.alive = false;
+    }
+  };
+
+  // bu/ry/js/entities/bullet.js
+  var Bullet = class {
+    constructor(x, y, angle) {
+      this.x = x;
+      this.y = y;
+      this.angle = angle;
+      this.damage = Math.min(P.gremlinBlood / 10 + 5, 10);
+      this.speed = 5;
+      this.radius = Math.min(P.gremlinBlood / 5, 5);
+      this.width = this.radius * 2;
+      this.height = this.radius * 2;
+      this.rectangle = new rectangle(this.x, this.y, this.width, this.height);
+      this.alive = true;
+      this.life = 1e3;
+    }
+    draw(r2, view2) {
+      r2.lCircle(this.x - view2.x, this.y - view2.y, this.radius + 2, 20);
+      r2.fCircle(this.x - view2.x, this.y - view2.y, this.radius, 1);
+      lightRadial(this.x - view2.x, this.y - view2.y, this.radius + 5);
+    }
+    update() {
+      if (currentFloor == 13) {
+        this.damage = 40;
+        this.radius = 6;
+      }
+      if (map.getTileAtPixel(this.x, this.y) == 0) {
+        this.die();
+        return;
+      }
+      this.x += Math.cos(this.angle) * this.speed;
+      this.y += Math.sin(this.angle) * this.speed;
+      this.rectangle.x = this.x;
+      this.rectangle.y = this.y;
+      this.life--;
+      if (this.life <= 0) {
+        this.alive = false;
+      }
+    }
+    die() {
+      this.alive = false;
+      lightRadial(this.x, this.y, 50);
+      let amount = 100;
+      for (let i = 0; i < amount; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        let x = this.x + Math.cos(angle) * 6;
+        let y = this.y + Math.sin(angle) * 6;
+        entitiesArray.push(new Particle(
+          x,
+          y,
+          Math.cos(angle) * Math.random() * 2,
+          Math.sin(angle) * Math.random() * 2,
+          {
+            color: [22, 9, 10, 11, 12, 13, 14, 15],
+            life: 20,
+            customUpdate: (particle) => {
+              particle.yVelocity += Math.random() * 0.1;
+              particle.xVelocity += Math.random() * 0.1;
+            }
+          }
+        ));
+      }
+    }
+  };
+
+  // bu/ry/js/entities/player.js
+  var P2 = class {
+    constructor(x, y) {
+      this.width = 4;
+      this.height = 4;
+      this.oldX = x;
+      this.oldY = y;
+      this.x = x;
+      this.y = y;
+      this.angle = 0;
+      this.alive = true;
+      this.velocity = { x: 0, y: 0 };
+      this.acceleration = { x: 0, y: 0 };
+      this.drag = 0.8;
+      this.speed = 0.6;
+      this.maxSpeed = 0.9;
+      this.isFiring = false;
+      this.gremlinBlood = 0;
+      this.gremlinBloodMax = 200;
+      this.currentRoom = null;
+      this.health = 200;
+      this.maxHealth = 200;
+      this.completeAltars = [];
+      this.stepFrameCount = 0;
+      this.rectangle = new rectangle(this.x, this.y, this.width, this.height);
+      this.bodyColor = 22;
+      this.attackBoxColor = 8;
+      this.attackDamage = 10;
+      this.attackCoolDown = 5;
+      this.attackCoolDownCounter = 0;
+      this.bombCoolDown = 30;
+      this.bombCoolDownCounter = 0;
+      this.hurtCoolDown = 60;
+      this.healCoolDown = 180;
+      this.attackBox = new rectangle(this.x, this.y, 0, 0);
+      ;
+    }
+    update() {
+      this.gremlinBlood = Math.min(this.gremlinBlood, this.gremlinBloodMax);
+      this.angle = Math.atan2(mouse.y - (this.y - view.y), mouse.x - (this.x - view.x));
+      if (this.health <= 0) {
+        gameOver = true;
+        playSound(sounds.playerDeath);
+      }
+      this.oldX = this.x;
+      this.oldY = this.y;
+      this.velocity.x += this.acceleration.x;
+      this.velocity.x *= this.drag;
+      this.x += this.velocity.x;
+      if (tileCollisionCheck(map, this)) {
+        this.x = this.oldX;
+      }
+      this.velocity.y += this.acceleration.y;
+      this.velocity.y *= this.drag;
+      this.y += this.velocity.y;
+      if (tileCollisionCheck(map, this)) {
+        this.y = this.oldY;
+      }
+      if (this.x !== this.oldX || this.y !== this.oldY) {
+        this.stepFrameCount++;
+      }
+      if (this.attackCoolDownCounter > 0) {
+        this.attackCoolDownCounter--;
+      }
+      if (this.bombCoolDownCounter > 0) {
+        this.bombCoolDownCounter--;
+      }
+      if (this.attackDurationCounter > 0) {
+        this.attackDurationCounter--;
+        this.isFiring = true;
+      } else {
+        this.isFiring = false;
+      }
+      this.acceleration.x = 0;
+      this.acceleration.y = 0;
+      this.rectangle.x = this.x;
+      this.rectangle.y = this.y;
+    }
+    draw(r2, view2) {
+      if (this.stepFrameCount % 16 < 8) {
+        r2.line(this.x - view2.x, this.y - view2.y + 4, this.x - view2.x, this.y - view2.y + 8, this.bodyColor);
+        r2.line(this.x - view2.x + 3, this.y - view2.y + 4, this.x - view2.x + 3, this.y - view2.y + 8, this.bodyColor);
+      } else {
+        r2.line(this.x - view2.x, this.y - view2.y + 4, this.x - view2.x + 3, this.y - view2.y + 8, this.bodyColor);
+        r2.line(this.x - view2.x + 3, this.y - view2.y + 4, this.x - view2.x, this.y - view2.y + 8, this.bodyColor);
+      }
+      r2.fRect(this.x - view2.x, this.y - view2.y - 4, this.width, 8, this.bodyColor);
+      r2.sspr(16, 0, 16, 16, this.x - 2 - view2.x, this.y - view2.y - 8, 8, 8, 0, 0);
+      lightRadial(this.x - view2.x + 2, this.y - view2.y + 2, 50, [0, 1, 2, 3, 4]);
+      if (this.sumCompletedTorches() >= 13) {
+        let dx = portalLocation.x * tileSize - this.x;
+        let dy = portalLocation.y * tileSize - this.y;
+        let angle = Math.atan2(dy, dx);
+        let x = this.x + Math.cos(angle) * 20;
+        let y = this.y + Math.sin(angle) * 20;
+        r2.polygon(x - view2.x, y - view2.y, 5, 3, angle, 11, 11);
+      }
+      if (this.angle) {
+        let x = this.x + Math.cos(this.angle) * 20;
+        let y = this.y + Math.sin(this.angle) * 20;
+        r2.polygon(x - view2.x, y - view2.y, 3, 3, this.angle, 4, 4);
+      }
+    }
+    handleInput(Key2) {
+      if (Key2.isDown(Key2.LEFT) || Key2.isDown(Key2.a) || Key2.isDown(Key2.q)) {
+        this.acceleration.x = -this.speed;
+      } else if (Key2.isDown(Key2.RIGHT) || Key2.isDown(Key2.d)) {
+        this.acceleration.x = this.speed;
+      }
+      if (Key2.isDown(Key2.UP) || Key2.isDown(Key2.w) || Key2.isDown(Key2.z)) {
+        this.acceleration.y = -this.speed;
+      } else if (Key2.isDown(Key2.DOWN) || Key2.isDown(Key2.s)) {
+        this.acceleration.y = this.speed;
+      }
+      if (Key2.isDown(Key2.n) && this.attackCoolDownCounter <= 0) {
+        this.attackDurationCounter = this.attackDuration;
+        this.attackCoolDownCounter = this.attackCoolDown;
+      }
+      if (Key2.isDown(Key2.x) && this.attackCoolDownCounter <= 0) {
+        this.attackDurationCounter = this.attackDuration;
+        this.attackCoolDownCounter = this.attackCoolDown;
+      }
+      if ((Key2.justReleased(Key2.c) || Key2.justReleased(Key2.m)) && this.gremlinBlood > 10) {
+        this.bomb();
+      }
+      if (Key2.justReleased(Key2.ONE)) {
+        this.health += 100;
+        this.completeAltars = [6, 7];
+      }
+      if (Key2.justReleased(Key2.FIVE)) {
+        currentFloor = 12;
+      }
+      if (mouse.down && this.attackCoolDownCounter <= 0) {
+        this.attackCoolDownCounter = this.attackCoolDown;
+        this.fireBullet();
+      }
+    }
+    handleGamepadInput(gamepad) {
+      const deadzone2 = 0.2;
+      const x = gamepad.axes[0];
+      const y = gamepad.axes[1];
+      if (Math.abs(x) > deadzone2) {
+        this.acceleration.x = x * this.speed;
+      }
+      if (Math.abs(y) > deadzone2) {
+        this.acceleration.y = y * this.speed;
+      }
+      const bombPressed = gamepad.buttons[1].pressed || gamepad.buttons[5].pressed || gamepad.buttons[7].pressed || gamepad.buttons[1].pressed;
+      if (bombPressed && this.bombCoolDownCounter <= 0 && this.gremlinBlood > 10) {
+        this.bombCoolDownCounter = this.bombCoolDown;
+        this.bomb();
+      }
+      const rightStickX = gamepad.axes[2];
+      const rightStickY = gamepad.axes[3];
+      if (Math.abs(rightStickX) > deadzone2 || Math.abs(rightStickY) > deadzone2) {
+        if (this.attackCoolDownCounter <= 0) {
+          this.angle = Math.atan2(rightStickY, rightStickX);
+          this.attackCoolDownCounter = this.attackCoolDown;
+          this.fireBullet();
+        }
+      }
+    }
+    handleClick(e) {
+      if (e.which == 3) {
+        if (this.bombCoolDownCounter <= 0 && this.gremlinBlood > 10) {
+          this.bombCoolDownCounter = this.bombCoolDown;
+          this.bomb();
+        }
+      }
+      if (e.which == 1) {
+        this.fireBullet();
+      }
+    }
+    handleMouseDown() {
+      if (mouse.down && this.attackCoolDownCounter <= 0) {
+        this.attackCoolDownCounter = this.attackCoolDown;
+        this.fireBullet();
+      }
+    }
+    fireBullet() {
+      playSound(sounds.playerHurt, 1.5, 0, 0.1, false);
+      bulletsArray.push(new Bullet(this.x, this.y, this.angle));
+    }
+    bomb() {
+      let attackRadius = 150;
+      gremlinsArray.forEach((gremlin) => {
+        let dx = gremlin.x - this.x;
+        let dy = gremlin.y - this.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < attackRadius) {
+          gremlin.hurt(30);
+        }
+      });
+      for (let i = 0; i < 400; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        let x = this.x + Math.cos(angle) * rand(0, attackRadius);
+        let y = this.y + Math.sin(angle) * rand(0, attackRadius);
+        entitiesArray.push(new Particle(x, y, randFloat(-0.3, 0.3), -0.75, {
+          color: [22, 9, 10, 11, 12, 13, 14, 15],
+          life: 100,
+          customUpdate: (particle) => {
+            particle.yVelocity += randFloat(-0.5, 0.5);
+            particle.xVelocity += randFloat(-0.5, 0.5);
+          }
+        }));
+        lightRadial(x, y, 10);
+      }
+      this.gremlinBlood -= 10;
+      playSound(sounds.playerAttack, 0.5, 0, 0.7);
+      playSound(sounds.playerDeath, 0.5, 0, 0.7);
+    }
+    sumCompletedTorches() {
+      return this.completeAltars.reduce((a, b) => a + b, 0);
+    }
+  };
+
+  // bu/ry/js/entities/room.js
+  var Room = class {
+    constructor(x, y, width, height) {
+      this.x = x;
+      this.y = y;
+      this.width = width;
+      this.height = height;
+      this.portal = null;
+      this.altar = null;
+      this.complete = false;
+      this.fill = 2;
+      this.completeColor = 7;
+    }
+    containsPlayer(P3, tileSize2) {
+      if (P3.x / tileSize2 > this.x && P3.x / tileSize2 < this.x + this.width && P3.y / tileSize2 > this.y && P3.y / tileSize2 < this.y + this.height) {
+        return true;
+      }
+      return false;
+    }
+    draw(r2, view2) {
+      r2.fRect(this.x - view2.x, this.y - view2.y, this.width, this.height, this.fill);
+    }
+    drawAltar(r2, view2) {
+      if (this.altar) {
+        this.altar.draw(r2, view2);
+      }
+      if (this.portal) {
+        this.portal.draw(r2, view2);
+      }
+    }
+    update(P3) {
+      let playerInRoom = this.containsPlayer(P3, tileSize);
+      P3.currentRoom = playerInRoom ? this : P3.currentRoom;
+      if (this.altar) {
+        this.altar.update(P3);
+      }
+      this.complete = this.altar && this.altar.annointed;
+      if (this.portal) {
+        this.portal.update(P3);
+      }
+      this.fill = playerInRoom ? 4 : 2;
+      this.fill = this.complete ? 5 : this.fill;
+    }
+  };
+
+  // bu/ry/js/entities/torch.js
+  var Torch = class {
+    constructor(x, y) {
+      this.type = "torch";
+      this.x = x;
+      this.y = y;
+      this.size = 3;
+      this.health = 0;
+      this.maxHealth = 70;
+      this.playerLightDistance = 20;
+      this.lit = false;
+      this.igniting = false;
+      this.annointed = false;
+      this.fill = 2;
+    }
+    draw(r2, view2) {
+      r2.renderTarget = r2["SCREEN"];
+      r2.fCircle(this.x - view2.x, this.y - view2.y, this.size, this.fill);
+      if (this.lit) {
+        lightRadial(this.x - view2.x, this.y - view2.y, 25, [0, 1, 2, 3, 4]);
+      }
+    }
+    update() {
+      this.fill = this.lit ? 6 : 63;
+      this.fill = this.annointed ? 10 : this.fill;
+      let gradient = this.annointed ? [10, 11, 12, 13, 14, 15] : [22, 8, 7, 6, 5, 4, 3, 2, 1];
+      if (this.lit) {
+        entitiesArray.push(new Particle(
+          this.x + rand(-2, 2),
+          this.y,
+          randFloat(-0.05, 0.05),
+          -0.25,
+          { color: gradient, life: 70 }
+        ));
+      }
+      let dx = P.x - this.x;
+      let dy = P.y - this.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < this.playerLightDistance && !this.lit && !this.igniting) {
+        this.health = this.maxHealth;
+        this.lit = true;
+        this.igniting = true;
+      }
+      if (this.health <= 0) {
+        this.lit = false;
+      }
+      if (this.igniting) {
+        playSound(sounds.torch);
+        this.igniting = false;
+      }
+    }
+  };
+
+  // bu/ry/js/entities/altar.js
+  var Altar = class {
+    constructor(x, y, torchCount = 3) {
+      this.x = x * tileSize;
+      this.y = y * tileSize;
+      this.radius = 40;
+      this.torchCount = torchCount;
+      this.torches = [];
+      this.lit = false;
+      this.annointed = false;
+      this.fill = 16;
+      this.completeColor = 10;
+      this.generateTorches();
+      this.bloodRequired = 20;
+      this.totalBloodRequired = 20;
+      this.playerCompleted = callOnce(() => {
+        playSound(sounds.altarDone);
+        P.completeAltars.push(this.torchCount);
+        for (let i = 0; i < 300; i++) {
+          let angle = Math.random() * Math.PI * 2;
+          let x2 = this.x + Math.cos(angle) * 6;
+          let y2 = this.y + Math.sin(angle) * 6;
+          entitiesArray.push(new Particle(
+            x2,
+            y2,
+            randFloat(-2, 2),
+            randFloat(-2, 2),
+            {
+              color: [22, 9, 10, 11, 12, 13, 14, 15],
+              life: 100,
+              customUpdate: (particle) => {
+                particle.yVelocity += randFloat(-0.5, 0.5);
+                particle.xVelocity += randFloat(-0.5, 0.5);
+              }
+            }
+          ));
+        }
+      });
+      this.annointedComplete = callOnce(() => {
+      });
+    }
+    update() {
+      this.torches.forEach((torch2) => torch2.update());
+      this.lit = this.torches.filter((torch2) => torch2.lit).length === this.torchCount;
+      this.annointed = this.lit && this.bloodRequired <= 0;
+      if (this.annointed) {
+        this.fill = this.completeColor;
+        for (let i = 0; i < 4; i++) {
+          let angle = Math.random() * Math.PI * 2;
+          let x = this.x + Math.cos(angle) * 6;
+          let y = this.y + Math.sin(angle) * 6;
+          entitiesArray.push(new Particle(x, y, randFloat(-0.05, 0.05), randFloat(-0.1, -0.3), { color: [14, 13, 12, 11, 10], life: 30 }));
+        }
+        this.lit = true;
+        this.torches.forEach((torch2) => {
+          torch2.health = 25, torch2.annointed = true;
+        });
+        this.playerCompleted();
+      }
+      this.fill = this.annointed ? this.completeColor : 12;
+      if (this.lit && this.bloodRequired > 0 && inView({ x: this.x, y: this.y })) {
+        this.bloodRequired -= 0.05;
+        let dx = P.x - this.x;
+        let dy = P.y - this.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+      }
+    }
+    draw(r2, view2) {
+      if (!inView({ x: this.x, y: this.y }, 40)) return;
+      for (let i = 0; i < this.torchCount; i++) {
+        let torch2 = this.torches[i];
+        let nextTorch = this.torches[(i + 1) % this.torchCount];
+        let lineColor = torch2.lit && nextTorch.lit ? 22 : 1;
+        r2.line(torch2.x - view2.x, torch2.y - view2.y, nextTorch.x - view2.x, nextTorch.y - view2.y, lineColor);
+      }
+      for (let i = 0; i < this.torchCount; i++) {
+        let torch2 = this.torches[i];
+        let lineColor = torch2.lit ? 22 : 2;
+        r2.line(this.x - view2.x, this.y - view2.y, torch2.x - view2.x, torch2.y - view2.y, lineColor);
+      }
+      r2.fCircle(this.x - view2.x, this.y - view2.y, 8, this.fill);
+      for (let i = 0; i < this.torchCount; i++) {
+        this.torches[i].draw(r2, view2);
+      }
+      lightRadial(
+        this.x - view2.x,
+        this.y - view2.y,
+        100,
+        [2, 3, 4]
+      );
+      if (this.bloodRequired > 0) {
+        r2.text(this.bloodRequired.toFixed(2).toString(), this.x - view2.x, this.y - view2.y + 8, 1, 1, "center", "top", 1, 22);
+        if (this.bloodRequired < this.totalBloodRequired && this.lit) {
+          for (let i = this.totalBloodRequired; i > 0; i--) {
+            let x = this.x + Math.cos(i / this.totalBloodRequired * Math.PI * 2) * this.radius;
+            let y = this.y + Math.sin(i / this.totalBloodRequired * Math.PI * 2) * this.radius;
+            if (i > this.bloodRequired) {
+              entitiesArray.push(new Particle(x, y, randFloat(-0.05, 0.05), randFloat(-0.1, -0.3), { color: [22, 9, 8, 7, 6, 5, 4, 3, 2, 1], life: 30 }));
+            }
+          }
+        }
+      }
+    }
+    generateTorches() {
+      let angle = 0;
+      let angleStep = Math.PI * 2 / this.torchCount;
+      for (let i = 0; i < this.torchCount; i++) {
+        let x = this.x + Math.cos(angle) * this.radius;
+        let y = this.y + Math.sin(angle) * this.radius;
+        this.torches.push(new Torch(x, y));
+        angle += angleStep;
+      }
+    }
+  };
+
+  // bu/ry/js/entities/portal.js
+  var Portal = class {
+    constructor(x, y) {
+      this.x = x * tileSize;
+      this.y = y * tileSize;
+      this.size = 40;
+      this.fill = 16;
+      this.active = false;
+      this.nextLevel = callOnce(() => {
+        window.nextLevel();
+      });
+    }
+    draw(r2, view2) {
+      r2.renderTarget = r2["SCREEN"];
+      r2.fCircle(this.x - view2.x, this.y - view2.y, this.size, this.fill);
+      lightRadial(this.x - view2.x, this.y - view2.y, this.size + 10, [0, 1, 2, 3]);
+      P.completeAltars.forEach((altar, i) => {
+        let spin = P.sumCompletedTorches() >= 13 ? t / 900 : 0;
+        r2.polygon(
+          this.x - view2.x,
+          this.y - view2.y,
+          15 + altar * 2,
+          altar,
+          altar % 2 == 0 ? spin : -spin + radians(i * (360 / 13)),
+          22,
+          22
+        );
+      });
+      for (let i = 0; i < 10; i++) {
+        let angle = Math.random() * Math.PI * 2;
+        let x = this.x + Math.cos(angle) * this.size;
+        let y = this.y + Math.sin(angle) * this.size;
+        entitiesArray.push(new Particle(
+          x,
+          y,
+          Math.cos(angle) * -0.2,
+          Math.sin(angle) * -0.2,
+          {
+            color: this.active ? [22, 9, 10, 11, 12, 13, 14, 15] : 4,
+            life: 50,
+            customUpdate: (particle) => {
+              particle.yVelocity += Math.random() * 0.1 - 0.05;
+              particle.xVelocity += Math.random() * 0.1 - 0.05;
+            }
+          }
+        ));
+      }
+    }
+    update(P3) {
+      let dx = P3.x - this.x;
+      let dy = P3.y - this.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (P3.sumCompletedTorches() >= 13) {
+        this.active = true;
+      } else {
+        this.active = false;
+      }
+      if (dist < 10 && this.active) {
+        floorCompleteTime = t;
+        this.nextLevel();
+      }
+    }
+  };
+
+  // bu/ry/js/entities/Powerup.js
+  var Powerup = class {
+    constructor(type, x, y) {
+      this.types = {
+        "HEALTH": {
+          "life": 500,
+          "color": 5,
+          "effect": function(P3) {
+            P3.health = Math.min(P3.health + 10, P3.maxHealth);
+          }
+        },
+        "GREMLINBLOOD": {
+          "life": 500,
+          "color": 11,
+          "effect": function(P3) {
+            P3.gremlinBlood += 1;
+          }
+        }
+      };
+      this.x = x;
+      this.y = y;
+      this.oldX = x;
+      this.oldY = y;
+      this.alive = true;
+      this.type = this.types[type];
+      this.life = this.type.life;
+      this.lifeMax = this.type.life;
+      this.color = this.type.color;
+      this.effect = this.type.effect;
+      this.velocity = { x: randFloat(-1, 1), y: randFloat(-1, 1) };
+    }
+    update() {
+      this.oldX = this.x;
+      this.oldY = this.y;
+      this.velocity.x *= 0.8;
+      this.velocity.y *= 0.8;
+      this.x += this.velocity.x;
+      if (tileCollisionCheck(map, this)) {
+        this.velocity.x *= -1;
+      }
+      this.y += this.velocity.y;
+      if (tileCollisionCheck(map, this)) {
+        this.velocity.y *= -1;
+      }
+      if (!this.alive) return;
+      this.life--;
+      if (this.life <= 0) {
+        this.alive = false;
+      }
+      const distanceToPlayer = Math.hypot(this.x - P.x, this.y - P.y);
+      if (distanceToPlayer < 8) {
+        this.effect(P);
+        this.alive = false;
+        playSound(sounds.pickup);
+      }
+    }
+    draw(r2, view2) {
+      r2.renderTarget = r2["SCREEN"];
+      r2.fRect(this.x - view2.x, this.y - view2.y, 4, 4, this.color);
+      lightRadial(this.x - view2.x, this.y - view2.y, 9);
+    }
+  };
+
+  // bu/ry/js/entities/pot.js
+  var pot = class {
+    constructor(x, y) {
+      this.type = "pot";
+      this.x = x * tileSize;
+      this.y = y * tileSize;
+      this.rectangle = new rectangle(this.x, this.y, 8, 8);
+      this.size = 3;
+      this.broken = false;
+      this.alive = true;
+    }
+    //a clay pot that can be broken, releasing a health potion
+    draw(r2, view2) {
+      r2.renderTarget = r2["SCREEN"];
+      r2.fRect(this.x - view2.x, this.y - view2.y, 6, 1, 43);
+      r2.fRect(this.x - view2.x + 1, this.y - view2.y + 1, 4, 4, 43);
+      r2.fRect(this.x - view2.x, this.y - view2.y + 5, 6, 1, 43);
+      r2.fRect(this.x - view2.x - 1, this.y - view2.y + 6, 8, 6, 43);
+      lightRadial(this.x - view2.x, this.y - view2.y, 25, [0, 1, 2, 3, 4]);
+    }
+    update() {
+      if (P.isFiring && !this.broken) {
+        let dx = P.x - this.x;
+        let dy = P.y - this.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 20) {
+          this.broken = true;
+        }
+      }
+      if (this.broken) {
+        for (let i = 0; i < 10; i++) {
+          entitiesArray.push(new Powerup("HEALTH", this.x + rand(-15, 15), this.y + rand(-15, 15)));
+        }
+        playSound(sounds.potBreak);
+        this.alive = false;
+      }
+    }
+    hurt(damage) {
+      this.broken = true;
+    }
+  };
+
+  // bu/ry/js/entities/floor.js
+  var Floor = class {
+    constructor(width, height, maxRoomWidth, maxRoomHeight, roomCount) {
+      this.width = width;
+      this.height = height;
+      this.maxRoomWidth = maxRoomWidth;
+      this.maxRoomHeight = maxRoomHeight;
+      this.roomCount = roomCount;
+      this.maxSeparationTries = 2e4;
+      this.rooms = [];
+      this.featureRooms = [];
+      this.sizeBias = 1;
+      this.biasInfluence = 0.1;
+      this.featureRoomSize = { width: 12, height: 12 };
+      this.maxGenerationTries = 10;
+      this.generateFloor();
+    }
+    generateFloor() {
+      this.generateRooms();
+      this.separateRooms();
+      this.featureRooms = this.identifyFeatureRooms(this.featureRoomSize);
+      this.placeAltars(this.featureRooms);
+      const edges = this.createGraph(this.featureRooms);
+      this.mst = this.createMSTWithExtraEdges(edges);
+      const connected = this.connectRooms(this.mst);
+      this.rooms = this.rooms.filter((room) => connected.has(room));
+      this.rooms.sort((a, b) => a.width * a.height - b.width * b.height);
+      const largestRoom = this.rooms[this.rooms.length - 1];
+      let tries = this.maxGenerationTries;
+      if (this.featureRooms.length < 5 && tries > 0) {
+        this.generateFloor();
+        tries--;
+      } else {
+        this.placePots(this.rooms);
+      }
+      if (tries === 0) {
+        console.log("Failed to generate floor");
+      }
+    }
+    generateRooms() {
+      for (let i = 0; i < this.roomCount; i++) {
+        const width = Math.floor(this.biasedRandom(2, this.maxRoomWidth, this.sizeBias, this.biasInfluence));
+        const height = Math.floor(this.biasedRandom(2, this.maxRoomHeight, this.sizeBias, this.biasInfluence));
+        const x = Math.floor(this.width / 2) - Math.floor(width / 2) + Math.floor(width * Math.random());
+        const y = Math.floor(this.height / 2) - Math.floor(height / 2) + Math.floor(height * Math.random());
+        this.rooms.push(new Room(x, y, width, height));
+      }
+    }
+    separateRooms() {
+      for (let tries = 0; tries < this.maxSeparationTries; tries++) {
+        let moved = false;
+        for (let i = 0; i < this.rooms.length; i++) {
+          for (let j = i + 1; j < this.rooms.length; j++) {
+            if (this.isOverlapping(this.rooms[i], this.rooms[j])) {
+              this.adjustPosition(this.rooms[i], this.rooms[j]);
+              moved = true;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    isOverlapping(roomA, roomB) {
+      return !(roomB.x >= roomA.x + roomA.width || roomB.x + roomB.width <= roomA.x || roomB.y >= roomA.y + roomA.height || roomB.y + roomB.height <= roomA.y);
+    }
+    adjustPosition(roomA, roomB) {
+      const dx = roomA.x + roomA.width / 2 - (roomB.x + roomB.width / 2);
+      const dy = roomA.y + roomA.height / 2 - (roomB.y + roomB.height / 2);
+      const randomOffset = Math.random() * 2 - 1;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0) {
+          roomA.x += randomOffset;
+          roomB.x -= randomOffset;
+        } else {
+          roomB.x += randomOffset;
+          roomA.x -= randomOffset;
+        }
+      } else {
+        if (dy > 0) {
+          roomA.y += randomOffset;
+          roomB.y -= randomOffset;
+        } else {
+          roomB.y += randomOffset;
+          roomA.y -= randomOffset;
+        }
+      }
+    }
+    identifyFeatureRooms(size) {
+      return this.rooms.filter((room) => room.width > size.width && room.height > size.height);
+    }
+    placeAltars(featureRooms) {
+      let portalPlaced = false;
+      let sixPlaced = false;
+      let sevenPlaced = false;
+      featureRooms.forEach((room) => {
+        const x = room.x + Math.floor(room.width / 2);
+        const y = room.y + Math.floor(room.height / 2);
+        const numTorches = Math.round(Math.random() * 2) + 3;
+        if (!portalPlaced) {
+          room.portal = new Portal(x, y);
+          portalLocation = { x, y };
+          portalPlaced = true;
+        } else if (!sixPlaced) {
+          room.altar = new Altar(x, y, 6);
+          sixPlaced = true;
+        } else if (!sevenPlaced) {
+          room.altar = new Altar(x, y, 7);
+          sevenPlaced = true;
+        } else {
+          room.altar = new Altar(x, y, numTorches);
+        }
+        ;
+      });
+    }
+    placePots(rooms2) {
+      rooms2.forEach((room) => {
+        let x = Math.floor(room.width / 2) + room.x;
+        let y = Math.floor(room.height / 2) + room.y;
+        if (Math.random() < 0.01) entitiesArray.push(new pot(x, y));
+      });
+    }
+    createGraph(featureRooms) {
+      const edges = [];
+      for (let i = 0; i < featureRooms.length; i++) {
+        for (let j = i + 1; j < featureRooms.length; j++) {
+          const roomA = featureRooms[i];
+          const roomB = featureRooms[j];
+          const distance = this.calculateDistance(roomA, roomB);
+          edges.push({ roomA, roomB, distance });
+        }
+      }
+      return edges;
+    }
+    calculateDistance(roomA, roomB) {
+      const centerAX = roomA.x + roomA.width / 2;
+      const centerAY = roomA.y + roomA.height / 2;
+      const centerBX = roomB.x + roomB.width / 2;
+      const centerBY = roomB.y + roomB.height / 2;
+      return Math.sqrt(Math.pow(centerAX - centerBX, 2) + Math.pow(centerAY - centerBY, 2));
+    }
+    createMST(edges) {
+      edges.sort((a, b) => a.distance - b.distance);
+      const mst = [];
+      const sets = /* @__PURE__ */ new Map();
+      edges.forEach((edge) => {
+        const rootA = this.find(sets, edge.roomA);
+        const rootB = this.find(sets, edge.roomB);
+        if (rootA !== rootB) {
+          mst.push(edge);
+          sets.set(rootB, rootA);
+        }
+      });
+      return mst;
+    }
+    createMSTWithExtraEdges(edges) {
+      const mst = this.createMST(edges);
+      const remainingEdges = edges.filter((edge) => !mst.includes(edge));
+      const extraEdges = Math.floor(remainingEdges.length * 0.05);
+      for (let i = 0; i < extraEdges; i++) {
+        const randomEdge = remainingEdges[Math.floor(Math.random() * remainingEdges.length)];
+        mst.push(randomEdge);
+        remainingEdges.splice(remainingEdges.indexOf(randomEdge), 1);
+      }
+      return mst;
+    }
+    find(sets, room) {
+      if (!sets.has(room)) {
+        sets.set(room, room);
+      }
+      if (sets.get(room) !== room) {
+        sets.set(room, this.find(sets, sets.get(room)));
+      }
+      return sets.get(room);
+    }
+    connectRooms(mst) {
+      const connectedRooms = /* @__PURE__ */ new Set();
+      mst.forEach((edge) => {
+        connectedRooms.add(edge.roomA);
+        connectedRooms.add(edge.roomB);
+        this.createCorridor(edge.roomA, edge.roomB, connectedRooms);
+      });
+      return connectedRooms;
+    }
+    createCorridor(roomA, roomB, connectedRooms) {
+      let currentX = roomA.x + Math.floor(roomA.width / 2);
+      let currentY = roomA.y + Math.floor(roomA.height / 2);
+      const targetX = roomB.x + Math.floor(roomB.width / 2);
+      const targetY = roomB.y + Math.floor(roomB.height / 2);
+      while (currentX !== targetX || currentY !== targetY) {
+        const stepX = targetX > currentX ? 1 : -1;
+        const stepY = targetY > currentY ? 1 : -1;
+        let nextX = currentX !== targetX ? currentX + stepX + Math.floor(Math.random() * 3) : currentX;
+        let nextY = currentY !== targetY ? currentY + stepY + Math.floor(Math.random() * 3) : currentY;
+        nextX = Math.min(Math.max(nextX, Math.min(currentX, targetX)), Math.max(currentX, targetX));
+        nextY = Math.min(Math.max(nextY, Math.min(currentY, targetY)), Math.max(currentY, targetY));
+        let sizeVariationX = Math.floor(Math.random() * 5) + 1;
+        let sizeVariationY = Math.floor(Math.random() * 5) + 1;
+        let corridorRoom = new Room(
+          Math.min(currentX, nextX),
+          Math.min(currentY, nextY),
+          Math.abs(nextX - currentX) + sizeVariationX,
+          Math.abs(nextY - currentY) + sizeVariationY
+        );
+        this.rooms.push(corridorRoom);
+        connectedRooms.add(corridorRoom);
+        this.rooms.forEach((room) => {
+          if (this.isOverlapping(corridorRoom, room)) {
+            connectedRooms.add(room);
+          }
+        });
+        currentX = nextX;
+        currentY = nextY;
+      }
+    }
+    // Helper function to check if a room overlaps with any rooms in connectedRooms
+    doesOverlap(corridorRoom, connectedRooms) {
+      let overlaps = false;
+      connectedRooms.forEach((room) => {
+        if (this.isOverlapping(corridorRoom, room)) {
+          overlaps = true;
+        }
+      });
+      return overlaps;
+    }
+    // Helper function to check if a room intersects the line between two other rooms
+    isRoomIntersectingLine(room, roomA, roomB) {
+      const x1 = roomA.x + roomA.width / 2;
+      const y1 = roomA.y + roomA.height / 2;
+      const x2 = roomB.x + roomB.width / 2;
+      const y2 = roomB.y + roomB.height / 2;
+      const rectX1 = room.x;
+      const rectY1 = room.y;
+      const rectX2 = room.x + room.width;
+      const rectY2 = room.y + room.height;
+      return this.lineIntersectsRect(x1, y1, x2, y2, rectX1, rectY1, rectX2, rectY2);
+    }
+    // Helper function to check line-rectangle intersection
+    lineIntersectsRect(x1, y1, x2, y2, rectX1, rectY1, rectX2, rectY2) {
+      return this.lineIntersectsLine(x1, y1, x2, y2, rectX1, rectY1, rectX2, rectY1) || this.lineIntersectsLine(x1, y1, x2, y2, rectX2, rectY1, rectX2, rectY2) || this.lineIntersectsLine(x1, y1, x2, y2, rectX2, rectY2, rectX1, rectY2) || this.lineIntersectsLine(x1, y1, x2, y2, rectX1, rectY2, rectX1, rectY1) || x1 > rectX1 && x1 < rectX2 && y1 > rectY1 && y1 < rectY2;
+    }
+    // Helper function to check if two lines intersect
+    lineIntersectsLine(x1, y1, x2, y2, x3, y3, x4, y4) {
+      const denominator = (x4 - x3) * (y2 - y1) - (y4 - y3) * (x2 - x1);
+      if (denominator === 0) return false;
+      const ua = ((x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)) / denominator;
+      const ub = ((x2 - x1) * (y1 - y3) - (y2 - y1) * (x1 - x3)) / denominator;
+      return ua >= 0 && ua <= 1 && ub >= 0 && ub <= 1;
+    }
+    // Connect two rooms directly with a corridor, avoiding overlap
+    connectTwoRooms(roomA, roomB) {
+      const corridorWidth = 2;
+      if (roomA.x !== roomB.x) {
+        const corridorX = Math.min(roomA.x, roomB.x);
+        const corridorLength = Math.abs(roomA.x - roomB.x);
+        const corridorY = roomA.y + Math.floor(roomA.height / 2) - 1;
+        this.rooms.push(new Room(corridorX, corridorY, corridorLength, corridorWidth));
+      }
+      if (roomA.y !== roomB.y) {
+        const corridorY = Math.min(roomA.y, roomB.y);
+        const corridorLength = Math.abs(roomA.y - roomB.y);
+        const corridorX = roomB.x + Math.floor(roomB.width / 2) - 1;
+        this.rooms.push(new Room(corridorX, corridorY, corridorWidth, corridorLength));
+      }
+    }
+    biasedRandom(min, max, bias, influence) {
+      let rand2 = Math.random() * (max - min) + min;
+      let mix = Math.random() * influence;
+      return rand2 * (1 - mix) + bias * mix;
+    }
+    draw(r2, view2) {
+      this.rooms.forEach((room) => room.draw(r2, view2));
+    }
+  };
+
+  // bu/ry/js/entities/map.js
+  var map2 = class {
+    constructor(width, height, tileSize2, bufferPage) {
+      this.width = width;
+      this.height = height;
+      this.tileSize = tileSize2;
+      this.bufferPage = bufferPage;
+      this.tiles = new Uint8Array(width * height);
+      this.drawTiles = new Uint8Array(width * height);
+      this.firstDrawColors = new Uint8Array(width * height);
+      this.secondDrawColors = new Uint8Array(width * height);
+      this.rooms = [];
+      this.torches = [];
+      this.P = null;
+      this.floorColors = [
+        [43, 44],
+        [34, 35],
+        [27, 28]
+      ];
+      this.preGenerate();
+      this.generate();
+      this.startTileX = 0;
+      this.startTileY = 0;
+      this.endTileX = 0;
+      this.endTileY = 0;
+    }
+    preGenerate() {
+    }
+    generate() {
+      r.LCG.state = 3735928559;
+      r.renderTarget = r["PAGE3"];
+      r.clear(0, r.PAGE3);
+      rooms.forEach((room) => {
+        room.draw(r, { x: 0, y: 0 });
+      });
+      r.renderTarget = r["SCREEN"];
+      for (let y = 0; y < this.height; y++) {
+        for (let x = 0; x < this.width; x++) {
+          let tile = r.ram[this.bufferPage + y * this.width + x];
+          let drawTileIndex = tile === 0 ? r.LCG.choice([1, 2, 3, 4]) : r.LCG.choice([1, 2]);
+          let drawTileColors = tile == 0 ? [50, 51] : this.floorColors[currentFloor % 3];
+          this.tiles[y * this.width + x] = tile;
+          this.drawTiles[y * this.width + x] = drawTileIndex;
+          this.firstDrawColors[y * this.width + x] = drawTileColors[0];
+          this.secondDrawColors[y * this.width + x] = drawTileColors[1];
+        }
+      }
+      let borderTile = 1, firstColor = 40, secondColor = 38;
+      for (let y = 0; y < this.height; y++) {
+        for (let x = 0; x < this.width; x++) {
+          let index = y * this.width + x;
+          let left = index - 1, right = index + 1, up = index - this.width, down = index + this.width;
+          if (this.tiles[index] === 0) {
+            if (this.tiles[left] !== 0) {
+              this.drawTiles[index] = borderTile;
+              this.firstDrawColors[index] = firstColor;
+              this.secondDrawColors[index] = secondColor;
+            }
+            if (this.tiles[right] !== 0) {
+              this.drawTiles[index] = borderTile;
+              this.firstDrawColors[index] = firstColor;
+              this.secondDrawColors[index] = secondColor;
+            }
+            if (this.tiles[up] !== 0) {
+              this.drawTiles[index] = borderTile;
+              this.firstDrawColors[index] = firstColor;
+              this.secondDrawColors[index] = secondColor;
+            }
+            if (this.tiles[down] !== 0) {
+              this.drawTiles[index] = borderTile;
+              this.firstDrawColors[index] = firstColor;
+              this.secondDrawColors[index] = secondColor;
+            }
+          }
+        }
+      }
+    }
+    update() {
+      this.generate();
+    }
+    draw(r2, view2) {
+      for (let y = 0; y < this.height; y++) {
+        for (let x = 0; x < this.width; x++) {
+          if (inView(
+            {
+              x: x * this.tileSize,
+              y: y * this.tileSize
+            },
+            this.tileSize
+          )) {
+            r2.renderTarget = r2["SCREEN"];
+            let drawTile = this.drawTiles[y * this.width + x];
+            let firstColor = this.firstDrawColors[y * this.width + x];
+            let secondColor = this.secondDrawColors[y * this.width + x];
+            r2.drawTile(
+              drawTile,
+              x * this.tileSize - view2.x,
+              y * this.tileSize - view2.y,
+              firstColor,
+              secondColor
+            );
+          }
+        }
+      }
+    }
+    getTileAtPixel(x, y) {
+      return this.tiles[Math.floor(y / this.tileSize) * this.width + Math.floor(x / this.tileSize)];
+    }
+  };
+
+  // bu/ry/js/gfx/Splode.js
+  var Splode = class {
+    /**
+     * Creates an instance of Splode.
+     * @constructor 
+     * @param {number} x - The x-coordinate of the explosion center.
+     * @param {number} y - The y-coordinate of the explosion center.
+     * @param {number} life - The lifespan of the explosion.
+     * @param {number} color - The color of the explosion.
+     */
+    constructor(x, y, life, color) {
+      this.x = x;
+      this.y = y;
+      this.lifeMax = life;
+      this.life = life;
+      this.alive = true;
+      this.color = color;
+    }
+    /**
+     * Updates the explosion's state.
+     */
+    update() {
+      if (!this.alive) return;
+      if (this.life > 0) {
+        this.life -= 1;
+      } else {
+        this.alive = false;
+      }
+    }
+    /**
+     * Draws the explosion on the buffer.
+     * @param {RetroBuffer} buffer - The RetroBuffer instance to draw on.
+     * @param {object} view - The current view offset {x, y}.
+     */
+    draw(buffer, view2) {
+      buffer.pat = buffer.dither[15 - Math.floor(this.life / this.lifeMax * 15)];
+      for (let i = Math.floor(this.life / 10); i > 0; i--) {
+        buffer.lCircle(this.x - view2.x, this.y - view2.y, this.lifeMax - this.life - i, this.color, 0);
+        lightRadial(this.x - view2.x, this.y - view2.y, this.lifeMax - this.life - i, [3, 3, 0]);
+      }
+      buffer.lCircle(this.x - view2.x, this.y - view2.y, this.lifeMax - this.life, this.color, 0);
+      buffer.pat = buffer.dither[0];
+    }
+  };
+
+  // bu/ry/js/entities/gremlin.js
+  var Gremlin = class {
+    constructor(x, y, brute = false) {
+      this.brute = brute;
+      this.x = x;
+      this.y = y;
+      this.width = 8;
+      this.height = 10;
+      this.oldX = x;
+      this.oldY = y;
+      this.alive = true;
+      this.health = 30;
+      this.maxHealth = 30;
+      this.velocity = { x: 0, y: 0 };
+      this.acceleration = { x: 0, y: 0 };
+      this.fillColor = 16;
+      this.drag = 0.8;
+      this.speed = 0.25;
+      this.maxSpeed = 0.3;
+      this.attackRange = 60;
+      this.attackCooldown = 700;
+      this.attackTelegraphTime = 950;
+      this.isAttacking = false;
+      this.attackBox = new rectangle(0, 0, 0, 0);
+      this.lastAttackTime = 0;
+      this.telegraphStartTime = 0;
+      this.damage = 10;
+      this.isFiring = false;
+      this.currentRoom = null;
+      this.angleToPlayer = 0;
+      this.distanceToPlayer = 0;
+      this.stepFrameCount = 0;
+      this.hurtCooldown = 0;
+      if (brute) {
+        this.width = 20;
+        this.height = 12;
+        this.speed = 0.1;
+        this.maxSpeed = 0.2;
+        this.health = 50;
+        this.maxHealth = 50;
+        this.damage = 20;
+        this.attackRange = 60;
+        this.attackCooldown = 1e3;
+        this.attackTelegraphTime = 500;
+      }
+      if (currentFloor == 13) {
+        this.health = 10;
+        gremlinSpawnRate = 700;
+      }
+      this.rectangle = new rectangle(this.x, this.y - 5, this.width, this.height + 5);
+      this.targetTypes = {
+        P: 1,
+        TORCH: 2
+      };
+      this.target = {
+        type: this.targetTypes.P,
+        x: P.x,
+        y: P.y
+      };
+    }
+    draw(r2, view2) {
+      if (!this.alive) return;
+      if (this.isAttacking) {
+        r2.line(this.x - view2.x, this.y - view2.y, this.target.x - view2.x, this.target.y - view2.y, choice([10, 11, 12, 13]));
+      }
+      if (this.health < this.maxHealth) {
+        r2.fRect(this.x - view2.x - 2, this.y - view2.y - 16, this.width + 4, 2, 22);
+        r2.fRect(this.x - view2.x - 2, this.y - view2.y - 16, (this.width + 4) * (this.health / this.maxHealth), 2, 10);
+      }
+      r2.fRect(this.x - view2.x, this.y - view2.y, this.width, this.height, this.fillColor, this.fillColor);
+      r2.fCircle(this.x + this.width / 2 - view2.x, this.y - view2.y, this.width / 2, this.fillColor);
+      for (let i = 0; i < 3; i++) {
+        let angle = Math.PI * 2 / 3 * i + Date.now() / 300;
+        let x = this.x + this.width / 2 + Math.cos(angle) * (this.brute ? 8 : 4);
+        let y = this.y + this.height + Math.sin(angle) * 3;
+        r2.fCircle(x - view2.x, y - view2.y, this.brute ? 6 : 3, this.fillColor);
+      }
+      lightRadial(this.x - view2.x, this.y - view2.y, 30, [2, 4]);
+      const hornColor = this.isAttacking ? choice([10, 11, 12, 13]) : this.fillColor;
+      const hornWidth = this.brute ? 4 : 2;
+      const hornHeight = this.brute ? 6 : 4;
+      r2.fRect(this.x - view2.x - 2, this.y - view2.y - 2, hornWidth, hornHeight, hornColor);
+      r2.fRect(this.x - view2.x + this.width - 2, this.y - view2.y - 2, hornWidth, hornHeight, hornColor);
+      if (this.brute) {
+        r2.fRect(this.x - view2.x + 2, this.y - view2.y + 2, 2, 2, 22);
+        r2.fRect(this.x - view2.x + this.width - 4, this.y - view2.y + 2, 2, 2, 22);
+      }
+      if (P.sumCompletedTorches() == 13 || currentFloor == 13) {
+        this.fillColor = 6;
+        this.speed = 0.5;
+        this.maxSpeed = 0.6;
+      }
+    }
+    update() {
+      if (!this.alive) return;
+      this.angleToPlayer = Math.atan2(P.y - this.y, P.x - this.x);
+      this.distanceToPlayer = Math.hypot(P.x - this.x, P.y - this.y);
+      if (this.currentRoom !== P.currentRoom) {
+        if (this.target.type === this.targetTypes.TORCH) {
+          this.target.type = this.targetTypes.P;
+        }
+        this.currentRoom = P.currentRoom;
+      }
+      if (this.health <= 0) {
+        this.die();
+      }
+      const now = Date.now();
+      if (this.isAttacking) {
+        if (this.target.type === this.targetTypes.P && P.isDashing) {
+          P.health += 5;
+        }
+        let timeRemaining = this.attackTelegraphTime - (now - this.telegraphStartTime);
+        if (timeRemaining <= 0) {
+          this.performAttack();
+        }
+      }
+      this.oldX = this.x;
+      this.oldY = this.y;
+      this.seekTarget();
+      this.seekWithObstacleAvoidance();
+      const distanceToTarget = Math.hypot(this.target.x - this.x, this.target.y - this.y);
+      if (distanceToTarget <= this.attackRange && now - this.lastAttackTime >= this.attackCooldown && !this.isAttacking) {
+        this.startAttackTelegraph();
+      } else {
+        this.randomWander();
+      }
+      this.collideWithPlayer();
+      this.checkPlayerAttack();
+      this.applyMovement();
+    }
+    hurt(damage) {
+      this.health -= damage;
+      let knockbackForce = 4;
+      this.velocity.x = -Math.cos(this.angleToPlayer) * knockbackForce;
+      this.velocity.y = -Math.sin(this.angleToPlayer) * knockbackForce;
+      playSound(sounds.gremlinHurt, randFloat(0.9, 1.1), getPan(this), 0.2);
+    }
+    collideWithPlayer() {
+      if (this.rectangle.intersects(P.rectangle)) {
+        P.health -= 1;
+        let knockbackForce = 4;
+        P.acceleration.x += Math.cos(this.angleToPlayer) * knockbackForce;
+        P.acceleration.y += Math.sin(this.angleToPlayer) * knockbackForce;
+      }
+    }
+    checkPlayerAttack() {
+      if (P.isFiring && this.rectangle.intersects(P.attackBox)) {
+        this.health -= P.attackDamage;
+        let knockbackForce = 24;
+        this.velocity.x = -Math.cos(this.angleToPlayer) * knockbackForce;
+        this.velocity.y = -Math.sin(this.angleToPlayer) * knockbackForce;
+        playSound(sounds.gremlinHurt, randFloat(0.9, 1.1), getPan(this), 0.2);
+      }
+    }
+    raycast(x0, y0, x1, y1, map3) {
+      let dx = Math.abs(x1 - x0);
+      let dy = Math.abs(y1 - y0);
+      let sx = x0 < x1 ? 1 : -1;
+      let sy = y0 < y1 ? 1 : -1;
+      let err = dx - dy;
+      while (true) {
+        if (tileCollisionCheck(map3, { x: x0, y: y0, width: 1, height: 1 })) {
+          return true;
+        }
+        if (x0 === x1 && y0 === y1) break;
+        let e2 = err * 2;
+        if (e2 > -dy) {
+          err -= dy;
+          x0 += sx;
+        }
+        if (e2 < dx) {
+          err += dx;
+          y0 += sy;
+        }
+      }
+      return false;
+    }
+    seekWithObstacleAvoidance() {
+      const dirX = this.target.x - this.x;
+      const dirY = this.target.y - this.y;
+      const distance = Math.hypot(dirX, dirY);
+      if (distance > 0) {
+        this.acceleration.x = dirX / distance * this.speed;
+        this.acceleration.y = dirY / distance * this.speed;
+      }
+      if (this.raycast(this.x, this.y, this.target.x, this.target.y, map)) {
+        let angleOffset = 0.1;
+        let leftAngle = Math.atan2(dirY, dirX) - angleOffset;
+        let leftX = this.x + Math.cos(leftAngle) * this.speed;
+        let leftY = this.y + Math.sin(leftAngle) * this.speed;
+        if (!this.raycast(this.x, this.y, leftX, leftY, map)) {
+          this.acceleration.x = Math.cos(leftAngle) * this.speed;
+          this.acceleration.y = Math.sin(leftAngle) * this.speed;
+        } else {
+          let rightAngle = Math.atan2(dirY, dirX) + angleOffset;
+          let rightX = this.x + Math.cos(rightAngle) * this.speed;
+          let rightY = this.y + Math.sin(rightAngle) * this.speed;
+          if (!this.raycast(this.x, this.y, rightX, rightY, map)) {
+            this.acceleration.x = Math.cos(rightAngle) * this.speed;
+            this.acceleration.y = Math.sin(rightAngle) * this.speed;
+          }
+        }
+      }
+    }
+    seekTarget() {
+      if (this.distanceToPlayer < this.attackRange) {
+        this.target.type = this.targetTypes.P;
+        this.target.x = P.x;
+        this.target.y = P.y;
+        return;
+      }
+      if (P.currentRoom.altar && !P.currentRoom.altar.annointed) {
+        let nearestTorch = null;
+        let minDistance = Infinity;
+        for (const torch2 of P.currentRoom.altar.torches) {
+          if (torch2.lit) {
+            const distanceToTorch = Math.hypot(torch2.x - this.x, torch2.y - this.y);
+            if (distanceToTorch < minDistance && torch2.health > 0) {
+              nearestTorch = torch2;
+              minDistance = distanceToTorch;
+            }
+          }
+        }
+        if (nearestTorch) {
+          this.target.type = this.targetTypes.TORCH;
+          this.target.x = nearestTorch.x;
+          this.target.y = nearestTorch.y;
+          const dirX2 = this.target.x - this.x;
+          const dirY2 = this.target.y - this.y;
+          const distance2 = Math.hypot(dirX2, dirY2);
+          if (distance2 > 0) {
+            this.acceleration.x = dirX2 / distance2 * this.speed;
+            this.acceleration.y = dirY2 / distance2 * this.speed;
+          }
+          return;
+        }
+      }
+      this.target.type = this.targetTypes.P;
+      this.target.x = P.x;
+      this.target.y = P.y;
+      const dirX = this.target.x - this.x;
+      const dirY = this.target.y - this.y;
+      const distance = Math.hypot(dirX, dirY);
+      if (distance > 0) {
+        this.acceleration.x = dirX / distance * this.speed;
+        this.acceleration.y = dirY / distance * this.speed;
+      }
+    }
+    randomWander() {
+      if (Math.random() < 0.1) {
+        this.acceleration.x = (Math.random() - 0.5) * this.speed;
+        this.acceleration.y = (Math.random() - 0.5) * this.speed;
+      }
+    }
+    startAttackTelegraph() {
+      if (!this.isAttacking) {
+        playSound(sounds.gremlinAttack, randFloat(0.9, 1.1), getPan(this), 0.1);
+      }
+      this.isAttacking = true;
+      this.telegraphStartTime = Date.now();
+      this.acceleration.x = 0;
+      this.acceleration.y = 0;
+    }
+    performAttack() {
+      this.isAttacking = false;
+      this.lastAttackTime = Date.now();
+      if (this.target.type === this.targetTypes.P && !P.isFiring) {
+        if (Math.hypot(P.x - this.x, P.y - this.y) <= this.attackRange) {
+          P.health -= this.damage;
+          let knockbackForce = 6;
+          P.acceleration.x += Math.cos(this.angleToPlayer) * knockbackForce;
+          P.acceleration.y += Math.sin(this.angleToPlayer) * knockbackForce;
+          playSound(sounds.playerHurt);
+          let i = 100;
+          while (i--) {
+            let dx = P.x - this.x;
+            let dy = P.y - this.y;
+            let x = this.x + dx * i / 100;
+            let y = this.y + dy * i / 100;
+            entitiesArray.push(new Particle(
+              x + randFloat(-2, 2),
+              y + randFloat(-2, 2),
+              randFloat(-0.5, 0.5),
+              randFloat(-0.5, 0.5),
+              {
+                color: [22, 8, 7, 6, 5, 4, 3, 2, 1],
+                life: 40,
+                customUpdate: (p) => {
+                  p.xVelocity += (Math.random() - 0.5) * 0.3;
+                  p.yVelocity += (Math.random() - 0.5) * 0.3;
+                }
+              }
+            ));
+          }
+        }
+      } else if (P.isFiring && this.target.type === this.targetTypes.P) {
+        this.hurt(P.attackDamage);
+        P.health += 10;
+      } else if (this.target.type === this.targetTypes.TORCH) {
+        for (const torch2 of P.currentRoom.altar.torches) {
+          if (torch2.x === this.target.x && torch2.y === this.target.y) {
+            torch2.health -= 20;
+          }
+        }
+      }
+    }
+    separate(enemy, enemies, desiredSeparation) {
+      let steer = { x: 0, y: 0 };
+      let count = 0;
+      for (let other of enemies) {
+        let distance = Math.sqrt(
+          (enemy.x - other.x) * (enemy.x - other.x) + (enemy.y - other.y) * (enemy.y - other.y)
+        );
+        if (distance > 0 && distance < desiredSeparation) {
+          let diff = {
+            x: enemy.x - other.x,
+            y: enemy.y - other.y
+          };
+          diff.x /= distance;
+          diff.y /= distance;
+          steer.x += diff.x;
+          steer.y += diff.y;
+          count++;
+        }
+      }
+      if (count > 0) {
+        steer.x /= count;
+        steer.y /= count;
+        let magnitude = Math.sqrt(steer.x * steer.x + steer.y * steer.y);
+        if (magnitude > 0) {
+          steer.x /= magnitude;
+          steer.y /= magnitude;
+          steer.x *= enemy.maxSpeed;
+          steer.y *= enemy.maxSpeed;
+        }
+        steer.x -= enemy.velocity.x;
+        steer.y -= enemy.velocity.y;
+      }
+      return steer;
+    }
+    applyMovement() {
+      this.separateForce = this.separate(this, gremlinsArray, 20);
+      this.acceleration.x += this.separateForce.x;
+      this.acceleration.y += this.separateForce.y;
+      this.velocity.x += this.acceleration.x;
+      this.velocity.y += this.acceleration.y;
+      this.velocity.x *= this.drag;
+      this.velocity.y *= this.drag;
+      this.x += this.velocity.x;
+      if (tileCollisionCheck(map, this)) {
+        this.x = this.oldX;
+        this.velocity.x = 0;
+      }
+      this.y += this.velocity.y;
+      if (tileCollisionCheck(map, this)) {
+        this.y = this.oldY;
+        this.velocity.y = 0;
+      }
+      this.rectangle.x = this.x;
+      this.rectangle.y = this.y - 5;
+    }
+    die() {
+      this.alive = false;
+      entitiesArray.push(new Splode(this.x, this.y, 50, 5));
+      let i = rand(2, 5);
+      while (i--) {
+        entitiesArray.push(new Particle(this.x, this.y, randFloat(-0.1, 0.1), randFloat(-0.1, 0.1), { color: [16, 15, 14, 13, 12, 11], life: 50 }));
+        entitiesArray.push(new Powerup("GREMLINBLOOD", this.x + randFloat(-10, 10), this.y + randFloat(-10, 10)));
+      }
+      if (rand(0, 1)) entitiesArray.push(new Powerup("HEALTH", this.x + randFloat(-10, 10), this.y + randFloat(-10, 10)));
+    }
+  };
+
+  // bu/ry/js/game.js
+  (function() {
+    document.body.style = "margin:0; background-color:black; overflow:hidden";
+    const screenWidth2 = 480, screenHeight2 = 270;
+    window.screenWidth = screenWidth2;
+    window.screenHeight = screenHeight2;
+    const atlasURL = "data:image/webp;base64,UklGRuwBAABXRUJQVlA4TOABAAAvP8ADAP/hOABAo3rZriNPXc21mq8BGsH8xtVaw5EEAISytu3dbPPa9IO+23TtAebZrpNzHAAAoZxt276MFRq2ifq5frab//j//wmcRHM08cf6CC84ZIG9Pw0AgRvrxUp+9pqowbgdCb963C3kqYYecUJ+BQzvLrxyRD6HjMIWjlXs0B5OqqT9EjZ/mo5Tt84BEE5QzKEjhDWMqxBdiWzwg5HsL/rasgYTXEnBGdyqua0L+QWaBKr1ZWSeklUC/GPS+mGen53Vr8OhRWzbrOxE/jhgjwUsbDgzFxE15gB/t2ni2J/a9U6KbhsgNpKkSNqtOWaG5/9jZib/zfrt6mUDIvrPwG3bOI7U3ZuB/cLGdDZf9PrX2/3xHAzH5vX3+/NmfX9dDvtdNpmY5JfHz3azXilmUrnt6txpNWrlUan63v04rTeFtA2khOuVNURbC4KdCuRYIJNOpkSPBCA0WQCEmJxC+Pf1MkYgYYOZz8ckU2cpDmICEGqvJACBpGA6nc5mxjgqKjtSU0ySSEynL1XNjNOOKnQJrlOkEi4k4TIuFQwAir9JwgP4G52ox1ZjqQnew/KsoaP7qEZ+erg0JX1F1aVefsJHAUP3UVM/8T4IPz7+S/gHuqJO0FtCWOLTwwI=";
+    const atlasImage = new Image();
+    atlasImage.src = atlasURL;
+    loadAtlas(atlasURL, (atlas) => {
+      const r2 = new RetroBuffer_default(screenWidth2, screenHeight2, atlas, 10);
+      window.r = r2;
+      window.LIGHTS = r2["PAGE7"];
+      document.getElementById("game").appendChild(r2.c);
+      document.getElementById("game").style.background = "none";
+      gameInit();
+      resizeCanvas(r2.c, screenWidth2, screenHeight2);
+    });
+    function gameInit() {
+      gamebox = document.getElementById("game");
+      gamebox.appendChild(r.c);
+      createEventListeners();
+      gameloop(0);
+    }
+    window.t = 0;
+    window.pauseGame = pauseGame;
+    audioMaster = null;
+    text = "";
+    gamepads = [];
+    window.mouse = { x: 0, y: 0, down: false, e: null };
+    window.P = null;
+    sounds = {};
+    soundsReady = 0;
+    totalSounds = 4;
+    audioTxt = "";
+    debugText = "";
+    TITLESCREEN = 2;
+    GAMESCREEN = 1;
+    gamestate = 0;
+    started = false;
+    entitiesArray = [];
+    gremlinsArray = [];
+    bulletsArray = [];
+    portalLocation = { x: 0, y: 0 };
+    gameInitialized = false;
+    generatingNewFloor = false;
+    floorCompleteTime = 0;
+    currentFloor = 1;
+    gremlinSpawnRate = 2500;
+    window.nextLevel = nextLevel;
+    startGameMusic = callOnce(() => {
+      playSound(sounds.gamemusic, 1, 0, 0.5, true);
+    });
+    floors = [];
+    thirteenthFloor = null;
+    rooms = [];
+    map = null;
+    fps = 0;
+    lastFrameTime = 0;
+    frameCount = 0;
+    paused = false;
+    gameOver = false;
+    tileSize = 16;
+    view = {
+      x: 0,
+      y: 0,
+      target: { x: 0, y: 0 },
+      w: screenWidth2,
+      h: screenHeight2
+    };
+    function initGameData() {
+      entitiesArray = [];
+      gremlinsArray = [];
+      floors = [];
+      floors.push(new Floor(480, 270, 18, 18, 90));
+      thirteenthFloor = buildThirteenthFloor();
+      rooms = floors[0].rooms;
+      window.rooms = rooms;
+      let room = rooms[Math.floor(Math.random() * rooms.length)];
+      let startX = room.x + room.width / 2;
+      let startY = room.y + room.height / 2;
+      P = new P2(startX * tileSize, startY * tileSize);
+      map = new map2(480, 270, tileSize, r.PAGE3);
+      gameInitialized = true;
+    }
+    function initAudio() {
+      audioCtx = new AudioContext();
+      audioMaster = audioCtx.createGain();
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-60, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(40, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
+      audioMaster.connect(compressor);
+      compressor.connect(audioCtx.destination);
+      sndData = [
+        { name: "potBreak", data: potBreak_default },
+        { name: "torch", data: torch_default },
+        { name: "spawn", data: spawn_default },
+        { name: "gremlinHurt", data: gremlinHurt_default },
+        { name: "playerHurt", data: playerHurt_default },
+        { name: "pickup", data: pickup_default },
+        { name: "gamemusic", data: gamemusic_default },
+        { name: "playerDeath", data: playerDeath_default },
+        { name: "playerAttack", data: playerAttack_default },
+        { name: "altarDone", data: altarDone_default },
+        { name: "gremlinAttack", data: gremlinAttack_default }
+      ];
+      totalSounds = sndData.length;
+      soundsReady = 0;
+      sndData.forEach(function(o) {
+        var sndGenerator = new musicplayer_default();
+        sndGenerator.init(o.data);
+        var done = false;
+        setInterval(function() {
+          if (done) {
+            return;
+          }
+          done = sndGenerator.generate() == 1;
+          soundsReady += done;
+          if (done) {
+            let wave = sndGenerator.createWave().buffer;
+            audioCtx.decodeAudioData(wave, function(buffer) {
+              sounds[o.name] = buffer;
+            });
+          }
+        }, 0);
+      });
+    }
+    function updateGame(deltaTime) {
+      handleInput();
+      if (paused) {
+        audioMaster.gain.value = 0.03;
+        return;
+      } else {
+        audioMaster.gain.value = 1;
+      }
+      if (gameOver) {
+        return;
+      }
+      if (currentFloor == 14) {
+        return;
+      }
+      t += deltaTime;
+      rooms.forEach((room) => {
+        room.update(P);
+      });
+      entitiesArray.forEach((entity) => entity.update());
+      gremlinsArray.forEach((gremlin) => gremlin.update());
+      bulletsArray.forEach((bullet) => bullet.update());
+      entitiesVsBullets(entitiesArray, bulletsArray);
+      entitiesVsBullets(gremlinsArray, bulletsArray);
+      P.update();
+      if (P.sumCompletedTorches() == 13 || currentFloor == 13) {
+        gremlinSpawnRate = 1100;
+      }
+      if (t % gremlinSpawnRate < deltaTime) {
+        spawnGremlin();
+      }
+      map.update();
+      cameraFollow();
+    }
+    function drawGame() {
+      r.clear(1, r.SCREEN);
+      drawLightLayerBase();
+      r.pat = 65535;
+      map.draw(r, view);
+      rooms.forEach((room) => {
+        room.drawAltar(r, view);
+      });
+      drawEntities(entitiesArray);
+      drawEntities(gremlinsArray);
+      drawEntities(bulletsArray);
+      P.draw(r, view);
+      if (generatingNewFloor) {
+        floorStats(floorCompleteTime);
+      }
+      ;
+      drawLightsOverlay();
+      if (paused) {
+        drawPaused();
+      }
+      if (gameOver) {
+        drawGameOver();
+      }
+      if (currentFloor == 14) {
+        drawCongratulations();
+      }
+      drawUI();
+      r.render();
+    }
+    function drawLightLayerBase() {
+      r.renderTarget = r["PAGE7"];
+      r.clear(0, r["PAGE7"]);
+      r.fRect(0, 0, 480, 270, 4, 5, 8);
+      r.renderTarget = r["SCREEN"];
+    }
+    function drawLightsOverlay() {
+      r.pal = [65, 66, 67, 68, 69, 70];
+      r.renderSource = r["PAGE7"];
+      r.renderTarget = r["SCREEN"];
+      r.spr(0, 0, 480, 270, 0, 0);
+      r.pal = r.palDefault.slice();
+      r.renderSource = r["PAGE1"];
+    }
+    function drawCongratulations() {
+      r.clear(64, r.SCREEN);
+      text = "CONGRATULATIONS";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2, 1, 1, "center", "middle", 3, 22);
+      text = "YOU HAVE ESCAPED THE DUNGEON";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2 + 20, 1, 1, "center", "middle", 1, 22);
+      text = "THANK YOU FOR PLAYING!";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2 + 40, 1, 1, "center", "middle", 1, 22);
+    }
+    function drawUI() {
+      r.fRect(10, 5, 100, 5, 1);
+      r.fRect(10, 5, P.health, 5, 4);
+      text = "HEALTH";
+      r.text(text, 10, 12, 1, 1, "left", "top", 1, 22);
+      r.fRect(10, 18, 100, 5, 1);
+      r.fRect(10, 18, P.gremlinBlood, 5, 11);
+      text = "GREMLIN MANA";
+      r.text(text, 10, 25, 1, 1, "left", "top", 1, 22);
+      debugText = `${P.health.toFixed(2)}
+GB: ${P.gremlinBlood}
+AP: ${P.sumCompleted}`;
+      r.text(debugText, P.x - view.x, P.y - view.y - 28, 1, 1, "center", "top", 1, 22);
+      debugText = `LEVEL: ${currentFloor}`;
+      r.text(debugText, 10, 260, 1, 1, "left", "top", 1, 22);
+      debugText = `${P.sumCompletedTorches()}`;
+      r.text(debugText, screenWidth2 - 31, 25, 1, 1, "center", "top", 2, 22);
+      P.completeAltars.forEach((altar, i) => {
+        let spin = P.sumCompletedTorches() >= 13 ? t / 900 : 0;
+        let color = spin > 0 ? 22 : 4;
+        if (spin > 0) {
+          entitiesArray.push(new Particle(
+            screenWidth2 - 31 + rand(-5, 5),
+            25,
+            rand(-0.05, 0.05),
+            rand(-0.1, -0.3),
+            { color: [10, 11, 12, 13, 14, 15], life: 30 }
+          ));
+        }
+        r.polygon(
+          450,
+          30,
+          15 + altar * 2,
+          altar,
+          altar % 2 == 0 ? spin : -spin + radians(i * (360 / 13)),
+          color,
+          color
+        );
+      });
+      if (currentFloor != 13) {
+        drawMiniMap(true);
+      }
+    }
+    function titlescreen() {
+      r.clear(64, r.SCREEN);
+      drawEntities(entitiesArray);
+      text = "SIX AND SEVEN";
+      r.text(text, screenWidth2 / 2, 100, 4, 1, "center", "top", 4, 22);
+      text = "CLICK TO START";
+      r.text(text, screenWidth2 / 2, 125, 1, 1, "center", "top", 1, 22);
+      gamepads = navigator.getGamepads();
+      if (gamepads[0]) {
+        text = "GAMEPAD CONNECTED";
+        r.text(text, screenWidth2 / 2, 150, 1, 1, "center", "top", 1, 22);
+      } else {
+        text = "THIS GAME SUPPORTS GAMEPADS, NOT DETECTED";
+        r.text(text, screenWidth2 / 2, 150, 1, 1, "center", "top", 1, 22);
+      }
+      text = "WASD OR ZQSD TO MOVE, MOUSE TO AIM AND SHOOT\nRIGHT CLICK TO BOMB GREMLINS\nCOMPLETE ALTARS TO PROGRESS";
+      r.text(text, screenWidth2 / 2, 170, 1, 2, "center", "top", 1, 22);
+      r.render();
+    }
+    function resetGame() {
+      gremlinSpawnRate = 2e3;
+      currentFloor = 1;
+      gameOver = false;
+      gameState = TITLESCREEN;
+      initGameData();
+    }
+    function pauseGame() {
+      paused = !paused;
+    }
+    function floorStats(completeTime) {
+      r.fRect(0, 0, screenWidth2, screenHeight2, 3);
+      text = "LOADING THE NEXT FLOOR";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2 + 16, 1, 1, "center", "middle", 1, 22);
+    }
+    function buildThirteenthFloor() {
+      let floor = JSON.parse(JSON.stringify(floors[0]));
+      floor.rooms = [];
+      floor.featureRooms = [];
+      let x = screenWidth2 / 2 - 13;
+      let y = screenHeight2 / 2 - 6;
+      let room = new Room(x, y, 28, 14);
+      floor.rooms.push(room);
+      let altarX = x + 14;
+      let altarY = y + 7;
+      let altar = new Altar(altarX, altarY, 13);
+      altar.radius = 90;
+      altar.bloodRequired = 40;
+      altar.torches = [];
+      altar.generateTorches();
+      floor.featureRooms.push(room);
+      room.altar = altar;
+      let portal = new Portal(altarX, altarY);
+      room.portal = portal;
+      return floor;
+    }
+    function enterThirteenthFloor() {
+      floors[0] = thirteenthFloor;
+      let room = thirteenthFloor.rooms[0];
+      rooms = thirteenthFloor.rooms;
+      let startX = room.x + room.width / 2;
+      let startY = room.y + room.height / 2;
+      P.x = startX * tileSize;
+      P.y = startY * tileSize;
+      portalLocation = { x: room.portal.x, y: room.portal.y };
+      gremlinsArray = [];
+    }
+    function newFloor() {
+      currentFloor++;
+      if (currentFloor == 13) {
+        enterThirteenthFloor();
+        return;
+      }
+      entitiesArray = [];
+      floors[0] = new Floor(480, 270, 40, 25, 10);
+      rooms = floors[floors.length - 1].rooms;
+      let room = rooms[Math.floor(Math.random() * rooms.length)];
+      let startX = room.x + room.width / 2;
+      let startY = room.y + room.height / 2;
+      P.x = startX * tileSize;
+      P.y = startY * tileSize;
+    }
+    function preload() {
+      r.clear(64, r["SCREEN"]);
+      r.renderTarget = r["SCREEN"];
+      r.text(audioTxt, screenWidth2 / 2 - 2, 130, 1, 2, "center", "top", 1, 22);
+      if (started) {
+        audioTxt = "RETICULATING SPLINES";
+      } else {
+        audioTxt = "CLICK TO BEGIN GENERATION";
+      }
+      if (soundsReady == totalSounds && gameInitialized == true) {
+        audioTxt = "ALL ASSETS CREATED.\nPRESS UP/W/Z TO CONTINUE";
+      }
+      if (Key.justReleased(Key.UP) || Key.justReleased(Key.w) || Key.justReleased(Key.z)) {
+        startGameMusic();
+        gamestate = TITLESCREEN;
+      }
+      r.render();
+    }
+    createEventListeners = function() {
+      window.addEventListener("keyup", function(event) {
+        Key.onKeyup(event);
+      }, false);
+      window.addEventListener("keydown", function(event) {
+        Key.onKeydown(event);
+      }, false);
+      window.addEventListener("blur", function(event) {
+        paused = true;
+      }, false);
+      window.addEventListener("focus", function(event) {
+        paused = false;
+      }, false);
+      window.addEventListener("resize", function(event) {
+        resizeCanvas(r.c, screenWidth2, screenHeight2);
+      }, false);
+    };
+    function gamepadHandler(event, connected) {
+      const gamepad = event.gamepad;
+      if (connected) {
+        gamepads[gamepad.index] = gamepad;
+      } else {
+        delete gamepads[gamepad.index];
+      }
+    }
+    window.addEventListener(
+      "gamepadconnected",
+      (e) => {
+        gamepadHandler(e, true);
+      },
+      false
+    );
+    window.addEventListener(
+      "gamepaddisconnected",
+      (e) => {
+        gamepadHandler(e, false);
+      },
+      false
+    );
+    onmousemove = (e) => {
+      const rect = r.c.getBoundingClientRect();
+      const scaleX = r.c.width / rect.width;
+      const scaleY = r.c.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      mouse = { x, y };
+    };
+    oncontextmenu = (e) => {
+      P.handleClick(e);
+      e.preventDefault();
+      return false;
+    };
+    onclick = (e) => {
+      const rect = r.c.getBoundingClientRect();
+      const scaleX = r.c.width / rect.width;
+      const scaleY = r.c.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      paused = false;
+      switch (gamestate) {
+        case 0:
+          if (soundsReady == 0 && !started) {
+            started = true;
+            setTimeout(() => {
+              initAudio();
+              initGameData();
+            }, 100);
+          }
+          break;
+        case GAMESCREEN:
+          e.preventDefault();
+          P.handleClick(e);
+          break;
+        case TITLESCREEN:
+          gamestate = GAMESCREEN;
+          break;
+        case 3:
+      }
+    };
+    onmousedown = (e) => {
+      mouse.down = true;
+    };
+    onmouseup = (e) => {
+      mouse.down = false;
+    };
+    function pruneDead(entitiesArray2) {
+      for (let i = 0; i < entitiesArray2.length; i++) {
+        let e = entitiesArray2[i];
+        if (!e.alive) {
+          entitiesArray2.splice(i, 1);
+        }
+      }
+    }
+    function pruneScreen(entitiesArray2) {
+      for (let i = 0; i < entitiesArray2.length; i++) {
+        let e = entitiesArray2[i];
+        if (!inView(e)) {
+          entitiesArray2.splice(i, 1);
+        }
+      }
+    }
+    function entitiesVsBullets(entitiesArray2, bulletsArray2) {
+      for (let i = 0; i < entitiesArray2.length; i++) {
+        let e = entitiesArray2[i];
+        for (let j = 0; j < bulletsArray2.length; j++) {
+          let b = bulletsArray2[j];
+          if (e.rectangle == void 0) {
+            continue;
+          } else if (e.rectangle.intersects(b.rectangle)) {
+            e.hurt(b.damage);
+            b.die();
+          }
+        }
+      }
+    }
+    function gameloop() {
+      const timestamp = performance.now();
+      const deltaTime = timestamp - lastFrameTime;
+      const fpsInterval = 1e3 / 60;
+      frameCount++;
+      if (timestamp - lastFrameTime >= fpsInterval) {
+        fps = frameCount * 1e3 / (timestamp - lastFrameTime);
+        lastFrameTime = timestamp;
+        frameCount = 0;
+      }
+      if (true) {
+        switch (gamestate) {
+          case 0:
+            preload();
+            break;
+          case 1:
+            updateGame(deltaTime);
+            drawGame();
+            break;
+          case 2:
+            titlescreen();
+            break;
+        }
+        Key.update();
+        pruneDead(entitiesArray);
+        pruneDead(gremlinsArray);
+        pruneDead(bulletsArray);
+        requestAnimationFrame(gameloop);
+      }
+    }
+    function cameraFollow() {
+      deadzone = { x: 200, y: 100 };
+      if (P.x - view.x > screenWidth2 - deadzone.x) {
+        view.target.x = P.x - screenWidth2 + deadzone.x;
+      }
+      if (P.x - view.x < deadzone.x) {
+        view.target.x = P.x - deadzone.x;
+      }
+      if (P.y - view.y > screenHeight2 - deadzone.y) {
+        view.target.y = P.y - screenHeight2 + deadzone.y;
+      }
+      if (P.y - view.y < deadzone.y) {
+        view.target.y = P.y - deadzone.y;
+      }
+      view.x = lerp(view.x, view.target.x, 0.1);
+      view.y = lerp(view.y, view.target.y, 0.1);
+    }
+    function handleInput() {
+      if (Key.justReleased(Key.ESC) || Key.justReleased(Key.p)) {
+        paused = !paused;
+      }
+      if (Key.justReleased(Key.r)) {
+        resetGame();
+      }
+      gamepads = navigator.getGamepads();
+      if (gamepads[0]) {
+        P.handleGamepadInput(gamepads[0]);
+      } else {
+        P.handleInput(Key);
+      }
+    }
+    function drawPaused() {
+      r.fRect(0, 0, screenWidth2, screenHeight2, 66, 67, 8);
+      text = "PAUSED";
+      r.text(text, screenWidth2 / 2, 10, 1, 1, "center", "middle", 1, 22);
+      drawMiniMap();
+    }
+    function drawGameOver() {
+      r.fRect(0, 0, screenWidth2, screenHeight2, 66, 67, 8);
+      text = "GAME OVER";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2, 1, 1, "center", "middle", 3, 22);
+      text = "PRESS R TO RESTART";
+      r.text(text, screenWidth2 / 2, screenHeight2 / 2 + 20, 1, 1, "center", "middle", 1, 22);
+    }
+    function drawMiniMap(onGame = false) {
+      r.renderSource = r["PAGE3"];
+      r.renderTarget = r["SCREEN"];
+      if (onGame) {
+        let viewScale = 3;
+        let x = P.x / tileSize - 240 * viewScale / tileSize;
+        let y = P.y / tileSize - 240 * viewScale / tileSize;
+        r.spr(x, y, 480 * viewScale / tileSize, 480 * viewScale / tileSize, 380, 170);
+      } else {
+        r.spr(0, 0, 480, 270, 0, 0);
+        r.fRect(P.x / tileSize - 1, P.y / tileSize - 1, 2, 2, 22);
+        r.fRect(portalLocation.x - 1, portalLocation.y - 1, 3, 3, 7);
+      }
+    }
+    function drawEntities(entitiesArray2) {
+      for (let i = 0; i < entitiesArray2.length; i++) {
+        let e = entitiesArray2[i];
+        if (inView(e, tileSize)) {
+          e.draw(r, view);
+        }
+      }
+    }
+    function spawnGremlin() {
+      let currentRoom = P.currentRoom;
+      if (currentRoom.altar) {
+        let roomCorners = {
+          x1: currentRoom.x + 1,
+          y1: currentRoom.y + 1,
+          x2: currentRoom.x + currentRoom.width - 2,
+          y2: currentRoom.y + currentRoom.height - 2
+        };
+        let x = choice([roomCorners.x1, roomCorners.x2]);
+        let y = choice([roomCorners.y1, roomCorners.y2]);
+        gremlinsArray.push(new Gremlin(x * tileSize, y * tileSize, rand(0, 1) == 0 ? true : false));
+        playSound(sounds.spawn);
+      }
+    }
+    function nextLevel() {
+      P.completeAltars = [];
+      gremlinsArray = [];
+      gremlinSpawnRate = 2e3;
+      generatingNewFloor = true;
+      setTimeout(() => {
+        newFloor();
+        generatingNewFloor = false;
+      }, 500);
+    }
+  })();
+})();
+
+</script>
+<script>
+/* store copy: give the game keyboard focus when clicked */
+window.addEventListener("pointerdown",function(){window.focus()},true);
+
+</script>
+</body>
