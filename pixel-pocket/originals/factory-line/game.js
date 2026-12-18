@@ -46,7 +46,7 @@ const belt = { off: 0, t: 1, items: [] }, arm = { t: 0 };
 const BY = 112;
 function tap(x, y, S) {
   const hit = belt.items.find(i => Math.abs(i.x - x) < 12 && Math.abs(BY - 8 - y) < 14);
-  if (hit) { hit.dead = 1; const v = IDLE.tapValue() * (hit.gold ? 25 : 3); IDLE.earn(v, hit.x, BY - 20); PP.burst(hit.x, BY - 30, hit.gold ? '#ffd23f' : '#c9925a', 10); PP.sfx(hit.gold ? 'win' : 'coin'); return; }
+  if (hit) { hit.dead = 1; const v = IDLE.tapValue() * (hit.gold ? 25 : 3); IDLE.earn(v, hit.x, BY - 20); PP.burst(hit.x, BY - 8 + 26, 12, hit.gold ? ['#ffd23f', '#fff'] : ['#c9925a', '#8a5a2e'], 60); PP.sfx(hit.gold ? 'win' : 'coin'); return; }
   IDLE.earn(IDLE.tapValue(), x, y); PP.sfx('click');
 }
 function scene(g, W, H, S) {
