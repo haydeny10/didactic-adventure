@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Warp Tube by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070314">
+<title>Warp Tube</title>
+<meta name="claude:search" content="Warp Tube is a fast 3D space racing game inside a glowing tunnel. Spin around the tube to dodge barriers, grab energy orbs, hit boost rings and see how far you can fly as the warp speed keeps climbing.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Warp Tube - an original Pixel Pocket 3D tunnel racer */
+const W = 320, H = 200;
+PP.screen(W, H, '#070314');
+const g = PP.x; g.imageSmoothingEnabled = false;
+const N = 16, TAU = Math.PI * 2, F = 150, PZ = 1.25, FAR = 34;
+const pal = { k: '#0b0b14', w: '#fff', c: '#7fe3ff', C: '#2a8fbf', p: '#ff4fd8', P: '#a02a8a', y: '#ffd23f', g: '#9e9e9e', G: '#555' };
+const SHIP = PP.sprite(['.......cc.......', '......cwwc......', '.....cCwwCc.....', '..p.cCCwwCCc.p..', '.pPcCCCCCCCCcPp.', 'pPPCCCCyyCCCCPPp', 'pP..CCC..CCC..Pp', '.....pp..pp.....'], pal, 2);
+const ZONES = [
+  { n: 'NEON DRIFT', a: '#2a0a5a', b: '#3a1070', line: '#ff4fd8', wall: '#ff4fd8', wall2: '#ffd23f' },
+  { n: 'ICE CORE', a: '#082a4a', b: '#0b3a62', line: '#7fe3ff', wall: '#7fe3ff', wall2: '#fff' },
+  { n: 'SOLAR FLARE', a: '#4a1a08', b: '#62240b', line: '#ffd23f', wall: '#ff9a3c', wall2: '#fff1a8' },
+  { n: 'TOXIC LOOP', a: '#0a3a1a', b: '#0f4a22', line: '#5fffb0', wall: '#5fffb0', wall2: '#c98cff' },
+];
+let best = PP.load('warp-tube', { best: 0 });
+let state = 'title', ang = 0, av = 0, dist = 0, speed = 0, obs = [], nextZ = 0, shields = 3, inv = 0, orbs = 0, boost = 0, zone = 0, zoneMsg = 0, over = 0, stars = [];
+for (let i = 0; i < 80; i++) stars.push({ a: PP.rnd(TAU), r: PP.rnd(.2, 1), z: PP.rnd(1, FAR) });
+function reset() { ang = 0; av = 0; dist = 0; speed = 9; obs = []; nextZ = 18; shields = 3; inv = 0; orbs = 0; boost = 0; zone = 0; zoneMsg = 2; state = 'play'; PP.sfx('power'); }
+const lvl = () => Math.min(1, dist / 1500);
+function spawn(z) {
+  const r = Math.random(), L = lvl();
+  if (r < .5) { const n = PP.ri(3, 6 + Math.floor(L * 6)), s = PP.ri(0, N - 1); obs.push({ k: 'wall', z, s, n }); }
+  else if (r < .62 + L * .1) { const gap = PP.ri(3, 5) - Math.floor(L * 1.5), s = PP.ri(0, N - 1); obs.push({ k: 'wall', z, s: (s + gap) % N, n: N - gap }); }
+  else if (r < .75) { const s = PP.ri(0, N - 1); for (let i = 0; i < 2; i++) obs.push({ k: 'wall', z, s: (s + i * N / 2) % N, n: 3 + Math.floor(L * 3), spin: PP.pick([-1, 1]) * (1 + L) }); }
+  if (Math.random() < .7) { const s = PP.ri(0, N - 1); for (let i = 0; i < 4; i++) obs.push({ k: 'orb', z: z + 3 + i * 1.2, s: (s + i) % N, n: 1 }); }
+  if (Math.random() < .12) obs.push({ k: 'ring', z: z + 8, s: 0, n: N });
+}
+const sectorOf = a => ((Math.round(a / TAU * N) % N) + N) % N;
+function update(dt) {
+  PP.vbuttons(state === 'play' ? [{ k: 'ArrowLeft', x: 0, y: 0, w: W / 2, h: H, label: '' }, { k: 'ArrowRight', x: W / 2, y: 0, w: W / 2, h: H, label: '' }] : []);
+  for (const s of stars) { s.z -= dt * (speed + 4) * .5; if (s.z < .5) { s.z = FAR; s.a = PP.rnd(TAU); } }
+  if (state !== 'play') { over -= dt; if ((PP.hit(...PP.K.A) || PP.ptr.hit) && over <= 0) reset(); speed = 6; dist += dt * 6; ang += dt * .3; return; }
+  const steer = (PP.right() ? 1 : 0) - (PP.left() ? 1 : 0);
+  av += steer * 22 * dt; av *= Math.pow(.004, dt); ang += av * dt;
+  const target = (9 + lvl() * 13) * (boost > 0 ? 1.6 : 1); speed += (target - speed) * dt * 1.5;
+  dist += speed * dt; if (inv > 0) inv -= dt; if (boost > 0) boost -= dt; if (zoneMsg > 0) zoneMsg -= dt;
+  const z2 = Math.floor(dist / 400) % ZONES.length; if (z2 !== zone) { zone = z2; zoneMsg = 2; PP.sfx('win'); }
+  while (nextZ < dist + FAR) { spawn(nextZ); nextZ += PP.rnd(7, 11) - lvl() * 2.5; }
+  const me = sectorOf(ang);
+  for (const o of obs) {
+    if (o.spin) o.s = (o.s + o.spin * dt * 2 + N) % N;
+    const rz = o.z - dist; if (o.done || rz > PZ + .2 || rz < PZ - .5) continue;
+    const s0 = Math.floor(o.s), inside = ((me - s0) % N + N) % N < o.n;
+    if (o.k === 'ring') { o.done = 1; boost = 2.5; PP.sfx('power'); PP.shake(3); continue; }
+    if (!inside) continue;
+    o.done = 1;
+    if (o.k === 'orb') { orbs++; PP.sfx('coin'); }
+    else if (inv <= 0) { shields--; inv = 1.2; PP.sfx('hit'); PP.shake(8); speed *= .6; if (shields < 0) { shields = 0; state = 'over'; over = 1; score = Math.floor(dist) + orbs * 25; nb = score > best.best; if (nb) { best.best = score; PP.save('warp-tube', best); } PP.sfx('lose'); } }
+  }
+  obs = obs.filter(o => o.z - dist > PZ - 1);
+  if (Math.random() < dt * 4) PP.tone({ f: 80 + speed * 6, d: .1, w: 'triangle', v: .02 });
+}
+let score = 0, nb = false;
+function pt(a, r, z) { const s = F / z; return [W / 2 + Math.cos(a) * r * s, H / 2 - 20 + Math.sin(a) * r * s * .9]; }
+const view = i => i / N * TAU - ang + Math.PI / 2;
+function quad(a1, a2, r1, r2, z1, z2, c) { const p = [pt(a1, r1, z1), pt(a2, r1, z1), pt(a2, r2, z2), pt(a1, r2, z2)]; g.fillStyle = c; g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < 4; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); g.fill(); }
+function draw() {
+  const Z = ZONES[zone];
+  g.fillStyle = Z.b; g.fillRect(0, 0, W, H);
+  /* tube, far to near */
+  const step = 1, off = dist % (step * 2);
+  for (let z = FAR; z > -1.5; z -= step) {
+    let za = z - off, zb = za + step; if (zb < .35) continue; za = Math.max(.35, za);
+    const band = Math.floor((dist + za) / step) % 2, fade = Math.min(1, 1.6 - za / FAR);
+    g.globalAlpha = Math.max(0, fade);
+    for (let i = 0; i < N; i++) { const a1 = view(i), a2 = view(i + 1); quad(a1, a2, 1, 1, zb, za, (i + band) % 2 ? Z.a : Z.b); }
+    for (let i = 0; i < N; i += 2) { const a = view(i); const p1 = pt(a, 1, za), p2 = pt(a, 1, zb); g.strokeStyle = Z.line; g.lineWidth = 1; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+  for (const s of stars) { const p = pt(s.a, s.r * .8, s.z); PP.rect(p[0], p[1], s.z < 6 ? 2 : 1, 1, '#ffffff99'); }
+  /* objects far to near */
+  const list = obs.filter(o => !o.done || o.k === 'wall').map(o => ({ o, z: o.z - dist })).filter(x => x.z > .6 && x.z < FAR).sort((a, b) => b.z - a.z);
+  for (const { o, z } of list) {
+    if (o.k === 'wall') { const s0 = Math.floor(o.s); for (let i = 0; i < o.n; i++) { const a1 = view(s0 + i), a2 = view(s0 + i + 1); quad(a1, a2, .62, .62, z + .5, z, Z.wall2); quad(a1, a2, 1, .62, z, z, Z.wall); } }
+    else if (o.k === 'orb') { if (o.done) continue; const a = view(o.s + .5), p = pt(a, .8, z), r = Math.max(1, 6 / z * 2.2); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.fillRect(p[0] - r / 3, p[1] - r / 3, Math.max(1, r / 2), Math.max(1, r / 2)); }
+    else if (o.k === 'ring') { if (o.done) continue; g.strokeStyle = '#5fffb0'; g.lineWidth = Math.max(1, 3 / z * 3); g.beginPath(); for (let i = 0; i <= N; i++) { const p = pt(view(i), .9, z); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke(); }
+  }
+  /* ship */
+  if (state !== 'title') { const p = pt(Math.PI / 2, .78, PZ); if (!(inv > 0 && Math.sin(PP.time * 30) > 0)) { g.save(); g.translate(Math.round(p[0]), Math.round(p[1])); g.rotate(-av * .04); g.drawImage(SHIP, -16, -10); g.restore(); }
+    if (state === 'play') for (let i = 0; i < 3; i++) PP.rect(p[0] - 6 + i * 6 + PP.rnd(-1, 1), p[1] + 6 + PP.rnd(0, 4), 2, 2, boost > 0 ? '#5fffb0' : '#ff4fd8'); }
+  if (boost > 0) { for (let i = 0; i < 8; i++) { const a = PP.rnd(TAU), p1 = pt(a, .95, 2), p2 = pt(a, .95, 1); g.strokeStyle = '#ffffff88'; g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke(); } }
+  PP.drawParts();
+  if (state === 'title') { PP.text('WARP', W / 2, 40, { a: 'c', c: '#ff4fd8', s: 4, sh: '#000' }); PP.text('TUBE', W / 2, 74, { a: 'c', c: '#7fe3ff', s: 4, sh: '#000' }); if (Math.sin(PP.time * 5) > -.3) PP.text(PP.isTouch ? 'TAP TO LAUNCH' : 'PRESS SPACE TO LAUNCH', W / 2, 120, { a: 'c', c: '#fff', sh: '#000' }); if (best.best) PP.text('BEST ' + best.best, W / 2, 134, { a: 'c', c: '#ffd23f', sh: '#000' }); PP.text(PP.isTouch ? 'TAP LEFT OR RIGHT SIDE TO SPIN' : '←→ SPIN AROUND THE TUBE', W / 2, 170, { a: 'c', c: '#fff', sh: '#000' }); return; }
+  /* hud */
+  PP.text(Math.floor(dist) + '', 6, 6, { c: '#fff', s: 2, sh: '#000' }); PP.text('WARP ' + (speed / 9).toFixed(1) + 'X', 6, 24, { c: boost > 0 ? '#5fffb0' : '#7fe3ff', sh: '#000' });
+  for (let i = 0; i < 3; i++) { const on = i < shields; g.fillStyle = on ? '#7fe3ff' : '#333'; g.beginPath(); g.moveTo(W - 12 - i * 14, 6); g.lineTo(W - 6 - i * 14, 9); g.lineTo(W - 7 - i * 14, 16); g.lineTo(W - 12 - i * 14, 19); g.lineTo(W - 17 - i * 14, 16); g.lineTo(W - 18 - i * 14, 9); g.fill(); }
+  PP.text('ORBS ' + orbs, W - 6, 24, { a: 'r', c: '#ffd23f', sh: '#000' });
+  if (zoneMsg > 0) PP.text(Z.n, W / 2, 50, { a: 'c', c: Z.wall, s: 2, sh: '#000' });
+  if (state === 'over') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text('SHIP DOWN!', W / 2, 46, { a: 'c', c: '#ff4fd8', s: 3, sh: '#000' }); PP.text('DISTANCE ' + Math.floor(dist) + '   ORBS ' + orbs, W / 2, 88, { a: 'c', c: '#fff' }); PP.text('SCORE ' + score, W / 2, 104, { a: 'c', c: '#ffd23f', s: 2 }); PP.text(nb ? 'NEW BEST!' : 'BEST ' + best.best, W / 2, 128, { a: 'c', c: nb ? '#5fffb0' : '#7fe3ff' }); if (over <= 0 && Math.sin(PP.time * 5) > -.3) PP.text(PP.isTouch ? 'TAP TO FLY AGAIN' : 'PRESS SPACE TO FLY AGAIN', W / 2, 160, { a: 'c', c: '#fff' }); }
+}
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
