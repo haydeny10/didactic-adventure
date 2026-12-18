@@ -264,7 +264,7 @@ const IDLE = (() => {
   const tabBuild = () => {
     PP.rect(0, PANEL_Y, W, 14, '#3a2a1a');
     if (PP.button('BUY ' + (buyN === 0 ? 'MAX' : 'X' + buyN), 3, PANEL_Y + 1, 58, 12, { fill: '#9fd3ff', hover: '#c3e4ff', dark: '#5fa8e0' })) buyN = buyN === 1 ? 10 : buyN === 10 ? 0 : 1;
-    PP.text(PP.fmt(I.rate()) + ' /SEC', W - 6, PANEL_Y + 4, { a: 'r', c: '#ffd23f' });
+    PP.text(PP.fmt(I.rate()) + ' ' + (cfg.unit || '/SEC'), W - 6, PANEL_Y + 4, { a: 'r', c: '#ffd23f' });
     const rows = [];
     let lockShown = false;
     cfg.gens.forEach((g, i) => {
@@ -272,7 +272,7 @@ const IDLE = (() => {
       if (!vis) { if (!lockShown) { rows.push({ title: '???', sub: 'Keep building to unlock', locked: true }); lockShown = true; } return; }
       if (g.need && !g.need(S)) { rows.push({ icon: g.icon, title: g.name, sub: g.needText || 'Locked', locked: true }); return; }
       const n = buyN === 0 ? Math.max(1, I.maxBuy(g)) : buyN, c = I.cost(g, n), nm = I.nextMile(g);
-      rows.push({ icon: g.icon, title: g.name + '  ' + I.owned(g.id), sub: g.rate ? '+' + PP.fmt(g.rate * I.genMult(g) * I.allMult()) + '/s each' : (g.desc || ''), sub2: nm ? 'x2 at ' + nm : 'MAX', bar: nm ? I.owned(g.id) / nm : 1,
+      rows.push({ icon: g.icon, title: g.name + '  ' + I.owned(g.id), sub: g.rate ? '+' + PP.fmt(g.rate * I.genMult(g) * I.allMult()) + ' ' + (cfg.unit || '/s') + ' each' : (g.desc || ''), sub2: nm ? 'x2 at ' + nm : 'MAX', bar: nm ? I.owned(g.id) / nm : 1,
         btn: (n > 1 ? 'X' + n + ' ' : '') + PP.fmt(c), dis: S.c < c, act: () => { if (I.spend(c)) { S.g[g.id] = I.owned(g.id) + n; PP.sfx('coin'); if (cfg.onBuy) cfg.onBuy(g, n, S); if (MILES.includes(I.owned(g.id))) I.toast(g.name + ' output x2!', '#ffd23f'); } } });
     });
     I.list('build', rows, 15);
@@ -309,18 +309,18 @@ const IDLE = (() => {
   };
   /* ---------- main ---------- */
   I.start = (c) => {
-    cfg = c; PP.screen(W, H, c.bg || '#1b120c');
+    cfg = c; I.cfg = c; PP.screen(W, H, c.bg || '#1b120c');
     S = PP.load(c.key, deflt()); S.x = Object.assign(JSON.parse(JSON.stringify(c.state || {})), S.x || {});
     const tabs = [{ n: c.buildName || 'BUILD', f: tabBuild }, { n: 'UPGRADE', f: tabUps }].concat(c.tabs || []).concat([{ n: 'GOALS', f: tabGoals }, { n: 'MORE', f: tabMore }]);
     I.tabs = tabs;
     if (c.init) c.init(S);
     const away = Math.min((Date.now() - S.last) / 1000, (c.offlineCap || 8) * 3600);
-    if (away > 60 && I.rate() > 0) { const v = I.rate() * away * (c.offlinePct || 1); setTimeout(() => I.modal('Welcome back!', ['While you were away for', Math.floor(away / 3600) + 'h ' + Math.floor(away / 60 % 60) + 'm, you earned', PP.fmt(v) + ' ' + c.cur + '.'], [{ t: 'COLLECT', f: () => { I.earn(v); PP.sfx('coin'); } }]), 50); }
+    if (away > 60 && I.rate() > 0 && (!c.offline || c.offline(S, away) > 0)) { const v = c.offline ? c.offline(S, away) : I.rate() * away * (c.offlinePct || 1); setTimeout(() => I.modal('Welcome back!', ['While you were away for', Math.floor(away / 3600) + 'h ' + Math.floor(away / 60 % 60) + 'm, you earned', PP.fmt(v) + ' ' + c.cur + '.'], [{ t: 'COLLECT', f: () => { I.earn(v); PP.sfx('coin'); } }]), 50); }
     else if (!S.tot && c.intro) setTimeout(() => I.modal(c.title, c.intro, [{ t: "LET'S GO" }]), 50);
     addEventListener('pagehide', I.save); document.addEventListener('visibilitychange', () => { if (document.hidden) I.save(); });
     PP.loop(dt => {
       if (modal) { return; }
-      S.t += dt; const r = I.rate(); if (r) I.earn(r * dt);
+      S.t += dt; const r = I.rate(); if (r && c.autoEarn !== false) I.earn(r * dt);
       if (c.update) c.update(dt, S);
       saveT += dt; if (saveT > 5) { saveT = 0; I.save(); }
       toasts.forEach(t => t.life -= dt); toasts = toasts.filter(t => t.life > 0);
@@ -335,7 +335,7 @@ const IDLE = (() => {
       PP.rect(0, 0, W, TOP, c.barColor || '#5a3a1e'); PP.rect(0, TOP - 2, W, 2, '#2b1d14');
       if (c.curIcon) g.drawImage(c.curIcon, 5, 5);
       PP.text(PP.fmt(S.c), 26, 4, { s: 2, c: c.color || '#ffd23f', sh: '#2b1d14' });
-      PP.text(PP.fmt(I.rate()) + ' ' + c.cur + ' / sec', 26, 18, { c: '#f4e4c1' });
+      PP.text(PP.fmt(I.rate()) + ' ' + (c.rateLabel || c.cur + ' / sec'), 26, 18, { c: '#f4e4c1' });
       if (PP.button(PP.muted ? '×' : '♪', W - 20, 5, 16, 15, { fill: '#e9d9b6' })) PP.toggleMute();
       if (c.topExtra) c.topExtra(g, S);
       /* toasts */

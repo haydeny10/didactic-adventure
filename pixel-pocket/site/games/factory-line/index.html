@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Factory Line by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1d1a26">
+<title>Factory Line</title>
+<meta name="claude:search" content="Factory Line is a pixel-art idle factory game. Tap crates on the conveyor belt, build machines from a toy press to a robot arm and a rocket works, fill contracts for big rewards, speed up the belt and grow a tiny workshop into a giant factory.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Pixel Pocket idle kit: shared screens for the idle games (portrait 240x400).
+   A game calls IDLE.start(cfg). See the comments on cfg fields below. */
+const IDLE = (() => {
+  const I = {}; const W = 240, H = 400;
+  const TOP = 26, SCENE_H = 164, TAB_Y = TOP + SCENE_H, PANEL_Y = TAB_Y + 17, PANEL_H = H - PANEL_Y;
+  I.W = W; I.H = H; I.TOP = TOP; I.SCENE_H = SCENE_H; I.PANEL_Y = PANEL_Y; I.PANEL_H = PANEL_H;
+  let cfg, S, tab = 0, scroll = {}, drag = null, modal = null, toasts = [], buyN = 1, saveT = 0;
+  const MILES = [10, 25, 50, 100, 150, 200, 300, 400, 500, 750, 1000];
+  I.S = () => S;
+  const deflt = () => ({ c: 0, tot: 0, life: 0, g: {}, u: {}, goal: 0, pp: 0, last: Date.now(), t: 0, taps: 0, resets: 0, x: JSON.parse(JSON.stringify(cfg.state || {})) });
+  /* ---------- economy ---------- */
+  I.owned = id => S.g[id] || 0;
+  I.has = id => !!S.u[id];
+  I.gen = id => cfg.gens.find(g => g.id === id);
+  I.cost = (g, n = 1) => { const o = I.owned(g.id), r = g.grow || 1.15; return g.cost * Math.pow(r, o) * (Math.pow(r, n) - 1) / (r - 1) * (cfg.costMult ? cfg.costMult(g, S) : 1); };
+  I.maxBuy = g => { let n = 0; while (n < 1000 && I.cost(g, n + 1) <= S.c) n++; return n; };
+  I.mile = g => { let m = 1; for (const t of MILES) if (I.owned(g.id) >= t) m *= 2; return m; };
+  I.nextMile = g => MILES.find(t => t > I.owned(g.id));
+  I.genMult = g => { let m = I.mile(g); for (const u of cfg.ups) if (S.u[u.id] && u.gen === g.id) m *= u.x || 2; if (cfg.genMult) m *= cfg.genMult(g, S); return m; };
+  I.allMult = () => { let m = 1 + S.pp * ((cfg.pres && cfg.pres.per) || .1); for (const u of cfg.ups) if (S.u[u.id] && u.all) m *= u.all; if (cfg.mult) m *= cfg.mult(S); return m; };
+  I.genRate = g => (g.rate || 0) * I.owned(g.id) * I.genMult(g) * I.allMult();
+  I.rate = () => cfg.gens.reduce((a, g) => a + I.genRate(g), 0);
+  I.tapValue = () => { let v = cfg.tap ? cfg.tap(S) : 1; for (const u of cfg.ups) if (S.u[u.id] && u.tap) v *= u.tap; let pct = 0; for (const u of cfg.ups) if (S.u[u.id] && u.tapPct) pct += u.tapPct; return (v + I.rate() * pct) * (cfg.tapAll === false ? 1 : I.allMult()); };
+  I.earn = (v, x, y) => { S.c += v; S.tot += v; S.life += v; if (x !== undefined) P_float('+' + PP.fmt(v), x, y, cfg.color || '#ffd23f'); };
+  const P_float = (s, x, y, c) => PP.floatText(s, x, y, c);
+  I.spend = v => { if (S.c < v) return false; S.c -= v; return true; };
+  I.toast = (t, c) => { toasts.push({ t, c: c || '#fff', life: 3 }); };
+  I.modal = (title, lines, btns) => { modal = { title, lines, btns: btns || [{ t: 'OK' }] }; };
+  I.save = () => { S.last = Date.now(); PP.save(cfg.key, S); };
+  I.icon = (spr, x, y) => { if (spr) PP.x.drawImage(spr, Math.round(x), Math.round(y)); };
+  /* ---------- lists ---------- */
+  /* rows: [{icon, title, sub, sub2, btn, dis, act, hi}]  drawn in the panel below an optional header height */
+  I.list = (key, rows, top = 0, rowH = 32) => {
+    const y0 = PANEL_Y + top, h = PANEL_H - top, total = rows.length * rowH, max = Math.max(0, total - h + 4);
+    scroll[key] = PP.clamp(scroll[key] || 0, 0, max);
+    const g = PP.x; g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip();
+    rows.forEach((r, i) => {
+      const y = y0 + 2 + i * rowH - scroll[key]; if (y > H || y + rowH < y0) return;
+      PP.box(3, y, W - 6, rowH - 3, r.hi ? '#fff3c4' : (cfg.rowColor || '#f4ead2'), '#3a2a1a');
+      if (r.icon) { PP.box(6, y + 3, 24, 23, cfg.iconBg || '#d9c9a3', '#3a2a1a'); I.icon(r.icon, 6 + (24 - r.icon.width) / 2, y + 3 + (23 - r.icon.height) / 2); }
+      const tx = r.icon ? 34 : 8;
+      PP.text(r.title, tx, y + 4, { c: '#2b1d14' });
+      if (r.sub) PP.text(r.sub, tx, y + 13, { c: '#6b5536' });
+      if (r.bar !== undefined) { PP.rect(tx, y + 23, 50, 3, '#bfae88'); PP.rect(tx, y + 23, 50 * PP.clamp(r.bar, 0, 1), 3, r.barc || '#3f7a35'); }
+      if (r.sub2) PP.text(r.sub2, tx + (r.bar !== undefined ? 54 : 0), y + 21, { c: r.sub2c || '#3f7a35' });
+      if (r.btn) {
+        const bw = r.bw || 62, bx = W - 6 - bw - 2, by = y + 4, bh = rowH - 11;
+        const press = PP.ptr.down && PP.inRect(PP.ptr, bx, by, bw, bh) && !(drag && drag.moved);
+        PP.box(bx, by + (press ? 1 : 0), bw, bh, r.dis ? '#b9ad94' : press ? '#d99a00' : (r.btnc || '#ffc22b'), '#3a2a1a', r.dis ? null : 'rgba(255,255,255,.5)');
+        const ls = String(r.btn).split('\n');
+        ls.forEach((l, j) => PP.text(l, bx + bw / 2, by + (press ? 1 : 0) + bh / 2 - ls.length * 4.5 + 1 + j * 9, { a: 'c', c: r.dis ? '#7a6f5a' : '#2a1a00' }));
+        if (PP.ptr.up && !(drag && drag.moved) && PP.inRect(PP.ptr, bx, by, bw, bh) && drag && drag.key === key) { if (r.dis) PP.sfx('tick'); else { r.act && r.act(); } }
+      } else if (r.act && PP.ptr.up && !(drag && drag.moved) && PP.inRect(PP.ptr, 3, y, W - 6, rowH - 3) && drag && drag.key === key) r.act();
+    });
+    g.restore();
+    if (max > 0) { const sh = h * h / (total + 4); PP.rect(W - 3, y0 + (h - sh) * (scroll[key] / max), 2, sh, 'rgba(0,0,0,.35)'); }
+    if (PP.ptr.hit && PP.inRect(PP.ptr, 0, y0, W, h)) drag = { key, y: PP.ptr.y, s: scroll[key], moved: false };
+    if (drag && drag.key === key && PP.ptr.down) { const dy = PP.ptr.y - drag.y; if (Math.abs(dy) > 4) drag.moved = true; if (drag.moved) scroll[key] = drag.s - dy; }
+  };
+  addEventListener('wheel', e => { const k = curKey(); if (k) scroll[k] = (scroll[k] || 0) + e.deltaY * .3; }, { passive: true });
+  let lastKey = null; const curKey = () => lastKey;
+  /* ---------- standard tabs ---------- */
+  const tabBuild = () => {
+    PP.rect(0, PANEL_Y, W, 14, '#3a2a1a');
+    if (PP.button('BUY ' + (buyN === 0 ? 'MAX' : 'X' + buyN), 3, PANEL_Y + 1, 58, 12, { fill: '#9fd3ff', hover: '#c3e4ff', dark: '#5fa8e0' })) buyN = buyN === 1 ? 10 : buyN === 10 ? 0 : 1;
+    PP.text(PP.fmt(I.rate()) + ' ' + (cfg.unit || '/SEC'), W - 6, PANEL_Y + 4, { a: 'r', c: '#ffd23f' });
+    const rows = [];
+    let lockShown = false;
+    cfg.gens.forEach((g, i) => {
+      const vis = i === 0 || I.owned(g.id) || I.owned(cfg.gens[i - 1].id) || S.tot >= g.cost * .5;
+      if (!vis) { if (!lockShown) { rows.push({ title: '???', sub: 'Keep building to unlock', locked: true }); lockShown = true; } return; }
+      if (g.need && !g.need(S)) { rows.push({ icon: g.icon, title: g.name, sub: g.needText || 'Locked', locked: true }); return; }
+      const n = buyN === 0 ? Math.max(1, I.maxBuy(g)) : buyN, c = I.cost(g, n), nm = I.nextMile(g);
+      rows.push({ icon: g.icon, title: g.name + '  ' + I.owned(g.id), sub: g.rate ? '+' + PP.fmt(g.rate * I.genMult(g) * I.allMult()) + ' ' + (cfg.unit || '/s') + ' each' : (g.desc || ''), sub2: nm ? 'x2 at ' + nm : 'MAX', bar: nm ? I.owned(g.id) / nm : 1,
+        btn: (n > 1 ? 'X' + n + ' ' : '') + PP.fmt(c), dis: S.c < c, act: () => { if (I.spend(c)) { S.g[g.id] = I.owned(g.id) + n; PP.sfx('coin'); if (cfg.onBuy) cfg.onBuy(g, n, S); if (MILES.includes(I.owned(g.id))) I.toast(g.name + ' output x2!', '#ffd23f'); } } });
+    });
+    I.list('build', rows, 15);
+  };
+  const tabUps = () => {
+    const av = cfg.ups.filter(u => !S.u[u.id] && (!u.req || u.req(S))).sort((a, b) => a.cost - b.cost).slice(0, 12);
+    const rows = av.map(u => ({ icon: u.icon || (u.gen && I.gen(u.gen).icon) || cfg.upIcon, title: u.name, sub: u.desc, btn: PP.fmt(u.cost), dis: S.c < u.cost, act: () => { if (I.spend(u.cost)) { S.u[u.id] = 1; PP.sfx('power'); I.toast(u.name + '!', '#9fe870'); if (u.on) u.on(S); } } }));
+    if (!rows.length) rows.push({ title: 'No upgrades right now', sub: 'Build more to unlock some.' });
+    const done = Object.keys(S.u).length; PP.rect(0, PANEL_Y, W, 14, '#3a2a1a'); PP.text('UPGRADES OWNED: ' + done, 6, PANEL_Y + 4, { c: '#ffd23f' });
+    I.list('ups', rows, 15);
+  };
+  const tabGoals = () => {
+    const goals = cfg.goals || []; const rows = [];
+    PP.rect(0, PANEL_Y, W, 14, '#3a2a1a'); PP.text('GOALS DONE: ' + S.goal + '/' + goals.length, 6, PANEL_Y + 4, { c: '#ffd23f' });
+    for (let i = S.goal; i < Math.min(goals.length, S.goal + 4); i++) {
+      const gl = goals[i], ok = i === S.goal && gl.test(S), rw = typeof gl.r === 'function' ? gl.r(S) : gl.r;
+      rows.push({ icon: cfg.goalIcon, title: gl.t, sub: 'Reward: ' + (gl.rt || PP.fmt(rw) + ' ' + cfg.cur), hi: ok, btn: i === S.goal ? (ok ? 'CLAIM' : '...') : '', dis: !ok, act: () => { if (i === S.goal && gl.test(S)) { if (gl.give) gl.give(S); else I.earn(rw); S.goal++; PP.sfx('win'); I.toast('Goal complete!', '#9fe870'); } } });
+    }
+    if (S.goal >= goals.length) rows.push({ title: 'All goals done!', sub: 'You are a true master.' });
+    I.list('goals', rows, 15);
+  };
+  const tabMore = () => {
+    const pr = cfg.pres, rows = [];
+    if (pr) {
+      const gain = pr.gain(S);
+      rows.push({ icon: pr.icon, title: pr.name, sub: 'Have ' + S.pp + ' ' + pr.cur + ': +' + Math.round(S.pp * (pr.per || .1) * 100) + '% to all', sub2: gain > 0 ? 'Reset now for +' + gain + ' ' + pr.cur : 'Earn ' + PP.fmt(pr.min) + ' this run to unlock', btn: gain > 0 ? pr.btn : 'LOCKED', dis: gain <= 0, bw: 70,
+        act: () => I.modal(pr.name + '?', ['You will start over with', 'nothing built, but keep', gain + ' new ' + pr.cur + ' (+' + Math.round(gain * (pr.per || .1) * 100) + '% to all).'], [{ t: 'YES', f: () => { const keep = { pp: S.pp + gain, life: S.life, resets: S.resets + 1, t: S.t, taps: S.taps, goal: S.goal }; const x = cfg.keepX ? cfg.keepX(S) : {}; S = Object.assign(deflt(), keep); Object.assign(S.x, x); PP.sfx('win'); PP.shake(4); if (cfg.onReset) cfg.onReset(S); I.save(); } }, { t: 'NO' }]) });
+    }
+    rows.push({ title: 'Sound: ' + (PP.muted ? 'OFF' : 'ON'), sub: 'Press M to switch', btn: PP.muted ? 'TURN ON' : 'TURN OFF', act: () => PP.toggleMute() });
+    rows.push({ title: 'Earned in total', sub: PP.fmt(S.life) + ' ' + cfg.cur });
+    rows.push({ title: 'Time played', sub: Math.floor(S.t / 3600) + 'h ' + Math.floor(S.t / 60 % 60) + 'm  - ' + S.taps + ' taps' });
+    rows.push({ title: 'Start over', sub: 'Wipe this save for good', btn: 'RESET', btnc: '#ff8a7a', act: () => I.modal('Wipe your save?', ['Everything will be lost,', 'including ' + (pr ? pr.cur : 'progress') + '.'], [{ t: 'WIPE', f: () => { S = deflt(); if (cfg.onReset) cfg.onReset(S); I.save(); } }, { t: 'KEEP' }]) });
+    I.list('more', rows, 0);
+  };
+  /* ---------- main ---------- */
+  I.start = (c) => {
+    cfg = c; I.cfg = c; PP.screen(W, H, c.bg || '#1b120c');
+    S = PP.load(c.key, deflt()); S.x = Object.assign(JSON.parse(JSON.stringify(c.state || {})), S.x || {});
+    const tabs = [{ n: c.buildName || 'BUILD', f: tabBuild }, { n: 'UPGRADE', f: tabUps }].concat(c.tabs || []).concat([{ n: 'GOALS', f: tabGoals }, { n: 'MORE', f: tabMore }]);
+    I.tabs = tabs;
+    if (c.init) c.init(S);
+    const away = Math.min((Date.now() - S.last) / 1000, (c.offlineCap || 8) * 3600);
+    if (away > 60 && I.rate() > 0 && (!c.offline || c.offline(S, away) > 0)) { const v = c.offline ? c.offline(S, away) : I.rate() * away * (c.offlinePct || 1); setTimeout(() => I.modal('Welcome back!', ['While you were away for', Math.floor(away / 3600) + 'h ' + Math.floor(away / 60 % 60) + 'm, you earned', PP.fmt(v) + ' ' + c.cur + '.'], [{ t: 'COLLECT', f: () => { I.earn(v); PP.sfx('coin'); } }]), 50); }
+    else if (!S.tot && c.intro) setTimeout(() => I.modal(c.title, c.intro, [{ t: "LET'S GO" }]), 50);
+    addEventListener('pagehide', I.save); document.addEventListener('visibilitychange', () => { if (document.hidden) I.save(); });
+    PP.loop(dt => {
+      if (modal) { return; }
+      S.t += dt; const r = I.rate(); if (r && c.autoEarn !== false) I.earn(r * dt);
+      if (c.update) c.update(dt, S);
+      saveT += dt; if (saveT > 5) { saveT = 0; I.save(); }
+      toasts.forEach(t => t.life -= dt); toasts = toasts.filter(t => t.life > 0);
+    }, () => {
+      const g = PP.x;
+      /* scene */
+      g.save(); g.beginPath(); g.rect(0, TOP, W, SCENE_H); g.clip(); g.translate(0, TOP);
+      c.scene(g, W, SCENE_H, S);
+      g.restore();
+      if (!modal && PP.ptr.hit && PP.inRect(PP.ptr, 0, TOP, W, SCENE_H)) { S.taps++; c.tapScene(PP.ptr.x, PP.ptr.y - TOP, S); }
+      /* top bar */
+      PP.rect(0, 0, W, TOP, c.barColor || '#5a3a1e'); PP.rect(0, TOP - 2, W, 2, '#2b1d14');
+      if (c.curIcon) g.drawImage(c.curIcon, 5, 5);
+      PP.text(PP.fmt(S.c), 26, 4, { s: 2, c: c.color || '#ffd23f', sh: '#2b1d14' });
+      PP.text(PP.fmt(I.rate()) + ' ' + (c.rateLabel || c.cur + ' / sec'), 26, 18, { c: '#f4e4c1' });
+      if (PP.button(PP.muted ? '×' : '♪', W - 20, 5, 16, 15, { fill: '#e9d9b6' })) PP.toggleMute();
+      if (c.topExtra) c.topExtra(g, S);
+      /* toasts */
+      toasts.slice(-2).forEach((t, i) => { const w = PP.tw(t.t) + 10, y = TOP + SCENE_H - 16 - i * 14; g.globalAlpha = Math.min(1, t.life * 2); PP.box((W - w) / 2, y, w, 12, '#2b1d14', '#000'); PP.text(t.t, W / 2, y + 3, { a: 'c', c: t.c }); g.globalAlpha = 1; });
+      PP.drawParts();
+      /* tabs */
+      PP.rect(0, TAB_Y, W, H - TAB_Y, c.panelColor || '#7a5230');
+      const tw = W / tabs.length;
+      tabs.forEach((t, i) => {
+        const x = Math.round(i * tw), on = i === tab, badge = t.badge ? t.badge(S) : (t.n === 'UPGRADE' ? cfg.ups.some(u => !S.u[u.id] && (!u.req || u.req(S)) && S.c >= u.cost) : t.n === 'GOALS' ? (cfg.goals && cfg.goals[S.goal] && cfg.goals[S.goal].test(S)) : false);
+        PP.rect(x, TAB_Y, Math.round(tw) - 1, 16, on ? (c.panelColor || '#7a5230') : '#3a2a1a');
+        PP.text(t.n.slice(0, Math.floor((tw - 4) / 6)), x + tw / 2, TAB_Y + 5, { a: 'c', c: on ? '#ffd23f' : '#c9b48a' });
+        if (badge) PP.rect(x + tw - 6, TAB_Y + 2, 3, 3, '#ff4d4d');
+        if (!modal && PP.tapped(x, TAB_Y, tw, 16)) { tab = i; PP.sfx('click'); }
+      });
+      if (!modal) { lastKey = ['build', 'ups', 'goals', 'more'][tab] || tabs[tab].n; tabs[tab].f(); } else { const h = PP.ptr.hit, u = PP.ptr.up, d = PP.ptr.down; PP.ptr.hit = PP.ptr.up = PP.ptr.down = false; tabs[tab].f(); PP.ptr.hit = h; PP.ptr.up = u; PP.ptr.down = d; }
+      /* modal */
+      if (modal) {
+        g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, W, H);
+        const lines = modal.lines.flatMap(l => PP.wrap(l, 190)), h = 50 + lines.length * 10, y = (H - h) / 2;
+        PP.box(16, y, W - 32, h, '#f4ead2', '#000', '#fff'); PP.rect(17, y + 1, W - 34, 16, c.barColor || '#5a3a1e');
+        PP.text(modal.title, W / 2, y + 5, { a: 'c', c: '#ffd23f' });
+        lines.forEach((l, i) => PP.text(l, W / 2, y + 24 + i * 10, { a: 'c', c: '#2b1d14' }));
+        const bw = 70, n = modal.btns.length, bx0 = W / 2 - (n * bw + (n - 1) * 8) / 2;
+        modal.btns.forEach((b, i) => { if (PP.button(b.t, bx0 + i * (bw + 8), y + h - 22, bw, 16)) { const m = modal; modal = null; drag = null; if (b.f) b.f(); } });
+      }
+      if (PP.ptr.up) drag = null;
+    });
+  };
+  return I;
+})();
+
+/* Factory Line - an original Pixel Pocket idle factory game */
+const pal = { k: '#1d1a26', w: '#fff', y: '#ffd23f', Y: '#c99a1e', o: '#ff9a3c', r: '#e0503a', e: '#5fd35f', E: '#2e8a3a', b: '#3f7ad9', B: '#22488a', g: '#9e9e9e', G: '#5a5a66', c: '#7fe3ff', p: '#c98cff', s: '#c9925a', S: '#8a5a2e', n: '#f2c7a1' };
+const S8 = rows => PP.sprite(rows, pal, 2);
+const ICON = {
+  gear: S8(['...yy...', '.y.yy.y.', '..yyyy..', 'yyy..yyy', 'yyy..yyy', '..yyyy..', '.y.yy.y.', '...yy...']),
+  press: S8(['gggggggg', '...gg...', '...gg...', '..GGGG..', '........', '.rrrrrr.', 'GGGGGGGG', 'G......G']),
+  saw: S8(['...gg...', '.g.gg.g.', '..gGGg..', 'ggG..Ggg', '..gGGg..', '.g.gg.g.', '...gg...', '........']),
+  paint: S8(['..rr....', '..rr....', '.GGGG...', '.GbbGGG.', '.GbbG.G.', '.GGGG...', '..GG....', '........']),
+  weld: S8(['........', '.GG.....', '.GGGg...', '..GGy...', '....yoy.', '....oyo.', '.....y..', '........']),
+  arm: S8(['....GGG.', '...G..G.', '..G...y.', '.G......', 'GGG.....', 'GGG.....', 'GGGG....', '........']),
+  chip: S8(['.g.g.g..', 'EEEEEEE.', 'gEcEEEEg', 'EEEcEEE.', 'gEEEcEEg', 'EEEEEEE.', '.g.g.g..', '........']),
+  oven: S8(['GGGGGGGG', 'GooooooG', 'GoyyyyoG', 'GooooooG', 'GGGGGGGG', 'G.g..g.G', 'GGGGGGGG', '........']),
+  robot: S8(['..cccc..', '.cwccwc.', '.cccccc.', '..gggg..', 'gggggggg', 'g.gggg.g', '..g..g..', '..g..g..']),
+  rocket: S8(['...ww...', '..wwww..', '..wbbw..', '..wwww..', '.rwwwwr.', 'rr.ww.rr', '...oo...', '...y....']),
+  crate: S8(['ssssssss', 'sSssssSs', 'ssSssSss', 'sssSSsss', 'sssSSsss', 'ssSssSss', 'sSssssSs', 'ssssssss']),
+  clip: S8(['.GGGGG..', 'Gwwwwwg.', 'Gwbbbwg.', 'Gwwwwwg.', 'Gwbbwwg.', 'Gwwwwwg.', '.GGGGG..', '........']),
+  belt: S8(['........', 'GGGGGGGG', 'gGgGgGgG', 'GGGGGGGG', '.G....G.', '.G....G.', '........', '........']),
+};
+const gens = [
+  ['press', 'Toy Press', 15, .3, ICON.press], ['saw', 'Wood Saw', 110, 1.6, ICON.saw], ['paint', 'Paint Booth', 1200, 9, ICON.paint], ['weld', 'Welder', 13000, 50, ICON.weld], ['arm', 'Robot Arm', 140000, 270, ICON.arm],
+  ['chip', 'Chip Maker', 1.5e6, 1450, ICON.chip], ['oven', 'Kiln', 2e7, 7900, ICON.oven], ['robot', 'Robot Line', 3.3e8, 44000, ICON.robot], ['rocket', 'Rocket Works', 5.1e9, 260000, ICON.rocket], ['mega', 'Mega Plant', 7.5e10, 1.6e6, ICON.gear]
+].map(([id, name, cost, rate, icon]) => ({ id, name, cost, rate, icon }));
+const ITEMS = [['press', '#e0503a'], ['saw', '#c9925a'], ['paint', '#3f7ad9'], ['weld', '#ffd23f'], ['arm', '#9e9e9e'], ['chip', '#5fd35f'], ['oven', '#ff9a3c'], ['robot', '#7fe3ff'], ['rocket', '#fff'], ['mega', '#c98cff']];
+const ups = [];
+const UN = { press: ['Oiled Gears', 'Steel Dies', 'Turbo Press'], saw: ['Sharp Blades', 'Laser Guides', 'Diamond Saw'], paint: ['Bright Paint', 'Spray Bots', 'Rainbow Mix'], weld: ['Hot Tips', 'Clean Seams', 'Plasma Torch'], arm: ['Grippers', 'Extra Joints', 'Arm Swarm'], chip: ['Clean Room', 'Tiny Wires', 'Quantum Chips'], oven: ['Fire Bricks', 'Hot Air', 'Star Kiln'], robot: ['Bolts', 'Smart Code', 'Robot Pals'], rocket: ['Fins', 'Big Boosters', 'Moon Fuel'], mega: ['Night Shift', 'Mega Belts', 'World Plant'] };
+gens.forEach(g => UN[g.id].forEach((n, i) => { const need = [10, 25, 50][i]; ups.push({ id: g.id + i, name: n, desc: g.name + ' x2', gen: g.id, x: 2, cost: g.cost * [12, 60, 400][i] * Math.pow(1.15, need), req: S => IDLE.owned(g.id) >= need }); }));
+[['Work Gloves', 50, 2], ['Crate Hook', 600, 2], ['Magnet Hand', 8000, 2], ['Power Glove', 120000, 3], ['Golden Gloves', 3e6, 3]].forEach(([n, c, x], i) => ups.push({ id: 'tap' + i, name: n, desc: 'Crate taps x' + x, tap: x, cost: c, icon: ICON.crate, req: S => S.taps >= [0, 30, 100, 250, 500][i] }));
+[['Belt Grease', 500, 'Belt runs faster'], ['Twin Belts', 50000, 'More crates on the belt'], ['Golden Crates', 5e6, 'Gold crates come more often']].forEach(([n, c, d], i) => ups.push({ id: 'belt' + i, name: n, desc: d, cost: c, icon: ICON.belt, req: S => S.tot > c / 4 }));
+[['Safety Signs', 5e4, 1.1], ['Lean Lines', 5e6, 1.15], ['Smart Factory', 5e8, 1.2], ['Dream Plant', 5e10, 1.25]].forEach(([n, c, x], i) => ups.push({ id: 'all' + i, name: n, desc: 'All output +' + Math.round((x - 1) * 100) + '%', all: x, cost: c, icon: ICON.gear, req: S => S.tot > c / 5 }));
+/* contracts: deliver N units of a product (= seconds of that machine's output) */
+const unlocked = S => gens.filter(g => IDLE.owned(g.id) > 0);
+function newContract(S, slot) {
+  const u = unlocked(S); if (!u.length) return null; const g = PP.pick(u), need = PP.ri(30, 90) * (1 + S.x.cdone * .03);
+  return { g: g.id, need: Math.round(need), got: 0, pay: 3 + PP.rnd(0, 2), slot };
+}
+function update(dt, S) {
+  const C = S.x.con; for (let i = 0; i < 3; i++) { if (!C[i]) C[i] = newContract(S, i); }
+  C.forEach(c => { if (c && c.got < c.need && IDLE.owned(c.g) > 0) c.got = Math.min(c.need, c.got + dt * (1 + IDLE.owned(c.g) * .05)); });
+  /* belt */
+  const sp = 26 * (IDLE.has('belt0') ? 1.5 : 1); belt.off = (belt.off + sp * dt) % 12;
+  belt.t -= dt; if (belt.t <= 0) { belt.t = PP.rnd(1.2, 2.4) / (IDLE.has('belt1') ? 1.8 : 1); const u = unlocked(S), it = u.length ? PP.pick(u).id : 'press', gold = Math.random() < (IDLE.has('belt2') ? .1 : .04); belt.items.push({ x: -10, it, gold }); }
+  belt.items.forEach(i => i.x += sp * dt); belt.items = belt.items.filter(i => i.x < 250 && !i.dead);
+  arm.t += dt;
+}
+const belt = { off: 0, t: 1, items: [] }, arm = { t: 0 };
+const BY = 112;
+function tap(x, y, S) {
+  const hit = belt.items.find(i => Math.abs(i.x - x) < 12 && Math.abs(BY - 8 - y) < 14);
+  if (hit) { hit.dead = 1; const v = IDLE.tapValue() * (hit.gold ? 25 : 3); IDLE.earn(v, hit.x, BY - 20); PP.burst(hit.x, BY - 30, hit.gold ? '#ffd23f' : '#c9925a', 10); PP.sfx(hit.gold ? 'win' : 'coin'); return; }
+  IDLE.earn(IDLE.tapValue(), x, y); PP.sfx('click');
+}
+function scene(g, W, H, S) {
+  PP.rect(0, 0, W, H, '#2a2636'); for (let x = 0; x < W; x += 24) PP.rect(x, 0, 1, 80, '#332e42');
+  PP.rect(0, 0, W, 12, '#3a3448'); for (let i = 0; i < 6; i++) { PP.rect(10 + i * 40, 12, 20, 4, '#ffd23f55'); }
+  /* machines on back wall */
+  const show = gens.filter(g => IDLE.owned(g.id) > 0).slice(-6);
+  show.forEach((gn, i) => { const x = 8 + i * 38, bob = Math.sin(PP.time * 4 + i) * 1.5; PP.box(x, 30, 34, 40, '#4a4458', '#1d1a26'); g.drawImage(gn.icon, x + 9, 38 + bob); PP.text('' + IDLE.owned(gn.id), x + 17, 60, { a: 'c', c: '#ffd23f' }); if (Math.sin(PP.time * 6 + i * 2) > .8) PP.rect(x + 14, 26, 3, 3, '#cfd8dc'); });
+  if (!show.length) PP.text('BUY A TOY PRESS TO START!', W / 2, 46, { a: 'c', c: '#ffd23f' });
+  /* robot arm */
+  const ax = 200, a = Math.sin(arm.t * 2) * .5; PP.rect(ax - 4, 74, 8, 8, '#5a5a66'); g.save(); g.translate(ax, 78); g.rotate(a); PP.rect(-2, 0, 4, 18, '#ff9a3c'); PP.rect(-4, 16, 8, 3, '#9e9e9e'); g.restore();
+  /* belt */
+  PP.rect(0, BY, W, 10, '#5a5a66'); for (let x = -12 + belt.off; x < W; x += 12) PP.rect(Math.round(x), BY + 2, 6, 2, '#3a3448'); PP.rect(0, BY + 10, W, 3, '#1d1a26'); for (let x = 10; x < W; x += 40) { PP.rect(x, BY + 13, 4, 14, '#3a3448'); }
+  belt.items.forEach(i => { const col = (ITEMS.find(t => t[0] === i.it) || ITEMS[0])[1]; const x = Math.round(i.x - 8); PP.rect(x, BY - 16, 16, 16, i.gold ? '#ffd23f' : '#c9925a'); PP.rect(x + 1, BY - 15, 14, 14, i.gold ? '#ffe680' : '#d9a56a'); PP.rect(x + 5, BY - 11, 6, 6, col); PP.rect(x, BY - 9, 16, 1, i.gold ? '#c99a1e' : '#8a5a2e'); if (i.gold && Math.sin(PP.time * 10) > 0) PP.rect(x + 13, BY - 19, 2, 2, '#fff'); });
+  /* contracts summary */
+  const ready = S.x.con.filter(c => c && c.got >= c.need).length;
+  PP.box(4, 136, 232, 24, '#1d1a26', '#000'); g.drawImage(ICON.clip, 8, 140);
+  PP.text(ready ? ready + ' CONTRACT' + (ready > 1 ? 'S' : '') + ' READY!' : 'CONTRACTS DONE: ' + S.x.cdone, 28, 140, { c: ready ? '#5fd35f' : '#fff' }); PP.text('TAP CRATES ON THE BELT', 28, 150, { c: '#9e9e9e' });
+}
+const conTab = {
+  n: 'ORDERS', badge: S => S.x.con.some(c => c && c.got >= c.need),
+  f: () => {
+    const S = IDLE.S(); const rows = S.x.con.map((c, i) => {
+      if (!c) return { icon: ICON.clip, title: 'No order yet', sub: 'Buy a machine first.' };
+      const g = IDLE.gen(c.g), done = c.got >= c.need, pay = Math.max(50, IDLE.rate() * 20 * c.pay) * (1 + S.x.cdone * .02);
+      return { icon: g.icon, title: c.need + ' × ' + g.name, sub: done ? 'Ready to ship!' : 'Made ' + Math.floor(c.got) + '/' + c.need + '  Pays ' + PP.fmt(pay), bar: c.got / c.need, btn: done ? PP.fmt(pay) : 'SKIP', btnc: done ? '#5fd35f' : '#9e9e9e',
+        act: () => { if (done) { IDLE.earn(pay); S.x.cdone++; PP.sfx('win'); IDLE.toast('Order shipped! +' + PP.fmt(pay), '#5fd35f'); } else PP.sfx('tick'); S.x.con[i] = newContract(S, i); } };
+    });
+    rows.push({ icon: ICON.gear, title: 'More machines = faster orders', sub: 'Every order shipped pays', sub2: '2% more than the last.' });
+    IDLE.list('orders', rows, 0);
+  }
+};
+const goals = [
+  { t: 'Buy a toy press', test: S => IDLE.owned('press') >= 1, r: 20 },
+  { t: 'Tap 20 crates', test: S => S.taps >= 20, r: 100 },
+  { t: 'Ship an order', test: S => S.x.cdone >= 1, r: 300 },
+  { t: 'Own 10 toy presses', test: S => IDLE.owned('press') >= 10, r: 1000 },
+  { t: 'Build a paint booth', test: S => IDLE.owned('paint') >= 1, r: 3000 },
+  { t: 'Ship 10 orders', test: S => S.x.cdone >= 10, r: 30000 },
+  { t: 'Build a robot arm', test: S => IDLE.owned('arm') >= 1, r: 1e5 },
+  { t: 'Ship 50 orders', test: S => S.x.cdone >= 50, r: 1e6 },
+  { t: 'Build a robot line', test: S => IDLE.owned('robot') >= 1, r: 1e8 },
+  { t: 'Retool the factory', test: S => S.resets >= 1, r: 1e6 },
+  { t: 'Build a mega plant', test: S => IDLE.owned('mega') >= 1, r: 1e11 },
+];
+IDLE.start({
+  key: 'factory-line', title: 'FACTORY LINE', cur: 'coins', curIcon: ICON.gear, color: '#ffd23f', bg: '#1d1a26', barColor: '#3a3448', panelColor: '#2a2636', rowColor: '#f1eef6', iconBg: '#cfc8dc', goalIcon: ICON.clip, upIcon: ICON.gear,
+  intro: ['Tap crates on the belt for', 'coins. Gold crates pay big!', 'Build machines, then fill', 'ORDERS for huge rewards.', 'Grow a giant factory!'],
+  gens, ups, goals, tabs: [conTab], state: { con: [null, null, null], cdone: 0 },
+  pres: { name: 'Retool the factory', btn: 'RETOOL', cur: 'blueprints', icon: ICON.clip, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
+  keepX: S => ({ cdone: S.x.cdone, con: [null, null, null] }),
+  scene, tapScene: tap, update,
+});
+
+</script>
+</body>
+</html>

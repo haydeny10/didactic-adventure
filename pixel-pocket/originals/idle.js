@@ -108,7 +108,7 @@ const IDLE = (() => {
   };
   /* ---------- main ---------- */
   I.start = (c) => {
-    cfg = c; PP.screen(W, H, c.bg || '#1b120c');
+    cfg = c; I.cfg = c; PP.screen(W, H, c.bg || '#1b120c');
     S = PP.load(c.key, deflt()); S.x = Object.assign(JSON.parse(JSON.stringify(c.state || {})), S.x || {});
     const tabs = [{ n: c.buildName || 'BUILD', f: tabBuild }, { n: 'UPGRADE', f: tabUps }].concat(c.tabs || []).concat([{ n: 'GOALS', f: tabGoals }, { n: 'MORE', f: tabMore }]);
     I.tabs = tabs;
