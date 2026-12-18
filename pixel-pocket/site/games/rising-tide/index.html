@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Rising Tide by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a3050">
+<title>Rising Tide</title>
+<meta name="claude:search" content="Rising Tide is a pixel-art survival platformer. The sea is rising, so help a little frog hop, double jump and wall jump up an endless tower of crumbly ledges, springs and moving platforms. Grab pearls and power-ups, dodge urchins and gulls, and climb as high as you can before the tide catches you.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Rising Tide - an original Pixel Pocket survival platformer */
+const W = 192, H = 128;
+PP.screen(W, H, '#1a3050');
+const g = PP.x;
+const FP = { k: '#1e1e2e', g: '#5ad06a', d: '#2a8a3a', w: '#fffdf6', y: '#ffd23f', p: '#ff8fb1' };
+const FROG = {
+  idle: PP.sprite(['..kkk..kkk..', '.kwwkkkwwk..', '.kwkgggkwk..', 'kgggggggggk.', 'kgggggggggk.', 'kgkpppppkgk.', 'kgggkkkgggk.', '.kddgggddk..', 'kdgkkkkkgdk.', 'kkk.....kkk.'], FP),
+  jump: PP.sprite(['..kkk..kkk..', '.kwwkkkwwk..', '.kwkgggkwk..', 'kgggggggggk.', 'kggkkkkkggk.', 'kgggggggggk.', '.kddgggddk..', 'kdgk...kgdk.', 'kgk.....kgk.', 'kk.......kk.'], FP),
+  wall: PP.sprite(['.kkk.kkk....', 'kwwkkwwk....', 'kwkgggwk....', 'kgggggggk...', 'kggkkkggk...', 'kgggggggk...', 'kddgggddk...', 'kgk...kgk...', 'kgk...kgk...', 'kk.....kk...'], FP),
+};
+const FL = {}; for (const k in FROG) FL[k] = PP.flip(FROG[k]);
+const URCHIN = PP.sprite(['k.k.k.k', '.kpppk.', 'kpppppk', '.kpppk.', 'k.k.k.k'], { k: '#1e1e2e', p: '#8a4ac0' });
+const GULL = [PP.sprite(['k.......k', 'kk.....kk', '.kkwwwkk.', '...kwwyy.', '....kk...'], { k: '#4a4a5a', w: '#fffdf6', y: '#ffb03f' }), PP.sprite(['.........', '...www...', 'kkkwwwkkk', '...kwwyy.', '....kk...'], { k: '#4a4a5a', w: '#fffdf6', y: '#ffb03f' })];
+const PEARL = PP.sprite(['.kk.', 'kwwk', 'kwbk', '.kk.'], { k: '#1e1e2e', w: '#fffdf6', b: '#c8d8ff' });
+const POW = { bubble: PP.sprite(['.kkkk.', 'kb..bk', 'k.w..k', 'k....k', 'kb..bk', '.kkkk.'], { k: '#7fd0ff', b: '#7fd0ff', w: '#fff' }), feather: PP.sprite(['....kk', '...kwk', '..kwwk', '.kwwk.', 'kwwk..', 'kk....'], { k: '#1e1e2e', w: '#ffd23f' }) };
+const WALL = 8;
+let pl, plats, items, foes, cam, tide, tideSp, state = 'title', height, pearls, best, msg = '', msgT = 0, bubbleT, featherN, lastRow, t, splash;
+best = PP.load('rising-tide', { m: 0, pearls: 0 });
+function reset() {
+  pl = { x: W / 2, y: -12, vx: 0, vy: 0, on: null, jumps: 0, face: 1, wall: 0, coyote: 0, buf: 0 };
+  plats = [{ x: WALL, y: 0, w: W - WALL * 2, type: 'floor' }]; items = []; foes = []; cam = -H + 40; tide = 40; tideSp = 6; height = 0; pearls = 0; bubbleT = 0; featherN = 0; lastRow = 0; t = 0; splash = [];
+  while (lastRow > cam - 60) addRow(); state = 'play'; PP.sfx('click');
+}
+function addRow() {
+  const lvl = -lastRow / 300; const gap = PP.clamp(22 + lvl * 2 + PP.rnd(0, 7), 22, 34); lastRow -= gap; const y = lastRow;
+  const n = Math.random() < .25 ? 2 : 1; const used = [];
+  for (let i = 0; i < n; i++) {
+    const w = PP.clamp(PP.rnd(30, 52) - lvl * 3, 20, 52); let x = PP.rnd(WALL, W - WALL - w); if (used.some(u => Math.abs(u - x) < 56)) continue; used.push(x);
+    const r = Math.random(); let type = 'stone'; if (lvl > .5 && r < .18) type = 'crumble'; else if (lvl > 1 && r < .32) type = 'move'; else if (r > .93) type = 'spring';
+    const p = { x, y, w, type, vx: type === 'move' ? PP.pick([-1, 1]) * PP.rnd(20, 30 + lvl * 4) : 0, crumbleT: -1, gone: false }; plats.push(p);
+    if (Math.random() < .35) items.push({ x: x + w / 2, y: y - 8, k: 'pearl' });
+    else if (Math.random() < .04) items.push({ x: x + w / 2, y: y - 9, k: PP.pick(['bubble', 'feather']) });
+    if (lvl > .7 && type !== 'spring' && w > 30 && Math.random() < .12 + lvl * .02) foes.push({ k: 'urchin', p, off: PP.rnd(4, w - 10) });
+  }
+  if (lvl > 1.2 && Math.random() < .08) foes.push({ k: 'gull', x: Math.random() < .5 ? -20 : W + 20, y: y - 14, vx: 0 });
+}
+function solidUnder(px, py, prevY) { for (const p of plats) { if (p.gone) continue; if (px + 4 > p.x && px - 4 < p.x + p.w && prevY <= p.y && py >= p.y) return p; } return null; }
+function step(dt) {
+  t += dt; if (msgT > 0) msgT -= dt;
+  const L = PP.left() || PP.down('VL'), R = PP.right() || PP.down('VR'), J = PP.hit('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'VJ');
+  if (J) pl.buf = .12; else pl.buf -= dt;
+  const acc = pl.on ? 700 : 500, max = 82;
+  if (L) { pl.vx -= acc * dt; pl.face = -1; } if (R) { pl.vx += acc * dt; pl.face = 1; }
+  if (!L && !R) pl.vx *= pl.on ? Math.pow(.0005, dt) : Math.pow(.2, dt);
+  pl.vx = PP.clamp(pl.vx, -max, max);
+  /* moving platforms carry the frog */
+  if (pl.on && pl.on.type === 'move') pl.x += pl.on.vx * dt;
+  pl.x += pl.vx * dt;
+  pl.wall = 0; if (pl.x < WALL + 5) { pl.x = WALL + 5; pl.vx = 0; if (!pl.on && L) pl.wall = -1; } if (pl.x > W - WALL - 5) { pl.x = W - WALL - 5; pl.vx = 0; if (!pl.on && R) pl.wall = 1; }
+  const grav = pl.vy < 0 && (PP.down('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'VJ')) ? 420 : 760;
+  pl.vy += grav * dt; if (pl.wall && pl.vy > 40) pl.vy = 40;
+  const prevY = pl.y; pl.y += pl.vy * dt; pl.on = null;
+  if (pl.vy >= 0) { const p = solidUnder(pl.x, pl.y, prevY); if (p) { pl.y = p.y; pl.vy = 0; pl.on = p; pl.jumps = 0; pl.coyote = .08;
+    if (p.type === 'spring') { pl.vy = -340; pl.on = null; PP.sfx('jump'); p.boing = .2; }
+    if (p.type === 'crumble' && p.crumbleT < 0) p.crumbleT = .45; } }
+  if (!pl.on) pl.coyote -= dt;
+  if (pl.buf > 0) {
+    if (pl.on || pl.coyote > 0) { pl.vy = -215; pl.on = null; pl.coyote = 0; pl.buf = 0; pl.jumps = 1; PP.sfx('jump'); }
+    else if (pl.wall) { pl.vy = -205; pl.vx = -pl.wall * 120; pl.face = -pl.wall; pl.buf = 0; pl.jumps = 1; PP.sfx('jump'); PP.burst(pl.x + pl.wall * 4, pl.y - cam - 4, 5, ['#fff'], 30, .3, 0); }
+    else if (pl.jumps < 2 + (featherN > 0 ? 1 : 0)) { pl.vy = -190; pl.jumps++; pl.buf = 0; if (pl.jumps === 3) featherN--; PP.sfx('pop'); PP.burst(pl.x, pl.y - cam, 6, ['#9fe0ff', '#fff'], 40, .3, 0); }
+  }
+  /* platforms */
+  for (const p of plats) { if (p.type === 'move') { p.x += p.vx * dt; if (p.x < WALL || p.x + p.w > W - WALL) { p.vx *= -1; p.x = PP.clamp(p.x, WALL, W - WALL - p.w); } }
+    if (p.crumbleT >= 0 && !p.gone) { p.crumbleT -= dt; if (p.crumbleT < 0) { p.gone = true; PP.sfx('tick'); PP.burst(p.x + p.w / 2, p.y - cam, 10, ['#9a8a70', '#6a5a48'], 40, .5, 200); } }
+    if (p.boing > 0) p.boing -= dt; }
+  /* items */
+  for (const it of items) if (!it.got && Math.abs(it.x - pl.x) < 8 && Math.abs(it.y - (pl.y - 5)) < 10) { it.got = true;
+    if (it.k === 'pearl') { pearls++; PP.sfx('coin'); PP.floatText('+1', it.x, it.y - cam - 6, '#fff'); }
+    if (it.k === 'bubble') { bubbleT = 6; msg = 'BUBBLE! THE TIDE SLOWS'; msgT = 1.6; PP.sfx('power'); }
+    if (it.k === 'feather') { featherN += 3; msg = 'FEATHER! 3 TRIPLE JUMPS'; msgT = 1.6; PP.sfx('power'); } }
+  /* foes */
+  for (const f of foes) {
+    let fx, fy; if (f.k === 'urchin') { if (f.p.gone) { f.dead = true; continue; } fx = f.p.x + f.off + 3; fy = f.p.y - 3; f.x = fx; f.y = fy; }
+    else { if (!f.vx && Math.abs(f.y - pl.y) < 90) f.vx = f.x < 0 ? 55 : -55; f.x += f.vx * dt; f.y += Math.sin(t * 4 + f.x * .05) * .3; fx = f.x; fy = f.y; }
+    if (Math.abs(fx - pl.x) < 7 && Math.abs(fy - (pl.y - 5)) < 7) return lose('OUCH!');
+  }
+  /* tide */
+  bubbleT -= dt; const climb = -cam / 100; tideSp = 7 + climb * .45; let sp = tideSp * (bubbleT > 0 ? .35 : 1);
+  const tideY = tideLevel(); if (tideY - pl.y > 140) sp *= 3;
+  tide += sp * dt;
+  if (pl.y > tideLevel() + 4) return lose('SPLASH!');
+  /* camera and generation */
+  const want = pl.y - H * .55; cam += (Math.min(want, cam + 40) - cam) * Math.min(1, dt * 5); if (want < cam) cam = Math.min(cam, want + 20);
+  while (lastRow > cam - 40) addRow();
+  plats = plats.filter(p => p.y < tideLevel() + 40); items = items.filter(i => !i.got && i.y < tideLevel() + 20); foes = foes.filter(f => !f.dead && (f.k !== 'gull' || (f.x > -40 && f.x < W + 40)));
+  height = Math.max(height, Math.floor(-pl.y / 10));
+}
+const tideLevel = () => -tide + 40 + 40;
+function lose(why) { state = 'over'; msg = why; PP.sfx('lose'); PP.shake(4); if (height > best.m) best.m = height; best.pearls = Math.max(best.pearls, pearls); PP.save('rising-tide', best); }
+function update(dt) {
+  PP.vbuttons(state === 'play' ? [{ k: 'VL', x: 2, y: H - 30, w: 28, h: 28, label: '<' }, { k: 'VR', x: 33, y: H - 30, w: 28, h: 28, label: '>' }, { k: 'VJ', x: W - 38, y: H - 32, w: 36, h: 30, label: 'JUMP' }] : []);
+  if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); if (state === 'title') { tide += dt * 6; } return; }
+  if (PP.hit('KeyP', 'Escape')) { state = 'pause'; return; }
+  step(dt);
+}
+function drawBG() {
+  const c = cam || 0; const sky = PP.clamp(-c / 3000, 0, 1);
+  const top = sky < .5 ? '#2a5a8a' : '#1a2048', bot = sky < .5 ? '#6ab0d8' : '#3a3a7a';
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff22'; for (let i = 0; i < 6; i++) { const y = ((i * 53 - c * .2) % (H + 40) + H + 40) % (H + 40) - 20; g.fillRect((i * 71) % W, y, 26, 6); g.fillRect((i * 71) % W + 6, y - 3, 14, 4); }
+  g.fillStyle = sky < .5 ? '#3a6a9a' : '#2a2a5a'; for (let i = 0; i < 5; i++) { const bx = (i * 47) % W, y0 = ((i * 97 - c * .35) % 240 + 240) % 240 - 60; g.fillRect(bx, y0, 18, 60); g.fillRect(bx + 4, y0 - 6, 10, 6); }
+  if (sky > .3) { g.fillStyle = '#ffffff88'; for (let i = 0; i < 20; i++) g.fillRect((i * 37) % W, ((i * 61 - c * .05) % H + H) % H, 1, 1); }
+  /* tower walls */
+  g.fillStyle = '#4a3a30'; g.fillRect(0, 0, WALL, H); g.fillRect(W - WALL, 0, WALL, H); g.fillStyle = '#6a5a48';
+  for (let y = -((Math.floor(-c)) % 12); y < H; y += 12) { g.fillRect(0, y, WALL - 1, 1); g.fillRect(W - WALL + 1, y, WALL - 1, 1); g.fillRect(3, y + 6, 1, 6); g.fillRect(W - 4, y, 1, 6); }
+}
+function drawWorld() {
+  const c = Math.round(cam);
+  for (const p of plats) { if (p.gone) continue; const x = Math.round(p.x), y = p.y - c + (p.boing > 0 ? 2 : 0); if (y < -10 || y > H + 10) continue;
+    const col = p.type === 'floor' ? ['#6a5a48', '#8a7a60'] : p.type === 'crumble' ? ['#8a6a48', '#b08a60'] : p.type === 'move' ? ['#3a6a8a', '#6aa0c0'] : p.type === 'spring' ? ['#b04a6a', '#ff7a9a'] : ['#5a6a5a', '#8a9a80'];
+    const sh = p.crumbleT >= 0 ? Math.round(Math.sin(t * 60)) : 0;
+    PP.rect(x + sh, y, Math.round(p.w), 5, '#1e1e2e'); PP.rect(x + 1 + sh, y + 1, Math.round(p.w) - 2, 3, col[0]); PP.rect(x + 1 + sh, y + 1, Math.round(p.w) - 2, 1, col[1]);
+    if (p.type === 'stone' || p.type === 'floor') { g.fillStyle = '#3fbf5a'; for (let i = 2; i < p.w - 2; i += 5) g.fillRect(x + i, y - 1, 2, 1); }
+    if (p.type === 'spring') { PP.rect(x + p.w / 2 - 4, y - 3, 8, 3, '#ffd23f'); }
+    if (p.type === 'crumble') { g.fillStyle = '#4a3a28'; for (let i = 6; i < p.w; i += 9) g.fillRect(x + i + sh, y + 1, 1, 3); }
+  }
+  for (const it of items) { if (it.got) continue; const y = Math.round(it.y - c + Math.sin(t * 4 + it.x) * 1.5); if (it.k === 'pearl') g.drawImage(PEARL, Math.round(it.x) - 2, y - 2); else g.drawImage(POW[it.k], Math.round(it.x) - 3, y - 3); }
+  for (const f of foes) { if (f.k === 'urchin') g.drawImage(URCHIN, Math.round(f.x) - 3, Math.round(f.y - c) - 3); else { const im = GULL[Math.floor(t * 8) % 2]; g.drawImage(f.vx < 0 ? PP.flip(im) : im, Math.round(f.x) - 4, Math.round(f.y - c) - 3); } }
+  /* frog */
+  if (state !== 'title') { const k = pl.wall ? 'wall' : pl.on ? 'idle' : 'jump'; const im = (pl.face > 0 ? FROG : FL)[k]; g.drawImage(im, Math.round(pl.x) - 6, Math.round(pl.y - c) - 10);
+    if (featherN > 0) { g.fillStyle = '#ffd23f'; g.fillRect(Math.round(pl.x) - 1, Math.round(pl.y - c) - 10, 2, 2); }
+    if (bubbleT > 0) { g.strokeStyle = '#7fd0ff88'; g.lineWidth = 1; g.beginPath(); g.arc(pl.x, pl.y - c - 4, 9, 0, 7); g.stroke(); } }
+  /* water */
+  const wy = Math.round(tideLevel() - c);
+  if (wy < H) { g.fillStyle = '#1a6ab0cc'; g.fillRect(0, wy, W, H - wy); g.fillStyle = '#3a9ae0'; for (let x = 0; x < W; x += 2) g.fillRect(x, wy + Math.round(Math.sin(x * .12 + t * 4) * 1.5), 2, 2); g.fillStyle = '#ffffff88'; for (let x = 0; x < W; x += 16) g.fillRect((x + t * 20) % W, wy + 5 + (x % 3), 6, 1); }
+  else { const d = Math.floor((tideLevel() - pl.y) / 10); PP.text('TIDE ' + d + 'M BELOW', W / 2, H - 9, { a: 'c', c: d < 6 ? '#ff8f8f' : '#9fd0ff', sh: '#000' }); }
+}
+function draw() {
+  if (state === 'title' && !pl) { cam = -H + 40; tide = 30; plats = [{ x: WALL, y: 0, w: W - WALL * 2, type: 'floor' }]; items = []; foes = []; t = 0; pl = { x: W / 2, y: 0 }; lastRow = 0; while (lastRow > cam - 60) addRow(); }
+  t += 1 / 60; drawBG(); drawWorld();
+  if (state === 'title') {
+    g.fillStyle = '#00000055'; g.fillRect(0, 0, W, H);
+    PP.text('RISING TIDE', W / 2, 14, { a: 'c', s: 2, c: '#7fe3ff', sh: '#1e1e2e' });
+    g.drawImage(FROG.idle, W / 2 - 6, 40);
+    PP.text('CLIMB BEFORE THE SEA GETS YOU', W / 2, 60, { a: 'c', c: '#fff' });
+    PP.text('ARROWS MOVE, SPACE JUMPS', W / 2, 72, { a: 'c', c: '#ffffffaa' }); PP.text('DOUBLE JUMP AND WALL JUMP', W / 2, 81, { a: 'c', c: '#ffffffaa' });
+    PP.text(PP.isTouch ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 98, { a: 'c', c: Math.sin(PP.time * 5) > 0 ? '#fff' : '#ffd23f' });
+    if (best.m) PP.text('BEST ' + best.m + 'M', W / 2, 112, { a: 'c', c: '#9fe0b0' });
+    return;
+  }
+  PP.drawParts();
+  PP.box(4, 4, 58, 22, '#00000066', '#000'); PP.text(height + 'M', 10, 8, { c: '#fff' }); g.drawImage(PEARL, 10, 17); PP.text('' + pearls, 18, 17, { c: '#fff' });
+  if (featherN) PP.text('x' + featherN, 40, 17, { c: '#ffd23f' });
+  PP.text('BEST ' + best.m + 'M', W - 12, 8, { a: 'r', c: '#ffffffaa', sh: '#000' });
+  if (msgT > 0 && state === 'play') PP.text(msg, W / 2, 30, { a: 'c', c: '#ffd23f', sh: '#000' });
+  PP.drawV();
+  if (state === 'pause') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text('PAUSED', W / 2, 44, { a: 'c', s: 2, c: '#fff' }); PP.text('TAP TO KEEP CLIMBING', W / 2, 70, { a: 'c', c: '#ffffffaa' }); }
+  if (state === 'over') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text(msg, W / 2, 24, { a: 'c', s: 2, c: '#7fe3ff', sh: '#000' }); PP.text('YOU CLIMBED ' + height + 'M', W / 2, 52, { a: 'c', c: '#fff' }); PP.text(pearls + ' PEARLS', W / 2, 62, { a: 'c', c: '#fff' }); PP.text('BEST ' + best.m + 'M', W / 2, 76, { a: 'c', c: '#9fe0b0' }); PP.text('TAP TO TRY AGAIN', W / 2, 98, { a: 'c', c: '#fff' }); }
+}
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
