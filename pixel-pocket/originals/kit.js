@@ -126,6 +126,7 @@ const PP = (() => {
   P.vbuttons = (list) => { vbtn = list || []; };
   const updV = () => {
     const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
     for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
     for (const k in now) if (!vheld[k]) vhits[k] = 1;
     vheld = now;
