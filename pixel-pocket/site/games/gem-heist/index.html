@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Gem Heist by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a1626">
+<title>Gem Heist</title>
+<meta name="claude:search" content="Gem Heist is a turn-based pixel-art stealth puzzle with 40 levels. Guide a sneaky raccoon through the museum at night, grab every gem and slip out of the exit. Guards take one step every time you do and spot you if you walk into their torch beam, so watch their routes, wait for the right moment and hide behind potted plants. Escape in the fewest moves for three stars.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Gem Heist - an original Pixel Pocket game */
+const W = 320, H = 200;
+PP.screen(W, H, '#1a1626');
+const g = PP.x, K = '#0c0a14', NL = 40, VIS = 4;
+let S = PP.load('gem-heist', { open: 1, stars: {} });
+const save = () => PP.save('gem-heist', S);
+const D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+const gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
+/* guard: path = list of [x,y]; position at time t = path[t % len]; facing = direction to next cell */
+function gPos(gd, t) { const p = gd.path, n = p.length; return p[((t % n) + n) % n]; }
+function gFace(gd, t) { if (gd.cam) return gd.dirs[Math.floor(t / gd.every) % gd.dirs.length]; const a = gPos(gd, t), b = gPos(gd, t + 1); if (a[0] === b[0] && a[1] === b[1]) return gd.d0; return D4.findIndex(([dx, dy]) => dx === b[0] - a[0] && dy === b[1] - a[1]); }
+function sees(lv, gd, t, x, y) { const [gx, gy] = gPos(gd, t); if (gx === x && gy === y) return true; if (lv.grid[y][x] === 'p') return false; const [dx, dy] = D4[gFace(gd, t)]; for (let i = 1; i <= VIS; i++) { const cx = gx + dx * i, cy = gy + dy * i; if (cx < 0 || cy < 0 || cx >= lv.w || cy >= lv.h || lv.grid[cy][cx] === '#' || lv.grid[cy][cx] === 'c' || lv.grid[cy][cx] === 'b') return false; if (cx === x && cy === y) return true; } return false; }
+function beam(lv, gd, t) { const [gx, gy] = gPos(gd, t), [dx, dy] = D4[gFace(gd, t)], out = []; for (let i = 1; i <= VIS; i++) { const cx = gx + dx * i, cy = gy + dy * i; if (cx < 0 || cy < 0 || cx >= lv.w || cy >= lv.h || lv.grid[cy][cx] === '#' || lv.grid[cy][cx] === 'c' || lv.grid[cy][cx] === 'b') break; out.push([cx, cy]); } return out; }
+function caught(lv, t, x, y, px, py) { for (const gd of lv.guards) { if (sees(lv, gd, t, x, y)) return true; if (px !== undefined && !gd.cam) { const a = gPos(gd, t - 1), b = gPos(gd, t); if (a[0] === x && a[1] === y && b[0] === px && b[1] === py) return true; } } return false; }
+const walkable = c => c !== '#' && c !== 'c' && c !== 'b';
+function solve(lv, guards) { const P = lv.period, all = (1 << lv.gems.length) - 1, key = (x, y, t, m) => ((m * P + t) * lv.h + y) * lv.w + x, seen = new Set(), q = [[lv.sx, lv.sy, 0, 0, 0]]; seen.add(key(lv.sx, lv.sy, 0, 0)); const save = lv.guards; if (!guards) lv.guards = [];
+  try { while (q.length) { const [x, y, t, m, d] = q.shift(); for (let a = 0; a < 5; a++) { const nx = a < 4 ? x + D4[a][0] : x, ny = a < 4 ? y + D4[a][1] : y; if (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h || !walkable(lv.grid[ny][nx])) continue; const nt = (t + 1) % P; if (caught(lv, t, nx, ny) || caught(lv, t + 1, nx, ny, x, y)) continue; let nm = m; const gi = lv.gemIdx[ny * lv.w + nx]; if (gi >= 0) nm |= 1 << gi; if (lv.grid[ny][nx] === 'E' && nm === all) return d + 1; const k = key(nx, ny, nt, nm); if (!seen.has(k)) { seen.add(k); q.push([nx, ny, nt, nm, d + 1]); } } } return -1; } finally { lv.guards = save; } }
+function makeLevel(L) {
+  for (let tries = 0; tries < 3000; tries++) {
+    const r = rng(L * 31337 + tries * 911), ri = n => Math.floor(r() * n);
+    const w = Math.min(17, 9 + Math.floor(L / 4)), h = Math.min(11, 7 + Math.floor(L / 8)), grid = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : '.'));
+    const nseg = 2 + Math.floor(w * h / 22); for (let i = 0; i < nseg; i++) { const x = 2 + ri(w - 4), y = 2 + ri(h - 4), hz = r() < .5, len = 2 + ri(4); for (let k = 0; k < len; k++) { const cx = hz ? x + k : x, cy = hz ? y : y + k; if (cx > 0 && cy > 0 && cx < w - 1 && cy < h - 1) grid[cy][cx] = r() < .2 ? 'b' : '#'; } }
+    const floor = []; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (grid[y][x] === '.') floor.push([x, y]);
+    /* connectivity */ const [sx, sy] = floor[ri(floor.length)]; const seen = new Set([sx + ',' + sy]), st = [[sx, sy]]; while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of D4) { const k = (x + dx) + ',' + (y + dy); if (!seen.has(k) && grid[y + dy][x + dx] === '.') { seen.add(k); st.push([x + dx, y + dy]); } } } if (seen.size < floor.length * .92) continue;
+    const reach = floor.filter(([x, y]) => seen.has(x + ',' + y));
+    /* exit on border wall next to a floor cell far from start */ const cand = []; for (let y = 1; y < h - 1; y++) { if (seen.has('1,' + y)) cand.push([0, y]); if (seen.has((w - 2) + ',' + y)) cand.push([w - 1, y]); } for (let x = 1; x < w - 1; x++) { if (seen.has(x + ',1')) cand.push([x, 0]); if (seen.has(x + ',' + (h - 2))) cand.push([x, h - 1]); }
+    cand.sort((a, b) => Math.hypot(b[0] - sx, b[1] - sy) - Math.hypot(a[0] - sx, a[1] - sy)); const [ex, ey] = cand[ri(Math.min(4, cand.length))]; grid[ey][ex] = 'E';
+    const lv = { w, h, grid, sx, sy, gems: [], gemIdx: new Int8Array(w * h).fill(-1), guards: [], period: 1 };
+    const ng = Math.min(3, 1 + Math.floor(L / 12)); for (let i = 0; i < ng; i++) { for (let k = 0; k < 40; k++) { const [x, y] = reach[ri(reach.length)]; if (Math.abs(x - sx) + Math.abs(y - sy) < 4 || lv.gemIdx[y * w + x] >= 0) continue; lv.gemIdx[y * w + x] = lv.gems.length; lv.gems.push([x, y]); break; } }
+    if (lv.gems.length < ng) continue;
+    const nplants = L > 6 ? Math.min(4, 1 + Math.floor((L - 6) / 9)) : 0; for (let i = 0; i < nplants; i++) { const [x, y] = reach[ri(reach.length)]; if (grid[y][x] === '.' && lv.gemIdx[y * w + x] < 0 && !(x === sx && y === sy)) grid[y][x] = 'p'; }
+    /* guards */ const nguard = Math.min(6, 1 + Math.floor(L / 6)), ncam = L > 14 ? Math.min(3, 1 + Math.floor((L - 15) / 10)) : 0; let fail = false;
+    for (let i = 0; i < nguard && !fail; i++) { let made = false; for (let k = 0; k < 60 && !made; k++) { const [x, y] = reach[ri(reach.length)]; if (Math.abs(x - sx) + Math.abs(y - sy) < 4) continue; const loop = L > 10 && r() < .35;
+        if (loop) { const w2 = 2 + ri(3), h2 = 2 + ri(2); const path = []; for (let a = 0; a < w2; a++) path.push([x + a, y]); for (let b = 1; b < h2; b++) path.push([x + w2 - 1, y + b]); for (let a = w2 - 2; a >= 0; a--) path.push([x + a, y + h2 - 1]); for (let b = h2 - 2; b > 0; b--) path.push([x, y + b]); if (path.every(([px, py]) => px > 0 && py > 0 && px < w - 1 && py < h - 1 && walkable(grid[py][px]) && grid[py][px] !== 'E')) { lv.guards.push({ path, d0: 0 }); made = true; } }
+        else { const [dx, dy] = D4[ri(4)]; const run = [[x, y]]; while (run.length < 3 + ri(5)) { const [lx, ly] = run[run.length - 1], nx = lx + dx, ny = ly + dy; if (!walkable(grid[ny][nx]) || grid[ny][nx] === 'E' || grid[ny][nx] === 'p') break; run.push([nx, ny]); } if (run.length >= 3) { const path = run.concat(run.slice(1, -1).reverse()); lv.guards.push({ path, d0: D4.findIndex(d => d[0] === dx && d[1] === dy) }); made = true; } } } if (!made) fail = true; }
+    for (let i = 0; i < ncam && !fail; i++) { for (let k = 0; k < 40; k++) { const [x, y] = reach[ri(reach.length)]; if (Math.abs(x - sx) + Math.abs(y - sy) < 4 || grid[y][x] !== '.') continue; const dirs = r() < .5 ? [0, 1, 2, 3] : (r() < .5 ? [0, 2] : [1, 3]); lv.guards.push({ cam: true, path: [[x, y]], dirs, every: 2, d0: dirs[0] }); grid[y][x] = 'c'; break; } }
+    if (fail) continue;
+    let P = 1; lv.guards.forEach(gd => P = lcm(P, gd.cam ? gd.dirs.length * gd.every : gd.path.length)); if (P > 48) continue; lv.period = P;
+    if (caught(lv, 0, sx, sy)) continue;
+    const m0 = solve(lv, false), m = solve(lv, true); if (m < 0 || m0 < 0) continue; const want = 6 + Math.floor(L * .6); if (m < Math.min(want, 8 + L / 3) || m > want + 16) continue; if (L > 2 && m < m0 + 1 + Math.floor(L / 10)) continue;
+    lv.par = m; return lv;
+  }
+  return null;
+}
+/* ---------- state ---------- */
+let state = 'menu', L = 1, lv = null, P = null, t = 0, moves = 0, hist = [], won = null, busted = null, page = 0, cs = 14, ox = 0, oy = 0, anim = 0, swipe = null, face = 1;
+function load(n) { PP.parts.length = 0; L = n; lv = makeLevel(n); P = { x: lv.sx, y: lv.sy, gems: 0 }; t = 0; moves = 0; hist = []; won = null; busted = null; cs = Math.min(16, Math.floor(300 / lv.w), Math.floor(172 / lv.h)); ox = Math.floor((W - lv.w * cs) / 2); oy = 20 + Math.floor((178 - lv.h * cs) / 2); anim = 1; state = 'play'; }
+function act(a) { if (won || busted) return; const nx = a < 4 ? P.x + D4[a][0] : P.x, ny = a < 4 ? P.y + D4[a][1] : P.y; if (nx < 0 || ny < 0 || nx >= lv.w || ny >= lv.h || !walkable(lv.grid[ny][nx])) { PP.sfx('tick'); return; } if (lv.grid[ny][nx] === 'E' && P.gems !== (1 << lv.gems.length) - 1) { PP.sfx('tick'); msg('GRAB ALL THE GEMS FIRST'); return; }
+  hist.push({ ...P, t, moves }); if (a === 0) face = 1; if (a === 2) face = -1; const ox2 = P.x, oy2 = P.y; P.x = nx; P.y = ny; moves++; anim = 0; PP.tone({ f: a === 4 ? 200 : 260, d: .03, w: 'triangle', v: .12 });
+  if (caught(lv, t, nx, ny)) return bust(); t++; if (caught(lv, t, nx, ny, ox2, oy2)) return bust();
+  const gi = lv.gemIdx[ny * lv.w + nx]; if (gi >= 0 && !((P.gems >> gi) & 1)) { P.gems |= 1 << gi; PP.sfx('coin'); PP.burst(ox + nx * cs + cs / 2, oy + ny * cs + cs / 2, 14, ['#5af0ff', '#ff5ad0', '#fff'], 50, .6, 40); }
+  if (lv.grid[ny][nx] === 'E') { const st = moves <= lv.par ? 3 : moves <= lv.par + 5 ? 2 : 1; won = { st, t: 0 }; S.stars['l' + L] = Math.max(S.stars['l' + L] || 0, st); S.open = Math.max(S.open, Math.min(NL, L + 1)); save(); PP.sfx('win'); } }
+let msgS = '', msgT = 0; function msg(s) { msgS = s; msgT = 1.4; }
+function bust() { busted = { t: 0 }; PP.sfx('lose'); PP.shake(3); }
+function undo() { const h = hist.pop(); if (!h) return; P = { x: h.x, y: h.y, gems: h.gems }; t = h.t; moves = h.moves; busted = null; PP.sfx('click'); }
+function restart() { P = { x: lv.sx, y: lv.sy, gems: 0 }; t = 0; moves = 0; hist = []; busted = null; won = null; }
+function update(dt) { anim = Math.min(1, anim + dt * 10); msgT -= dt;
+  if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 20); } return; }
+  if (state === 'levels') { for (let i = 0; i < 20; i++) { const n = page * 20 + i + 1, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 34; if (PP.tapped(x, y, 46, 28) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }
+  if (won) { won.t += dt; if (won.t > .6) { if (PP.tapped(70, 146, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (L < NL) load(L + 1); else state = 'levels'; } else if (PP.tapped(170, 146, 80, 20)) { PP.sfx('click'); restart(); } } return; }
+  if (PP.hit('Escape')) { state = 'levels'; return; }
+  if (PP.hit('ArrowRight', 'd')) act(0); if (PP.hit('ArrowDown', 's')) act(1); if (PP.hit('ArrowLeft', 'a')) act(2); if (PP.hit('ArrowUp', 'w')) act(3); if (PP.hit(' ', '.')) act(4); if (PP.hit('z', 'u', 'Backspace')) undo(); if (PP.hit('r')) restart();
+  if (PP.tapped(4, 2, 40, 14)) { undo(); return; } if (PP.tapped(48, 2, 44, 14)) { PP.sfx('click'); restart(); return; } if (PP.tapped(96, 2, 40, 14)) { act(4); return; } if (PP.tapped(272, 2, 44, 14)) { state = 'levels'; return; }
+  if (PP.ptr.hit && PP.ptr.y > 18) swipe = { x: PP.ptr.x, y: PP.ptr.y };
+  if (swipe && PP.ptr.up) { const dx = PP.ptr.x - swipe.x, dy = PP.ptr.y - swipe.y; if (Math.hypot(dx, dy) > 10) act(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3)); else { const px = ox + P.x * cs + cs / 2, py = oy + P.y * cs + cs / 2, ex = PP.ptr.x - px, ey = PP.ptr.y - py; if (Math.hypot(ex, ey) < cs * .7) act(4); else act(Math.abs(ex) > Math.abs(ey) ? (ex > 0 ? 0 : 2) : (ey > 0 ? 1 : 3)); } swipe = null; }
+}
+/* ---------- drawing ---------- */
+function drawTile(x, y) { const c = lv.grid[y][x], X = ox + x * cs, Y = oy + y * cs, s = cs;
+  if (c === '#') { PP.rect(X, Y, s, s, '#3a2e4a'); PP.rect(X, Y, s, 3, '#5a4a6a'); PP.rect(X, Y + s - 1, s, 1, '#2a2036'); return; }
+  PP.rect(X, Y, s, s, (x + y) % 2 ? '#4a4258' : '#544a62'); PP.rect(X, Y, s, 1, '#5e5470');
+  if (c === 'b') { PP.rect(X + 1, Y + s * .55, s - 2, s * .45, '#6a5a4a'); PP.rect(X + 1, Y + 1, s - 2, s * .55, 'rgba(160,220,255,.35)'); PP.rect(X + 2, Y + 2, 1, s * .4, '#e8f8ff'); g.fillStyle = PP.pick ? ['#ff8ad8', '#ffd23f', '#8affa8'][(x * 3 + y) % 3] : '#fff'; g.fillRect(X + s / 2 - 1, Y + s * .3, 3, 3); return; }
+  if (c === 'E') { PP.rect(X + 1, Y + 1, s - 2, s - 2, '#2a8a4a'); PP.rect(X + 3, Y + 3, s - 6, s - 4, '#3ab85a'); PP.text('EXIT', X + s / 2, Y - 8 + (y === 0 ? s + 10 : 0), { a: 'c', c: '#8affa8' }); }
+  if (c === 'p') { PP.rect(X + s * .3, Y + s * .6, s * .4, s * .38, '#a85a3a'); g.fillStyle = '#3aa85a'; g.beginPath(); g.arc(X + s / 2, Y + s * .42, s * .38, 0, 7); g.fill(); g.fillStyle = '#5ac87a'; g.beginPath(); g.arc(X + s * .4, Y + s * .35, s * .16, 0, 7); g.fill(); }
+  if (c === 'c') { PP.rect(X + 2, Y + 2, s - 4, s - 4, '#4a4a5a'); PP.rect(X + 4, Y + 4, s - 8, s - 8, '#8a8a9a'); PP.rect(X + s / 2 - 1, Y + s / 2 - 1, 2, 2, PP.time % 1 < .5 ? '#ff3a3a' : '#5a1a1a'); } }
+function drawGuard(gd, i) { if (gd.cam) return; const [x, y] = gPos(gd, t), [px, py] = gPos(gd, t - 1), e = anim, X = ox + (px + (x - px) * e) * cs + cs / 2, Y = oy + (py + (y - py) * e) * cs + cs / 2, s = cs / 14, f = gFace(gd, t);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y + 5 * s, 4 * s, 1.5 * s, 0, 0, 7); g.fill(); PP.rect(X - 4 * s, Y - 3 * s, 8 * s, 8 * s, '#2a4a9a'); PP.rect(X - 3 * s, Y - 7 * s, 6 * s, 5 * s, '#e8b890'); PP.rect(X - 4 * s, Y - 8 * s, 8 * s, 2 * s, '#1a2a6a'); PP.rect(X - 1 * s, Y - 1 * s, 2 * s, 2 * s, '#ffd23f');
+  const [dx, dy] = D4[f]; PP.rect(X + dx * 3 * s - 1, Y + dy * 3 * s - 2, 2, 2, '#ffd23f'); if (dx) { PP.rect(X + dx * 1 * s, Y - 5 * s, s, s, K); } else if (dy > 0) { PP.rect(X - 2 * s, Y - 5 * s, s, s, K); PP.rect(X + 1 * s, Y - 5 * s, s, s, K); } }
+function drawThief(X, Y) { const s = cs / 14; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(X, Y + 5 * s, 4 * s, 1.5 * s, 0, 0, 7); g.fill(); PP.rect(X - 4 * s, Y - 3 * s, 8 * s, 8 * s, '#7a7a8a'); PP.rect(X - 3 * s, Y + 1 * s, 6 * s, 3 * s, '#c8c8d0'); PP.rect(X - 4 * s, Y - 8 * s, 8 * s, 6 * s, '#8a8a9a'); PP.rect(X - 4 * s, Y - 6 * s, 8 * s, 2 * s, K); PP.rect(X + (face > 0 ? 0 : -2) * s, Y - 6 * s, s, s, '#fff'); PP.rect(X + (face > 0 ? 2 : -1) * s, Y - 6 * s, s, s, '#fff'); PP.rect(X - 4 * s, Y - 10 * s, 2 * s, 2 * s, '#5a5a6a'); PP.rect(X + 2 * s, Y - 10 * s, 2 * s, 2 * s, '#5a5a6a');
+  for (let k = 0; k < 3; k++) PP.rect(X - face * (5 + k) * s, Y + (1 - k) * s, 2 * s, 2 * s, k % 2 ? K : '#8a8a9a'); if (P.gems) PP.rect(X + face * 4 * s, Y - 2 * s, 3 * s, 4 * s, '#a87a4a'); }
+function drawGem(x, y) { const X = ox + x * cs + cs / 2, Y = oy + y * cs + cs / 2, s = cs / 14; PP.rect(X - 5 * s, Y + 1 * s, 10 * s, 5 * s, '#6a5a4a'); g.fillStyle = 'rgba(180,240,255,.35)'; g.fillRect(X - 5 * s, Y - 6 * s, 10 * s, 7 * s); const b = Math.sin(PP.time * 3 + x) * s; g.fillStyle = '#5af0ff'; g.beginPath(); g.moveTo(X, Y - 5 * s + b); g.lineTo(X + 3 * s, Y - 2 * s + b); g.lineTo(X, Y + 1 * s + b); g.lineTo(X - 3 * s, Y - 2 * s + b); g.fill(); PP.rect(X - 1 * s, Y - 3 * s + b, s, s, '#fff'); }
+function render() {
+  g.fillStyle = '#1a1626'; g.fillRect(0, 0, W, H);
+  if (state === 'menu') { PP.text('GEM', W / 2, 22, { a: 'c', s: 3, c: '#5af0ff', sh: K }); PP.text('HEIST', W / 2, 48, { a: 'c', s: 3, c: '#fff', sh: K }); cs = 32; P = P || { gems: 1 }; face = 1; g.fillStyle = 'rgba(255,230,120,.18)'; g.beginPath(); g.moveTo(230, 112); g.lineTo(150, 96); g.lineTo(150, 136); g.fill(); drawThief(120 + Math.sin(PP.time * 2) * 6, 118); PP.rect(222, 102, 16, 20, '#2a4a9a'); PP.rect(224, 92, 12, 10, '#e8b890'); PP.rect(222, 90, 16, 4, '#1a2a6a');
+    PP.text(PP.isTouch ? 'TAP TO PLAY' : 'CLICK OR PRESS SPACE', W / 2, 156, { a: 'c', c: '#fff' }); const tot = Object.values(S.stars).reduce((a, b) => a + b, 0); PP.text('★ ' + tot + ' / ' + NL * 3, W / 2, 172, { a: 'c', c: '#ffd23f' }); return; }
+  if (state === 'levels') { PP.text('CHOOSE A HEIST', W / 2, 12, { a: 'c', s: 1.5, c: '#5af0ff', sh: K }); for (let i = 0; i < 20; i++) { const n = page * 20 + i + 1, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 34, op = n <= S.open, st = S.stars['l' + n] || 0; PP.box(x, y, 46, 28, op ? '#3a2e4a' : '#1a1626', op ? '#5af0ff' : '#3a2e4a'); PP.text(op ? String(n) : '-', x + 23, y + 5, { a: 'c', c: op ? '#fff' : '#4a3a5a' }); for (let k = 0; k < 3; k++) PP.text('★', x + 9 + k * 10, y + 16, { c: k < st ? '#ffd23f' : '#2a2036' }); }
+    PP.button('<', 10, 176, 40, 16, { disabled: page === 0 }); PP.button('>', 270, 176, 40, 16, { disabled: page === 1 }); PP.button('BACK', 130, 176, 60, 16); return; }
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) drawTile(x, y);
+  /* beams: now (solid) and next turn (dashed outline) */ lv.guards.forEach(gd => { beam(lv, gd, t).forEach(([x, y]) => { g.fillStyle = 'rgba(255,224,90,.55)'; g.fillRect(ox + x * cs, oy + y * cs, cs, cs); }); beam(lv, gd, t + 1).forEach(([x, y]) => { g.strokeStyle = 'rgba(255,130,60,.9)'; g.strokeRect(ox + x * cs + 1.5, oy + y * cs + 1.5, cs - 3, cs - 3); }); });
+  lv.gems.forEach(([x, y], i) => { if (!((P.gems >> i) & 1)) drawGem(x, y); });
+  lv.guards.forEach(gd => { if (gd.cam) { const [x, y] = gd.path[0], [dx, dy] = D4[gFace(gd, t)]; PP.rect(ox + x * cs + cs / 2 + dx * 4 - 1, oy + y * cs + cs / 2 + dy * 4 - 1, 3, 3, '#ffd23f'); } });
+  lv.guards.forEach(drawGuard);
+  const h0 = hist[hist.length - 1], fx = h0 && anim < 1 ? h0.x + (P.x - h0.x) * anim : P.x, fy = h0 && anim < 1 ? h0.y + (P.y - h0.y) * anim : P.y; drawThief(ox + fx * cs + cs / 2, oy + fy * cs + cs / 2 + 1);
+  PP.drawParts();
+  PP.button('UNDO', 4, 2, 40, 14, { fill: '#5af0ff', hover: '#9af8ff' }); PP.button('RESET', 48, 2, 44, 14, { fill: '#5af0ff', hover: '#9af8ff' }); PP.button('WAIT', 96, 2, 40, 14, { fill: '#ffd23f' }); PP.button('LEVELS', 272, 2, 44, 14, { fill: '#8a7aa8', hover: '#aa9ac8' });
+  PP.text('LV ' + L, 142, 5, { c: '#fff' }); const gc = lv.gems.filter((_, i) => (P.gems >> i) & 1).length; PP.text('GEMS ' + gc + '/' + lv.gems.length, 176, 5, { c: '#5af0ff' }); PP.text(moves + '/' + lv.par, 268, 5, { a: 'r', c: moves <= lv.par ? '#ffd23f' : '#ff8a8a' });
+  const tip = L === 1 ? (PP.isTouch ? 'SWIPE TO SNEAK. GRAB THE GEM, THEN EXIT' : 'ARROWS TO SNEAK. GRAB THE GEM, THEN EXIT') : L === 2 ? 'YELLOW = SEEN NOW. ORANGE = SEEN NEXT TURN' : L === 3 ? 'TAP WAIT OR SPACE TO STAND STILL' : L === 7 ? 'PLANTS HIDE YOU FROM TORCH BEAMS' : L === 15 ? 'CAMERAS TURN EVERY TWO MOVES' : ''; if (tip && moves < 3) PP.text(tip, W / 2, 191, { a: 'c', c: '#fff', sh: K }); if (msgT > 0) PP.text(msgS, W / 2, 100, { a: 'c', c: '#ff8a8a', sh: K, s: 1.5 });
+  if (busted) { PP.rect(50, 76, 220, 46, '#000d'); PP.text('CAUGHT!', W / 2, 82, { a: 'c', s: 2.5, c: '#ff5a5a' }); PP.text(PP.isTouch ? 'TAP UNDO OR RESET' : 'Z = UNDO   R = RESET', W / 2, 108, { a: 'c', c: '#fff' }); }
+  if (won) { g.fillStyle = '#000b'; g.fillRect(0, 0, W, H); PP.text('CLEAN GETAWAY!', W / 2, 50, { a: 'c', s: 2, c: '#5af0ff', sh: K }); for (let k = 0; k < 3; k++) PP.text('★', W / 2 - 30 + k * 30, 82, { a: 'c', s: 3, c: k < won.st && won.t > .15 + k * .15 ? '#ffd23f' : '#2a2036' }); PP.text(won.st < 3 ? 'MOVES ' + moves + '  (3★ = ' + lv.par + ')' : 'PERFECT HEIST IN ' + moves + ' MOVES!', W / 2, 118, { a: 'c', c: '#fff' }); PP.button(L < NL ? 'NEXT' : 'DONE', 70, 146, 80, 20); PP.button('RETRY', 170, 146, 80, 20, { fill: '#5af0ff', hover: '#9af8ff' }); }
+}
+PP.loop(update, render);
+
+</script>
+</body>
+</html>
