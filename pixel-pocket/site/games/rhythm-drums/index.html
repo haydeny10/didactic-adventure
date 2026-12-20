@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Rhythm Drums by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1a1030">
+<title>Rhythm Drums</title>
+<meta name="claude:search" content="Rhythm Drums is a pixel-art drumming game with music made live in your browser. Notes slide down four lanes for kick, snare, hi-hat and tom, and you hit each one on the beat to play the drum part yourself. Keep your combo going for bigger scores, play six original songs from Pixel Pop to Storm Break, and go for an S grade on easy or hard.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Rhythm Drums - an original Pixel Pocket rhythm game. All music is synthesized live. */
+const W = 320, H = 200;
+PP.screen(W, H, '#1a1030');
+const g = PP.x, K = '#120a20', LX = 92, LW = 34, HITY = 166, KEYS = [['d', 'ArrowLeft'], ['f', 'ArrowDown'], ['j', 'ArrowUp'], ['k', 'ArrowRight']];
+const LANE = [{ n: 'KICK', c: '#ff4a6a', c2: '#ffb0c0' }, { n: 'SNARE', c: '#ffd23f', c2: '#fff0a0' }, { n: 'HAT', c: '#4ae0ff', c2: '#c0f8ff' }, { n: 'TOM', c: '#8a6aff', c2: '#d0c0ff' }];
+const SONGS = [{ n: 'PIXEL POP', bpm: 96, key: 60, major: 1, seed: 11, bars: 26 }, { n: 'ROBOT FUNK', bpm: 106, key: 57, major: 0, seed: 23, bars: 28 }, { n: 'JUNGLE DRUMS', bpm: 116, key: 62, major: 0, seed: 37, bars: 30 }, { n: 'SPACE DISCO', bpm: 124, key: 64, major: 1, seed: 41, bars: 32 }, { n: 'TURBO ROCK', bpm: 138, key: 59, major: 0, seed: 53, bars: 32 }, { n: 'STORM BREAK', bpm: 156, key: 61, major: 0, seed: 67, bars: 36 }];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const DRUM = [() => { PP.tone({ f: 160, e: 40, d: .28, v: .7, w: 'sine' }); PP.tone({ n: 1, f: 900, e: 100, d: .04, v: .2 }); },
+  () => { PP.tone({ n: 1, f: 5000, e: 900, d: .16, v: .45 }); PP.tone({ f: 220, e: 130, d: .1, v: .25, w: 'triangle' }); },
+  () => PP.tone({ n: 1, f: 12000, e: 7000, d: .05, v: .18 }),
+  () => { PP.tone({ f: 240, e: 110, d: .22, v: .45, w: 'sine' }); PP.tone({ n: 1, f: 1200, e: 300, d: .06, v: .12 }); }];
+const crash = () => PP.tone({ n: 1, f: 9000, e: 2500, d: .9, v: .22 });
+/* build song: steps of 16ths; returns {notes:[{t,l}], backing:[{t,fn}]} */
+function build(si, hard) { const S = SONGS[si], R = rng(S.seed), sd = 60 / S.bpm / 4, lead = 2 * 16, notes = [], back = [];
+  const scale = S.major ? [0, 2, 4, 7, 9] : [0, 3, 5, 7, 10], prog = S.major ? [0, 9, 5, 7] : [0, 8, 3, 10]; const motif = []; let deg = 2; for (let i = 0; i < 32; i++) { if (R() < .55) { deg = PP.clamp(deg + Math.floor(R() * 5) - 2, 0, 9); motif.push(deg); } else motif.push(-1); }
+  const pat = { k: [0, 8], s: [4, 12], h: [0, 2, 4, 6, 8, 10, 12, 14], t: [] }; if (R() < .6) pat.k.push(10); if (R() < .4) pat.k.push(6); if (S.bpm > 120) pat.k.push(14);
+  const total = lead + S.bars * 16;
+  for (let st = 0; st < total; st++) { const bar = Math.floor(st / 16), s = st % 16, t = st * sd, section = bar < 2 ? 'intro' : bar >= 2 + S.bars - 1 ? 'end' : ((bar - 2) % 8 < 4 ? 'A' : 'B'); const chord = prog[Math.floor(bar / 1) % 4] + S.key - 24;
+    /* backing (always plays) */ if (s % 2 === 0 && section !== 'end') back.push({ t, f: () => PP.tone({ f: mtof(chord + (s % 4 === 2 ? 12 : 0)), d: sd * 1.6, v: .16, w: 'triangle' }) });
+    if (bar >= 2 && section !== 'end') { const m = motif[(st - lead) % 32]; if (m >= 0 && (section === 'B' || st % 64 < 32)) { const oct = Math.floor(m / 5), note = S.key + scale[m % 5] + oct * 12 + (section === 'B' ? 12 : 0); back.push({ t, f: () => PP.tone({ f: mtof(note), d: sd * 1.8, v: .07, w: 'square' }) }); } }
+    if (s === 0 && bar % 4 === 2) back.push({ t, f: () => PP.tone({ f: mtof(chord + 36), d: sd * 14, v: .03, w: 'sawtooth' }) });
+    if (bar < 2) { if (s % 4 === 0) back.push({ t, f: () => PP.tone({ f: s === 0 ? 1600 : 1100, d: .04, v: .12 }) }); continue; }
+    if (section === 'end') { if (s === 0) { notes.push({ t, l: 0 }); back.push({ t, f: crash }); } continue; }
+    const fill = bar % 4 === 1 && s >= 12; const cand = [];
+    if (fill) { cand.push(s % 2 === 0 || hard ? 3 : -1); if (s === 12) cand.push(0); }
+    else { if (pat.k.includes(s) || (hard && section === 'B' && R() < .12 && s % 2 === 0)) cand.push(0); if (pat.s.includes(s) || (hard && s === 15 && R() < .4)) cand.push(1); if (hard ? pat.h.includes(s) && (section === 'B' || s % 4 === 2) : s % 8 === 6 && section === 'B') cand.push(2); if (section === 'B' && s === 0 && bar % 8 === 6) back.push({ t, f: crash }); }
+    const c = cand.filter(l => l >= 0).sort((a, b) => [0, 1, 3, 2].indexOf(a) - [0, 1, 3, 2].indexOf(b)).slice(0, hard ? 2 : 1); c.forEach(l => notes.push({ t, l })); }
+  return { notes, back, len: total * sd + 1.5, sd }; }
+let save = PP.load('rhythm-drums', { best: [], grade: [], hard: false });
+let state = 'menu', si = 0, song, t = 0, ni = 0, bi = 0, score = 0, combo = 0, maxc = 0, hp = 1, judge = '', judgeT = 0, cnt = [0, 0, 0, 0], flash = [0, 0, 0, 0], hard = !!save.hard, beat = 0, drummer = [0, 0, 0, 0], held = [false, false, false, false];
+function start(i) { si = i; song = build(i, hard); song.notes.forEach(n => { n.hit = false; n.miss = false; }); t = -1; ni = 0; bi = 0; score = 0; combo = 0; maxc = 0; hp = 1; cnt = [0, 0, 0, 0]; state = 'play'; PP.parts.length = 0; }
+const unlocked = i => i === 0 || (save.best[i - 1] || 0) > 0;
+const SPEED = () => 110 + SONGS[si].bpm * .55;
+function hitLane(l) { drummer[l] = .12; flash[l] = .15; let best = null, bd = 1; for (let i = ni; i < song.notes.length; i++) { const n = song.notes[i]; if (n.t - t > .2) break; if (n.l !== l || n.hit || n.miss) continue; const d = Math.abs(n.t - t); if (d < bd) { bd = d; best = n; } }
+  DRUM[l](); if (!best || bd > .16) { return; } best.hit = true; const q = bd < .05 ? 0 : bd < .095 ? 1 : 2; cnt[q]++; combo++; maxc = Math.max(maxc, combo); const mult = Math.min(4, 1 + Math.floor(combo / 10)); score += [300, 200, 100][q] * mult; hp = Math.min(1, hp + .02); judge = ['PERFECT', 'GREAT', 'GOOD'][q]; judgeT = .5; const x = LX + l * LW + LW / 2; PP.burst(x, HITY, q === 0 ? 10 : 5, [LANE[l].c, LANE[l].c2, '#fff'], 70, .4, 0); }
+function finish(failed) { state = failed ? 'fail' : 'done'; const tot = song.notes.length, acc = (cnt[0] + cnt[1] * .7 + cnt[2] * .4) / tot; const grade = acc > .95 ? 'S' : acc > .85 ? 'A' : acc > .7 ? 'B' : acc > .5 ? 'C' : 'D'; song.grade = failed ? 'F' : grade; song.acc = acc; if (!failed) { if (score > (save.best[si] || 0)) save.best[si] = score; const order = 'SABCD'; if (!save.grade[si] || order.indexOf(grade) < order.indexOf(save.grade[si])) save.grade[si] = grade; } PP.save('rhythm-drums', save); PP.sfx(failed ? 'lose' : 'win'); }
+function update(dt) { for (let l = 0; l < 4; l++) { flash[l] = Math.max(0, flash[l] - dt); drummer[l] = Math.max(0, drummer[l] - dt); } judgeT = Math.max(0, judgeT - dt);
+  if (state === 'menu') { SONGS.forEach((s, i) => { const y = 44 + i * 20; if (PP.tapped(60, y, 200, 18) && unlocked(i)) { start(i); PP.sfx('click'); } }); if (PP.tapped(60, 172, 200, 16)) { hard = !hard; save.hard = hard; PP.save('rhythm-drums', save); PP.sfx('click'); } return; }
+  if (state === 'done' || state === 'fail') { if (PP.tapped(70, 160, 84, 20)) start(si); if (PP.tapped(166, 160, 84, 20)) { state = 'menu'; PP.sfx('click'); } return; }
+  if (PP.hit('Escape')) { state = 'menu'; return; }
+  t += dt; beat = t / (song.sd * 4);
+  while (bi < song.back.length && song.back[bi].t <= t) { if (t - song.back[bi].t < .1) song.back[bi].f(); bi++; }
+  /* input: keys + touch lanes */ const now = [false, false, false, false]; KEYS.forEach((ks, l) => { if (ks.some(k => PP.down(k))) now[l] = true; }); for (const p of PP.pointers()) if (p.y > 60 && p.x > LX - 30 && p.x < LX + 4 * LW + 30) { const l = PP.clamp(Math.floor((p.x - LX) / LW), 0, 3); now[l] = true; }
+  for (let l = 0; l < 4; l++) { if (now[l] && !held[l]) hitLane(l); held[l] = now[l]; }
+  while (ni < song.notes.length && (song.notes[ni].hit || song.notes[ni].miss || t - song.notes[ni].t > .16)) { const n = song.notes[ni]; if (!n.hit && !n.miss) { n.miss = true; cnt[3]++; combo = 0; hp -= .07; judge = 'MISS'; judgeT = .5; } ni++; }
+  if (hp <= 0) finish(true); else if (t > song.len) finish(false); }
+function drawDrummer(x, y) { const bob = Math.abs(Math.sin(beat * Math.PI)) * 2; /* drum kit */ g.fillStyle = K; g.fillRect(x - 20, y + 8, 40, 22); g.fillStyle = '#ff4a6a'; g.beginPath(); g.arc(x, y + 20, 11, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y + 20, 7, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.fillRect(x - 32, y + 8 - (drummer[1] ? 2 : 0), 14, 4); g.fillStyle = '#4ae0ff'; g.fillRect(x + 20, y - 2 - (drummer[2] ? 2 : 0), 16, 2); g.fillStyle = '#8a6aff'; g.fillRect(x + 14, y + 6 - (drummer[3] ? 2 : 0), 12, 5);
+  /* body */ g.fillStyle = '#2a1a4a'; g.fillRect(x - 7, y - 14 + bob, 14, 16); g.fillStyle = '#ffcfa0'; g.fillRect(x - 6, y - 26 + bob, 12, 12); g.fillStyle = '#ff5ab0'; g.fillRect(x - 7, y - 28 + bob, 14, 5); g.fillRect(x - 8, y - 24 + bob, 3, 6); g.fillStyle = K; g.fillRect(x - 4, y - 21 + bob, 3, 2); g.fillRect(x + 1, y - 21 + bob, 3, 2); g.fillRect(x - 2, y - 17 + bob, 4, 1);
+  const armL = drummer[1] || drummer[0] ? 6 : -2, armR = drummer[2] || drummer[3] ? 6 : -2; g.strokeStyle = '#ffcfa0'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 7, y - 10 + bob); g.lineTo(x - 18, y + armL); g.moveTo(x + 7, y - 10 + bob); g.lineTo(x + 20, y + armR - 6); g.stroke(); g.strokeStyle = '#e8c890'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 18, y + armL); g.lineTo(x - 26, y + armL + 6); g.moveTo(x + 20, y + armR - 6); g.lineTo(x + 28, y + armR - 2); g.stroke(); g.lineWidth = 1; }
+function drawStage() { g.fillStyle = '#1a1030'; g.fillRect(0, 0, W, H); const pulse = Math.pow(1 - (beat % 1), 3); for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${i % 2 ? '255,90,180' : '90,200,255'},${.06 + pulse * .08})`; const x = 40 + i * 80 + Math.sin(PP.time * .7 + i) * 30; g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 50, H); g.lineTo(x - 50, H); g.fill(); }
+  /* crowd */ for (let i = 0; i < 22; i++) { const x = i * 15 + 2, j = Math.abs(Math.sin(beat * Math.PI + i * 1.7)) * (state === 'play' ? 4 : 1), y = 186 - j; g.fillStyle = ['#2a1e44', '#3a2a5a', '#241a3a'][i % 3]; g.fillRect(x, y, 12, 20); g.beginPath(); g.arc(x + 6, y - 3, 5, 0, 7); g.fill(); if (i % 4 === 1 && state === 'play') { g.fillRect(x + 1, y - 12 - j, 2, 8); } } }
+function draw() { drawStage();
+  if (state === 'menu') { PP.text('RHYTHM', W / 2, 8, { a: 'c', s: 3, c: '#ff5ab0', sh: K }); PP.text('DRUMS', W / 2, 26, { a: 'c', s: 2, c: '#4ae0ff', sh: K }); SONGS.forEach((s, i) => { const y = 44 + i * 20, u = unlocked(i); PP.box(60, y, 200, 18, u ? '#2a1e54' : '#1e1630', u ? LANE[i % 4].c : '#3a2a4a'); PP.text(u ? s.n : '???', 66, y + 6, { c: u ? '#fff' : '#5a4a6a' }); PP.text(u ? s.bpm + ' BPM' : 'CLEAR THE SONG ABOVE', u ? 190 : 254, y + 6, { a: 'r', c: '#8a7aaa' }); if (save.grade[i]) PP.text(save.grade[i], 252, y + 4, { a: 'r', s: 1.5, c: '#ffd23f' }); });
+    PP.button(hard ? 'MODE: HARD' : 'MODE: EASY', 60, 172, 200, 16, { fill: hard ? '#ff7a7a' : '#8ad06a' }); drawDrummer(30, 120); return; }
+  /* lanes */ g.fillStyle = '#0a061488'; g.fillRect(LX - 4, 0, LW * 4 + 8, H); for (let l = 0; l < 4; l++) { const x = LX + l * LW; g.fillStyle = l % 2 ? '#ffffff08' : '#ffffff04'; g.fillRect(x, 0, LW, H); if (flash[l]) { g.fillStyle = LANE[l].c + '33'; g.fillRect(x, 0, LW, HITY); } }
+  for (let b = Math.floor(beat); b < beat + 6; b++) { const y = HITY - (b * song.sd * 4 - t) * SPEED(); if (y > 0 && y < HITY) { g.fillStyle = b % 4 === 0 ? '#ffffff30' : '#ffffff12'; g.fillRect(LX, y, LW * 4, 1); } }
+  for (let i = ni; i < song.notes.length; i++) { const n = song.notes[i]; const y = HITY - (n.t - t) * SPEED(); if (y < -10) break; if (n.hit) continue; const x = LX + n.l * LW; g.fillStyle = K; g.fillRect(x + 3, y - 5, LW - 6, 10); g.fillStyle = n.miss ? '#5a4a6a' : LANE[n.l].c; g.fillRect(x + 4, y - 4, LW - 8, 8); g.fillStyle = n.miss ? '#6a5a7a' : LANE[n.l].c2; g.fillRect(x + 5, y - 4, LW - 10, 2); }
+  for (let l = 0; l < 4; l++) { const x = LX + l * LW, on = flash[l] > 0 || held[l]; PP.box(x + 2, HITY - 7, LW - 4, 14, on ? LANE[l].c : '#2a1e44', LANE[l].c); PP.text(PP.isTouch ? LANE[l].n : KEYS[l][0].toUpperCase(), x + LW / 2, HITY - 3, { a: 'c', c: on ? K : LANE[l].c2 }); if (!PP.isTouch) PP.text(LANE[l].n, x + LW / 2, HITY + 10, { a: 'c', c: '#8a7aaa' }); }
+  PP.drawParts();
+  if (judgeT > 0) PP.text(judge, LX + LW * 2, 92 - (.5 - judgeT) * 20, { a: 'c', s: 2, c: { PERFECT: '#ffd23f', GREAT: '#5ad06a', GOOD: '#4ae0ff', MISS: '#ff5a5a' }[judge], sh: K });
+  if (combo >= 5) PP.text(combo + ' COMBO', LX + LW * 2, 112, { a: 'c', c: '#fff' });
+  /* side HUD */ PP.text(SONGS[si].n, 6, 6, { c: '#ff5ab0' }); PP.text('SCORE', 6, 20, { c: '#8a7aaa' }); PP.text('' + score, 6, 29, { s: 2, c: '#fff' }); PP.text('x' + Math.min(4, 1 + Math.floor(combo / 10)), 6, 48, { s: 2, c: '#ffd23f' }); PP.text('CROWD', 6, 70, { c: '#8a7aaa' }); PP.rect(6, 79, 70, 6, K); PP.rect(7, 80, 68 * Math.max(0, hp), 4, hp > .5 ? '#5ad06a' : hp > .25 ? '#ffd23f' : '#ff5a5a'); PP.rect(6, 92, 70, 3, K); PP.rect(6, 92, 70 * PP.clamp(t / song.len, 0, 1), 3, '#4ae0ff');
+  drawDrummer(270, 110); if (t < 0.8) PP.text('GET READY', LX + LW * 2, 60, { a: 'c', s: 2, c: '#fff', sh: K });
+  if (state === 'done' || state === 'fail') { g.fillStyle = '#0a0614ee'; g.fillRect(0, 0, W, H); PP.text(state === 'fail' ? 'THE CROWD LEFT...' : 'SONG CLEAR!', W / 2, 24, { a: 'c', s: 2, c: state === 'fail' ? '#ff5a5a' : '#ffd23f', sh: K }); PP.text(song.grade, W / 2, 46, { a: 'c', s: 5, c: song.grade === 'S' ? '#ffd23f' : '#fff', sh: K }); PP.text('SCORE ' + score + '   MAX COMBO ' + maxc, W / 2, 92, { a: 'c', c: '#fff' }); ['PERFECT', 'GREAT', 'GOOD', 'MISS'].forEach((n, i) => PP.text(n + ' ' + cnt[i], 70 + i * 60, 110, { a: 'c', c: ['#ffd23f', '#5ad06a', '#4ae0ff', '#ff5a5a'][i] })); PP.text('ACCURACY ' + Math.round(song.acc * 100) + '%', W / 2, 126, { a: 'c', c: '#c8a0ff' }); if (state === 'done' && si + 1 < SONGS.length && save.best[si]) PP.text('NEXT SONG UNLOCKED!', W / 2, 140, { a: 'c', c: '#8ae0ff' }); PP.button('AGAIN', 70, 160, 84, 20, { fill: '#ffd23f' }); PP.button('SONGS', 166, 160, 84, 20); } }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
