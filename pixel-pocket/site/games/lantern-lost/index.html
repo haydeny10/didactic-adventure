@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Lantern Lost by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a0a14">
+<title>Lantern Lost</title>
+<meta name="claude:search" content="Lantern Lost is a pixel-art puzzle adventure in the dark. Find your way through twelve shadowy mazes by the light of a little lantern that dims with every step. Collect oil to keep it burning, find keys for locked doors and gather three hidden gems. Shy ghosts drift closer whenever you are in the dark, but they hate the light.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Lantern Lost - an original Pixel Pocket game */
+const W = 320, H = 200, TS = 12, OY = 18;
+PP.screen(W, H, '#0a0a14');
+const g = PP.x, K = '#000';
+let S = PP.load('lantern-lost', { open: 1, stars: {} });
+const save = () => PP.save('lantern-lost', S);
+const NL = 12;
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const SPR = {
+  hero: PP.sprite(['..hhh...', '.hhhhh..', '..fkf...', '..fff.y.', '.bbbb.Y.', 'b.bb..y.', '..bb....', '.b..b...'], { h: '#8a5a3a', f: '#f2c7a1', k: '#1e1e2e', b: '#3a7ad9', y: '#ffd23f', Y: '#ffb02a' }, 1),
+  ghost: PP.sprite(['..www...', '.wwwww..', 'wkwkwww.', 'wwwwwww.', 'ww.o.ww.', 'wwwwwww.', 'wwwwwww.', 'w.w.w.w.'], { w: '#e0e8ff', k: '#2a2a5a', o: '#2a2a5a' }, 1),
+  oil: PP.sprite(['..cc..', '.cyyc.', 'cyyyyc', 'cyyyyc', 'cyyyyc', '.cccc.'], { c: '#8a6a3a', y: '#ffb02a' }, 1),
+  key: PP.sprite(['.yy.....', 'y..y....', 'y..yyyyy', '.yy..y.y'], { y: '#ffd23f' }, 1),
+  gem: PP.sprite(['.cc.', 'cwcc', 'cccc', '.cc.'], { c: '#5ae8ff', w: '#ffffff' }, 1) };
+let dark = 0, state = 'menu', L = 1, map, MW, MH, pl, ghosts, items, seen, vis, oil, maxOil = 100, ex, door, hasKey, gems, touched, steps, ended = null, tt = 0, moveT = 0, flash = 0, msg = '', msgT = 0, anim = 0, lastDir = [0, 1], swipe = null;
+function gen(n) { const r = rng(n * 7919 + 13); const cw = Math.min(12, 5 + Math.floor(n * .7)), ch = Math.min(7, 3 + Math.floor(n * .4)); MW = cw * 2 + 1; MH = ch * 2 + 1; map = []; for (let y = 0; y < MH; y++) map.push(new Array(MW).fill('#'));
+  const st = [[0, 0]], vis2 = new Set(['0,0']); map[1][1] = '.'; while (st.length) { const [cx, cy] = st[st.length - 1]; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [cx + dx, cy + dy, dx, dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < cw && y < ch && !vis2.has(x + ',' + y)); if (!nb.length) { st.pop(); continue; } const [nx, ny, dx, dy] = nb[Math.floor(r() * nb.length)]; vis2.add(nx + ',' + ny); map[cy * 2 + 1 + dy][cx * 2 + 1 + dx] = '.'; map[ny * 2 + 1][nx * 2 + 1] = '.'; st.push([nx, ny]); }
+  // loops
+  for (let k = 0; k < cw * ch * .12; k++) { const x = 1 + Math.floor(r() * (MW - 2)), y = 1 + Math.floor(r() * (MH - 2)); if (map[y][x] === '#' && ((x % 2 === 0 && y % 2 === 1) || (x % 2 === 1 && y % 2 === 0))) map[y][x] = '.'; }
+  const start = [1, 1], d0 = bfs(start); let far = start, fd = 0; d0.forEach((v, k) => { if (v > fd) { fd = v; far = k.split(',').map(Number); } }); ex = far;
+  // door on the path, only if it truly blocks the exit
+  door = null; const path = pathTo(start, ex); if (n >= 3) for (let k = Math.floor(path.length * .55); k < path.length - 2; k++) { const [x, y] = path[k]; map[y][x] = 'D'; if (!bfs(start).has(ex.join(','))) { door = [x, y]; break; } map[y][x] = '.'; }
+  const reach = bfs(start), tiles = [...reach.keys()].map(k => k.split(',').map(Number)).filter(([x, y]) => !(x === 1 && y === 1) && !(x === ex[0] && y === ex[1]));
+  items = []; const used = new Set([ex.join(','), '1,1']); const take = (pred, sortF) => { const c = tiles.filter(t => !used.has(t.join(',')) && pred(t)); if (!c.length) return null; c.sort(sortF || (() => r() - .5)); const t = c[0]; used.add(t.join(',')); return t; };
+  if (door) { const kt = take(([x, y]) => reach.get(x + ',' + y) >= 5, (a, b) => r() - .5); items.push({ t: 'key', x: kt[0], y: kt[1] }); map[door[1]][door[0]] = 'D'; }
+  const dead = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => map[y + dy][x + dx] !== '#').length === 1;
+  for (let k = 0; k < 3; k++) { const gt = take(dead, (a, b) => (reach.get(b.join(',')) || 99) - (reach.get(a.join(',')) || 99) + (r() - .5) * 20) || take(() => true); items.push({ t: 'gem', x: gt[0], y: gt[1] }); }
+  // oil: enough for a tour of key, gems and exit
+  if (door) map[door[1]][door[0]] = '.'; const tour = tourLen([1, 1], items.map(i => [i.x, i.y]).concat([ex])); if (door) map[door[1]][door[0]] = 'D';
+  const need = Math.ceil(tour * 1.5) + 8; let start0 = Math.min(70, need); let extra = need - start0, nflask = Math.ceil(extra / 18) + 2 + (n > 6 ? 1 : 0);
+  for (let k = 0; k < nflask; k++) { const ft = take(([x, y]) => (reach.get(x + ',' + y) || 0) > 6); if (ft) items.push({ t: 'oil', x: ft[0], y: ft[1] }); }
+  ghosts = []; const ng = n < 2 ? 0 : Math.min(4, Math.floor((n + 1) / 3)); for (let k = 0; k < ng; k++) { const gt = take(([x, y]) => (reach.get(x + ',' + y) || 0) > 10); if (gt) ghosts.push({ x: gt[0], y: gt[1], dx: gt[0], dy: gt[1], tick: 0 }); }
+  if (door) map[door[1]][door[0]] = 'D'; return start0; }
+function bfs(s) { const d = new Map([[s.join(','), 0]]), q = [s]; while (q.length) { const [x, y] = q.shift(), v = d.get(x + ',' + y); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (map[ny] && map[ny][nx] && map[ny][nx] !== '#' && map[ny][nx] !== 'D' && !d.has(k)) { d.set(k, v + 1); q.push([nx, ny]); } } } return d; }
+function pathTo(s, e) { const prev = new Map([[s.join(','), null]]), q = [s]; while (q.length) { const c = q.shift(); if (c[0] === e[0] && c[1] === e[1]) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = c[0] + dx, ny = c[1] + dy, k = nx + ',' + ny; if (map[ny][nx] !== '#' && !prev.has(k)) { prev.set(k, c); q.push([nx, ny]); } } } const p = []; let c = e; while (c) { p.unshift(c); c = prev.get(c.join(',')); } return p; }
+function tourLen(s, pts) { let cur = s, tot = 0, left = pts.slice(0, -1); const exit = pts[pts.length - 1]; while (left.length) { const d = bfs(cur); left.sort((a, b) => d.get(a.join(',')) - d.get(b.join(','))); tot += d.get(left[0].join(',')); cur = left.shift(); } return tot + bfs(cur).get(exit.join(',')); }
+function load(n) { L = n; const o = gen(n); oil = o; maxOil = 100; pl = { x: 1, y: 1, px: 1, py: 1 }; hasKey = false; gems = 0; touched = 0; steps = 0; dark = 0; ended = null; flash = 0; seen = MH ? Array.from({ length: MH }, () => new Array(MW).fill(0)) : []; light(); state = 'play'; msg = n === 1 ? 'FIND THE STAIRS. EVERY STEP USES OIL.' : ''; msgT = 3; }
+const rad = () => oil <= 0 ? .8 : 1.6 + Math.min(1, oil / 70) * 3.2;
+function los(x0, y0, x1, y1) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2; for (let i = 1; i < n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); if ((x !== x1 || y !== y1) && (map[y][x] === '#' || map[y][x] === 'D')) return false; } return true; }
+function light() { vis = Array.from({ length: MH }, () => new Array(MW).fill(0)); const r = rad(); for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const d = Math.hypot(x - pl.x, y - pl.y); if (d <= r && los(pl.x, pl.y, x, y)) { vis[y][x] = 1 - d / (r + .6); seen[y][x] = 1; } } }
+function tryMove(dx, dy) { const nx = pl.x + dx, ny = pl.y + dy, c = map[ny][nx]; lastDir = [dx, dy]; if (c === '#') return; if (c === 'D') { if (hasKey) { map[ny][nx] = '.'; hasKey = false; PP.sfx('power'); msg = 'THE DOOR CREAKS OPEN'; msgT = 1.5; } else { msg = 'LOCKED. FIND THE KEY'; msgT = 1.2; PP.tone({ f: 150, d: .1, w: 'triangle', v: .06 }); } return; }
+  pl.px = pl.x; pl.py = pl.y; pl.x = nx; pl.y = ny; anim = 1; steps++; if (oil <= 0) dark++; else dark = 0; oil = Math.max(0, oil - 1); PP.tone({ f: 180 + (steps % 2) * 30, d: .03, w: 'triangle', v: .04 });
+  for (const it of items) if (!it.got && it.x === nx && it.y === ny) { it.got = true; if (it.t === 'oil') { oil = Math.min(maxOil, oil + 25); PP.sfx('coin'); PP.floatText('+OIL', nx * TS + ox() + 6, ny * TS + OY, '#ffb02a'); } else if (it.t === 'key') { hasKey = true; PP.sfx('power'); msg = 'GOT THE KEY'; msgT = 1.2; } else { gems++; PP.sfx('coin'); PP.floatText('GEM ' + gems + '/3', nx * TS + ox() + 6, ny * TS + OY, '#5ae8ff'); } }
+  light(); moveGhosts(); checkGhost();
+  if (nx === ex[0] && ny === ex[1]) { const st = 1 + (gems === 3 ? 1 : 0) + (touched === 0 ? 1 : 0); ended = { win: true, st, t: 0 }; S.stars['l' + L] = Math.max(S.stars['l' + L] || 0, st); S.open = Math.max(S.open, Math.min(NL, L + 1)); save(); PP.sfx('win'); return; }
+  if (oil <= 0 && !ended) { if (dark >= 8) { ended = { win: false, t: 0 }; PP.sfx('lose'); } else { msg = 'IN THE DARK! ' + (8 - dark) + ' STEPS TO FIND OIL'; msgT = 2; } } }
+function moveGhosts() { const r = rad(); ghosts.forEach(gh => { gh.px = gh.x; gh.py = gh.y; gh.tick++; const d = Math.hypot(gh.x - pl.x, gh.y - pl.y), lit = vis[gh.y] && vis[gh.y][gh.x] > 0; if (lit) { // flee from the light
+      let best = null, bd = d; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = gh.x + dx, ny = gh.y + dy; if (map[ny][nx] === '#' || map[ny][nx] === 'D') continue; const nd = Math.hypot(nx - pl.x, ny - pl.y); if (nd > bd) { bd = nd; best = [nx, ny]; } } if (best && gh.tick % 2) { gh.x = best[0]; gh.y = best[1]; } return; }
+    if (gh.tick % 2) return; const dist = bfsFrom(pl); let best = null, bv = dist.get(gh.x + ',' + gh.y) ?? 99; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = gh.x + dx, ny = gh.y + dy, v = dist.get(nx + ',' + ny); if (v !== undefined && v < bv) { bv = v; best = [nx, ny]; } } if (best) { gh.x = best[0]; gh.y = best[1]; } }); }
+function bfsFrom(p) { return bfs([p.x, p.y]); }
+function checkGhost() { ghosts.forEach(gh => { if (gh.x === pl.x && gh.y === pl.y) { touched++; oil = Math.max(0, oil - 10); flash = .5; PP.sfx('hit'); msg = 'BOO! THE GHOST STOLE SOME OIL'; msgT = 1.5; const d = bfsFrom(pl); let far = null, fd = 0; d.forEach((v, k) => { if (v > fd && v < 40) { fd = v; far = k; } }); if (far) { const [x, y] = far.split(',').map(Number); gh.x = gh.px = x; gh.y = gh.py = y; } } }); }
+const ox = () => Math.floor((W - MW * TS) / 2), oy = () => OY + Math.floor((H - OY - MH * TS) / 2);
+function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt); flash = Math.max(0, flash - dt); anim = Math.max(0, anim - dt * 9);
+  if (state === 'menu') { if (PP.tapped(110, 130, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
+  if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 16 + (i % 4) * 74, y = 34 + Math.floor(i / 4) * 44, n = i + 1; if (PP.tapped(x, y, 66, 38) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }
+  PP.vbuttons([{ k: 'ArrowUp', x: W - 60, y: 120, w: 26, h: 24, label: '^' }, { k: 'ArrowLeft', x: W - 88, y: 146, w: 26, h: 24, label: '<' }, { k: 'ArrowRight', x: W - 32, y: 146, w: 26, h: 24, label: '>' }, { k: 'ArrowDown', x: W - 60, y: 172, w: 26, h: 24, label: 'v' }]);
+  if (ended) { ended.t += dt; if (ended.t > .8) { if (ended.win && L < NL && (PP.tapped(60, 150, 64, 20) || PP.hit(' ', 'Enter'))) { PP.sfx('click'); load(L + 1); } else if (PP.tapped(128, 150, 64, 20) || PP.hit('r')) { PP.sfx('click'); load(L); } else if (PP.tapped(196, 150, 64, 20) || PP.hit('Escape')) { PP.sfx('click'); state = 'levels'; } } return; }
+  if (PP.tapped(276, 2, 40, 14) || PP.hit('Escape')) { state = 'levels'; return; }
+  if (PP.tapped(232, 2, 40, 14) || PP.hit('r')) { load(L); return; }
+  moveT -= dt; const dirs = [[['ArrowUp', 'w'], 0, -1], [['ArrowDown', 's'], 0, 1], [['ArrowLeft', 'a'], -1, 0], [['ArrowRight', 'd'], 1, 0]];
+  for (const [keys, dx, dy] of dirs) { if (PP.hit(...keys)) { tryMove(dx, dy); moveT = .22; break; } if (PP.down(...keys) && moveT <= 0) { tryMove(dx, dy); moveT = .12; break; } }
+  // swipe / tap toward a direction on touch
+  if (PP.ptr.hit && PP.ptr.y > OY && PP.ptr.x < W - 92) swipe = { x: PP.ptr.x, y: PP.ptr.y }; if (swipe && PP.ptr.up) { const dx = PP.ptr.x - swipe.x, dy = PP.ptr.y - swipe.y; if (Math.hypot(dx, dy) > 12) { if (Math.abs(dx) > Math.abs(dy)) tryMove(Math.sign(dx), 0); else tryMove(0, Math.sign(dy)); } else { const px = pl.x * TS + ox() + 6, py = pl.y * TS + oy() + 6, ddx = PP.ptr.x - px, ddy = PP.ptr.y - py; if (Math.abs(ddx) > Math.abs(ddy)) tryMove(Math.sign(ddx), 0); else tryMove(0, Math.sign(ddy)); } swipe = null; }
+}
+function render() { g.fillStyle = '#05050c'; g.fillRect(0, 0, W, H);
+  if (state === 'menu') { const r = 40 + Math.sin(tt * 3) * 3; const gr = g.createRadialGradient(160, 110, 4, 160, 110, r * 2); gr.addColorStop(0, '#ffd27a88'); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(0, 0, W, H); g.save(); g.translate(160, 116); g.scale(4, 4); g.drawImage(SPR.hero, -4, -4); g.restore(); g.globalAlpha = .5 + Math.sin(tt) * .2; g.drawImage(SPR.ghost, 40 + Math.sin(tt * .7) * 10, 120, 24, 24); g.drawImage(SPR.ghost, 250 + Math.cos(tt * .6) * 10, 90, 24, 24); g.globalAlpha = 1; PP.text('LANTERN', W / 2, 14, { a: 'c', s: 3, c: '#ffd27a', sh: K }); PP.text('LOST', W / 2, 42, { a: 'c', s: 3, c: '#c8c8e8', sh: K }); PP.button('PLAY', 110, 150, 100, 22); return; }
+  if (state === 'levels') { PP.text('CHOOSE A MAZE', W / 2, 10, { a: 'c', s: 1.5, c: '#ffd27a', sh: K }); for (let i = 0; i < NL; i++) { const x = 16 + (i % 4) * 74, y = 34 + Math.floor(i / 4) * 44, n = i + 1, op = n <= S.open, st = S.stars['l' + n] || 0; PP.box(x, y, 66, 38, op ? '#1e1e34' : '#0e0e18', op ? '#ffd27a' : '#2a2a3a'); PP.text(op ? 'MAZE ' + n : '-', x + 33, y + 8, { a: 'c', c: op ? '#fff' : '#3a3a4a' }); for (let k = 0; k < 3; k++) PP.text('★', x + 23 + k * 8, y + 24, { c: k < st ? '#ffd23f' : '#2a2a3a' }); } PP.button('BACK', 130, 178, 60, 16); return; }
+  const X = ox(), Y = oy();
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const v = vis[y][x], s = seen[y][x]; if (!v && !s) continue; const c = map[y][x], px = X + x * TS, py = Y + y * TS; const b = v ? .5 + v * .5 : .22;
+    g.globalAlpha = b; if (c === '#') { PP.rect(px, py, TS, TS, '#4a4a6a'); PP.rect(px, py, TS, 1, '#6a6a8a'); PP.rect(px + ((x + y) % 2) * 6, py + 5, 6, 1, '#3a3a52'); PP.rect(px, py + 11, TS, 1, '#2a2a3a'); } else { PP.rect(px, py, TS, TS, '#2a2420'); PP.rect(px + 1, py + 1, TS - 2, TS - 2, '#342c26'); if ((x * 7 + y * 3) % 5 === 0) PP.rect(px + 4, py + 6, 2, 1, '#2a2420'); if (c === 'D') { PP.rect(px + 1, py, TS - 2, TS, '#8a5a2a'); PP.rect(px + 1, py + 3, TS - 2, 1, '#5a3a1a'); PP.rect(px + 1, py + 8, TS - 2, 1, '#5a3a1a'); PP.rect(px + 8, py + 5, 2, 2, '#ffd23f'); } }
+    if (x === ex[0] && y === ex[1]) { for (let k = 0; k < 4; k++) PP.rect(px + 2 + k, py + 2 + k * 2, TS - 4 - k, 2, ['#8a8aa8', '#6a6a88', '#4a4a68', '#2a2a48'][k]); }
+    g.globalAlpha = 1; }
+  items.forEach(it => { if (it.got || !vis[it.y][it.x]) return; const px = X + it.x * TS, py = Y + it.y * TS, bob = Math.sin(tt * 4 + it.x) * 1; const sp = SPR[it.t]; g.drawImage(sp, px + 6 - sp.width / 2, py + 6 - sp.height / 2 + bob); if (it.t === 'gem') { g.fillStyle = `rgba(90,232,255,${.2 + Math.sin(tt * 5) * .1})`; g.beginPath(); g.arc(px + 6, py + 6, 5, 0, 7); g.fill(); } });
+  ghosts.forEach(gh => { const v = vis[gh.y][gh.x]; if (!v && Math.hypot(gh.x - pl.x, gh.y - pl.y) > rad() + 2.5) return; const a = v ? .85 : .25 + Math.sin(tt * 3) * .1; g.globalAlpha = a; g.drawImage(SPR.ghost, X + gh.x * TS + 2, Y + gh.y * TS + 1 + Math.sin(tt * 3 + gh.x) * 1.5, 8, 8); g.globalAlpha = 1; });
+  const t = anim, hx = X + (pl.x + (pl.px - pl.x) * t) * TS + 2, hy = Y + (pl.y + (pl.py - pl.y) * t) * TS + 2; const glow = g.createRadialGradient(hx + 4, hy + 4, 1, hx + 4, hy + 4, rad() * TS); glow.addColorStop(0, `rgba(255,190,90,${oil > 0 ? .22 : .06})`); glow.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = glow; g.fillRect(0, 0, W, H); g.drawImage(lastDir[0] < 0 ? PP.flip(SPR.hero) : SPR.hero, Math.round(hx), Math.round(hy));
+  PP.drawParts(); if (flash) { g.fillStyle = `rgba(200,220,255,${flash})`; g.fillRect(0, 0, W, H); }
+  // HUD
+  PP.rect(0, 0, W, 17, '#000a'); PP.text('MAZE ' + L, 4, 5, { c: '#ffd27a' }); g.drawImage(SPR.oil, 52, 5); PP.rect(62, 6, 60, 6, '#2a2a3a'); PP.rect(62, 6, 60 * Math.min(1, oil / 100), 6, oil < 15 ? '#ff5a3a' : '#ffb02a'); PP.text(String(oil), 126, 5, { c: '#fff' }); for (let k = 0; k < 3; k++) { g.globalAlpha = k < gems ? 1 : .25; g.drawImage(SPR.gem, 148 + k * 7, 6); } g.globalAlpha = 1; if (door) { g.globalAlpha = hasKey ? 1 : .25; g.drawImage(SPR.key, 174, 6); g.globalAlpha = 1; } PP.text(touched ? 'BOO x' + touched : '', 188, 5, { c: '#c8c8e8' });
+  PP.button('RESET', 232, 2, 40, 14, { fill: '#c8b898', hover: '#e0d0b0' }); PP.button('MENU', 276, 2, 40, 14, { fill: '#8a7aa8', hover: '#aa9ac8' });
+  if (msgT > 0) PP.text(msg, W / 2, H - 12, { a: 'c', c: '#ffd27a', sh: K });
+  PP.drawV();
+  if (ended && ended.t > .4) { g.fillStyle = '#000c'; g.fillRect(50, 60, 220, 116); if (ended.win) { PP.text('YOU FOUND THE WAY!', W / 2, 70, { a: 'c', s: 1.5, c: '#ffd27a', sh: K }); for (let k = 0; k < 3; k++) PP.text('★', W / 2 - 20 + k * 20, 90, { a: 'c', s: 2, c: k < ended.st ? '#ffd23f' : '#333' }); PP.text('GEMS ' + gems + '/3   GHOST TOUCHES ' + touched, W / 2, 114, { a: 'c', c: '#fff' }); PP.text('STARS: EXIT, ALL GEMS, NO GHOSTS', W / 2, 128, { a: 'c', c: '#8a8aa8' }); } else { PP.text('THE LIGHT WENT OUT', W / 2, 74, { a: 'c', s: 1.5, c: '#ff8a6a', sh: K }); PP.text('PICK UP OIL TO KEEP YOUR LANTERN BURNING', W / 2, 104, { a: 'c', c: '#fff' }); }
+    if (ended.win && L < NL) PP.button('NEXT', 60, 150, 64, 20); PP.button('RETRY', 128, 150, 64, 20, { fill: '#9ab8ff', hover: '#bacfff' }); PP.button('MAZES', 196, 150, 64, 20, { fill: '#8a7aa8', hover: '#aa9ac8' }); }
+}
+PP.loop(update, render);
+
+</script>
+</body>
+</html>
