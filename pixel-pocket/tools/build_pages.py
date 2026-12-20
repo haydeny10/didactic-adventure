@@ -77,6 +77,10 @@ h1{font-size:34px;line-height:1.15}
 .grid img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:4px;box-shadow:0 3px 0 var(--line)}
 footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-top:1px solid var(--line)}
 .tags a{background:#EAF5FF;color:#1B4F8A;font-weight:800;font-size:13px;padding:3px 12px;border-radius:999px;text-decoration:none}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-top:4px}.facts dt{color:var(--soft);font-weight:800}.facts dd{margin:0}
+.embed textarea{width:100%;height:84px;font:13px/1.4 monospace;border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;resize:none;background:#FFFBF4}
+.btn{display:inline-block;border:0;cursor:pointer;background:var(--acc);color:var(--ink);font:700 15px Nunito,sans-serif;padding:8px 18px;border-radius:999px;margin-top:8px;box-shadow:0 3px 0 #D9A21E}
+.share{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.share span{color:var(--soft);font-weight:700;font-size:14px}
 .faq h3{font-size:16px;margin-top:12px;font-family:Nunito,sans-serif;font-weight:800}.faq p{margin-top:2px}
 .intro{max-width:760px;color:var(--soft);font-size:17px;margin:6px 0 18px}
 .hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -129,7 +133,7 @@ KW = {
     'galactic-backfire': 'Space Shooter', 'star-crasher': '3D Space Adventure', 'elematter': 'Tower Defense', 'vier': 'Wizard Shooter',
     'enmeshed': 'Network Puzzle', 'last-bastion': 'Tower Survival Shooter', 'andromeda-invaders': 'Retro Space Shooter',
     'klondike': 'Klondike Solitaire', 'sudoku': 'Sudoku', 'star-quarry': 'Idle Space Mining', 'space-junk-co': 'Idle Space Clicker',
-    'isle-of-ember': 'Island Survival Strategy', 'nugget-gully': 'Gold Rush Clicker', 'rocket-builder': 'Rocket', 'deep-sea-explorer': 'Submarine', 'darts-pro': 'Darts', 'detective-case': 'Detective', 'pixel-paint': 'Paint', 'spell-duel': 'Spell', 'tiny-town': 'Town', 'balloon-drift': 'Balloon', 'penguin-slide': 'Penguin', 'sumo-slam': 'Sumo', 'laser-lab': 'Laser', 'volley-birds': 'Volleyball', 'rhythm-drums': 'Rhythm', 'dragon-hatchery': 'Dragon', 'mine-cart-madness': 'Mine Cart', 'dino-dig': 'Dinosaur', 'ninja-rope': 'Ninja', 'pizza-rush': 'Pizza', 'aquarium-life': 'Aquarium', 'word-crafter': 'Word', 'monster-tamer': 'Monster', 'hoop-shot': 'Basketball', 'ghost-mansion': 'Ghost', 'tiny-farm-valley': 'Farming', 'robot-rumble': 'Robot', 'pet-hotel': 'Pet', 'sky-pirates': 'Airship', 'block-builder': 'Building', 'stickman-archer': 'Archery', 'train-tracks': 'Train', 'stack-kitchen': 'Cooking', 'pixel-parkour': 'Parkour Platformer', 'fishing-frenzy': 'Fishing', 'dungeon-dice': 'Dice Roguelike', 'pinball-pocket': 'Pinball', 'merge-garden': 'Merge', 'jelly-jam': 'Match 3', 'bubble-pop-blast': 'Bubble Shooter', 'tower-keep': 'Tower Defense', 'paint-wars': '2 Player Paint', 'whisker-survivors': 'Cat Horde Survival', 'rising-tide': 'Rising Water Platformer', 'slime-siege': '3D Slime Shooter', 'comet-run': '3D Space Dodge', 'cube-four': '3D Four in a Row', 'star-hop': 'Chinese Checkers', 'backgammon': 'Backgammon', 'ludo-party': 'Ludo Board Game', 'pyramid-solitaire': 'Pyramid Solitaire', 'golf-solitaire': 'Golf Solitaire', 'hearts': 'Hearts Card Game', 'wild-eights': 'Crazy Eights Card Game', 'kitty-go-fish': 'Go Fish Card Game', 'snap-dash': 'Snap Card Game', 'neon-highway': 'Retro 3D Racing', 'kart-kittens': 'Cat Kart Racing', 'slalom-peak': 'Ski Slalom Racing', 'rapids-rush': 'Kayak Racing Game', 'warp-tube': '3D Tunnel Racing', 'rooftop-cats': 'Cat Platform Race', 'pony-derby': 'Horse Racing Game', 'drag-strip': 'Drag Racing Game', 'pedal-peaks': 'BMX Bike Racing', 'duel-drift': '2 Player Drift Racing', 'derby-smash': 'Demolition Derby', 'cat-cafe': 'Cat Cafe Idle', 'bakery-bliss': 'Bakery Idle Game', 'honey-hollow': 'Bee Idle Game', 'deep-dig': 'Mining Idle Game', 'potion-lab': 'Potion Idle Game', 'orbit-colony': 'Space Colony Idle', 'dungeon-delvers': 'Dungeon Idle RPG', 'whisker-wharf': 'Cat Fishing Idle', 'last-light': 'Campfire Survival Idle', 'frost-camp': 'Winter Survival Idle', 'garden-grove': 'Garden Idle Game', 'lemon-stand': 'Lemonade Stand Idle', 'speedway-tycoon': 'Racing Manager Idle', 'factory-line': 'Factory Idle Game', 'lucky-charm': 'Card Battler', 'coup-ahoo': 'Pirate Dice',
+    'isle-of-ember': 'Island Survival Strategy', 'nugget-gully': 'Gold Rush Clicker', 'rocket-builder': 'Rocket Building', 'deep-sea-explorer': 'Submarine Exploration', 'darts-pro': 'Darts', 'detective-case': 'Detective Mystery Puzzle', 'pixel-paint': 'Colour by Number', 'spell-duel': 'Spell Card Duel', 'tiny-town': 'Town Building', 'balloon-drift': 'Hot Air Balloon', 'penguin-slide': 'Penguin Sliding', 'sumo-slam': '2 Player Sumo', 'laser-lab': 'Laser Mirror Puzzle', 'volley-birds': '2 Player Volleyball', 'rhythm-drums': 'Rhythm Drum', 'dragon-hatchery': 'Dragon Raising', 'mine-cart-madness': 'Mine Cart Runner', 'dino-dig': 'Dinosaur Fossil Digging', 'ninja-rope': 'Ninja Rope Swing', 'pizza-rush': 'Pizza Delivery', 'aquarium-life': 'Fish Tank Aquarium', 'word-crafter': 'Word Puzzle', 'monster-tamer': 'Monster Taming RPG', 'hoop-shot': 'Basketball Shooting', 'ghost-mansion': 'Haunted House Adventure', 'tiny-farm-valley': 'Pixel Farming', 'robot-rumble': '2 Player Robot Fighting', 'pet-hotel': 'Pet Care Management', 'sky-pirates': 'Airship Shooter', 'block-builder': 'Block Building', 'stickman-archer': 'Stickman Archery', 'train-tracks': 'Train Track Puzzle', 'stack-kitchen': 'Burger Stacking Cooking', 'pixel-parkour': 'Parkour Platformer', 'fishing-frenzy': 'Fishing', 'dungeon-dice': 'Dice Roguelike', 'pinball-pocket': 'Pinball', 'merge-garden': 'Merge Garden Puzzle', 'jelly-jam': 'Match 3', 'bubble-pop-blast': 'Bubble Shooter', 'tower-keep': 'Tower Defense', 'paint-wars': '2 Player Paint Battle', 'whisker-survivors': 'Cat Horde Survival', 'rising-tide': 'Rising Water Platformer', 'slime-siege': '3D Slime Shooter', 'comet-run': '3D Space Dodge', 'cube-four': '3D Four in a Row', 'star-hop': 'Chinese Checkers', 'backgammon': 'Backgammon', 'ludo-party': 'Ludo Board Game', 'pyramid-solitaire': 'Pyramid Solitaire', 'golf-solitaire': 'Golf Solitaire', 'hearts': 'Hearts Card Game', 'wild-eights': 'Crazy Eights Card Game', 'kitty-go-fish': 'Go Fish Card Game', 'snap-dash': 'Snap Card Game', 'neon-highway': 'Retro 3D Racing', 'kart-kittens': 'Cat Kart Racing', 'slalom-peak': 'Ski Slalom Racing', 'rapids-rush': 'Kayak Racing Game', 'warp-tube': '3D Tunnel Racing', 'rooftop-cats': 'Cat Platform Race', 'pony-derby': 'Horse Racing Game', 'drag-strip': 'Drag Racing Game', 'pedal-peaks': 'BMX Bike Racing', 'duel-drift': '2 Player Drift Racing', 'derby-smash': 'Demolition Derby', 'cat-cafe': 'Cat Cafe Idle', 'bakery-bliss': 'Bakery Idle Game', 'honey-hollow': 'Bee Idle Game', 'deep-dig': 'Mining Idle Game', 'potion-lab': 'Potion Idle Game', 'orbit-colony': 'Space Colony Idle', 'dungeon-delvers': 'Dungeon Idle RPG', 'whisker-wharf': 'Cat Fishing Idle', 'last-light': 'Campfire Survival Idle', 'frost-camp': 'Winter Survival Idle', 'garden-grove': 'Garden Idle Game', 'lemon-stand': 'Lemonade Stand Idle', 'speedway-tycoon': 'Racing Manager Idle', 'factory-line': 'Factory Idle Game', 'lucky-charm': 'Card Battler', 'coup-ahoo': 'Pirate Dice',
     'casual-crusade': 'Tile Deck Building', 'retrohaunt': 'Puzzle Adventure', 'choch': 'Neon Tunnel', 'the-neatness': 'Line Puzzle',
     'brewing-disaster': 'Deck Building Duel', 'catculus': 'Cat Maths Puzzle', 'infernal-throne': 'Metroidvania Platformer',
     'dwarfs-there-and-back-again': 'Idle Adventure', 'first-contact': 'Idle Space Defense', 'number-knight': 'Number Tower Puzzle',
@@ -198,6 +202,17 @@ HUBS = [
     ('survival-games', 'Survival', L('Horde Survival', 'Survival'), 'Survive wave after wave: survivor-style shooters, arena fights and island survival. How long can you last?'),
     ('animal-games', 'Animal', L('Animal'), 'Games with animals: cats, bees, moles, fish, unicorns and more. Cute, free and fun for all ages.'),
     ('3d-games', '3D', L('3D'), 'Free 3D games that run right in your browser: platformers, space racing, puzzle boxes and arena fights, each small enough to load in seconds.'),
+    ('brain-games', 'Brain', L('Brain'), 'Free brain games to keep your mind sharp: logic grids, number puzzles, word games, memory tests and clever puzzle games that make you think. Play in your browser with no download.'),
+    ('kids-games', 'Kids', lambda g: any(t in g['tl'] for t in ('Cute', 'Easy', 'Animal', 'Relaxing', 'Cat')) and not any(t in g['tl'] for t in ('Gun', 'Zombie', 'Horde Survival', 'War', 'Difficult', 'Fighting')) and 'Shooter' not in g['tags'] and g['id'] not in ('putt-till-you-die', 'afterlife'), 'Friendly, cute games for kids and families: animals, colouring, gentle puzzles and cosy management games. No ads, no chat, no sign-up and nothing scary, just safe free games in the browser.'),
+    ('car-games', 'Car', L('Car'), 'Free car games: race through traffic, drift round corners, drag race, deliver pizzas and smash cars in a demolition derby. Play on a computer or phone with no download.'),
+    ('ball-games', 'Ball', L('Ball'), 'Free ball games: basketball, pool, bowling, mini golf, volleyball, pinball, air hockey and more. Quick to learn and fun to master.'),
+    ('jumping-games', 'Jumping', L('Jumping', 'Platform'), 'Jump, hop and leap through free jumping games: pixel platformers, one-button hoppers, parkour runs and tough jump-and-run challenges.'),
+    ('fighting-games', 'Fighting', L('Fighting', 'Arena', 'Battle'), 'Free fighting and battle games: sumo, robot brawls, arena fights, card battles and duels against the computer or a friend.'),
+    ('magic-games', 'Magic', L('Magic', 'Fantasy'), 'Spells, potions, dragons and wizards: free fantasy and magic games including card duels, potion shops and magical adventures.'),
+    ('building-games', 'Building', L('Building'), 'Build towns, castles, rockets and villages in free building games. Plan, place and watch your creation grow.'),
+    ('management-games', 'Management', L('Management', 'Business'), 'Run your own shop, farm, hotel, airline or racing team in free management and tycoon games. Earn money, upgrade and grow your business.'),
+    ('casual-games', 'Casual', L('Casual'), 'Easy, relaxed casual games for a quick break: simple controls, short rounds and lots of fun. Free in your browser, on phone or computer.'),
+    ('pixel-pocket-originals', 'Pixel Pocket original', lambda g: bool(g.get('own')), 'Games made by Pixel Pocket, found nowhere else: rocket building, deep sea diving, darts, detective mysteries, colour by number, idle games, racing games and much more. All free, with no ads.'),
     ('phone-games', 'Phone', lambda g: not g['needs'], 'Free games that work on your phone or tablet with touch controls. No app to install: open the page and play.'),
 ]
 
@@ -213,7 +228,7 @@ def picture(base, alt, w, h, lazy=True, prio=False):
             + (' loading="lazy"' if lazy else '') + (' fetchpriority="high"' if prio else '') + '>')
 
 
-def head(title, desc, url, image, ld):
+def head(title, desc, url, image, ld, alt=''):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -230,7 +245,13 @@ def head(title, desc, url, image, ld):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{image}">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="{e(alt or title)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{e(title)}">
+<meta name="twitter:description" content="{e(desc)}">
+<meta name="twitter:image" content="{image}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
@@ -273,6 +294,14 @@ def faq(g):
     return q
 
 
+def controls(g):
+    h = g['how'].lower(); out = []
+    if any(k in h for k in ('arrow', 'key', 'space', 'wasd', 'enter', 'shift')): out.append('Keyboard')
+    if any(k in h for k in ('mouse', 'click')): out.append('Mouse')
+    if not g['needs'] and any(k in h for k in ('tap', 'touch', 'phone', 'drag', 'screen', 'hold')): out.append('Touch')
+    return ', '.join(out) or ('Mouse or touch' if not g['needs'] else 'Keyboard')
+
+
 def page(g):
     others = similar(g)
     hub = hub_of(g)
@@ -301,8 +330,19 @@ def page(g):
     trail = [('Pixel Pocket', '/')] + ([(f'{hub[1]} games', f'/{hub[0]}/')] if hub else []) + [(g['name'], f"/{g['id']}/")]
     faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in qs]}
+    devices = 'Phone, tablet and computer' if not g['needs'] else 'Computer (' + ('keyboard' if g['needs'] == 'kb' else 'mouse') + ')'
+    facts = [('Genre', kind(g) + ' · ' + ', '.join(g['tags'])), ('Players', '1 or 2 players' if friends(g) else '1 player'), ('Devices', devices),
+             ('Controls', controls(g)), ('Made by', 'Pixel Pocket (original game)' if g.get('own') else f"{g['by']} · {g['lic']}"), ('Price', 'Free, no ads, no sign-up')]
+    facts_html = '<dl class="facts">' + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in facts) + '</dl>'
+    embed_code = (f'<iframe src="{SITE}{path(g)}index.html" width="800" height="600" style="border:0;max-width:100%" '
+                  f'allow="fullscreen; autoplay; gamepad" title="{e(g["name"])}"></iframe>'
+                  f'<p><a href="{url}">Play {e(g["name"])} free on Pixel Pocket</a></p>')
+    embed_html = (f'<section class="card embed"><h2>Put {e(g["name"])} on your site</h2><p>{e(g["name"])} is a Pixel Pocket original. '
+                  f'You are welcome to embed it on your website or blog for free. Copy this code:</p>'
+                  f'<textarea id="emb" readonly aria-label="Embed code">{e(embed_code)}</textarea>'
+                  f'<button class="btn" id="embcopy" type="button">Copy code</button></section>') if g.get('own') else ''
     crumb_html = ' › '.join(f'<a href="{u}">{e(n)}</a>' for n, u in trail[:-1]) + f' › {e(g["name"])}'
-    return head(seo_title(g), seo_desc(g), url, f"{SITE}{path(g)}cover.png", [game_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
+    return head(seo_title(g), seo_desc(g), url, f"{SITE}{path(g)}cover.png", [game_ld, crumbs_ld(trail), faq_ld], g['alt']) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb">{crumb_html}</nav>
   <h1>{e(g['name'])}</h1>
   <p class="by">A free {e(kind(g).lower())} game by {e(g['by'])} · play in your browser</p>
@@ -311,12 +351,15 @@ def page(g):
     <button class="go" id="go" type="button" aria-label="Play {e(g['name'])}">▶ Play</button>
   </div>
   {f'<p class="need">{NEED[g["needs"]][0]} {NEED[g["needs"]][1]}</p>' if g['needs'] else ''}
+  <div class="share"><button class="btn" id="share" type="button">🔗 Share this game</button><span id="shared" aria-live="polite"></span></div>
   <div class="cols">
     <div>
       <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p></section>
+      <section class="card"><h2>Game details</h2>{facts_html}</section>
       <section class="card"><h2>About {e(g['name'])}</h2><p>{e(g['text'])}</p><p style="margin-top:8px">{phone} No download, no sign-up and no ads.</p>
         <div class="tags">{tag_html}</div></section>
       <section class="card faq"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in qs)}</section>
+      {embed_html}
       <section class="card"><h2>Credits</h2><p class="credit">{credit} This game belongs to its creator and is shown with its licence. Made it? <a href="mailto:hello@pixelpocketgames.com?subject={e('Pixel Pocket: ' + g['name'])}">Email us</a> for a credit fix or takedown.</p></section>
     </div>
     <aside class="more"><h2>More games like {e(g['name'])}</h2><div class="grid">
@@ -331,6 +374,14 @@ document.getElementById('go').addEventListener('click', () => {{
   f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
   const s = document.getElementById('stage'); s.innerHTML = ''; s.appendChild(f); f.focus();
 }});
+document.getElementById('share').addEventListener('click', async () => {{
+  const d = {{title: {json.dumps(g['name'] + ' – free on Pixel Pocket')}, url: {json.dumps(url)}}}, o = document.getElementById('shared');
+  try {{ if (navigator.share) {{ await navigator.share(d); return; }} await navigator.clipboard.writeText(d.url); o.textContent = 'Link copied!'; }}
+  catch (err) {{ if (err && err.name !== 'AbortError') o.textContent = d.url; }}
+}});
+const ec = document.getElementById('embcopy');
+if (ec) ec.addEventListener('click', async () => {{ const t = document.getElementById('emb'); t.select();
+  try {{ await navigator.clipboard.writeText(t.value); ec.textContent = 'Copied!'; }} catch (err) {{ document.execCommand('copy'); ec.textContent = 'Copied!'; }} }});
 </script>
 </body>
 </html>
@@ -344,21 +395,30 @@ def blurb(g):
 
 def hub_page(slug, label, games, intro):
     url = f"{SITE}/{slug}/"
-    title = f"Free {label} Games Online – Play Now, No Download | Pixel Pocket"
+    title = f"{len(games)} Free {label} Games Online – No Download | Pixel Pocket"
+    if len(title) > 70: title = f"{len(games)} Free {label} Games Online | Pixel Pocket"
     if len(title) > 70: title = f"Free {label} Games Online | Pixel Pocket"
     desc = sentences(intro, 158)
     item_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Free {label.lower()} games', 'url': url,
                'description': intro, 'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(games), 'itemListElement': [
                    {'@type': 'ListItem', 'position': i + 1, 'url': f"{SITE}/{g['id']}/", 'name': g['name']} for i, g in enumerate(games)]}}
     trail = [('Pixel Pocket', '/'), (f'{label} games', f'/{slug}/')]
+    top = ', '.join(g['name'] for g in games[:3])
+    phones = sum(1 for g in games if not g['needs'])
+    hq = [(f'Are these {label.lower()} games free?', f'Yes. All {len(games)} {label.lower()} games on Pixel Pocket are free to play in your browser, with no download, no sign-up and no ads.'),
+          (f'Can I play {label.lower()} games on my phone?', f'Yes, {phones} of them work on phones and tablets with touch controls. Look for games without the keyboard badge.'),
+          (f'What are the best {label.lower()} games here?', f'Popular picks include {top}. Every game is played and checked before it goes in the store.')]
+    faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+        {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in hq]}
     cards = ''.join(f'<a href="/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(blurb(g))}</small></a>'
                     for i, g in enumerate(games))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS if s != slug)
-    return head(title, desc, url, f"{SITE}{path(games[0])}cover.png", [item_ld, crumbs_ld(trail)]) + f"""<main>
+    return head(title, desc, url, f"{SITE}{path(games[0])}cover.png", [item_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(label)} games</nav>
   <h1>Free {e(label.lower())} games</h1>
   <p class="intro">{e(intro)}</p>
   <div class="hub">{cards}</div>
+  <section class="card faq" style="margin-top:26px"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in hq)}</section>
   <div class="chips">{chips}</div>
 </main>
 {foot()}</body>
@@ -419,6 +479,12 @@ def main():
     a, b = h.index('<!--hubs-->') + len('<!--hubs-->'), h.index('<!--/hubs-->')
     links = ' · '.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS) + ' · <a href="/all-games/">All games A–Z</a>'
     home.write_text(h[:a] + links + h[b:], encoding='utf-8')
+    hp = STORE / '_headers'; hs = hp.read_text(encoding='utf-8')
+    block = '# embed-start (written by build_pages.py: Pixel Pocket originals may be embedded on other sites)\n' + ''.join(
+        f"{path(g)}*\n  ! X-Frame-Options\n" for g in GAMES if g.get('own')) + '# embed-end\n'
+    if '# embed-start' in hs: hs = hs[:hs.index('# embed-start')] + block + hs[hs.index('# embed-end') + len('# embed-end\n'):]
+    else: hs = hs.rstrip('\n') + '\n\n' + block
+    hp.write_text(hs, encoding='utf-8')
     (STORE / 'all-games').mkdir(exist_ok=True)
     (STORE / 'all-games' / 'index.html').write_text(az_page(), encoding='utf-8')
     today = datetime.date.today().isoformat()
