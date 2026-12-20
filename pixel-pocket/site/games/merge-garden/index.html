@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Merge Garden by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#4a8a4a">
+<title>Merge Garden</title>
+<meta name="claude:search" content="Merge Garden is a relaxing pixel-art merge game. Drop seeds into your garden, drag matching plants together to grow sprouts into flowers, bushes, fruit trees and beyond, earn coins from your plants and fill visitors&#x27; orders. Can you grow the Magic Tree?">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Merge Garden - an original Pixel Pocket merge game */
+const W = 320, H = 200;
+PP.screen(W, H, '#4a8a4a');
+const g = PP.x;
+const PAL = { k: '#1e1e2e', g: '#5ad06a', G: '#2a8a3a', b: '#a06a3a', B: '#6a4020', s: '#8a5a3a', p: '#ff8fb1', P: '#d84a7a', y: '#ffd23f', Y: '#c89a10', r: '#e0503a', w: '#fffdf6', v: '#b06ae0', V: '#6a3a9a', c: '#7fe3ff', o: '#ffa040' };
+const ROWS = [
+  ['............', '............', '............', '............', '............', '.....kk.....', '....kbbk....', '...kbbbbk...', '...kbBbbk...', '....kbbk....', '.....kk.....', '............'],
+  ['............', '............', '............', '....kk.kk...', '...kggkggk..', '...kgGkGgk..', '....kkgkk...', '......gk....', '.....kgk....', '...kssssk...', '..kssssssk..', '...kkkkkk...'],
+  ['............', '............', '.....kk.....', '....kppk....', '....kPpk....', '.....kk.....', '..kk.kg.kk..', '.kggkkgkggk.', '..kkk.gkkk..', '...kssssk...', '..kssssssk..', '...kkkkkk...'],
+  ['....kk.kk...', '...kppkppk..', '..kkpkykpkk.', '.kpppyyypppk', '..kkpkykpkk.', '...kppkppk..', '....kkgkk...', '.kk...gk.kk.', 'kggkk.gkkggk', '.kkkssssskk.', '..kssssssk..', '...kkkkkk...'],
+  ['............', '....kkkk....', '..kkggggkk..', '.kgggrggggk.', '.kggggggrgk.', 'kgrgggGggggk', 'kggggrggGgrk', 'kgGgggggggGk', '.kggGggrggk.', '..kkkbbkkk..', '....kbbk....', '...kkkkkk...'],
+  ['............', '.....kk.....', '....kggk....', '...kgggGk...', '..kggGgggk..', '...kgggGk...', '....kbbk....', '.....kbk....', '.....kbk....', '.....kbk....', '....kbbbk...', '...kkkkkk...'],
+  ['...kkkkkk...', '..kggggggk..', '.kgrgggggrk.', 'kggggrgggggk', 'kgGgggggrgGk', 'kgggrgGggggk', '.kgggggrggk.', '..kkkbbkkk..', '....kbbk....', '....kbbk....', '...kbbbbk...', '..kkkkkkkk..'],
+  ['..kkkkkkkk..', '.kggggGgggk.', 'kgggGgggggGk', 'kgGgggggGggk', 'kggggGggggGk', 'kgGggggGgggk', '.kgggGgggGk.', '..kkkbbkkk..', '....kbbk....', '...kbbbbk...', '..kbbkkbbk..', '.kkkk..kkkk.'],
+  ['..kkkkkkkk..', '.kyyyyYyyyk.', 'kyywyYyyyyYk', 'kyYyyyywYyyk', 'kyyyyYyyyyYk', 'kyYyyyyYyywk', '.kyyyYyyyYk.', '..kkkbbkkk..', '....kbbk....', '...kbbbbk...', '..kbbkkbbk..', '.kkkk..kkkk.'],
+  ['.c.kkkkkk.c.', '.kvvvvVvvvk.', 'kvvcvVvvvcVk', 'kvVvvvvvVvvk', 'kvvvcVvvvvVk', 'kvVvvvvVcvvk', '.kvvvVvvvVk.', 'c.kkkbbkkk.c', '....kbbk....', '...kbbbbk...', '..kbbkkbbk..', '.kkkk..kkkk.'],
+];
+const IMG = ROWS.map(r => PP.sprite(r, PAL, 2));
+const NAMES = ['SEED', 'SPROUT', 'BUD', 'FLOWER', 'BERRY BUSH', 'SAPLING', 'APPLE TREE', 'BIG OAK', 'GOLDEN TREE', 'MAGIC TREE'];
+const COLS = 6, ROWSN = 4, TS = 30, GX = 66, GY = 30;
+const VISS = [PP.sprite(['.k...k..', 'kwk.kwk.', 'kpk.kpk.', 'kwkkkwk.', 'kwwwwwwk', 'kwkwwkwk', 'kwwppwwk', '.kwwwwk.', '..kkkk..'], PAL, 2), PP.sprite(['k.....k.', 'kok.kok.', 'kooooook', 'kokoookok'.slice(0, 8), 'kooooook', 'kowppwok', '.kooook.', '..kkkk..'], PAL, 2), PP.sprite(['.kk..kk.', 'kbbkkbbk', 'kbbbbbbk', 'kbkbbkbk', 'kbbbbbbk', 'kbwBBwbk', '.kbbbbk.', '..kkkk..'], PAL, 2)];
+const VISC = ['#3f7ad9', '#e0503a', '#ffc22b', '#b06ae0', '#3fbf5a'];
+const def = { grid: new Array(COLS * ROWSN).fill(-1), coins: 0, stars: 0, energy: 20, bag: 0, emax: 0, regen: 0, found: 0, last: Date.now(), won: false };
+let S = Object.assign({}, def, PP.load('merge-garden', {})); if (!S.grid || S.grid.length !== COLS * ROWSN) S.grid = def.grid.slice();
+let orders = [], drag = null, regenT = 0, saveT = 0, prodT = 0, msg = '', msgT = 0, pop = [], celebrate = 0;
+const emax = () => 20 + S.emax * 5, regenTime = () => 4 * Math.pow(.82, S.regen);
+/* offline energy */
+{ const away = (Date.now() - (S.last || Date.now())) / 1000; S.energy = Math.min(emax(), S.energy + Math.floor(away / regenTime())); }
+const cellXY = i => [GX + (i % COLS) * (TS + 1), GY + Math.floor(i / COLS) * (TS + 1)];
+function cellAt(p) { for (let i = 0; i < S.grid.length; i++) { const [x, y] = cellXY(i); if (PP.inRect(p, x, y, TS, TS)) return i; } return -1; }
+function newOrder(k) { const top = Math.max(2, Math.min(9, S.found + 1)); const tier = PP.ri(1, top); orders[k] = { tier, reward: Math.round(12 * Math.pow(2.1, tier)), col: PP.pick(VISC), v: PP.ri(0, 2), wait: 0 }; }
+for (let k = 0; k < 3; k++) newOrder(k);
+function spawnSeed() {
+  const free = S.grid.map((v, i) => v < 0 ? i : -1).filter(i => i >= 0);
+  if (!free.length) { msg = 'GARDEN FULL - MERGE OR SELL!'; msgT = 1.4; PP.sfx('tick'); return; }
+  if (S.energy < 1) { msg = 'NO ENERGY - WAIT A MOMENT'; msgT = 1.4; PP.sfx('tick'); return; }
+  S.energy--; const i = PP.pick(free); let t = 0; if (Math.random() < S.bag * .12) t = 1; if (Math.random() < S.bag * .04) t = 2; S.grid[i] = t; pop.push({ i, t: .25 }); PP.sfx('pop'); note(t);
+}
+function note(t) { if (t > S.found) { S.found = t; msg = 'NEW PLANT: ' + NAMES[t] + '!'; msgT = 2; PP.sfx('power'); if (t === 9 && !S.won) { S.won = true; celebrate = 4; PP.sfx('win'); msg = 'YOU GREW THE MAGIC TREE!'; msgT = 4; } } }
+const UPG = [
+  { n: 'BETTER BAG', d: 'SEEDS GROW BIGGER', key: 'bag', max: 6, cost: l => Math.round(60 * Math.pow(2.6, l)) },
+  { n: 'MORE ENERGY', d: '+5 ENERGY MAX', key: 'emax', max: 6, cost: l => Math.round(40 * Math.pow(2.3, l)) },
+  { n: 'FAST REFILL', d: 'ENERGY COMES BACK FASTER', key: 'regen', max: 6, cost: l => Math.round(50 * Math.pow(2.4, l)) },
+];
+const rate = t => t >= 3 ? Math.pow(t - 2, 1.7) * .25 : 0;
+function update(dt) {
+  if (msgT > 0) msgT -= dt; if (celebrate > 0) celebrate -= dt; pop.forEach(p => p.t -= dt); pop = pop.filter(p => p.t > 0);
+  regenT += dt; if (S.energy < emax() && regenT >= regenTime()) { regenT = 0; S.energy++; } if (S.energy >= emax()) regenT = 0;
+  prodT += dt; if (prodT >= 1) { prodT -= 1; let c = 0; S.grid.forEach((t, i) => { if (t >= 3) { const r = rate(t); c += r; if (Math.random() < .12) { const [x, y] = cellXY(i); PP.floatText('+' + Math.ceil(r * 8), x + 15, y + 4, '#ffd23f'); } } }); S.coins += c; }
+  orders.forEach((o, k) => { if (o.done) { o.wait -= dt; if (o.wait <= 0) newOrder(k); } });
+  saveT += dt; if (saveT > 3) { saveT = 0; S.last = Date.now(); PP.save('merge-garden', S); }
+  const p = PP.ptr;
+  if (p.hit) {
+    const i = cellAt(p); if (i >= 0 && S.grid[i] >= 0) { drag = { from: i, t: S.grid[i], x: p.x, y: p.y, moved: false }; S.grid[i] = -1; return; }
+    if (PP.inRect(p, 4, 160, 56, 34)) return spawnSeed();
+    UPG.forEach((u, k) => { if (PP.inRect(p, 260, 30 + k * 40, 56, 36)) { const l = S[u.key]; if (l >= u.max) return; const c = u.cost(l); if (S.coins >= c) { S.coins -= c; S[u.key]++; PP.sfx('coin'); msg = u.n + ' UPGRADED!'; msgT = 1.2; } else { PP.sfx('tick'); msg = 'NEED ' + PP.fmt(c) + ' COINS'; msgT = 1; } } });
+  }
+  if (PP.hit('Space', 'KeyS')) spawnSeed();
+  if (drag) { if (Math.hypot(p.x - drag.x, p.y - drag.y) > 3) drag.moved = true; drag.x = p.x; drag.y = p.y;
+    if (!p.down) { drop(); drag = null; } }
+}
+function drop() {
+  const p = PP.ptr, i = cellAt(p);
+  /* order cards */
+  for (let k = 0; k < 3; k++) if (PP.inRect(p, 4, 30 + k * 42, 58, 40)) { const o = orders[k]; if (!o.done && o.tier === drag.t) { S.coins += o.reward; S.stars++; o.done = true; o.wait = 1.5; PP.sfx('win'); PP.burst(33, 50 + k * 42, 16, ['#ffd23f', '#fff', o.col], 70); PP.floatText('+' + PP.fmt(o.reward), 33, 40 + k * 42, '#ffd23f'); return; } }
+  /* sell bin */
+  if (PP.inRect(p, 260, 160, 56, 34)) { const v = Math.round(3 * Math.pow(2, drag.t)); S.coins += v; PP.sfx('coin'); PP.floatText('+' + v, 288, 160, '#ffd23f'); return; }
+  if (i < 0) { S.grid[drag.from] = drag.t; return; }
+  if (i === drag.from) { S.grid[i] = drag.t; return; }
+  if (S.grid[i] === drag.t && drag.t < 9) { const nt = drag.t + 1; S.grid[i] = nt; pop.push({ i, t: .3 }); const [x, y] = cellXY(i); PP.burst(x + 15, y + 15, 14, ['#ffd23f', '#9fffb0', '#fff'], 60); PP.sfx(nt >= 6 ? 'power' : 'coin'); S.coins += nt; note(nt); return; }
+  if (S.grid[i] < 0) { S.grid[i] = drag.t; PP.sfx('tick'); return; }
+  const other = S.grid[i]; S.grid[i] = drag.t; S.grid[drag.from] = other; PP.sfx('tick');
+}
+function tile(t, x, y, sc = 1) { if (sc === 1) g.drawImage(IMG[t], x + 3, y + 3); else { const s = 24 * sc; g.drawImage(IMG[t], x + 15 - s / 2, y + 15 - s / 2, s, s); } }
+function draw() {
+  /* background meadow */
+  g.fillStyle = '#4a8a4a'; g.fillRect(0, 0, W, H); g.fillStyle = '#5a9a50'; for (let i = 0; i < 90; i++) g.fillRect((i * 97) % W, (i * 53) % H, 2, 1);
+  /* fence */
+  PP.rect(0, 22, W, 2, '#c89a60'); for (let x = 2; x < W; x += 12) PP.rect(x, 16, 3, 10, '#e0b880');
+  PP.text('MERGE GARDEN', W / 2, 4, { a: 'c', c: '#fff', sh: '#2a5a2a' });
+  /* coins / energy */
+  PP.text('$ ' + PP.fmt(Math.floor(S.coins)), 6, 4, { c: '#ffd23f', sh: '#000' }); PP.text('* ' + S.stars, W - 6, 4, { a: 'r', c: '#fff', sh: '#000' });
+  /* soil grid */
+  PP.rect(GX - 3, GY - 3, COLS * (TS + 1) + 5, ROWSN * (TS + 1) + 5, '#5a3a20');
+  for (let i = 0; i < S.grid.length; i++) { const [x, y] = cellXY(i); PP.rect(x, y, TS, TS, (i + Math.floor(i / COLS)) % 2 ? '#8a5a34' : '#7a4e2c'); g.fillStyle = '#6a4224'; g.fillRect(x + 4, y + 22, 3, 1); g.fillRect(x + 20, y + 8, 2, 1);
+    const t = S.grid[i]; if (t >= 0) { const pp = pop.find(q => q.i === i); const sc = pp ? 1 + pp.t * 1.5 : 1 + Math.sin(PP.time * 2 + i) * .02; tile(t, x, y, sc);
+      if (drag && drag.t === t && t < 9) { g.strokeStyle = Math.sin(PP.time * 8) > 0 ? '#ffd23f' : '#fff'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, TS - 1, TS - 1); } } }
+  /* orders */
+  for (let k = 0; k < 3; k++) { const o = orders[k], y = 30 + k * 42; PP.box(4, y, 58, 40, o.done ? '#3a6a3a' : '#fffdf6', '#1e1e2e');
+    if (o.done) { PP.text('THANKS!', 33, y + 16, { a: 'c', c: '#9fffb0' }); continue; }
+    g.fillStyle = o.col; g.fillRect(8, y + 28, 18, 9); g.drawImage(VISS[o.v || 0], 9, y + 4 + Math.round(Math.sin(PP.time * 3 + k))); g.drawImage(IMG[o.tier], 30, y + 4, 24, 24);
+    const ok = drag && drag.t === o.tier; PP.text('$' + PP.fmt(o.reward), 44, y + 30, { a: 'c', c: ok ? '#3fbf5a' : '#c07020' }); if (ok) { g.strokeStyle = '#3fbf5a'; g.lineWidth = 2; g.strokeRect(4, y, 58, 40); } }
+  /* seed bag */
+  const can = S.energy > 0; if (PP.button('', 4, 160, 56, 34, { fill: can ? '#c89a60' : '#8a7a60', hover: '#e0b880' })) {}
+  g.drawImage(IMG[0], 4, 158, 24, 24); PP.text('SEEDS', 42, 166, { a: 'c', c: '#1e1e2e' }); PP.text('+1', 42, 176, { a: 'c', c: '#1e1e2e' });
+  /* energy bar */
+  PP.text('ENERGY ' + S.energy + '/' + emax(), GX, 160, { c: '#fff', sh: '#000' }); PP.rect(GX, 170, 186, 6, '#1e1e2e'); PP.rect(GX + 1, 171, 184 * S.energy / emax(), 4, '#7fe3ff');
+  if (S.energy < emax()) PP.rect(GX + 1, 176, 184 * regenT / regenTime(), 1, '#ffffff88');
+  /* collection */
+  for (let t = 0; t < 10; t++) { const x = GX + t * 18.6, y = 180; if (t <= S.found) g.drawImage(IMG[t], x, y, 16, 16); else { PP.rect(x + 2, y + 2, 12, 12, '#00000033'); PP.text('?', x + 8, y + 5, { a: 'c', c: '#ffffff66' }); } }
+  /* upgrades */
+  UPG.forEach((u, k) => { const y = 30 + k * 40, l = S[u.key], c = u.cost(l), max = l >= u.max; PP.box(260, y, 56, 36, max ? '#3a6a3a' : S.coins >= c ? '#ffc22b' : '#8a7a60', '#1e1e2e', '#ffffff55');
+    PP.text(u.n.split(' ')[0], 288, y + 4, { a: 'c', c: '#1e1e2e' }); PP.text(u.n.split(' ')[1], 288, y + 12, { a: 'c', c: '#1e1e2e' }); PP.text(max ? 'MAX' : '$' + PP.fmt(c), 288, y + 24, { a: 'c', c: max ? '#9fffb0' : '#5a3a10' });
+    for (let j = 0; j < u.max; j++) PP.rect(264 + j * 8, y + 32, 6, 2, j < l ? '#1e1e2e' : '#00000033'); });
+  /* sell bin */
+  PP.box(260, 160, 56, 34, drag ? '#e0503a' : '#6a4a3a', '#1e1e2e'); PP.text('SELL', 288, 166, { a: 'c', c: '#fff' }); PP.text(drag ? '$' + Math.round(3 * Math.pow(2, drag.t)) : 'DRAG HERE', 288, 178, { a: 'c', c: '#ffffffcc' });
+  if (drag) { g.globalAlpha = .9; g.drawImage(IMG[drag.t], drag.x - 15, drag.y - 18, 30, 30); g.globalAlpha = 1; PP.text(NAMES[drag.t], drag.x, drag.y + 14, { a: 'c', c: '#fff', sh: '#000' }); }
+  PP.drawParts();
+  if (msgT > 0) { const w = PP.tw(msg) + 12; PP.box(W / 2 - w / 2, 150, w, 12, '#1e1e2e', '#000'); PP.text(msg, W / 2, 153, { a: 'c', c: '#ffd23f' }); }
+  if (celebrate > 0) { for (let i = 0; i < 6; i++) { g.fillStyle = PP.pick(['#ffd23f', '#7fe3ff', '#b06ae0', '#fff']); g.fillRect(PP.rnd(0, W), PP.rnd(0, H), 2, 2); } }
+  if (!S.found && !S.stars && S.coins < 1) { const m = 'TAP SEEDS, THEN DRAG MATCHING PLANTS TOGETHER', w = PP.tw(m) + 12; PP.box(W / 2 - w / 2, 150, w, 12, '#1e1e2e', '#000'); PP.text(m, W / 2, 153, { a: 'c', c: '#fff' }); }
+}
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
