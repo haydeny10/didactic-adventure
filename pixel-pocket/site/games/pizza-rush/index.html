@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Pizza Rush by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#5a5a6a">
+<title>Pizza Rush</title>
+<meta name="claude:search" content="Pizza Rush is a top-down pixel-art delivery game. Ride your scooter around a busy little town, pick up hot pizzas from the shop and race them to customers&#x27; doors before they go cold. Dodge traffic, earn tips for fast deliveries, hit each day&#x27;s target and spend your money on a faster scooter and a bigger pizza bag.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Pizza Rush - an original Pixel Pocket delivery game */
+const W = 320, H = 200;
+PP.screen(W, H, '#5a5a6a');
+const g = PP.x, K = '#1e1e2e', T = 16, GW = 37, GH = 25, WW = GW * T, WH = GH * T;
+const ROOF = ['#d04a4a', '#4a7ad0', '#5ab04a', '#c07ad0', '#e0a03a', '#4ab0b0', '#8a6a4a'];
+let earned = 0, save = PP.load('pizza-rush', { best: 0 }), state = 'menu', tiles, houses, shop, cars, sc, orders, bag, money, day, clock, target, up, spawnT, msg = '', msgT = 0, delivered, skid = [];
+function isRoad(x, y) { return x % 6 === 0 || y % 6 === 0; }
+function build() { tiles = []; houses = []; for (let y = 0; y < GH; y++) { tiles.push([]); for (let x = 0; x < GW; x++) tiles[y].push(isRoad(x, y) ? 'r' : 'g'); }
+  let hid = 0; for (let by = 1; by < GH; by += 6) for (let bx = 1; bx < GW; bx += 6) { const park = Math.random() < .15 && !(bx === 13 && by === 7); for (const [ox, oy] of [[0, 0], [3, 0], [0, 3], [3, 3]]) { if (park) { if (Math.random() < .7) tiles[by + oy][bx + ox] = 't'; continue; } const hx = bx + ox, hy = by + oy; for (let yy = 0; yy < 2; yy++) for (let xx = 0; xx < 2; xx++) tiles[hy + yy][hx + xx] = 'h'; const top = oy === 0; const dx = (hx + 1) * T, dy = top ? hy * T : (hy + 2) * T; houses.push({ x: hx, y: hy, dx, dy, side: top ? -1 : 1, roof: ROOF[hid++ % ROOF.length], n: 10 + hid }); } }
+  const si = houses.findIndex(h => h.x === 13 && h.y === 7) >= 0 ? houses.findIndex(h => h.x === 13 && h.y === 7) : 0; shop = houses.splice(si, 1)[0]; }
+function solid(px, py) { const x = Math.floor(px / T), y = Math.floor(py / T); if (x < 0 || y < 0 || x >= GW || y >= GH) return true; return tiles[y][x] === 'h' || tiles[y][x] === 't'; }
+function newDay() { clock = 150; target = 80 + day * 30; earned = 0; orders = []; bag = 0; spawnT = 1; delivered = 0; sc = { x: shop.dx, y: shop.dy + shop.side * 8, a: 0, v: 0, spin: 0 }; cars = []; for (let i = 0; i < 6 + day * 2; i++) addCar(); state = 'play'; PP.sfx('power'); }
+function addCar() { const hor = Math.random() < .5, line = PP.ri(0, hor ? 4 : 6) * 6; const dir = Math.random() < .5 ? 1 : -1; cars.push({ hor, x: hor ? PP.rnd(0, WW) : line * T + 8 + (dir > 0 ? 4 : -4), y: hor ? line * T + 8 + (dir > 0 ? 4 : -4) : PP.rnd(0, WH), dir, v: PP.rnd(35, 60), c: PP.pick(['#ff5a5a', '#5ab0ff', '#ffd23f', '#e0e0e8', '#5ad06a', '#c07aff']) }); }
+function startGame() { build(); day = 1; money = 0; up = { speed: 0, bag: 0, grip: 0 }; newDay(); }
+const bagMax = () => 2 + up.bag, maxV = () => 105 + up.speed * 18;
+function addOrder() { const free = houses.filter(h => !orders.some(o => o.h === h)); const h = PP.pick(free); const d = Math.hypot(h.dx - shop.dx, h.dy - shop.dy); orders.push({ h, t: 22 + d / 14, max: 22 + d / 14, pay: 8 + Math.round(d / 30), got: false }); PP.sfx('tick'); }
+function update(dt) { if (msgT > 0) msgT -= dt; skid.forEach(s => s.t -= dt); skid = skid.filter(s => s.t > 0);
+  if (state === 'menu') { if (PP.tapped(110, 110, 100, 22) || PP.hit('Enter', 'Space')) startGame(); return; }
+  if (state === 'dayEnd') { const ok = earned >= target; if (ok) { const U = [['speed', 'FASTER SCOOTER', 3], ['bag', 'BIGGER BAG', 3], ['grip', 'GRIPPY TYRES', 3]]; U.forEach(([k, n, m], i) => { const cost = 60 + up[k] * 60; if (up[k] < m && PP.tapped(200, 76 + i * 24, 80, 18) && money >= cost) { money -= cost; up[k]++; PP.sfx('coin'); } }); if (PP.tapped(110, 166, 100, 18)) { money -= 0; day++; newDay(); } } else if (PP.tapped(110, 166, 100, 18)) state = 'menu'; return; }
+  if (PP.tapped(W - 34, 2, 32, 12)) { state = 'menu'; return; }
+  clock -= dt; if (clock <= 0) { clock = 0; state = 'dayEnd'; const ok = earned >= target; if (!ok && day - 1 > save.best) { save.best = day - 1; PP.save('pizza-rush', save); } if (ok && day > save.best) { save.best = day; PP.save('pizza-rush', save); } PP.sfx(ok ? 'win' : 'lose'); return; }
+  spawnT -= dt; if (spawnT <= 0 && orders.length < 5) { addOrder(); spawnT = PP.rnd(5, 9) - Math.min(3, day * .4); }
+  orders.forEach(o => o.t -= dt); const late = orders.filter(o => o.t <= 0); if (late.length) { msg = 'A PIZZA WENT COLD!'; msgT = 1.5; PP.sfx('lose'); late.forEach(o => { if (o.got) bag--; }); orders = orders.filter(o => o.t > 0); }
+  /* steering */ let ix = 0, iy = 0; if (PP.down('ArrowLeft', 'KeyA')) ix--; if (PP.down('ArrowRight', 'KeyD')) ix++; if (PP.down('ArrowUp', 'KeyW')) iy--; if (PP.down('ArrowDown', 'KeyS')) iy++;
+  if (PP.ptr.down) { const sx = sc.x - camX, sy = sc.y - camY; const dx = PP.ptr.x - sx, dy = PP.ptr.y - sy; if (Math.hypot(dx, dy) > 8) { ix = dx; iy = dy; } }
+  if (sc.spin > 0) { sc.spin -= dt; sc.a += dt * 12; sc.v *= .95; } else if (ix || iy) { const ta = Math.atan2(iy, ix); let da = ((ta - sc.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; const turn = (4.5 + up.grip) * dt; sc.a += PP.clamp(da, -turn, turn); const want = Math.abs(da) > 2 ? maxV() * .35 : maxV(); sc.v += (want - sc.v) * Math.min(1, dt * 2.2); if (Math.abs(da) > .6 && sc.v > 70) skid.push({ x: sc.x, y: sc.y, t: .8 }); } else sc.v *= Math.pow(.25, dt);
+  const off = tiles[Math.floor(sc.y / T)] && tiles[Math.floor(sc.y / T)][Math.floor(sc.x / T)] === 'g'; const vmul = off ? .6 : 1;
+  const nx = sc.x + Math.cos(sc.a) * sc.v * vmul * dt, ny = sc.y + Math.sin(sc.a) * sc.v * vmul * dt; if (!solid(nx, sc.y) && !solid(nx + Math.sign(nx - sc.x) * 4, sc.y)) sc.x = nx; else { sc.v *= .4; PP.sfx('tick'); } if (!solid(sc.x, ny) && !solid(sc.x, ny + Math.sign(ny - sc.y) * 4)) sc.y = ny; else sc.v *= .4;
+  for (const c of cars) { if (c.hor) { c.x += c.dir * c.v * dt; if (c.x < -20) c.x = WW + 20; if (c.x > WW + 20) c.x = -20; } else { c.y += c.dir * c.v * dt; if (c.y < -20) c.y = WH + 20; if (c.y > WH + 20) c.y = -20; } if (sc.spin <= 0 && Math.abs(c.x - sc.x) < (c.hor ? 11 : 7) && Math.abs(c.y - sc.y) < (c.hor ? 7 : 11)) { sc.spin = .8; sc.v = 0; PP.sfx('hit'); PP.shake(5); msg = 'BEEP BEEP! WATCH THE ROAD'; msgT = 1.2; } }
+  /* shop pickup */ if (Math.hypot(sc.x - shop.dx, sc.y - shop.dy) < 20) { let n = 0; for (const o of orders) if (!o.got && bag < bagMax()) { o.got = true; bag++; n++; } if (n) { PP.sfx('power'); PP.floatText('+' + n + ' PIZZA' + (n > 1 ? 'S' : ''), sc.x - camX, sc.y - camY - 12, '#ffd23f'); } }
+  for (const o of orders) if (o.got && Math.hypot(sc.x - o.h.dx, sc.y - o.h.dy) < 18) { const tip = Math.round(o.pay * (o.t / o.max)); money += o.pay + tip; earned += o.pay + tip; bag--; delivered++; o.done = 1; PP.sfx('coin'); PP.floatText('+$' + (o.pay + tip) + (tip > o.pay * .6 ? ' HOT!' : ''), sc.x - camX, sc.y - camY - 12, '#5ad06a'); PP.burst(sc.x - camX, sc.y - camY, 12, ['#ffd23f', '#ff5a3a', '#fff'], 50, .5, 60); }
+  orders = orders.filter(o => !o.done);
+  camX = PP.clamp(sc.x - W / 2, 0, WW - W); camY = PP.clamp(sc.y - 104, -14, WH - H + 20); }
+let camX = 0, camY = 0;
+function drawHouse(h, shopB) { const x = h.x * T - camX, y = h.y * T - camY; if (x < -40 || y < -40 || x > W + 10 || y > H + 10) return; g.fillStyle = K; g.fillRect(x + 1, y + 1, 30, 30); g.fillStyle = shopB ? '#f0e0c0' : '#e8dcc0'; g.fillRect(x + 2, y + 2, 28, 28); g.fillStyle = shopB ? '#d03a2a' : h.roof; g.fillRect(x + 2, y + 2, 28, 20); g.fillStyle = '#00000022'; g.fillRect(x + 2, y + 12, 28, 10); g.fillStyle = '#ffffff33'; g.fillRect(x + 2, y + 2, 28, 2);
+  const dy = h.side < 0 ? y + 1 : y + 25; g.fillStyle = '#7a4a2a'; g.fillRect(x + 13, dy, 6, 6);
+  if (shopB) { PP.text('PIZZA', x + 16, y + 6, { a: 'c', c: '#fff' }); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(x + 10, y + 15); g.lineTo(x + 22, y + 15); g.lineTo(x + 16, y + 21); g.fill(); g.fillStyle = '#ff5a3a'; g.fillRect(x + 14, y + 16, 2, 2); g.fillRect(x + 18, y + 16, 2, 2); } else { g.fillStyle = '#ffe9a0'; g.fillRect(x + 5, y + (h.side < 0 ? 24 : 4) - (h.side < 0 ? 0 : 0), 0, 0); } }
+function drawPizzaIcon(x, y, s = 1) { g.fillStyle = K; g.beginPath(); g.moveTo(x - 5 * s, y - 4 * s); g.lineTo(x + 5 * s, y - 4 * s); g.lineTo(x, y + 5 * s); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(x - 4 * s, y - 3 * s); g.lineTo(x + 4 * s, y - 3 * s); g.lineTo(x, y + 4 * s); g.fill(); g.fillStyle = '#c87a3a'; g.fillRect(x - 4 * s, y - 4 * s, 8 * s, 2 * s); g.fillStyle = '#ff4a3a'; g.fillRect(x - 2 * s, y - 2 * s, 2 * s, 2 * s); g.fillRect(x + 1 * s, y, 1.5 * s, 1.5 * s); }
+function arrowTo(tx, ty, col) { const sx = tx - camX, sy = ty - camY; if (sx > 8 && sx < W - 8 && sy > 22 && sy < H - 8) { const b = Math.abs(Math.sin(PP.time * 5)) * 3; g.fillStyle = K; g.beginPath(); g.moveTo(sx, sy - 6 - b); g.lineTo(sx - 6, sy - 14 - b); g.lineTo(sx + 6, sy - 14 - b); g.fill(); g.fillStyle = col; g.beginPath(); g.moveTo(sx, sy - 8 - b); g.lineTo(sx - 4, sy - 13 - b); g.lineTo(sx + 4, sy - 13 - b); g.fill(); return; } const cx = W / 2, cy = 110, a = Math.atan2(sy - cy, sx - cx); const ex = PP.clamp(cx + Math.cos(a) * 200, 10, W - 10), ey = PP.clamp(cy + Math.sin(a) * 200, 26, H - 10); g.save(); g.translate(ex, ey); g.rotate(a); g.fillStyle = K; g.beginPath(); g.moveTo(8, 0); g.lineTo(-6, -7); g.lineTo(-6, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, -5); g.lineTo(-4, 5); g.fill(); g.restore(); }
+function draw() { g.fillStyle = '#6ab04a'; g.fillRect(0, 0, W, H);
+  if (state === 'menu') { g.fillStyle = '#5a5a6a'; g.fillRect(0, 140, W, 30); g.fillStyle = '#fff'; for (let x = 0; x < W; x += 20) g.fillRect((x + PP.time * 60) % W, 154, 10, 2); PP.text('PIZZA', W / 2, 24, { a: 'c', s: 3, c: '#ffd23f', sh: K }); PP.text('RUSH', W / 2, 50, { a: 'c', s: 3, c: '#ff5a3a', sh: K }); drawScooter((PP.time * 70) % (W + 40) - 20, 152, 0, 1, 2); drawPizzaIcon(60, 96, 2); drawPizzaIcon(260, 96, 2); PP.button('START SHIFT', 110, 110, 100, 22); PP.text('BEST: DAY ' + save.best, W / 2, 182, { a: 'c', c: '#fff', sh: K }); return; }
+  /* tiles */ const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T); for (let y = Math.max(0, y0); y < Math.min(GH, y0 + 15); y++) for (let x = Math.max(0, x0); x < Math.min(GW, x0 + 22); x++) { const px = x * T - camX, py = y * T - camY, t = tiles[y][x];
+    if (t === 'r') { g.fillStyle = '#5a5a6a'; g.fillRect(px, py, T, T); const hr = y % 6 === 0, vr = x % 6 === 0; g.fillStyle = '#ffffffaa'; if (hr && !vr) g.fillRect(px + 2, py + 7, 8, 2); if (vr && !hr) g.fillRect(px + 7, py + 2, 2, 8); if (hr && vr) { g.fillStyle = '#ffffff55'; for (let i = 0; i < 4; i++) g.fillRect(px + 1 + i * 4, py + 1, 2, 3); } }
+    else { g.fillStyle = (x + y) % 2 ? '#6ab04a' : '#64a845'; g.fillRect(px, py, T, T); if (t === 't') { g.fillStyle = K; g.beginPath(); g.arc(px + 8, py + 7, 7, 0, 7); g.fill(); g.fillStyle = '#2a8a3a'; g.beginPath(); g.arc(px + 8, py + 7, 6, 0, 7); g.fill(); g.fillStyle = '#4ab04a'; g.fillRect(px + 4, py + 3, 3, 3); } } }
+  skid.forEach(s => { g.fillStyle = `rgba(0,0,0,${s.t * .3})`; g.fillRect(s.x - camX - 1, s.y - camY - 1, 2, 2); });
+  for (const h of houses) drawHouse(h, false); drawHouse(shop, true);
+  for (const o of orders) { const h = o.h, x = h.dx - camX, y = h.dy - camY; g.strokeStyle = o.got ? '#5ad06a' : '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9 + Math.sin(PP.time * 6) * 1.5, 0, 7); g.stroke(); g.lineWidth = 1; }
+  for (const c of cars) { const x = c.x - camX, y = c.y - camY; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; g.save(); g.translate(x, y); g.rotate(c.hor ? (c.dir > 0 ? 0 : Math.PI) : (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2)); g.fillStyle = K; g.fillRect(-11, -6, 22, 12); g.fillStyle = c.c; g.fillRect(-10, -5, 20, 10); g.fillStyle = '#b0e0ff'; g.fillRect(2, -4, 4, 8); g.fillStyle = '#00000033'; g.fillRect(-6, -4, 6, 8); g.fillStyle = '#ffe9a0'; g.fillRect(9, -4, 1, 2); g.fillRect(9, 2, 1, 2); g.restore(); }
+  drawScooter(sc.x - camX, sc.y - camY, sc.a, bag, 1);
+  if (bag < orders.length && bag < bagMax()) arrowTo(shop.dx, shop.dy, '#ff5a3a'); for (const o of orders) if (o.got) arrowTo(o.h.dx, o.h.dy, '#5ad06a');
+  PP.drawParts();
+  /* hud */ PP.rect(0, 0, W, 20, '#000000aa'); PP.text('DAY ' + day, 4, 3, { c: '#ffd23f' }); PP.text(Math.floor(clock / 60) + ':' + String(Math.floor(clock % 60)).padStart(2, '0'), 4, 12, { c: clock < 20 ? '#ff5a5a' : '#fff' }); PP.text('$' + earned + ' / $' + target, 60, 3, { c: earned >= target ? '#5ad06a' : '#fff' }); PP.rect(60, 13, 80, 4, K); PP.rect(61, 14, 78 * Math.min(1, earned / target), 2, '#5ad06a');
+  for (let i = 0; i < bagMax(); i++) { if (i < bag) drawPizzaIcon(156 + i * 12, 10, 1); else { g.strokeStyle = '#ffffff55'; g.strokeRect(151.5 + i * 12, 4.5, 10, 10); } }
+  orders.slice(0, 5).forEach((o, i) => { const x = 210 + i * 14; g.fillStyle = o.got ? '#5ad06a' : '#ffd23f'; g.fillRect(x, 4, 10, 12 * Math.max(0, o.t / o.max)); g.strokeStyle = '#fff'; g.strokeRect(x + .5, 4.5, 10, 12); });
+  PP.button('MENU', W - 34, 2, 32, 12);
+  if (msgT > 0) PP.text(msg, W / 2, 30, { a: 'c', c: '#fff', sh: K });
+  if (day === 1 && clock > 140) PP.text('GET PIZZAS AT THE RED SHOP, DELIVER TO GREEN RINGS', W / 2, 186, { a: 'c', c: '#fff', sh: K });
+  if (state === 'dayEnd') { g.fillStyle = '#000000bb'; g.fillRect(0, 0, W, H); const ok = earned >= target; PP.box(30, 24, 260, 166, '#f4ead0', K); PP.text(ok ? 'SHIFT COMPLETE!' : 'NOT ENOUGH TIPS...', W / 2, 34, { a: 'c', s: 2, c: ok ? '#3a8a3a' : '#c04a3a' }); PP.text(delivered + ' PIZZAS  EARNED $' + earned + '  BANK $' + money, W / 2, 56, { a: 'c', c: K });
+    if (ok) { const U = [['speed', 'FASTER SCOOTER', 3], ['bag', 'BIGGER BAG', 3], ['grip', 'GRIPPY TYRES', 3]]; U.forEach(([k, n, m], i) => { const cost = 60 + up[k] * 60, y = 76 + i * 24; PP.text(n + ' ' + up[k] + '/' + m, 48, y + 5, { c: K }); if (up[k] < m) PP.button('$' + cost, 200, y, 80, 18, { disabled: money < cost }); else PP.text('MAX', 240, y + 5, { a: 'c', c: '#3a8a3a' }); }); PP.text('TOMORROW YOU NEED TO EARN $' + (80 + (day + 1) * 30), W / 2, 152, { a: 'c', c: '#7a6a5a' }); PP.button('NEXT DAY', 110, 166, 100, 18); }
+    else { PP.text('YOU NEEDED TO EARN $' + target, W / 2, 90, { a: 'c', c: K }); PP.text('YOU MADE IT TO DAY ' + day, W / 2, 106, { a: 'c', c: K }); PP.text('BEST: DAY ' + save.best, W / 2, 122, { a: 'c', c: '#7a6a5a' }); PP.button('MENU', 110, 166, 100, 18); } } }
+function drawScooter(x, y, a, n, s) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.fillStyle = '#00000033'; g.fillRect(-7, -3, 15, 8); g.fillStyle = K; g.fillRect(-8, -4, 16, 8); g.fillStyle = '#e04a3a'; g.fillRect(-7, -3, 14, 6); g.fillStyle = '#222'; g.fillRect(6, -4, 3, 8); g.fillStyle = '#c0c0d0'; g.fillRect(4, -5, 2, 10); g.fillStyle = '#f4c8a0'; g.fillRect(-2, -2, 4, 4); g.fillStyle = '#ffd23f'; g.fillRect(-3, -3, 5, 2); if (n > 0) { g.fillStyle = K; g.fillRect(-9, -4, 6, 8); g.fillStyle = '#f0e0c0'; g.fillRect(-8, -3, 4, 6); g.fillStyle = '#d03a2a'; g.fillRect(-8, -1, 4, 2); } g.restore(); }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
