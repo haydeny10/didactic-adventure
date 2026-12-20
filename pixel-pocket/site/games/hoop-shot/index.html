@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Hoop Shot by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#3a2a5a">
+<title>Hoop Shot</title>
+<meta name="claude:search" content="Hoop Shot is a pixel-art basketball flick game. Pull back and let go to throw, bank shots off the backboard and sink swishes for bonus points. Hoops start moving as you score, three swishes in a row set you on fire, and you can unlock new balls or take turns against a friend in 2 player mode.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Hoop Shot - an original Pixel Pocket basketball game */
+const W = 320, H = 200;
+PP.screen(W, H, '#3a2a5a');
+const g = PP.x, K = '#1e1e2e', FLOOR = 178, GR = 520, BR = 6;
+let save = PP.load('hoop-shot', { best: 0, ball: 0 });
+const BALLS = [{ n: 'CLASSIC', c: '#ff8a3a', l: '#1e1e2e', need: 0 }, { n: 'BEACH', c: '#ffffff', l: '#ff5a5a', need: 20 }, { n: 'LIME', c: '#9af05a', l: '#2a6a1a', need: 40 }, { n: 'GALAXY', c: '#5a3aa0', l: '#ffd23f', need: 60 }, { n: 'GOLD', c: '#ffd23f', l: '#a06a1a', need: 90 }];
+let state = 'menu', mode = 1, ball, hoop, score = [0, 0], player = 0, timeLeft = 0, level = 1, made = 0, streak = 0, fire = 0, aim = null, touchedRim = false, resetT = 0, msg = '', msgT = 0, turnBreak = 0, crowd = [];
+for (let i = 0; i < 46; i++) crowd.push({ x: 4 + i * 7, y: 30 + (i % 3) * 9, c: ['#ff7aa8', '#5ab0ff', '#ffd23f', '#8ad06a', '#ff9a3a', '#a07aff'][i % 6], p: Math.random() * 6 });
+function newHoop() { hoop = { bx: 296, ry: 86, baseX: 296, baseY: 86, t: 0 }; }
+function spawn() { const far = Math.min(1, level / 6); const x = PP.rnd(24, 120 + far * 30); ball = { x, y: FLOOR - BR, vx: 0, vy: 0, live: false, scored: false, spin: 0, t: 0 }; touchedRim = false; }
+function start(m) { mode = m; score = [0, 0]; player = 0; startTurn(); state = 'play'; PP.sfx('click'); }
+function startTurn() { timeLeft = mode === 1 ? 60 : 40; level = 1; made = 0; streak = 0; fire = 0; newHoop(); spawn(); aim = null; }
+function rimPts() { return [{ x: hoop.bx - 30, y: hoop.ry }, { x: hoop.bx - 5, y: hoop.ry }]; }
+function collidePoint(p, r) { const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy), m = BR + r; if (d < m && d > 0) { const nx = dx / d, ny = dy / d; ball.x = p.x + nx * m; ball.y = p.y + ny * m; const vn = ball.vx * nx + ball.vy * ny; if (vn < 0) { ball.vx -= 1.6 * vn * nx; ball.vy -= 1.6 * vn * ny; ball.vx *= .85; ball.vy *= .85; } return true; } return false; }
+function update(dt) { if (msgT > 0) msgT -= dt; crowd.forEach(c => c.p += dt * (fire ? 12 : 3));
+  if (state === 'menu') { if (PP.tapped(60, 100, 90, 30)) start(1); if (PP.tapped(170, 100, 90, 30)) start(2); BALLS.forEach((b, i) => { if (PP.tapped(70 + i * 38, 152, 30, 28) && save.best >= b.need) { save.ball = i; PP.save('hoop-shot', save); PP.sfx('pop'); } }); return; }
+  if (state === 'over') { if (PP.tapped(110, 150, 100, 18) || PP.hit('Enter', 'Space')) state = 'menu'; return; }
+  if (turnBreak > 0) { turnBreak -= dt; if (turnBreak <= 0) { player = 1; startTurn(); } return; }
+  if (PP.tapped(W - 34, 2, 32, 12)) { state = 'menu'; return; }
+  timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; if (mode === 2 && player === 0) { turnBreak = 2; msg = 'PLAYER 2 GET READY!'; msgT = 2; PP.sfx('power'); return; } endGame(); return; }
+  /* hoop motion */ hoop.t += dt; const lv = level; if (lv >= 2) hoop.ry = hoop.baseY + Math.sin(hoop.t * (0.8 + lv * .15)) * Math.min(40, 14 + lv * 5); if (lv >= 4) hoop.bx = 268 + Math.sin(hoop.t * (0.5 + lv * .08)) * 28; else hoop.bx = hoop.baseX;
+  if (!ball.live) { if (PP.ptr.hit) aim = { x: PP.ptr.x, y: PP.ptr.y }; if (aim && !PP.ptr.down) { const dx = aim.x - PP.ptr.x, dy = aim.y - PP.ptr.y; aim = null; if (Math.hypot(dx, dy) > 8) throwBall(dx, dy); } if (PP.hit('Space')) throwBall(60, -70); return; }
+  ball.t += dt; const steps = 6; for (let s = 0; s < steps; s++) { const d = dt / steps; const py = ball.y; ball.vy += GR * d; ball.x += ball.vx * d; ball.y += ball.vy * d; ball.spin += ball.vx * d * .1;
+    for (const p of rimPts()) if (collidePoint(p, 2)) { if (!touchedRim) PP.sfx('tick'); touchedRim = true; }
+    /* backboard */ const bx = hoop.bx, top = hoop.ry - 42, bot = hoop.ry + 8; if (ball.x + BR > bx && ball.x < bx + 6 && ball.y > top && ball.y < bot && ball.vx > 0) { ball.x = bx - BR; ball.vx *= -.6; touchedRim = true; PP.sfx('hit'); }
+    if (!ball.scored && py < hoop.ry && ball.y >= hoop.ry && ball.vy > 0 && ball.x > hoop.bx - 28 && ball.x < hoop.bx - 7) score_(); 
+    if (ball.y > FLOOR - BR) { ball.y = FLOOR - BR; if (Math.abs(ball.vy) > 60) PP.sfx('tick'); ball.vy *= -.55; ball.vx *= .8; }
+    if (ball.x < BR) { ball.x = BR; ball.vx *= -.6; } }
+  if (ball.scored) { resetT -= dt; if (resetT <= 0) spawn(); }
+  else if (ball.t > 3 || ball.x > W + 20 || (Math.abs(ball.vy) < 20 && ball.y >= FLOOR - BR - 1 && ball.t > .6)) { streak = 0; fire = 0; spawn(); } }
+function throwBall(dx, dy) { const pw = Math.min(1, Math.hypot(dx, dy) / 90), a = Math.atan2(dy, dx), sp = 140 + pw * 330; ball.vx = Math.cos(a) * sp; ball.vy = Math.sin(a) * sp; ball.live = true; ball.t = 0; ball.fromX = ball.x; PP.sfx('jump'); }
+function score_() { ball.scored = true; resetT = .7; const three = (hoop.bx - ball.fromX) > 170; let pts = three ? 3 : 2; const swish = !touchedRim; if (swish) { pts += 1; streak++; } else streak = 0; if (streak >= 3) fire = 1; if (fire) pts *= 2;
+  score[player] += pts; made++; if (made % 3 === 0) { level++; PP.floatText('LEVEL ' + level + '!', W / 2, 70, '#8ae0ff'); } if (swish) timeLeft += 1;
+  PP.floatText((swish ? 'SWISH! ' : '') + '+' + pts, hoop.bx - 18, hoop.ry - 20, fire ? '#ff8a3a' : '#ffd23f'); PP.burst(hoop.bx - 18, hoop.ry + 10, 16, fire ? ['#ff5a2a', '#ffd23f', '#ff8a3a'] : ['#ffd23f', '#fff', '#5ab0ff'], 70, .6, 80); PP.sfx(swish ? 'coin' : 'pop'); if (fire && streak === 3) { msg = "YOU'RE ON FIRE!"; msgT = 1.5; PP.sfx('power'); } }
+function endGame() { state = 'over'; const s = mode === 1 ? score[0] : Math.max(score[0], score[1]); if (mode === 1 && score[0] > save.best) { save.best = score[0]; newBest = true; } else newBest = false; PP.save('hoop-shot', save); PP.sfx('win'); }
+let newBest = false;
+function drawBall(x, y, spin, sc = 1) { const b = BALLS[save.ball]; g.save(); g.translate(x, y); g.rotate(spin); g.scale(sc, sc); g.fillStyle = K; g.beginPath(); g.arc(0, 0, BR + 1, 0, 7); g.fill(); g.fillStyle = b.c; g.beginPath(); g.arc(0, 0, BR, 0, 7); g.fill(); g.strokeStyle = b.l; g.lineWidth = 1; g.beginPath(); g.moveTo(-BR, 0); g.lineTo(BR, 0); g.moveTo(0, -BR); g.lineTo(0, BR); g.stroke(); g.beginPath(); g.arc(-BR * 1.3, 0, BR, -.8, .8); g.stroke(); g.beginPath(); g.arc(BR * 1.3, 0, BR, Math.PI - .8, Math.PI + .8); g.stroke(); g.fillStyle = '#ffffff55'; g.fillRect(-3, -4, 2, 2); g.restore(); }
+function drawCourt() { g.fillStyle = '#3a2a5a'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a1e45'; g.fillRect(0, 20, W, 40); for (const c of crowd) { const b = Math.max(0, Math.sin(c.p)) * (fire ? 3 : 1.5); g.fillStyle = c.c; g.fillRect(c.x, c.y - b + 4, 5, 5); g.fillStyle = '#f4c8a0'; g.fillRect(c.x + 1, c.y - b, 3, 3); }
+  g.fillStyle = '#4a3a6a'; g.fillRect(0, 60, W, 4); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#5a4a7a' : '#4a3a6a'; g.fillRect(i * 40, 64, 40, FLOOR - 64); }
+  g.fillStyle = '#c88a4a'; g.fillRect(0, FLOOR, W, H - FLOOR); g.fillStyle = '#b07a3a'; for (let x = 0; x < W; x += 16) g.fillRect(x, FLOOR, 1, H - FLOOR); g.fillStyle = '#fff'; g.fillRect(0, FLOOR, W, 1); if (hoop) { g.fillStyle = '#ffffffaa'; g.fillRect(Math.round(hoop.bx - 170), FLOOR + 1, 2, H - FLOOR); PP.text('3', hoop.bx - 176, FLOOR + 6, { c: '#ffffffaa' }); } }
+function drawHoop() { const bx = hoop.bx, ry = hoop.ry; g.fillStyle = '#5a5a6a'; g.fillRect(bx + 6, ry - 30, 4, FLOOR - ry + 30); g.fillStyle = K; g.fillRect(bx - 1, ry - 43, 8, 53); g.fillStyle = '#f0f0f8'; g.fillRect(bx, ry - 42, 6, 51); g.fillStyle = '#ff5a5a'; g.fillRect(bx, ry - 18, 6, 2); g.fillRect(bx, ry - 4, 6, 2);
+  /* net */ g.strokeStyle = '#ffffffcc'; g.lineWidth = 1; const sway = ball && ball.scored ? Math.sin(resetT * 30) * 2 : 0; for (let i = 0; i <= 4; i++) { const x0 = bx - 30 + i * 6.25, x1 = bx - 24 + i * 3.5 + sway; g.beginPath(); g.moveTo(x0, ry); g.lineTo(x1, ry + 16); g.stroke(); } for (let j = 1; j <= 3; j++) { g.beginPath(); g.moveTo(bx - 30 + j * 1.5 + sway * j / 3, ry + j * 5); g.lineTo(bx - 5 - j * 1.5 + sway * j / 3, ry + j * 5); g.stroke(); } }
+function drawRim() { const bx = hoop.bx, ry = hoop.ry; g.fillStyle = K; g.fillRect(bx - 32, ry - 2, 30, 4); g.fillStyle = fire ? '#ff5a2a' : '#ff8a3a'; g.fillRect(bx - 31, ry - 1, 28, 2); }
+function draw() { drawCourt();
+  if (state === 'menu') { g.fillStyle = '#00000066'; g.fillRect(40, 66, 240, 28); PP.text('HOOP SHOT', W / 2, 70, { a: 'c', s: 3, c: '#ffd23f', sh: K }); drawBall(26, 150 - Math.abs(Math.sin(PP.time * 3)) * 40, PP.time * 3, 2); drawBall(294, 150 - Math.abs(Math.sin(PP.time * 3 + 1.5)) * 40, -PP.time * 3, 2); PP.box(60, 100, 90, 30, '#ff8a3a', K); PP.text('1 PLAYER', 105, 106, { a: 'c', c: '#fff' }); PP.text('BEST ' + save.best, 105, 118, { a: 'c', c: K }); PP.box(170, 100, 90, 30, '#5ab0ff', K); PP.text('2 PLAYERS', 215, 106, { a: 'c', c: '#fff' }); PP.text('TAKE TURNS', 215, 118, { a: 'c', c: K });
+    PP.text('BALLS', 40, 162, { c: '#fff', sh: K }); BALLS.forEach((b, i) => { const x = 70 + i * 38, ok = save.best >= b.need; PP.box(x, 152, 30, 28, save.ball === i ? '#ffd23f' : '#4a3a6a', K); if (ok) { const s = save.ball; save.ball = i; drawBall(x + 15, 163, 0, 1); save.ball = s; } else PP.text(b.need + '', x + 15, 160, { a: 'c', c: '#aaa' }); }); PP.text('PULL BACK AND LET GO TO SHOOT', W / 2, 188, { a: 'c', c: K }); return; }
+  drawHoop(); if (ball) { if (ball.live && ball.y > hoop.ry && ball.x > hoop.bx - 32 && ball.x < hoop.bx) { drawRim(); drawBall(ball.x, ball.y, ball.spin); } else { drawBall(ball.x, ball.y, ball.spin); drawRim(); } if (fire && ball.live) { PP.burst(ball.x, ball.y, 1, ['#ff5a2a', '#ffd23f'], 20, .3, -40); } }
+  if (ball && !ball.live && state === 'play') { const a = PP.ptr.down && aim ? aim : null; if (a) { const dx = a.x - PP.ptr.x, dy = a.y - PP.ptr.y, pw = Math.min(1, Math.hypot(dx, dy) / 90), an = Math.atan2(dy, dx), sp = 140 + pw * 330; let x = ball.x, y = ball.y, vx = Math.cos(an) * sp, vy = Math.sin(an) * sp; g.fillStyle = '#ffffffcc'; for (let i = 0; i < 12; i++) { for (let k = 0; k < 3; k++) { const d = 1 / 90; vy += GR * d; x += vx * d; y += vy * d; } if (i > 1 && i < 7) g.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 3); } PP.rect(ball.x - 12, ball.y + 10, 24, 3, K); PP.rect(ball.x - 11, ball.y + 11, 22 * pw, 1, pw > .8 ? '#ff5a5a' : '#5ad06a'); } else { const b = Math.abs(Math.sin(PP.time * 4)) * 3; g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(ball.x, ball.y - 10 - b); g.lineTo(ball.x - 3, ball.y - 15 - b); g.lineTo(ball.x + 3, ball.y - 15 - b); g.fill(); } }
+  PP.drawParts();
+  /* scoreboard */ PP.box(W / 2 - 60, 2, 120, 16, K, '#5a4a7a'); if (mode === 1) { PP.text('' + score[0], W / 2 - 30, 6, { a: 'c', c: '#ff8a3a' }); PP.text(fmtT(timeLeft), W / 2 + 26, 6, { a: 'c', c: timeLeft < 10 ? '#ff5a5a' : '#ffd23f' }); } else { PP.text('P1 ' + score[0], W / 2 - 56, 6, { c: player === 0 ? '#ff8a3a' : '#888' }); PP.text(fmtT(timeLeft), W / 2, 6, { a: 'c', c: '#ffd23f' }); PP.text('P2 ' + score[1], W / 2 + 56, 6, { a: 'r', c: player === 1 ? '#5ab0ff' : '#888' }); }
+  PP.text('LV ' + level, 6, 6, { c: '#8ae0ff', sh: K }); if (streak > 0) PP.text('SWISH x' + streak, 6, 16, { c: fire ? '#ff8a3a' : '#fff', sh: K }); if (state === 'play') PP.button('MENU', W - 34, 2, 32, 12);
+  if (msgT > 0) PP.text(msg, W / 2, 96, { a: 'c', s: 2, c: '#ff8a3a', sh: K });
+  if (state === 'over') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.box(70, 40, 180, 135, '#3a2a5a', '#ffd23f'); if (mode === 1) { PP.text("TIME'S UP!", W / 2, 52, { a: 'c', s: 2, c: '#ffd23f' }); PP.text('' + score[0], W / 2, 76, { a: 'c', s: 3, c: '#fff' }); PP.text(newBest ? 'NEW BEST!' : 'BEST ' + save.best, W / 2, 104, { a: 'c', c: newBest ? '#5ad06a' : '#aaa' }); const nx = BALLS.find(b => b.need > save.best); PP.text(nx ? 'SCORE ' + nx.need + ' FOR THE ' + nx.n + ' BALL' : 'ALL BALLS UNLOCKED!', W / 2, 122, { a: 'c', c: '#8ae0ff' }); }
+    else { const w = score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1; PP.text(w < 0 ? "IT'S A TIE!" : 'PLAYER ' + (w + 1) + ' WINS!', W / 2, 56, { a: 'c', s: 2, c: w === 1 ? '#5ab0ff' : '#ff8a3a' }); PP.text('P1  ' + score[0] + '   -   ' + score[1] + '  P2', W / 2, 92, { a: 'c', s: 1, c: '#fff' }); }
+    PP.button('MENU', 110, 150, 100, 18); }
+  if (turnBreak > 0) { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text('PLAYER 1 SCORED ' + score[0], W / 2, 80, { a: 'c', c: '#ff8a3a' }); PP.text('PLAYER 2 GET READY!', W / 2, 100, { a: 'c', s: 2, c: '#5ab0ff' }); } }
+function fmtT(t) { return Math.ceil(t) + 's'; }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>

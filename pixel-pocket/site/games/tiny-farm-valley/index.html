@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Tiny Farm Valley by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#6ab04a">
+<title>Tiny Farm Valley</title>
+<meta name="claude:search" content="Tiny Farm Valley is a cosy pixel-art farming game. Till the soil, plant turnips, tomatoes, pumpkins and more, water them every day and harvest them through spring, summer and fall. Sell your crops, raise chickens and cows, place sprinklers, help the townsfolk with their requests and save up to restore the old windmill.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Tiny Farm Valley - an original Pixel Pocket farming game */
+const W = 320, H = 200;
+PP.screen(W, H, '#6ab04a');
+const g = PP.x, K = '#1e1e2e';
+const PS = 20, FX = 8, FY = 24, FW = 8, FH = 6, DAY_LEN = 75;
+const SEASONS = [{ n: 'SPRING', g: '#7ac85a', d: '#5aa84a', f: '#ff9ac0' }, { n: 'SUMMER', g: '#6ab84a', d: '#4a983a', f: '#ffd23f' }, { n: 'FALL', g: '#b0a04a', d: '#8a7a3a', f: '#ff8a3a' }];
+const CROPS = [
+  { n: 'TURNIP', s: 0, d: 2, seed: 10, sell: 24, rg: 0, c: '#f0e8f0', c2: '#a05ab0', sh: 'root' },
+  { n: 'CARROT', s: 0, d: 3, seed: 15, sell: 38, rg: 0, c: '#ff8a3a', c2: '#c05a1a', sh: 'root' },
+  { n: 'STRAWBERRY', s: 0, d: 5, seed: 40, sell: 30, rg: 2, c: '#ff4a5a', c2: '#ffffff', sh: 'bush' },
+  { n: 'TOMATO', s: 1, d: 4, seed: 25, sell: 22, rg: 2, c: '#ff4a3a', c2: '#c02a2a', sh: 'bush' },
+  { n: 'CORN', s: 1, d: 5, seed: 30, sell: 70, rg: 0, c: '#ffd23f', c2: '#c0a02a', sh: 'tall' },
+  { n: 'SUNFLOWER', s: 1, d: 4, seed: 20, sell: 55, rg: 0, c: '#ffd23f', c2: '#7a4a2a', sh: 'flower' },
+  { n: 'PUMPKIN', s: 2, d: 6, seed: 50, sell: 170, rg: 0, c: '#ff8a2a', c2: '#c05a1a', sh: 'vine' },
+  { n: 'EGGPLANT', s: 2, d: 4, seed: 25, sell: 30, rg: 2, c: '#7a3aa0', c2: '#4a1a6a', sh: 'bush' },
+  { n: 'GRAPE', s: 2, d: 5, seed: 35, sell: 28, rg: 1, c: '#8a5ad0', c2: '#5a3aa0', sh: 'tall' } ];
+const REQ_NAMES = ['MAYOR MAPLE', 'BAKER BELLA', 'CHEF OTTO', 'GRANDPA JO', 'LITTLE IVY', 'DOCTOR SAGE'];
+let S, state = 'title', tool = 'hoe', seedSel = 0, panel = null, toast = '', toastT = 0, farmer = { x: 60, y: 60, tx: 60, ty: 60 }, rainDrops = [], summary = null;
+function fresh() { const plots = []; for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) plots.push({ soil: 0, crop: null, wet: 0, spr: 0, lock: (x >= 6 || y >= 4) ? 1 : 0 }); return { day: 1, season: 0, money: 150, t: 0, plots, seeds: [6, 2, 0, 0, 0, 0, 0, 0, 0], inv: {}, sprinklers: 0, coop: 0, chickens: 0, barn: 0, cows: 0, eggs: 0, milk: 0, rain: 0, rainTom: 0, reqs: [], mill: 0, millPaid: 0, expand: 0, shipped: 0 }; }
+function load() { S = PP.load('tiny-farm-valley', null); if (!S || !S.plots) return false; return true; }
+function persist() { PP.save('tiny-farm-valley', S); }
+function plotAt(x, y) { return S.plots[y * FW + x]; }
+function say(t) { toast = t; toastT = 2; }
+function newReq() { const avail = CROPS.map((c, i) => i).filter(i => CROPS[i].s === S.season); const pool = avail.concat(S.chickens ? ['EGG'] : []).concat(S.cows ? ['MILK'] : []); const used = S.reqs.map(r => r.it); const fresh2 = pool.filter(i => !used.includes(typeof i === 'number' ? CROPS[i].n : i)); const it = PP.pick(fresh2.length ? fresh2 : pool); const name = typeof it === 'number' ? CROPS[it].n : it; const val = typeof it === 'number' ? CROPS[it].sell : it === 'EGG' ? 15 : 40; const q = PP.ri(3, 7); return { who: PP.pick(REQ_NAMES), it: name, q, pay: Math.round(val * q * 1.6 / 5) * 5, days: 5 }; }
+function sellValue(name) { const c = CROPS.find(c => c.n === name); return c ? c.sell : name === 'EGG' ? 15 : name === 'MILK' ? 40 : 0; }
+function addInv(n, q = 1) { S.inv[n] = (S.inv[n] || 0) + q; }
+function startDay() { S.t = 0; S.rain = S.rainTom; S.rainTom = Math.random() < (S.season === 0 ? .3 : S.season === 1 ? .15 : .25) ? 1 : 0;
+  S.plots.forEach((p, i) => { if (S.rain && p.soil) p.wet = 1; if (p.spr) { const x = i % FW, y = Math.floor(i / FW); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = S.plots[(y + dy) * FW + x + dx]; if (x + dx >= 0 && x + dx < FW && y + dy >= 0 && y + dy < FH && q && q.soil) q.wet = 1; } } });
+  while (S.reqs.length < 3) S.reqs.push(newReq()); }
+function endDay() { const report = []; let grew = 0;
+  S.plots.forEach(p => { if (p.crop && !p.crop.dead) { if (p.wet) { p.crop.g++; grew++; } } p.wet = 0; if (p.soil && !p.crop && Math.random() < .1) p.soil = 0; });
+  if (S.coop && S.chickens) { S.eggs += S.chickens; report.push(S.chickens + ' NEW EGGS'); } if (S.barn && S.cows) { S.milk += S.cows; report.push(S.cows + ' MILK READY'); }
+  S.reqs.forEach(r => r.days--); const exp = S.reqs.filter(r => r.days <= 0).length; S.reqs = S.reqs.filter(r => r.days > 0); if (exp) report.push(exp + ' REQUEST EXPIRED');
+  S.day++; if (S.day > 10) { S.day = 1; S.season = (S.season + 1) % 3; let wilt = 0; S.plots.forEach(p => { if (p.crop && CROPS[p.crop.id].s !== S.season) { p.crop.dead = 1; wilt++; } }); report.push('IT IS NOW ' + SEASONS[S.season].n + '!'); if (wilt) report.push(wilt + ' OUT OF SEASON CROPS WILTED'); S.reqs = []; }
+  report.unshift(grew + ' CROPS GREW'); summary = { lines: report, rain: S.rainTom }; startDay(); persist(); PP.sfx('win'); }
+function actOn(i) { const p = S.plots[i], x = i % FW, y = Math.floor(i / FW); farmer.tx = FX + x * PS + 4; farmer.ty = FY + y * PS - 2; const cx = FX + x * PS + PS / 2, cy = FY + y * PS + PS / 2;
+  if (p.lock) { panel = 'shop'; say('EXPAND YOUR FIELD IN THE SHOP'); return; }
+  if (p.crop) { const C = CROPS[p.crop.id]; if (p.crop.dead) { p.crop = null; PP.sfx('hit'); return; } if (p.crop.g >= C.d) { const q = C.sh === 'bush' || C.n === 'GRAPE' ? PP.ri(1, 2) : 1; addInv(C.n, q); PP.floatText('+' + q + ' ' + C.n, cx, cy - 6, '#ffd23f'); PP.burst(cx, cy, 10, [C.c, '#fff', '#5ad06a'], 50, .5, 80); PP.sfx('coin'); if (C.rg) p.crop.g = C.d - C.rg; else p.crop = null; persist(); return; } }
+  if (tool === 'hoe') { if (p.spr) { p.spr = 0; S.sprinklers++; say('SPRINKLER PICKED UP'); return; } if (!p.soil) { p.soil = 1; PP.sfx('hit'); PP.burst(cx, cy, 6, ['#7a4a2a', '#a06a3a'], 30, .4, 60); } return; }
+  if (tool === 'can') { if (p.soil && !p.wet) { p.wet = 1; PP.sfx('pop'); PP.burst(cx, cy - 4, 8, ['#8ac8ff', '#ffffff'], 30, .4, 120); } return; }
+  if (tool === 'seed') { if (!p.soil) { say('TILL THE SOIL FIRST'); return; } if (p.crop || p.spr) return; const C = CROPS[seedSel]; if (C.s !== S.season) { say(C.n + ' ONLY GROWS IN ' + SEASONS[C.s].n); return; } if (!S.seeds[seedSel]) { say('NO ' + C.n + ' SEEDS - VISIT THE SHOP'); return; } S.seeds[seedSel]--; p.crop = { id: seedSel, g: 0 }; PP.sfx('jump'); persist(); return; }
+  if (tool === 'spr') { if (!S.sprinklers) { say('BUY SPRINKLERS IN THE SHOP'); return; } if (p.crop || p.spr) return; p.spr = 1; p.soil = 0; S.sprinklers--; PP.sfx('power'); say('IT WATERS THE 8 PLOTS AROUND IT EACH MORNING'); persist(); return; } }
+function shipAll() { let tot = 0; for (const [n, q] of Object.entries(S.inv)) { tot += sellValue(n) * q; S.shipped += q; } S.inv = {}; if (tot) { S.money += tot; PP.sfx('coin'); PP.floatText('+$' + tot, 270, 120, '#ffd23f'); persist(); } else say('YOUR BASKET IS EMPTY'); }
+const SHOP = () => { const l = []; CROPS.forEach((c, i) => { if (c.s === S.season) l.push({ n: c.n + ' SEEDS', p: c.seed, info: c.d + ' DAYS  SELLS $' + c.sell + (c.rg ? '  REGROWS' : ''), buy: () => S.seeds[i]++ }); });
+  l.push({ n: 'SPRINKLER', p: 120, info: 'WATERS 8 PLOTS AROUND IT', buy: () => S.sprinklers++ }); if (S.expand < 2) l.push({ n: S.expand ? 'BIGGER FIELD II' : 'BIGGER FIELD', p: S.expand ? 500 : 250, info: S.expand ? 'UNLOCK THE LAST ROWS' : 'UNLOCK 2 MORE COLUMNS', buy: () => { S.expand++; S.plots.forEach((p, i) => { const x = i % FW, y = Math.floor(i / FW); if (S.expand >= 1 && x < 8 && y < 4) p.lock = 0; if (S.expand >= 2) p.lock = 0; }); } });
+  if (!S.coop) l.push({ n: 'CHICKEN COOP', p: 300, info: 'COMES WITH 1 CHICKEN', buy: () => { S.coop = 1; S.chickens = 1; } }); else if (S.chickens < 4) l.push({ n: 'CHICKEN', p: 90, info: '1 EGG EVERY DAY', buy: () => S.chickens++ });
+  if (!S.barn) l.push({ n: 'COW BARN', p: 700, info: 'COMES WITH 1 COW', buy: () => { S.barn = 1; S.cows = 1; } }); else if (S.cows < 3) l.push({ n: 'COW', p: 300, info: '1 MILK EVERY DAY', buy: () => S.cows++ }); return l; };
+let shopScroll = 0;
+function update(dt) { if (toastT > 0) toastT -= dt;
+  if (state === 'title') { if (PP.tapped(110, 128, 100, 18) || PP.hit('Enter', 'Space')) { if (!load()) { S = fresh(); startDay(); } state = 'play'; PP.sfx('click'); } if (load() && PP.tapped(110, 152, 100, 14)) { S = fresh(); startDay(); state = 'play'; persist(); } return; }
+  if (summary) { if (PP.tapped(120, 150, 80, 18) || PP.hit('Enter', 'Space')) summary = null; return; }
+  if (S.mill === 2) { if (PP.tapped(110, 150, 100, 18)) { S.mill = 1; persist(); } return; }
+  farmer.x += (farmer.tx - farmer.x) * Math.min(1, dt * 8); farmer.y += (farmer.ty - farmer.y) * Math.min(1, dt * 8);
+  if (S.rain) { if (rainDrops.length < 60) rainDrops.push({ x: Math.random() * W, y: -5, v: 160 + Math.random() * 60 }); rainDrops.forEach(r => { r.y += r.v * dt; r.x -= 20 * dt; }); rainDrops = rainDrops.filter(r => r.y < H); } else rainDrops = [];
+  if (panel) { updPanel(); return; }
+  S.t += dt; if (S.t >= DAY_LEN) { endDay(); return; }
+  if (PP.tapped(W - 42, 178, 40, 18)) { endDay(); return; } if (PP.tapped(W - 86, 178, 42, 18)) { panel = 'shop'; shopScroll = 0; return; } if (PP.tapped(W - 132, 178, 44, 18)) { panel = 'town'; return; }
+  const tools = toolList(); tools.forEach((t, i) => { if (PP.tapped(4 + i * 34, 178, 32, 18)) { if (t === 'seed' && tool === 'seed') panel = 'seeds'; tool = t; PP.sfx('click'); } });
+  if (PP.hit('Digit1')) tool = 'hoe'; if (PP.hit('Digit2')) tool = 'can'; if (PP.hit('Digit3')) tool = 'seed';
+  if (PP.tapped(180, 120, 36, 30)) { shipAll(); return; }
+  if (S.coop && S.eggs && PP.tapped(176, 26, 56, 40)) { addInv('EGG', S.eggs); PP.floatText('+' + S.eggs + ' EGGS', 204, 30, '#fff'); S.eggs = 0; PP.sfx('coin'); persist(); return; }
+  if (S.barn && S.milk && PP.tapped(240, 26, 76, 40)) { addInv('MILK', S.milk); PP.floatText('+' + S.milk + ' MILK', 278, 30, '#fff'); S.milk = 0; PP.sfx('coin'); persist(); return; }
+  if (PP.tapped(236, 74, 80, 60)) { panel = 'mill'; return; }
+  if (PP.ptr.hit || (PP.ptr.down && (tool === 'can' || tool === 'hoe' || tool === 'seed'))) { const x = Math.floor((PP.ptr.x - FX) / PS), y = Math.floor((PP.ptr.y - FY) / PS); if (x >= 0 && y >= 0 && x < FW && y < FH) { const i = y * FW + x; if (PP.ptr.hit || lastDrag !== i) { lastDrag = i; actOn(i); } } } if (!PP.ptr.down) lastDrag = -1; }
+let lastDrag = -1;
+function toolList() { const l = ['hoe', 'can', 'seed']; if (S.sprinklers || S.plots.some(p => p.spr)) l.push('spr'); return l; }
+function updPanel() { if (PP.hit('Escape')) { panel = null; return; }
+  if (panel === 'seeds') { CROPS.forEach((c, i) => { if (PP.tapped(20 + (i % 3) * 96, 40 + Math.floor(i / 3) * 40, 90, 36)) { seedSel = i; panel = null; PP.sfx('click'); } }); if (PP.tapped(130, 168, 60, 16)) panel = null; return; }
+  if (panel === 'shop') { const L = SHOP(); L.slice(shopScroll, shopScroll + 6).forEach((it, j) => { if (PP.tapped(250, 34 + j * 22, 56, 18) && S.money >= it.p) { S.money -= it.p; it.buy(); PP.sfx('coin'); persist(); } }); if (L.length > 6 && PP.tapped(20, 168, 40, 16)) shopScroll = (shopScroll + 6) % L.length; if (PP.tapped(130, 168, 60, 16)) panel = null; return; }
+  if (panel === 'town') { S.reqs.forEach((r, j) => { if (PP.tapped(240, 40 + j * 36, 60, 18) && (S.inv[r.it] || 0) >= r.q) { S.inv[r.it] -= r.q; if (!S.inv[r.it]) delete S.inv[r.it]; S.money += r.pay; S.reqs.splice(j, 1); PP.sfx('win'); say('THANK YOU! +$' + r.pay); persist(); } }); if (PP.tapped(130, 168, 60, 16)) panel = null; return; }
+  if (panel === 'mill') { if (!S.mill && PP.tapped(110, 120, 100, 18) && S.money >= 100) { const p = Math.min(S.money, 3000 - S.millPaid, 500); S.money -= p; S.millPaid += p; PP.sfx('coin'); if (S.millPaid >= 3000) { S.mill = 2; panel = null; PP.sfx('win'); } persist(); } if (PP.tapped(130, 150, 60, 16)) panel = null; } }
+/* ---------- drawing ---------- */
+function drawCrop(c, px, py) { const C = CROPS[c.id], st = Math.min(1, c.g / C.d), ripe = c.g >= C.d, cx = px + PS / 2, by = py + PS - 4; const sway = Math.sin(PP.time * 2 + px) * .6;
+  if (c.dead) { g.fillStyle = '#7a6a4a'; g.fillRect(cx - 4, by - 6, 2, 6); g.fillRect(cx + 1, by - 5, 2, 5); g.fillRect(cx - 3, by - 8, 6, 2); return; }
+  if (st < .34) { g.fillStyle = '#3a8a3a'; g.fillRect(cx - 1, by - 4, 2, 4); g.fillStyle = '#6ad06a'; g.fillRect(cx - 4 + sway, by - 6, 3, 2); g.fillRect(cx + 1 + sway, by - 6, 3, 2); return; }
+  const leaf = '#4ab04a', dleaf = '#2a7a3a';
+  if (C.sh === 'root') { g.fillStyle = dleaf; g.fillRect(cx - 1, by - 10, 2, 10); g.fillStyle = leaf; g.fillRect(cx - 5 + sway, by - 11, 4, 6); g.fillRect(cx + 1 + sway, by - 12, 4, 7); if (ripe) { g.fillStyle = K; g.fillRect(cx - 4, by - 3, 8, 5); g.fillStyle = C.c; g.fillRect(cx - 3, by - 2, 6, 3); g.fillStyle = C.c2; g.fillRect(cx - 3, by - 2, 6, 1); } }
+  else if (C.sh === 'bush') { g.fillStyle = K; g.fillRect(cx - 6, by - 11, 12, 12); g.fillStyle = dleaf; g.fillRect(cx - 5, by - 10, 10, 10); g.fillStyle = leaf; g.fillRect(cx - 4, by - 9, 5, 4); if (ripe || st > .7) { const n = ripe ? 4 : 2; for (let i = 0; i < n; i++) { const fx = cx - 4 + (i * 5) % 8, fy = by - 8 + Math.floor(i / 2) * 4; g.fillStyle = K; g.fillRect(fx - 1, fy - 1, 4, 4); g.fillStyle = ripe ? C.c : '#8ad06a'; g.fillRect(fx, fy, 2, 2); } } }
+  else if (C.sh === 'tall') { g.fillStyle = dleaf; g.fillRect(cx - 1, by - 16 * st, 2, 16 * st); g.fillStyle = leaf; g.fillRect(cx - 5 + sway, by - 10, 4, 2); g.fillRect(cx + 1 + sway, by - 13, 4, 2); if (ripe) { g.fillStyle = K; g.fillRect(cx + 1, by - 15, 5, 8); g.fillStyle = C.c; g.fillRect(cx + 2, by - 14, 3, 6); g.fillStyle = C.c2; g.fillRect(cx + 2, by - 14, 1, 6); } }
+  else if (C.sh === 'flower') { g.fillStyle = dleaf; g.fillRect(cx - 1, by - 15 * st, 2, 15 * st); g.fillStyle = leaf; g.fillRect(cx - 4, by - 8, 3, 2); if (ripe) { const fy = by - 17; for (let a = 0; a < 8; a++) { g.fillStyle = C.c; g.fillRect(cx - 1 + Math.cos(a * .785) * 4, fy + Math.sin(a * .785) * 4, 3, 3); } g.fillStyle = C.c2; g.fillRect(cx - 2, fy - 1, 4, 4); } }
+  else if (C.sh === 'vine') { g.fillStyle = leaf; g.fillRect(cx - 7, by - 4, 14, 2); g.fillRect(cx - 6 + sway, by - 7, 4, 3); g.fillRect(cx + 3 + sway, by - 6, 4, 3); if (st > .6) { const r = ripe ? 6 : 3; g.fillStyle = K; g.fillRect(cx - r - 1, by - r * 1.6 - 1, r * 2 + 2, r * 1.6 + 2); g.fillStyle = ripe ? C.c : '#8ad06a'; g.fillRect(cx - r, by - r * 1.6, r * 2, r * 1.6); g.fillStyle = ripe ? C.c2 : '#5ab04a'; g.fillRect(cx - 1, by - r * 1.6, 2, r * 1.6); g.fillStyle = dleaf; g.fillRect(cx - 1, by - r * 1.6 - 3, 2, 3); } }
+  if (ripe) { const b = Math.abs(Math.sin(PP.time * 4 + px)) * 2; g.fillStyle = '#ffffffcc'; g.fillRect(px + PS - 5, py + 1 - b, 2, 2); } }
+function drawChicken(x, y, t) { const b = Math.floor(t * 4) % 2; g.fillStyle = K; g.fillRect(x - 1, y - 1, 9, 8); g.fillStyle = '#fff'; g.fillRect(x, y, 7, 6); g.fillStyle = '#ff5a5a'; g.fillRect(x + 5, y - 2, 2, 2); g.fillStyle = '#ffb02a'; g.fillRect(x + 7, y + 2 - b, 2, 1); g.fillStyle = K; g.fillRect(x + 5, y + 1, 1, 1); }
+function drawCow(x, y, t) { g.fillStyle = K; g.fillRect(x - 1, y - 1, 16, 10); g.fillStyle = '#fff'; g.fillRect(x, y, 14, 8); g.fillStyle = K; g.fillRect(x + 3, y + 1, 4, 3); g.fillRect(x + 9, y + 4, 3, 3); g.fillStyle = '#ffb0c0'; g.fillRect(x + 12, y + 4, 4, 3); g.fillStyle = K; g.fillRect(x + 1, y + 9, 2, 3); g.fillRect(x + 10, y + 9, 2, 3); }
+function draw() { const SE = SEASONS[S ? S.season : 0]; g.fillStyle = SE.g; g.fillRect(0, 0, W, H); for (let i = 0; i < 70; i++) { g.fillStyle = SE.d; g.fillRect((i * 67) % W, 14 + (i * 41) % 170, 2, 2); } for (let i = 0; i < 18; i++) { g.fillStyle = SE.f; g.fillRect((i * 97 + 13) % W, 20 + (i * 53) % 160, 2, 2); }
+  if (state === 'title') { PP.text('TINY FARM', W / 2, 30, { a: 'c', s: 3, c: '#fff', sh: K }); PP.text('VALLEY', W / 2, 56, { a: 'c', s: 3, c: '#ffd23f', sh: K }); const fake = [{ id: 0, g: 2 }, { id: 4, g: 5 }, { id: 6, g: 6 }, { id: 5, g: 4 }, { id: 3, g: 4 }]; fake.forEach((c, i) => { g.fillStyle = '#7a4a2a'; g.fillRect(90 + i * 28, 96, PS, PS); drawCrop(c, 90 + i * 28, 96); }); PP.button(load() ? 'CONTINUE' : 'START FARMING', 110, 128, 100, 18); if (load()) PP.button('NEW FARM', 110, 152, 100, 14, { fill: '#ffb0a0' }); return; }
+  /* path & buildings */ g.fillStyle = '#d8c090'; g.fillRect(172, 14, 6, 162); g.fillRect(172, 110, 148, 6);
+  /* coop */ if (S.coop) { g.fillStyle = K; g.fillRect(176, 30, 30, 22); g.fillStyle = '#d0604a'; g.fillRect(177, 31, 28, 8); g.fillStyle = '#f0e0c0'; g.fillRect(177, 39, 28, 12); g.fillStyle = K; g.fillRect(188, 43, 6, 8); g.strokeStyle = '#a07a4a'; g.strokeRect(176.5, 52.5, 55, 14); for (let i = 0; i < S.chickens; i++) drawChicken(184 + ((i * 13 + Math.floor(PP.time * .5 + i) * 7) % 38), 56, PP.time + i); if (S.eggs) { for (let i = 0; i < Math.min(5, S.eggs); i++) { g.fillStyle = K; g.fillRect(208 + i * 5, 41, 5, 6); g.fillStyle = '#fff6e0'; g.fillRect(209 + i * 5, 42, 3, 4); } } } else { g.fillStyle = '#00000022'; g.fillRect(178, 32, 52, 34); PP.text('COOP', 204, 45, { a: 'c', c: '#00000066' }); }
+  /* barn */ if (S.barn) { g.fillStyle = K; g.fillRect(244, 26, 34, 28); g.fillStyle = '#c03a3a'; g.fillRect(245, 34, 32, 19); g.fillStyle = '#8a2a2a'; g.beginPath(); g.moveTo(243, 35); g.lineTo(261, 22); g.lineTo(279, 35); g.fill(); g.fillStyle = '#fff'; g.fillRect(256, 40, 10, 13); g.fillStyle = '#c03a3a'; g.fillRect(257, 41, 8, 12); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(257, 41); g.lineTo(265, 53); g.moveTo(265, 41); g.lineTo(257, 53); g.stroke(); for (let i = 0; i < S.cows; i++) drawCow(282 + (i % 2) * 18 - (i > 1 ? 9 : 0), 34 + Math.floor(i / 2) * 16 + (i % 2) * 4, PP.time); if (S.milk) { g.fillStyle = K; g.fillRect(248, 56, 8, 9); g.fillStyle = '#fff'; g.fillRect(249, 57, 6, 7); PP.text('x' + S.milk, 258, 58, { c: '#fff', sh: K }); } } else { g.fillStyle = '#00000022'; g.fillRect(242, 28, 74, 36); PP.text('BARN', 279, 43, { a: 'c', c: '#00000066' }); }
+  /* windmill */ const mx = 276, my = 104; g.fillStyle = K; g.beginPath(); g.moveTo(mx - 12, my + 8); g.lineTo(mx - 6, my - 24); g.lineTo(mx + 6, my - 24); g.lineTo(mx + 12, my + 8); g.fill(); g.fillStyle = S.mill ? '#f0e0c0' : '#9a8a7a'; g.beginPath(); g.moveTo(mx - 11, my + 7); g.lineTo(mx - 5, my - 23); g.lineTo(mx + 5, my - 23); g.lineTo(mx + 11, my + 7); g.fill(); g.fillStyle = K; g.fillRect(mx - 3, my - 2, 6, 9); const ang = S.mill ? PP.time * 2 : .4; g.strokeStyle = K; g.lineWidth = 4; for (let i = 0; i < 4; i++) { const a = ang + i * Math.PI / 2; if (!S.mill && i === 3) continue; g.beginPath(); g.moveTo(mx, my - 22); g.lineTo(mx + Math.cos(a) * 20, my - 22 + Math.sin(a) * 20); g.stroke(); } g.lineWidth = 2; g.strokeStyle = S.mill ? '#fff' : '#c0b0a0'; for (let i = 0; i < 4; i++) { const a = ang + i * Math.PI / 2; if (!S.mill && i === 3) continue; g.beginPath(); g.moveTo(mx, my - 22); g.lineTo(mx + Math.cos(a) * 19, my - 22 + Math.sin(a) * 19); g.stroke(); } g.lineWidth = 1; if (!S.mill) PP.text(Math.floor(S.millPaid / 30) + '%', mx, my + 12, { a: 'c', c: '#fff', sh: K });
+  /* shipping bin */ g.fillStyle = K; g.fillRect(182, 124, 32, 22); g.fillStyle = '#a06a3a'; g.fillRect(183, 125, 30, 20); g.fillStyle = '#7a4a2a'; g.fillRect(183, 131, 30, 2); g.fillRect(183, 139, 30, 2); const nInv = Object.values(S.inv).reduce((a, b) => a + b, 0); PP.text('SHIP', 198, 116, { a: 'c', c: '#fff', sh: K }); if (nInv) { PP.box(204, 118, 18, 10, '#ffd23f', K); PP.text('' + nInv, 213, 120, { a: 'c', c: K }); }
+  /* house */ g.fillStyle = K; g.fillRect(222, 138, 40, 30); g.fillStyle = '#f0d8a0'; g.fillRect(223, 146, 38, 21); g.fillStyle = '#5a7ad0'; g.beginPath(); g.moveTo(219, 147); g.lineTo(242, 128); g.lineTo(265, 147); g.fill(); g.fillStyle = '#7a4a2a'; g.fillRect(238, 154, 8, 13); g.fillStyle = '#ffe9a0'; g.fillRect(226, 150, 8, 7); g.fillRect(250, 150, 8, 7);
+  /* field */ g.fillStyle = '#8a6a3a'; g.fillRect(FX - 3, FY - 3, FW * PS + 6, FH * PS + 6);
+  S.plots.forEach((p, i) => { const x = i % FW, y = Math.floor(i / FW), px = FX + x * PS, py = FY + y * PS; if (p.lock) { g.fillStyle = SE.d; g.fillRect(px, py, PS, PS); g.fillStyle = '#00000022'; g.fillRect(px + 6, py + 6, 8, 8); return; } g.fillStyle = SE.g; g.fillRect(px, py, PS, PS); g.fillStyle = SE.d; g.fillRect(px + 3, py + 12, 2, 3); g.fillRect(px + 13, py + 5, 2, 3);
+    if (p.soil) { g.fillStyle = p.wet ? '#4a2a1a' : '#8a5a3a'; g.fillRect(px + 1, py + 1, PS - 2, PS - 2); g.fillStyle = p.wet ? '#3a1e10' : '#7a4a2a'; for (let r = 0; r < 3; r++) g.fillRect(px + 2, py + 4 + r * 6, PS - 4, 1); }
+    if (p.spr) { g.fillStyle = K; g.fillRect(px + 6, py + 6, 8, 9); g.fillStyle = '#a0a0b0'; g.fillRect(px + 7, py + 7, 6, 7); g.fillStyle = '#5ab0ff'; g.fillRect(px + 9, py + 4, 2, 4); if (S.t < 6) { for (let k = 0; k < 4; k++) { const a = PP.time * 6 + k * 1.57; g.fillStyle = '#8ac8ff'; g.fillRect(px + 10 + Math.cos(a) * 12, py + 10 + Math.sin(a) * 12, 2, 2); } } }
+    if (p.crop) drawCrop(p.crop, px, py); });
+  /* farmer */ const fx = Math.round(farmer.x), fy = Math.round(farmer.y); g.fillStyle = '#00000033'; g.fillRect(fx + 1, fy + 14, 10, 3); g.fillStyle = K; g.fillRect(fx + 1, fy, 10, 15); g.fillStyle = '#f0d070'; g.fillRect(fx - 1, fy + 1, 14, 2); g.fillRect(fx + 2, fy - 1, 8, 3); g.fillStyle = '#f4c8a0'; g.fillRect(fx + 2, fy + 3, 8, 4); g.fillStyle = K; g.fillRect(fx + 4, fy + 4, 1, 1); g.fillRect(fx + 7, fy + 4, 1, 1); g.fillStyle = '#3a6ad0'; g.fillRect(fx + 2, fy + 7, 8, 6); g.fillStyle = '#c03a3a'; g.fillRect(fx + 3, fy + 7, 6, 2);
+  /* day tint */ const tod = S.t / DAY_LEN; if (tod > .7) { g.fillStyle = `rgba(40,20,80,${(tod - .7) * 1.4})`; g.fillRect(0, 14, W, 162); } if (S.rain) { g.fillStyle = 'rgba(40,60,90,.25)'; g.fillRect(0, 14, W, 162); g.fillStyle = '#b0d0ff'; rainDrops.forEach(r => g.fillRect(r.x, r.y, 1, 4)); }
+  PP.drawParts();
+  /* hud */ PP.rect(0, 0, W, 14, K); PP.text(SE.n + ' ' + S.day, 4, 4, { c: SE.f }); const hour = 6 + Math.floor(tod * 16), min = Math.floor((tod * 16 % 1) * 6) * 10; PP.text((hour > 12 ? hour - 12 : hour) + ':' + (min ? min : '00') + (hour >= 12 ? 'PM' : 'AM'), 82, 4, { c: '#fff' }); PP.text(S.rain ? 'RAIN' : 'SUNNY', 140, 4, { c: S.rain ? '#8ac8ff' : '#ffd23f' }); PP.text('$' + S.money, W - 4, 4, { a: 'r', c: '#ffd23f' });
+  PP.rect(0, 176, W, 24, '#3a2a1a'); toolList().forEach((t, i) => { const x = 4 + i * 34, sel = tool === t; PP.box(x, 178, 32, 18, sel ? '#ffd23f' : '#a07a4a', K); if (t === 'hoe') { g.fillStyle = '#7a4a2a'; g.fillRect(x + 10, 181, 2, 12); g.fillStyle = '#a0a0b0'; g.fillRect(x + 12, 181, 6, 3); } if (t === 'can') { g.fillStyle = '#5ab0ff'; g.fillRect(x + 9, 184, 10, 8); g.fillRect(x + 19, 182, 4, 2); g.fillStyle = K; g.fillRect(x + 11, 182, 6, 2); } if (t === 'seed') { g.fillStyle = '#f0e0c0'; g.fillRect(x + 4, 181, 10, 12); g.fillStyle = CROPS[seedSel].c; g.fillRect(x + 6, 184, 6, 5); PP.text('' + S.seeds[seedSel], x + 28, 184, { a: 'r', c: K }); } if (t === 'spr') { g.fillStyle = '#a0a0b0'; g.fillRect(x + 8, 183, 8, 9); g.fillStyle = '#5ab0ff'; g.fillRect(x + 11, 181, 2, 3); PP.text('' + S.sprinklers, x + 28, 184, { a: 'r', c: K }); } });
+  PP.button('TOWN', W - 132, 178, 44, 18, { fill: '#8ad06a' }); PP.button('SHOP', W - 86, 178, 42, 18, { fill: '#ff9ac0' }); PP.button('SLEEP', W - 42, 178, 40, 18, { fill: '#8ac8ff' });
+  if (tool === 'seed' && !panel) PP.text(CROPS[seedSel].n + ' - TAP AGAIN TO CHANGE', 4, 168, { c: '#fff', sh: K });
+  if (toastT > 0) { PP.box(W / 2 - 100, 150, 200, 14, '#f4ead0', K); PP.text(toast, W / 2, 154, { a: 'c', c: K }); }
+  if (panel) drawPanel(); if (summary) { g.fillStyle = '#100a28dd'; g.fillRect(0, 0, W, H); PP.text('GOOD MORNING!', W / 2, 30, { a: 'c', s: 2, c: '#ffd23f' }); PP.text(SEASONS[S.season].n + ' DAY ' + S.day, W / 2, 52, { a: 'c', c: '#fff' }); summary.lines.forEach((l, i) => PP.text(l, W / 2, 72 + i * 12, { a: 'c', c: '#b0d0ff' })); PP.text(S.rain ? 'IT IS RAINING TODAY - NO WATERING NEEDED' : 'SUNNY TODAY - REMEMBER TO WATER', W / 2, 132, { a: 'c', c: S.rain ? '#8ac8ff' : '#ffd23f' }); PP.button('GO OUTSIDE', 120, 150, 80, 18); }
+  if (S.mill === 2) { g.fillStyle = '#000000bb'; g.fillRect(0, 0, W, H); PP.text('THE WINDMILL IS FIXED!', W / 2, 50, { a: 'c', s: 2, c: '#ffd23f', sh: K }); PP.text('THE WHOLE VALLEY CAME TO CELEBRATE.', W / 2, 90, { a: 'c', c: '#fff' }); PP.text('YOU ARE A TRUE FARMER!', W / 2, 104, { a: 'c', c: '#8ad06a' }); PP.button('KEEP FARMING', 110, 150, 100, 18); } }
+function drawPanel() { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.box(10, 16, 300, 174, '#f4ead0', K);
+  if (panel === 'seeds') { PP.text('CHOOSE SEEDS', W / 2, 24, { a: 'c', c: K }); CROPS.forEach((c, i) => { const x = 20 + (i % 3) * 96, y = 40 + Math.floor(i / 3) * 40, ok = c.s === S.season; PP.box(x, y, 90, 36, seedSel === i ? '#ffd23f' : ok ? '#e0d4b0' : '#b0a890', K); drawCrop({ id: i, g: c.d }, x + 2, y + 8); PP.text(c.n, x + 26, y + 6, { c: K }); PP.text('x' + S.seeds[i], x + 26, y + 16, { c: '#5a4a3a' }); PP.text(SEASONS[c.s].n, x + 26, y + 26, { c: ok ? '#3a8a3a' : '#a05a3a' }); }); PP.button('CLOSE', 130, 168, 60, 16); }
+  if (panel === 'shop') { PP.text("PIP'S GENERAL STORE", W / 2, 22, { a: 'c', c: K }); const L = SHOP(); L.slice(shopScroll, shopScroll + 6).forEach((it, j) => { const y = 34 + j * 22; PP.text(it.n, 20, y + 2, { c: K }); PP.text(it.info, 20, y + 11, { c: '#7a6a5a' }); PP.button('$' + it.p, 250, y, 56, 18, { disabled: S.money < it.p }); }); if (L.length > 6) PP.button('MORE', 20, 168, 40, 16, { fill: '#c8c8d8' }); PP.text('$' + S.money, 290, 172, { a: 'r', c: '#3a8a3a' }); PP.button('CLOSE', 130, 168, 60, 16); }
+  if (panel === 'town') { PP.text('TOWN REQUESTS', W / 2, 24, { a: 'c', c: K }); if (!S.reqs.length) PP.text('NO REQUESTS TODAY - CHECK BACK TOMORROW', W / 2, 80, { a: 'c', c: '#7a6a5a' }); S.reqs.forEach((r, j) => { const y = 40 + j * 36, have = S.inv[r.it] || 0; PP.text(r.who + ' WANTS ' + r.q + ' ' + r.it, 20, y + 2, { c: K }); PP.text('YOU HAVE ' + have + '   PAYS $' + r.pay + '   ' + r.days + ' DAYS LEFT', 20, y + 12, { c: '#7a6a5a' }); PP.button('GIVE', 240, y, 60, 18, { disabled: have < r.q }); }); const items = Object.entries(S.inv); PP.text('BASKET: ' + (items.length ? items.map(([n, q]) => q + ' ' + n).join(', ') : 'EMPTY'), 20, 152, { c: '#3a6a3a' }); PP.button('CLOSE', 130, 168, 60, 16); }
+  if (panel === 'mill') { PP.text('THE OLD WINDMILL', W / 2, 30, { a: 'c', s: 1, c: K }); PP.text('IT HAS NOT TURNED IN YEARS. THE VALLEY', W / 2, 50, { a: 'c', c: '#5a4a3a' }); PP.text('NEEDS $3000 TO FIX IT.', W / 2, 62, { a: 'c', c: '#5a4a3a' }); PP.rect(60, 84, 200, 10, K); PP.rect(61, 85, 198 * S.millPaid / 3000, 8, '#5ad06a'); PP.text('$' + S.millPaid + ' / $3000', W / 2, 100, { a: 'c', c: K }); if (!S.mill) PP.button('DONATE $' + Math.min(500, Math.max(0, 3000 - S.millPaid)), 110, 120, 100, 18, { disabled: S.money < 100 }); else PP.text('IT IS SPINNING HAPPILY!', W / 2, 124, { a: 'c', c: '#3a8a3a' }); PP.button('CLOSE', 130, 150, 60, 16); } }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
