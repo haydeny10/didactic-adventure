@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Dungeon Dice by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2a1e3a">
+<title>Dungeon Dice</title>
+<meta name="claude:search" content="Dungeon Dice is a pixel-art dice roguelike. Roll five dice up to three times, hold the ones you like and turn pairs, straights, full houses and five-of-a-kind into attacks and shields. Fight slimes, skeletons and mimics across three dungeon floors, forge magic faces onto your dice and defeat the Dice Dragon.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  P.down = (...k) => k.some(c => held[c] || vheld[c]);
+  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Dungeon Dice - an original Pixel Pocket dice roguelike */
+const W = 320, H = 200;
+PP.screen(W, H, '#2a1e3a');
+const g = PP.x;
+/* faces: 1-6 numbers, 'S' star (wild), 'F' fire (6 + burn), 'H' heart (counts as 1, heals 3), 'G' shield face (counts 3, +4 block) */
+const SPECIAL = { S: { name: 'STAR', d: 'WILD: COUNTS AS ANY NUMBER', col: '#ffd23f' }, F: { name: 'FIRE', d: 'COUNTS AS 6 AND BURNS FOR 2', col: '#ff6a3a' }, H: { name: 'HEART', d: 'COUNTS AS 1, HEALS 3', col: '#ff5a8a' }, G: { name: 'GUARD', d: 'COUNTS AS 3, BLOCKS 4', col: '#4a9ae0' } };
+const FACEVAL = { F: 6, H: 1, G: 3 };
+const SPR = (rows, pal) => PP.sprite(rows, pal, 1);
+const MON = {
+  slime: { name: 'SLIME', hp: 18, atk: [4, 6], spr: SPR(['....kkkk....', '..kkggggkk..', '.kgglggggk..', 'kgglggggggk.', 'kgwkggwkggk.', 'kggggggggggk', 'kggggkkggggk', '.kkkkkkkkkk.'], { k: '#1e1e2e', g: '#5ad06a', l: '#b0ffb8', w: '#fff' }) },
+  bat: { name: 'BAT', hp: 14, atk: [3, 7], spr: SPR(['k..........k', 'kk..kkkk..kk', 'kpk.kppk.kpk', 'kppkpwpwkppk', '.kppppppppk.', '..kkpkkpkk..', '....k..k....'], { k: '#1e1e2e', p: '#8a5ab0', w: '#ffd23f' }) },
+  rat: { name: 'BIG RAT', hp: 22, atk: [5, 7], spr: SPR(['..kk........', '.kppk.......', '.kpkkkkkk...', 'kwgggggggk..', 'kggggggggkk.', '.kgkgggkgk.k', '..k.k.k.k..k'], { k: '#1e1e2e', g: '#8a7a6a', p: '#ffa0b0', w: '#ff5a5a' }) },
+  skel: { name: 'SKELETON', hp: 26, atk: [5, 9], spr: SPR(['...kkkk...', '..kwwwwk..', '..kwkwkw..', '..kwwwwk..', '...kwwk...', '.kkwwwwkk.', 'kw.kwwk.wk', '...kwwk...', '..kw..wk..', '..kk..kk..'], { k: '#1e1e2e', w: '#e8e4d8' }) },
+  mimic: { name: 'MIMIC', hp: 30, atk: [6, 10], spr: SPR(['kkkkkkkkkkkk', 'kbbbbyybbbbk', 'kwkwkwkwkwkk', 'k.r.r.r.r..k', 'kwkwkwkwkwkk', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'], { k: '#1e1e2e', b: '#a0703a', y: '#ffd23f', w: '#fff', r: '#c02a3a' }) },
+  shaman: { name: 'SHAMAN', hp: 28, atk: [4, 8], heal: 1, spr: SPR(['....yy....', '...kyyk...', '..kggggk..', '..kgrgrk..', '..kggggk..', '.kppppppk.', 'kgkppppkgk', '..kppppk..', '..kk..kk..'], { k: '#1e1e2e', g: '#5ad06a', y: '#ffd23f', r: '#ff5a5a', p: '#b06ae0' }) },
+  golem: { name: 'GOLEM', hp: 44, atk: [7, 12], armor: 1, spr: SPR(['...kkkkkk...', '..kssssssk..', '..kscssck...', '..kssssssk..', 'kkkssssssskk', 'ksskssssksk.', 'kssksssskssk', '...kss.ssk..', '..kkkk.kkkk.'], { k: '#1e1e2e', s: '#8a8a9a', c: '#3ac8e0' }) },
+  king: { name: 'RAT KING', hp: 60, atk: [7, 11], boss: 1, spr: SPR(['..y.y.y.....', '..yyyyy.....', '.kkkkkkk....', 'kwgggggggk..', 'kggggggggkk.', 'kgrrrggggk.k', '.kgkgggkgk.k', '..k.k.k.k..k'], { k: '#1e1e2e', g: '#7a6a5a', y: '#ffd23f', w: '#ff5a5a', r: '#c02a3a' }) },
+  knight: { name: 'BONE KNIGHT', hp: 85, atk: [9, 14], armor: 1, boss: 1, spr: SPR(['...kkkk...', '..kssssk..', '..ksksks..', '..kssssk..', '.kkwwwwkk.', 'kswkwwkwsk', 'ks.kwwk.sk', '...kwwk...', '..kw..wk..', '..kk..kk..'], { k: '#1e1e2e', w: '#e8e4d8', s: '#8a8a9a' }) },
+  dragon: { name: 'DICE DRAGON', hp: 120, atk: [11, 17], boss: 1, spr: SPR(['.k........k.', 'krk..kk..krk', 'krrkkrrkkrrk', '.krrrrrrrrk.', 'krrwkrrwkrrk', 'krrrrrrrrrrk', 'kryryrryryrk', '.krrrkkrrrk.', '..kk....kk..'], { k: '#1e1e2e', r: '#d03a4a', w: '#ffd23f', y: '#fff' }) },
+};
+const FLOORS = [['slime', 'bat', 'rat'], ['skel', 'bat', 'shaman', 'mimic'], ['golem', 'skel', 'mimic', 'shaman']], BOSSES = ['king', 'knight', 'dragon'];
+const HERO = SPR(['...kkkk...', '..kyyyyk..', '..kssssk..', '..kskssk..', '..kssssk..', '.kkbbbbkk.', 'kscbbbbcsk', '.kkbbbbkk.', '..kbkkbk..', '..kk..kk..'], { k: '#1e1e2e', y: '#a06a3a', s: '#f4c8a0', b: '#4a7ad0', c: '#c8c8d8' });
+let save = PP.load('dungeon-dice', { wins: 0, bestFloor: 0 });
+let state = 'title', hero, dice, rolls, held, enemy, floor, room, log = [], msgT = 0, choices = null, anim = 0, hitFx = [], intent, combo = null, rollAnim = 0, pickDie = null, forgeFace = null;
+function newRun() { hero = { hp: 40, max: 40, block: 0, dice: [[1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6], [1, 2, 3, 4, 5, 6]], rerolls: 3 }; floor = 0; room = 0; nextRoom(); }
+function roomType() { return room === 5 ? 'boss' : room === 2 ? 'choice' : 'fight'; }
+function nextRoom() { const t = roomType(); if (t === 'choice') { state = 'camp'; return; } startFight(t === 'boss' ? BOSSES[floor] : PP.pick(FLOORS[floor])); }
+function startFight(k) { const m = MON[k], sc = 1 + room * .08; enemy = { k, ...m, hp: Math.round(m.hp * sc), max: Math.round(m.hp * sc), block: 0, burn: 0, shake: 0 }; hero.block = 0; newTurn(); state = 'fight'; PP.sfx('click'); }
+function rollIntent() { const m = enemy; const r = PP.rnd(); if (m.heal && r < .25 && m.hp < m.max * .7) return { t: 'heal', v: 10 }; if ((m.armor || m.boss) && r < .25) return { t: 'block', v: 8 + floor * 3 }; if (m.boss && r > .8) return { t: 'atk', v: Math.round(m.atk[1] * 1.4), big: 1 }; return { t: 'atk', v: PP.ri(m.atk[0], m.atk[1]) + floor }; }
+function newTurn() { dice = [0, 0, 0, 0, 0].map((_, i) => PP.pick(hero.dice[i])); held = [false, false, false, false, false]; rolls = hero.rerolls - 1; intent = rollIntent(); rollAnim = .4; combo = evalBest(); PP.sfx('tick'); }
+function reroll() { if (rolls <= 0) return; rolls--; for (let i = 0; i < 5; i++) if (!held[i]) dice[i] = PP.pick(hero.dice[i]); rollAnim = .4; combo = evalBest(); PP.sfx('tick'); }
+function numOf(f) { return typeof f === 'number' ? f : FACEVAL[f]; }
+function scoreNums(n) { const c = {}; n.forEach(v => c[v] = (c[v] || 0) + 1); const counts = Object.values(c).sort((a, b) => b - a); const sum = n.reduce((a, b) => a + b, 0); const u = [...new Set(n)].sort((a, b) => a - b);
+  let run = 1, best = 1; for (let i = 1; i < u.length; i++) { run = u[i] === u[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); }
+  const sumOf = k => Object.keys(c).filter(v => c[v] >= k).reduce((a, v) => Math.max(a, v * k), 0);
+  const opts = [{ name: 'HIGH ROLL', dmg: Math.max(...n), blk: 0 }];
+  if (counts[0] >= 2) opts.push({ name: 'PAIR', dmg: sumOf(2) + 2, blk: 0 });
+  if (counts[0] >= 2 && counts[1] >= 2) { const pairs = Object.keys(c).filter(v => c[v] >= 2).map(Number); opts.push({ name: 'TWO PAIR', dmg: pairs.reduce((a, v) => a + v * 2, 0) + 4, blk: 0 }); }
+  if (counts[0] >= 3) opts.push({ name: 'THREE OF A KIND', dmg: sumOf(3) * 2, blk: 0 });
+  if (best >= 4) opts.push({ name: 'SMALL STRAIGHT', dmg: 10, blk: 10 });
+  if (counts[0] === 3 && counts[1] === 2) opts.push({ name: 'FULL HOUSE', dmg: Math.round(sum * 1.3), blk: 6 });
+  if (best >= 5) opts.push({ name: 'BIG STRAIGHT', dmg: 22, blk: 12 });
+  if (counts[0] >= 4) opts.push({ name: 'FOUR OF A KIND', dmg: sumOf(4) * 3, blk: 0 });
+  if (counts[0] >= 5) opts.push({ name: 'DICE STORM!', dmg: 45 + sum, blk: 10 });
+  return opts.sort((a, b) => (b.dmg + b.blk * .8) - (a.dmg + a.blk * .8))[0]; }
+function evalBest() { const stars = dice.map((f, i) => f === 'S' ? i : -1).filter(i => i >= 0); const base = dice.map(f => f === 'S' ? 1 : numOf(f)); let best = null;
+  const rec = (k) => { if (k === stars.length) { const r = scoreNums(base); if (!best || r.dmg + r.blk * .8 > best.dmg + best.blk * .8) best = { ...r, nums: base.slice() }; return; } for (let v = 1; v <= 6; v++) { base[stars[k]] = v; rec(k + 1); } }; rec(0);
+  best.heal = dice.filter(f => f === 'H').length * 3; best.blk += dice.filter(f => f === 'G').length * 4; best.burn = dice.filter(f => f === 'F').length * 2; return best; }
+function attack() { const c = combo; let dmg = c.dmg; if (enemy.armor) dmg = Math.max(1, dmg - 2); const ab = Math.min(enemy.block, dmg); enemy.block -= ab; dmg -= ab; enemy.hp -= dmg; enemy.burn += c.burn; hero.block += c.blk; hero.hp = Math.min(hero.max, hero.hp + c.heal); enemy.shake = .4;
+  hitFx.push({ s: c.name, t: 1.2 }); PP.floatText('-' + dmg, 236, 60, '#ff8f8f'); if (c.heal) PP.floatText('+' + c.heal, 70, 60, '#9fffb0'); PP.burst(236, 80, 12 + Math.min(20, dmg), ['#fff', '#ffd23f', '#ff6a3a'], 80, .5, 60); PP.sfx(dmg >= 20 ? 'boom' : 'hit'); if (dmg >= 20) PP.shake(5);
+  if (enemy.hp <= 0) return win(); state = 'enemy'; anim = .7; }
+function enemyTurn() { if (enemy.burn > 0) { enemy.hp -= enemy.burn; PP.floatText('BURN -' + enemy.burn, 236, 44, '#ff9a3a'); enemy.burn = Math.max(0, enemy.burn - 1); if (enemy.hp <= 0) return win(); }
+  enemy.block = 0; const it = intent; if (it.t === 'atk') { let d = it.v; const b = Math.min(hero.block, d); hero.block -= b; d -= b; hero.hp -= d; PP.floatText(d ? '-' + d : 'BLOCKED', 70, 60, d ? '#ff8f8f' : '#b0d8ff'); PP.sfx(d ? 'hit' : 'tick'); if (d) PP.shake(3); heroShake = .4; }
+  if (it.t === 'block') { enemy.block = it.v; PP.sfx('tick'); } if (it.t === 'heal') { enemy.hp = Math.min(enemy.max, enemy.hp + it.v); PP.floatText('+' + it.v, 236, 60, '#9fffb0'); }
+  hero.block = 0; if (hero.hp <= 0) { hero.hp = 0; state = 'dead'; save.bestFloor = Math.max(save.bestFloor, floor + 1); PP.save('dungeon-dice', save); PP.sfx('lose'); return; } newTurn(); state = 'fight'; }
+let heroShake = 0;
+function win() { enemy.hp = 0; PP.sfx('win'); if (roomType() === 'boss') { if (floor === 2) { state = 'victory'; save.wins++; PP.save('dungeon-dice', save); return; } } makeRewards(); state = 'reward'; }
+function makeRewards() { const faces = PP.shuffle(['S', 'F', 'H', 'G', 'F', 'G', 'H']); choices = [{ t: 'face', f: faces[0] }, { t: 'face', f: faces[1] }, PP.rnd() < .5 ? { t: 'hp', v: 8 } : { t: 'up', v: 1 }]; if (hero.dice.some(d => d.includes(1) || d.includes(2))) choices[2] = PP.pick([choices[2], { t: 'six' }]); }
+function advance() { room++; if (room > 5) { room = 0; floor++; hero.hp = Math.min(hero.max, hero.hp + 15); } nextRoom(); }
+function applyFace(di, face) { const d = hero.dice[di]; let idx = d.findIndex(f => typeof f === 'number' && f <= 2); if (idx < 0) idx = d.findIndex(f => typeof f === 'number'); if (idx < 0) idx = 0; d[idx] = face; PP.sfx('power'); }
+function update(dt) {
+  if (rollAnim > 0) rollAnim -= dt; if (enemy && enemy.shake > 0) enemy.shake -= dt; if (heroShake > 0) heroShake -= dt; hitFx.forEach(h => h.t -= dt); hitFx = hitFx.filter(h => h.t > 0);
+  if (state === 'title') { if (PP.tapped(110, 140, 100, 20) || PP.hit('Space', 'Enter')) newRun(); return; }
+  if (state === 'dead' || state === 'victory') { if (PP.tapped(110, 150, 100, 18) || PP.hit('Enter')) state = 'title'; return; }
+  if (state === 'enemy') { anim -= dt; if (anim <= 0) enemyTurn(); return; }
+  if (state === 'fight') { for (let i = 0; i < 5; i++) if ((PP.tapped(52 + i * 44, 126, 36, 36) || PP.hit('Digit' + (i + 1))) && rolls > 0) { held[i] = !held[i]; PP.sfx('click'); }
+    if (PP.tapped(52, 172, 100, 22) || PP.hit('KeyR')) reroll(); if (PP.tapped(168, 172, 100, 22) || PP.hit('Space', 'Enter')) attack(); return; }
+  if (state === 'reward') { choices.forEach((c, i) => { if (PP.tapped(20 + i * 98, 70, 88, 90)) { if (c.t === 'face' ) { forgeFace = c.f; state = 'forge'; } else { if (c.t === 'hp') { hero.max += c.v; hero.hp += c.v; } if (c.t === 'up') hero.rerolls = Math.min(5, hero.rerolls + 1); if (c.t === 'six') hero.dice.forEach(d => { const k = d.findIndex(f => f === 1); if (k >= 0) d[k] = 6; }); PP.sfx('power'); advance(); } } }); if (PP.tapped(130, 172, 60, 16)) advance(); return; }
+  if (state === 'forge') { for (let i = 0; i < 5; i++) if (PP.tapped(20 + i * 58, 70, 52, 100)) { applyFace(i, forgeFace); forgeFace = null; advance(); return; } return; }
+  if (state === 'camp') { if (PP.tapped(40, 70, 110, 90)) { hero.hp = Math.min(hero.max, hero.hp + Math.round(hero.max * .4)); PP.sfx('power'); advance(); } if (PP.tapped(170, 70, 110, 90)) { makeRewards(); choices = choices.slice(0, 2).concat([{ t: 'face', f: 'S' }]); state = 'reward'; } return; }
+}
+function drawDie(f, x, y, s, hl, dim) { const r = s / 6; if (hl) PP.box(x - 2, y - 2, s + 4, s + 4, '#ffd23f', '#ffd23f'); PP.box(x, y, s, s, dim ? '#a8a0b0' : hl ? '#fff4c8' : '#fff8ee', '#1e1e2e');
+  g.fillStyle = '#1e1e2e'; const P = (a, b) => { g.fillRect(Math.round(x + a * s - r / 2), Math.round(y + b * s - r / 2), Math.round(r), Math.round(r)); };
+  if (typeof f === 'number') { const L = .27, M = .5, R = .73; ({ 1: [[M, M]], 2: [[L, L], [R, R]], 3: [[L, L], [M, M], [R, R]], 4: [[L, L], [R, L], [L, R], [R, R]], 5: [[L, L], [R, L], [M, M], [L, R], [R, R]], 6: [[L, L], [R, L], [L, M], [R, M], [L, R], [R, R]] })[f].forEach(([a, b]) => P(a, b)); if (f === 1) { g.fillStyle = '#d03a4a'; P(.5, .5); } return; }
+  const c = SPECIAL[f].col; g.fillStyle = c; const cx = x + s / 2, cy = y + s / 2, k = s / 24;
+  if (f === 'S') { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = (i % 2 ? 4 : 9) * k; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.fill(); }
+  if (f === 'F') { g.beginPath(); g.moveTo(cx, cy - 9 * k); g.quadraticCurveTo(cx + 8 * k, cy, cx + 5 * k, cy + 7 * k); g.lineTo(cx - 5 * k, cy + 7 * k); g.quadraticCurveTo(cx - 8 * k, cy, cx, cy - 9 * k); g.fill(); g.fillStyle = '#ffd23f'; g.fillRect(cx - 2 * k, cy, 4 * k, 6 * k); }
+  if (f === 'H') { g.beginPath(); g.arc(cx - 3.5 * k, cy - 2 * k, 4 * k, 0, 7); g.arc(cx + 3.5 * k, cy - 2 * k, 4 * k, 0, 7); g.fill(); g.beginPath(); g.moveTo(cx - 7.5 * k, cy - 1 * k); g.lineTo(cx, cy + 8 * k); g.lineTo(cx + 7.5 * k, cy - 1 * k); g.fill(); }
+  if (f === 'G') { g.beginPath(); g.moveTo(cx - 7 * k, cy - 7 * k); g.lineTo(cx + 7 * k, cy - 7 * k); g.lineTo(cx + 7 * k, cy); g.lineTo(cx, cy + 8 * k); g.lineTo(cx - 7 * k, cy); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 1 * k, cy - 5 * k, 2 * k, 9 * k); } }
+function bar(x, y, w, v, max, col, blk) { PP.rect(x, y, w, 7, '#1e1e2e'); PP.rect(x + 1, y + 1, (w - 2) * Math.max(0, v) / max, 5, col); PP.text(Math.max(0, v) + '/' + max, x + w / 2, y + 0, { a: 'c', c: '#fff', sh: '#1e1e2e' }); if (blk) { PP.box(x - 16, y - 2, 14, 11, '#4a9ae0', '#1e1e2e'); PP.text('' + blk, x - 9, y, { a: 'c', c: '#fff' }); } }
+function dungeonBG() { g.fillStyle = '#2a1e3a'; g.fillRect(0, 0, W, H); g.fillStyle = '#3a2a4a'; for (let y = 0; y < 110; y += 10) for (let x = (y / 10 % 2) * 10; x < W; x += 20) g.fillRect(x, y, 18, 8); g.fillStyle = '#4a3a3a'; g.fillRect(0, 104, W, 8); g.fillStyle = '#1e1e2e'; g.fillRect(0, 112, W, 88);
+  [[30, 30], [290, 30]].forEach(([x, y]) => { g.fillStyle = '#5a4a3a'; g.fillRect(x - 1, y, 3, 10); g.fillStyle = Math.sin(PP.time * 12 + x) > 0 ? '#ffd23f' : '#ff9a3a'; g.fillRect(x - 2, y - 5, 5, 5); g.fillStyle = '#ffd23f22'; g.beginPath(); g.arc(x, y - 3, 18, 0, 7); g.fill(); }); }
+function draw() {
+  dungeonBG();
+  if (state === 'title') { PP.text('DUNGEON DICE', W / 2, 24, { a: 'c', s: 3, c: '#ffd23f', sh: '#000' }); ['S', 6, 'F', 6, 'H'].forEach((f, i) => drawDie(f, 82 + i * 32, 66 + Math.sin(PP.time * 3 + i) * 3, 26)); PP.text('ROLL, HOLD AND COMBO YOUR WAY DOWN', W / 2, 110, { a: 'c', c: '#fff' }); PP.text('WINS ' + save.wins + '   DEEPEST FLOOR ' + save.bestFloor, W / 2, 124, { a: 'c', c: '#ffffffaa' }); PP.button('NEW RUN', 110, 140, 100, 20); return; }
+  PP.text('FLOOR ' + (floor + 1) + '  ROOM ' + (room + 1) + '/6', W / 2, 4, { a: 'c', c: '#ffd23f', sh: '#000' }); for (let i = 0; i < 6; i++) PP.rect(130 + i * 10, 14, 8, 3, i < room ? '#5ad06a' : i === room ? '#ffd23f' : '#4a3a5a');
+  if (state === 'fight' || state === 'enemy' || state === 'dead' || (state === 'reward' && false)) {
+    const hx = 54 + (heroShake > 0 ? PP.rnd(-2, 2) : 0); g.drawImage(HERO, hx - 4, 50, 40, 40);
+    const s = enemy.spr, sc = enemy.boss ? 5 : 4, ew = s.width * sc, eh = s.height * sc, ex = 236 - ew / 2 + (enemy.shake > 0 ? PP.rnd(-3, 3) : 0), ey = 95 - eh; g.drawImage(s, ex, ey, ew, eh);
+    bar(36, 98, 64, hero.hp, hero.max, '#5ad06a', hero.block); PP.text('HERO', 68, 22, { a: 'c', c: '#fff' });
+    bar(204, 98, 64, enemy.hp, enemy.max, '#ff5a5a', enemy.block); PP.text(enemy.name, 236, 22, { a: 'c', c: enemy.boss ? '#ffd23f' : '#fff' }); if (enemy.burn) PP.text('BURN ' + enemy.burn, 236, 31, { a: 'c', c: '#ff9a3a' });
+    /* intent */ const it = intent; PP.box(150, 40, 46, 22, '#1e1e2e', it.t === 'atk' ? '#ff5a5a' : it.t === 'block' ? '#4a9ae0' : '#5ad06a'); PP.text(it.t === 'atk' ? (it.big ? 'SMASH' : 'ATTACK') : it.t === 'block' ? 'GUARD' : 'HEAL', 173, 43, { a: 'c', c: '#fff' }); PP.text('' + it.v, 173, 52, { a: 'c', c: it.t === 'atk' ? '#ff8f8f' : '#b0d8ff' });
+    for (const h of hitFx) PP.text(h.s, W / 2, 70 - (1.2 - h.t) * 10, { a: 'c', c: '#ffd23f', sh: '#000' });
+    for (let i = 0; i < 5; i++) { const f = dice[i], j = rollAnim > 0 && !held[i] ? PP.rnd(-3, 3) : 0; drawDie(rollAnim > 0 && !held[i] ? PP.pick(hero.dice[i]) : f, 52 + i * 44 + j, 126 + (held[i] ? -4 : 0), 36, held[i]); if (held[i]) PP.text('HELD', 70 + i * 44, 164, { a: 'c', c: '#ffd23f' }); }
+    if (combo) { PP.text(combo.name, W / 2, 114, { a: 'c', c: '#fff' }); }
+    if (combo) { const parts = []; parts.push(combo.dmg + ' DMG'); if (combo.blk) parts.push(combo.blk + ' BLOCK'); if (combo.heal) parts.push('+' + combo.heal + ' HP'); if (combo.burn) parts.push(combo.burn + ' BURN'); PP.text(parts.join('  '), W / 2 + 0, 186 - 70, { a: 'c', c: '#ffffff00' }); }
+    PP.button('ROLL (' + rolls + ')', 52, 172, 100, 22, { disabled: rolls <= 0 || state !== 'fight' });
+    PP.button(combo ? 'HIT ' + combo.dmg + (combo.blk ? ' +' + combo.blk + 'B' : '') : 'ATTACK', 168, 172, 100, 22, { disabled: state !== 'fight', fill: '#ff8a5a' });
+  }
+  if (state === 'reward' || state === 'forge' || state === 'camp') { g.fillStyle = '#00000088'; g.fillRect(0, 20, W, H);
+    if (state === 'reward') { PP.text('VICTORY! PICK A REWARD', W / 2, 40, { a: 'c', s: 1, c: '#ffd23f', sh: '#000' }); choices.forEach((c, i) => { const x = 20 + i * 98; PP.box(x, 70, 88, 90, '#3a2a4a', '#ffd23f');
+      if (c.t === 'face') { drawDie(c.f, x + 30, 80, 28); PP.text(SPECIAL[c.f].name + ' FACE', x + 44, 116, { a: 'c', c: SPECIAL[c.f].col }); PP.wrap ? null : 0; const words = SPECIAL[c.f].d.split(', '); words.forEach((w, k) => PP.text(w, x + 44, 128 + k * 9, { a: 'c', c: '#fff' })); }
+      if (c.t === 'hp') { PP.text('+' + c.v, x + 44, 86, { a: 'c', s: 2, c: '#5ad06a' }); PP.text('MAX HP', x + 44, 116, { a: 'c', c: '#5ad06a' }); PP.text('AND HEAL ' + c.v, x + 44, 128, { a: 'c', c: '#fff' }); }
+      if (c.t === 'up') { PP.text('+1', x + 44, 86, { a: 'c', s: 2, c: '#ffd23f' }); PP.text('EXTRA ROLL', x + 44, 116, { a: 'c', c: '#ffd23f' }); PP.text('EVERY TURN', x + 44, 128, { a: 'c', c: '#fff' }); }
+      if (c.t === 'six') { drawDie(6, x + 30, 80, 28); PP.text('LUCKY SIX', x + 44, 116, { a: 'c', c: '#ffd23f' }); PP.text('TURN EVERY 1', x + 44, 128, { a: 'c', c: '#fff' }); PP.text('INTO A 6', x + 44, 137, { a: 'c', c: '#fff' }); } }); PP.button('SKIP', 130, 172, 60, 16); }
+    if (state === 'forge') { PP.text('PUT THE ' + SPECIAL[forgeFace].name + ' FACE ON WHICH DIE?', W / 2, 40, { a: 'c', c: '#ffd23f', sh: '#000' }); PP.text('IT REPLACES A LOW NUMBER', W / 2, 52, { a: 'c', c: '#ffffffaa' });
+      for (let i = 0; i < 5; i++) { const x = 20 + i * 58; PP.box(x, 70, 52, 100, '#3a2a4a', '#ffd23f'); hero.dice[i].forEach((f, k) => drawDie(f, x + 4 + (k % 2) * 23, 76 + Math.floor(k / 2) * 30, 21)); } }
+    if (state === 'camp') { PP.text('A QUIET CAMPFIRE', W / 2, 40, { a: 'c', c: '#ffd23f', sh: '#000' }); PP.box(40, 70, 110, 90, '#3a2a4a', '#5ad06a'); PP.text('REST', 95, 80, { a: 'c', s: 2, c: '#5ad06a' }); PP.text('HEAL ' + Math.round(hero.max * .4) + ' HP', 95, 110, { a: 'c', c: '#fff' }); PP.text('HP ' + hero.hp + '/' + hero.max, 95, 124, { a: 'c', c: '#ffffffaa' });
+      PP.box(170, 70, 110, 90, '#3a2a4a', '#ffd23f'); PP.text('FORGE', 225, 80, { a: 'c', s: 2, c: '#ffd23f' }); drawDie('S', 213, 100, 24); PP.text('GET A MAGIC FACE', 225, 134, { a: 'c', c: '#fff' }); PP.text('(STAR INCLUDED)', 225, 144, { a: 'c', c: '#ffffffaa' }); } }
+  PP.drawParts();
+  if (state === 'dead' || state === 'victory') { g.fillStyle = '#000000bb'; g.fillRect(0, 0, W, H); PP.box(70, 50, 180, 124, '#2a1e3a', state === 'victory' ? '#ffd23f' : '#ff5a5a'); PP.text(state === 'victory' ? 'DRAGON DEFEATED!' : 'YOU FELL', W / 2, 62, { a: 'c', s: 2, c: state === 'victory' ? '#ffd23f' : '#ff8f8f' });
+    PP.text('REACHED FLOOR ' + (floor + 1) + ' ROOM ' + (room + 1), W / 2, 96, { a: 'c', c: '#fff' }); PP.text('TOTAL WINS ' + save.wins, W / 2, 110, { a: 'c', c: '#ffd23f' }); PP.text('YOUR DICE GET RESET EACH RUN', W / 2, 128, { a: 'c', c: '#ffffffaa' }); PP.button('MENU', 110, 150, 100, 18); }
+}
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
