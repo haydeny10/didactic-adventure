@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Snow Plough by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#c8d8ec">
+<title>Snow Plough</title>
+<meta name="claude:search" content="Snow Plough is a pixel-art route puzzle. A blizzard has buried the town and only your little plough can dig it out. Drive through the streets to clear every snowy tile, plan a route that never doubles back for a perfect three-star run and free twelve towns from the snow, from a tiny village to the big city.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Snow Plough - an original Pixel Pocket game */
+const W = 320, H = 180;
+PP.screen(W, H, '#c8d8ec');
+const g = PP.x, K = '#000';
+let S = PP.load('snow-plough', { open: 1, stars: {} });
+const save = () => PP.save('snow-plough', S);
+const TOWNS = [
+  { n: 'LITTLE HAMLET', c: 5, r: 4, k: 11 }, { n: 'PINE VILLAGE', c: 5, r: 5, k: 14 }, { n: 'MILL TOWN', c: 6, r: 5, k: 17 },
+  { n: 'CHURCH GREEN', c: 6, r: 5, k: 19 }, { n: 'MARKET SQUARE', c: 7, r: 5, k: 21 }, { n: 'HARBOUR ROW', c: 7, r: 6, k: 25 },
+  { n: 'STATION HILL', c: 8, r: 6, k: 28 }, { n: 'CASTLE GATE', c: 8, r: 6, k: 31 }, { n: 'RIVERSIDE', c: 9, r: 6, k: 34 },
+  { n: 'OLD QUARTER', c: 9, r: 7, k: 38 }, { n: 'UPTOWN', c: 10, r: 7, k: 40 }, { n: 'BIG CITY', c: 11, r: 7, k: 44 },
+];
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+let state = 'menu', Lv, T, grid, cols, rows, TS, ox, oy, pl, hist, moves, best, left, ended, endT, msgT, clock = 0, deco, flakes = [], BOT = null, people = [];
+for (let i = 0; i < 70; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 8 + Math.random() * 14, w: Math.random() * 6 });
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function walk(c, r, k, R) {
+  // random self-avoiding walk that prefers squeezing against walls (makes twisty streets)
+  for (let tries = 0; tries < 20000; tries++) {
+    const sx = Math.floor(R() * c), sy = Math.floor(R() * r), seen = new Set([sx + ',' + sy]), path = [[sx, sy]];
+    let x = sx, y = sy;
+    while (path.length < k) {
+      const sq = (nx, ny) => [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([ax, ay]) => [[0, 0], [1, 0], [0, 1], [1, 1]].every(([bx, by]) => { const qx = nx + ax + bx, qy = ny + ay + by; return (qx === nx && qy === ny) || seen.has(qx + ',' + qy); }));
+      const opts = DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < c && ny < r && !seen.has(nx + ',' + ny) && !sq(nx, ny));
+      if (!opts.length) break;
+      const sc = opts.map(([nx, ny]) => DIRS.filter(([dx, dy]) => { const ax = nx + dx, ay = ny + dy; return ax >= 0 && ay >= 0 && ax < c && ay < r && !seen.has(ax + ',' + ay); }).length + R() * 3.5);
+      const [nx, ny] = opts[sc.indexOf(Math.min(...sc))];
+      x = nx; y = ny; seen.add(x + ',' + y); path.push([x, y]);
+    }
+    if (path.length === k) {
+      // reject towns that are just a single corridor: need some junctions
+      let jn = 0; for (const [px, py] of path) { const n = DIRS.filter(([dx, dy]) => seen.has((px + dx) + ',' + (py + dy))).length; if (n >= 3) jn++; }
+      if (jn >= Math.floor(k / 5)) return path;
+    }
+  }
+  return null;
+}
+function start(i) {
+  Lv = i; T = TOWNS[i]; cols = T.c; rows = T.r; const R = rng(777 + i * 131);
+  const path = walk(cols, rows, T.k, R);
+  grid = []; for (let y = 0; y < rows; y++) { grid.push([]); for (let x = 0; x < cols; x++) grid[y].push({ road: 0, snow: 0 }); }
+  for (const [x, y] of path) { grid[y][x].road = 1; grid[y][x].snow = 1; }
+  const [sx, sy] = path[0]; grid[sy][sx].snow = 0; grid[sy][sx].depot = 1;
+  TS = Math.min(Math.floor(300 / cols), Math.floor(136 / rows), 30); ox = Math.floor((W - TS * cols) / 2); oy = 16 + Math.floor((140 - TS * rows) / 2);
+  deco = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!grid[y][x].road) deco.push({ x, y, t: R() < .62 ? 'house' : R() < .6 ? 'tree' : 'park', c: Math.floor(R() * 5), v: R() });
+  pl = { x: sx, y: sy, d: 0, px: sx, py: sy, t: 1 }; hist = []; moves = 0; best = T.k - 1; left = T.k - 1; ended = 0; endT = 0; msgT = i === 0 ? 4 : 0; people = [];
+  state = 'play'; PP.parts.length = 0; PP.sfx('click');
+}
+const isRoad = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && grid[y][x].road;
+function go(d) {
+  if (ended || pl.t < 1) return false;
+  const [dx, dy] = DIRS[d], nx = pl.x + dx, ny = pl.y + dy; if (!isRoad(nx, ny)) { PP.sfx('tick'); return false; }
+  hist.push({ x: pl.x, y: pl.y, d: pl.d, snow: grid[ny][nx].snow });
+  pl.px = pl.x; pl.py = pl.y; pl.x = nx; pl.y = ny; pl.d = d; pl.t = 0; moves++;
+  const c = grid[ny][nx]; if (c.snow) { c.snow = 0; left--; c.fresh = .5; PP.sfx('pop'); const cx = ox + nx * TS + TS / 2, cy = oy + ny * TS + TS / 2; PP.burst(cx + dx * TS * .4, cy + dy * TS * .4, 8, ['#ffffff', '#e0ecfa', '#c8d8f0'], 50, .5, 90);
+    if (Math.random() < .3) { const sp = DIRS.map(([ax, ay]) => [nx + ax, ny + ay]).filter(([ax, ay]) => ax >= 0 && ay >= 0 && ax < cols && ay < rows && !grid[ay][ax].road)[0]; if (sp) people.push({ x: ox + sp[0] * TS + TS / 2, y: oy + sp[1] * TS + TS - 3, t: 1.6 }); } }
+  else PP.sfx('jump');
+  if (left === 0) { ended = 'win'; endT = 0; PP.sfx('win'); const st = moves <= best ? 3 : moves <= best + 4 ? 2 : 1; S.stars[Lv] = Math.max(S.stars[Lv] || 0, st); S.open = Math.max(S.open, Math.min(TOWNS.length, Lv + 2)); save(); }
+  return true;
+}
+function undo() { if (!hist.length || ended) return; const h = hist.pop(); if (h.snow) { grid[pl.y][pl.x].snow = 1; left++; } pl.x = h.x; pl.y = h.y; pl.d = h.d; pl.t = 1; moves--; PP.sfx('click'); }
+function reset() { start(Lv); }
+function update(dt) {
+  if (state !== 'play') return;
+  clock += dt; if (msgT > 0) msgT -= dt; if (pl.t < 1) pl.t = Math.min(1, pl.t + dt / .11);
+  for (const row of grid) for (const c of row) if (c.fresh > 0) c.fresh -= dt;
+  for (const p of people) p.t -= dt; people = people.filter(p => p.t > 0);
+  if (ended) { endT += dt; return; }
+  if (BOT) { BOT(); return; }
+  const keys = [['ArrowRight', 'KeyD'], ['ArrowDown', 'KeyS'], ['ArrowLeft', 'KeyA'], ['ArrowUp', 'KeyW']];
+  keys.forEach((k, d) => { if (PP.hit(...k)) go(d); });
+  if (PP.hit('KeyZ', 'Backspace')) undo();
+  if (PP.ptr.hit && PP.ptr.y > 13 && PP.ptr.y < 158) {
+    const tx = Math.floor((PP.ptr.x - ox) / TS), ty = Math.floor((PP.ptr.y - oy) / TS);
+    if (pl.t >= 1 && (tx === pl.x) !== (ty === pl.y)) { const d = tx > pl.x ? 0 : ty > pl.y ? 1 : tx < pl.x ? 2 : 3, n = Math.abs(tx - pl.x) + Math.abs(ty - pl.y); let ok = true; for (let s = 1; s <= n; s++) if (!isRoad(pl.x + DIRS[d][0] * s, pl.y + DIRS[d][1] * s)) ok = false; if (ok) { queue = n; qd = d; } else PP.sfx('tick'); }
+  }
+  if (queue > 0 && pl.t >= 1) { if (go(qd)) queue--; else queue = 0; }
+}
+let queue = 0, qd = 0;
+/* ---------- drawing ---------- */
+const HC = [['#c84a3a', '#8a2a2a'], ['#3a7ac8', '#2a4a8a'], ['#e8b84a', '#a8782a'], ['#5aa85a', '#3a6a3a'], ['#a86ac8', '#6a4a8a']];
+function tileDraw(x, y) {
+  const c = grid[y][x], px = ox + x * TS, py = oy + y * TS;
+  if (c.road) {
+    PP.rect(px, py, TS, TS, '#5a5f6a');
+    // kerbs where there is no neighbouring road
+    if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 2, '#8a8f9a'); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 2, TS, 2, '#8a8f9a');
+    if (!isRoad(x - 1, y)) PP.rect(px, py, 2, TS, '#8a8f9a'); if (!isRoad(x + 1, y)) PP.rect(px + TS - 2, py, 2, TS, '#8a8f9a');
+    // centre markings
+    const h = isRoad(x - 1, y) || isRoad(x + 1, y), v = isRoad(x, y - 1) || isRoad(x, y + 1), m = Math.floor(TS / 2);
+    if (h && !v) for (let k = 2; k < TS - 2; k += 6) PP.rect(px + k, py + m - 1, 3, 1, '#e8d86a');
+    if (v && !h) for (let k = 2; k < TS - 2; k += 6) PP.rect(px + m - 1, py + k, 1, 3, '#e8d86a');
+    if (c.depot) { PP.rect(px + 2, py + 2, TS - 4, TS - 4, '#e86a2a'); PP.rect(px + 4, py + 4, TS - 8, TS - 8, '#5a5f6a'); PP.text('P', px + m, py + m - 3, { a: 'c', c: '#ffb08a' }); }
+    if (c.snow) { PP.rect(px, py, TS, TS, '#f6f9ff'); PP.rect(px + 3, py + 4, TS - 8, 2, '#ffffff'); PP.rect(px + 5, py + TS - 6, TS - 11, 1, '#dfe8f6'); PP.rect(px + TS - 8, py + 7, 3, 1, '#dfe8f6');
+      const kc = '#7a8290'; if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 2, kc); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 2, TS, 2, kc); if (!isRoad(x - 1, y)) PP.rect(px, py, 2, TS, kc); if (!isRoad(x + 1, y)) PP.rect(px + TS - 2, py, 2, TS, kc); }
+    else if (c.fresh > 0) { g.globalAlpha = c.fresh * 2; PP.rect(px, py, TS, TS, '#eef4fc'); g.globalAlpha = 1; }
+    if (!c.snow) { // snow banks pushed to the kerbs
+      if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 3, '#f4f8ff'); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 3, TS, 3, '#e0eaf8');
+      if (!isRoad(x - 1, y)) PP.rect(px, py, 3, TS, '#f4f8ff'); if (!isRoad(x + 1, y)) PP.rect(px + TS - 3, py, 3, TS, '#e0eaf8'); }
+  } else {
+    PP.rect(px, py, TS, TS, '#b8c8dc'); PP.rect(px + 2, py + 2, TS - 4, TS - 4, '#d6e0ee'); PP.rect(px + 3, py + TS - 5, 4, 1, '#c4d2e4');
+    for (let k = 3; k < TS - 2; k += 4) { PP.rect(px + k, py + 1, 1, 3, '#8a6a4a'); PP.rect(px + k, py + TS - 4, 1, 3, '#8a6a4a'); } PP.rect(px + 2, py + 2, TS - 4, 1, '#8a6a4a'); PP.rect(px + 2, py + TS - 3, TS - 4, 1, '#8a6a4a');
+  }
+}
+function decoDraw(d) {
+  const px = ox + d.x * TS, py = oy + d.y * TS, s = TS;
+  if (d.t === 'house') { const [wc, rc] = HC[d.c], w = Math.round(s * .7), h = Math.round(s * .42), hx = px + Math.round((s - w) / 2), hy = py + s - h - 3;
+    PP.rect(hx + 1, hy + h, w, 2, 'rgba(60,80,120,.25)'); PP.rect(hx, hy, w, h, wc); PP.rect(hx - 2, hy - 2, w + 4, 3, rc); PP.rect(hx, hy - Math.round(s * .25), w, Math.round(s * .25) - 1, rc); PP.rect(hx + 1, hy - Math.round(s * .25), w - 2, 3, '#fff'); PP.rect(hx - 2, hy - 2, w + 4, 1, '#fff');
+    PP.rect(hx + Math.round(w / 2) - 2, hy + h - 6, 4, 6, '#5a3a2a'); const lit = Math.sin(clock * 2 + d.v * 9) > -.6; PP.rect(hx + 2, hy + 3, 3, 3, lit ? '#ffe08a' : '#4a5a7a'); PP.rect(hx + w - 5, hy + 3, 3, 3, '#ffe08a');
+    PP.rect(hx + w - 5, hy - Math.round(s * .25) - 4, 3, 5, '#7a5a4a'); if (Math.sin(clock * 3 + d.v * 7) > 0) PP.rect(hx + w - 5 + Math.round(Math.sin(clock * 2) * 2), hy - Math.round(s * .25) - 8 - Math.round((clock * 6 + d.v * 10) % 4), 2, 2, 'rgba(200,210,230,.8)'); }
+  else if (d.t === 'tree') { const cx = px + Math.floor(s / 2), b = py + s - 3; PP.rect(cx - 1, b - 4, 3, 4, '#6a4a2a'); for (let k = 0; k < 3; k++) { const w = Math.round(s * (.6 - k * .15)); PP.rect(cx - Math.floor(w / 2), b - 6 - k * 5, w, 5, '#2a6a4a'); PP.rect(cx - Math.floor(w / 2), b - 6 - k * 5, w, 2, '#fff'); } }
+  else { PP.rect(px + 3, py + s - 8, s - 6, 4, '#8a6a4a'); PP.rect(px + 3, py + s - 10, s - 6, 1, '#fff'); const cx = px + Math.floor(s / 2); PP.rect(cx - 3, py + s - 18, 6, 6, '#fff'); PP.rect(cx - 2, py + s - 22, 4, 4, '#fff'); PP.rect(cx - 1, py + s - 21, 1, 1, K); PP.rect(cx + 1, py + s - 21, 1, 1, K); PP.rect(cx, py + s - 20, 2, 1, '#ff8a3a'); PP.rect(cx - 3, py + s - 18, 6, 1, '#c83a3a'); }
+}
+function plough() {
+  const k = pl.t, x = ox + (pl.px + (pl.x - pl.px) * k) * TS + TS / 2, y = oy + (pl.py + (pl.y - pl.py) * k) * TS + TS / 2;
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(pl.d * Math.PI / 2); const sc = Math.min(1.2, TS / 22); g.scale(sc, sc);
+  const R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
+  R(-8, -7, 3, 3, '#2a2a2a'); R(-8, 4, 3, 3, '#2a2a2a'); R(2, -7, 3, 3, '#2a2a2a'); R(2, 4, 3, 3, '#2a2a2a');
+  R(-9, -5, 14, 10, '#ff8a2a'); R(-9, -5, 14, 2, '#ffb05a'); R(-1, -4, 5, 8, '#ffb05a'); R(0, -3, 3, 6, '#8ac8f0');
+  R(6, -8, 3, 16, '#c8c8d0'); R(8, -8, 1, 16, '#8a8a92'); for (let k2 = -6; k2 < 7; k2 += 4) R(6, k2, 3, 1, '#ffd23f');
+  R(-6, -2, 3, 4, Math.sin(clock * 10) > 0 ? '#ffd23f' : '#c88a1a');
+  g.restore();
+}
+function render() {
+  if (state === 'menu') return menu();
+  g.fillStyle = '#c8d8ec'; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) tileDraw(x, y);
+  for (const d of deco) decoDraw(d);
+  plough();
+  for (const p of people) { const a = Math.sin(clock * 12) > 0; PP.rect(p.x - 1, p.y - 7, 3, 3, '#f0c090'); PP.rect(p.x - 2, p.y - 4, 5, 5, '#c83a3a'); PP.rect(p.x - 2, p.y - 8, 5, 2, '#3a5ac8'); PP.rect(a ? p.x - 4 : p.x + 3, p.y - 7, 1, 3, '#c83a3a'); }
+  PP.drawParts();
+  g.fillStyle = '#fff'; for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6 + W) % W, fy = (f.y + clock * f.s) % H; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
+  // HUD
+  PP.rect(0, 0, W, 12, 'rgba(20,30,60,.85)');
+  PP.text((Lv + 1) + '. ' + T.n, 3, 3, { c: '#ffe066' });
+  PP.text('SNOW ' + left, 170, 3, { c: '#fff' });
+  PP.text('MOVES ' + moves + '/' + best, 226, 3, { c: moves > best ? '#ffb08a' : '#c8e8ff' });
+  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#3a4a6a' })) { state = 'menu'; return; }
+  if (!ended) {
+    if (PP.button('UNDO', 6, 160, 50, 16, { fill: '#5a6a8a', disabled: !hist.length })) undo();
+    if (PP.button('RESET', 60, 160, 50, 16, { fill: '#8a4a4a' })) reset();
+  }
+  if (msgT > 0 && !ended) { PP.box(116, 160, 198, 16, 'rgba(20,30,60,.9)', '#ffe066'); PP.text('TAP A STREET TO DRIVE. CLEAR ALL SNOW!', 215, 165, { a: 'c', c: '#fff' }); }
+  else if (!ended) PP.text(moves > best ? 'TOO MANY MOVES FOR 3 STARS' : 'NEVER DRIVE THE SAME ROAD TWICE!', 215, 165, { a: 'c', c: moves > best ? '#a84a3a' : '#3a4a7a' });
+  if (ended && endT > .5) {
+    PP.box(60, 40, 200, 96, 'rgba(20,30,60,.94)', '#7ad05a');
+    PP.text('TOWN CLEARED!', 160, 48, { a: 'c', s: 2, c: '#fff', sh: K });
+    const st = moves <= best ? 3 : moves <= best + 4 ? 2 : 1; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 66, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a6a', sh: K });
+    PP.text(st === 3 ? 'PERFECT ROUTE!' : moves + ' MOVES - BEST IS ' + best, 160, 90, { a: 'c', c: '#c8d8f0' });
+    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#4a6a8a' })) start(Lv);
+    if (PP.button('TOWNS', 132, 108, 56, 20, { fill: '#4a4a6a' })) state = 'menu';
+    if (Lv + 1 < TOWNS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#3a9a4a' })) start(Lv + 1);
+  }
+}
+function menu() {
+  clock += 1 / 60; g.fillStyle = '#c8d8ec'; g.fillRect(0, 0, W, H);
+  PP.rect(0, 150, W, 30, '#5a5f6a'); PP.rect(0, 150, W, 3, '#f4f8ff'); PP.rect(0, 177, W, 3, '#f4f8ff');
+  const mx = (clock * 50) % (W + 40) - 20; PP.rect(mx, 155, W + 40, 20, '#eef4fc');
+  g.save(); g.translate(Math.round(mx), 165); g.scale(1.4, 1.4); g.fillStyle = '#ff8a2a'; g.fillRect(-9, -5, 14, 10); g.fillStyle = '#8ac8f0'; g.fillRect(0, -3, 3, 6); g.fillStyle = '#c8c8d0'; g.fillRect(6, -8, 3, 16); g.fillStyle = '#2a2a2a'; g.fillRect(-8, -7, 3, 3); g.fillRect(-8, 4, 3, 3); g.fillRect(2, -7, 3, 3); g.fillRect(2, 4, 3, 3); g.restore();
+  PP.text('SNOW PLOUGH', 160, 8, { a: 'c', s: 3, c: '#ffffff', sh: '#3a5a8a' });
+  for (let i = 0; i < TOWNS.length; i++) { const c = i % 6, r = Math.floor(i / 6), x = 14 + c * 50, y = 44 + r * 50, op = i < S.open, st = S.stars[i] || 0;
+    if (PP.button('', x, y, 46, 44, { fill: op ? '#3a5a9a' : '#5a6a7a', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 23, y + 5, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) PP.text('★', x + 13 + j * 10, y + 30, { a: 'c', c: j < st ? '#ffd23f' : '#2a3a6a' }); }
+    else PP.text('LOCKED', x + 23, y + 19, { a: 'c', c: '#8a9aaa' }); }
+  g.fillStyle = '#fff'; for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6 + W) % W, fy = (f.y + clock * f.s) % H; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
+}
+PP.loop(update, render);
+
+</script>
+</body>
+</html>
