@@ -480,8 +480,8 @@ def main():
     links = ' · '.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS) + ' · <a href="/all-games/">All games A–Z</a>'
     home.write_text(h[:a] + links + h[b:], encoding='utf-8')
     hp = STORE / '_headers'; hs = hp.read_text(encoding='utf-8')
-    block = '# embed-start (written by build_pages.py: Pixel Pocket originals may be embedded on other sites)\n' + ''.join(
-        f"{path(g)}*\n  ! X-Frame-Options\n" for g in GAMES if g.get('own')) + '# embed-end\n'
+    # One rule for every game: a rule per game went past Cloudflare's limit of 100 _headers rules.
+    block = '# embed-start (written by build_pages.py: game files may be embedded on other sites; store pages stay SAMEORIGIN)\n/games/*\n  ! X-Frame-Options\n# embed-end\n'
     if '# embed-start' in hs: hs = hs[:hs.index('# embed-start')] + block + hs[hs.index('# embed-end') + len('# embed-end\n'):]
     else: hs = hs.rstrip('\n') + '\n\n' + block
     hp.write_text(hs, encoding='utf-8')
