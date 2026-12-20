@@ -1,12 +1,12 @@
-/* Air Hockey - an original Pixel Pocket game */
+/* Neon Hockey - an original Pixel Pocket game */
 const W = 320, H = 200;
 PP.screen(W, H, '#0a0a1a');
 const g = PP.x, K = '#05050c';
 const TX0 = 12, TX1 = 308, TY0 = 22, TY1 = 192, GY0 = 82, GY1 = 132, CX = 160, CY = 107, PR = 5.5;
 const CPUS = [{ n: 'ROBO ROOKIE', sp: 150, re: .35, err: 30, atk: .5 }, { n: 'ZIPPY ZED', sp: 210, re: .22, err: 18, atk: .7 }, { n: 'NEON NOVA', sp: 270, re: .14, err: 10, atk: .85 }, { n: 'THE WALL', sp: 340, re: .08, err: 5, atk: 1 }];
 const COL = ['#3ae8ff', '#ff4ab8'], PW = { big: ['BIG', '#ffd23f'], multi: ['+1', '#8aff8a'], shield: ['WALL', '#aee0ff'], freeze: ['ICE', '#c8f0ff'] };
-let S = PP.load('air-hockey', { beat: 0, wins: 0, goals: 0 });
-const save = () => PP.save('air-hockey', S);
+let S = PP.load('neon-hockey', { beat: 0, wins: 0, goals: 0 });
+const save = () => PP.save('neon-hockey', S);
 let state = 'menu', mode = 'cpu', arcade = false, cpuLevel = 0, pads = [], pucks = [], score = [0, 0], msg = '', msgT = 0, serveT = 0, pw = null, pwT = 6, over = null, trail = [], stuckT = 0, cpuThink = 0;
 function newPad(side) { return { side, x: side ? TX1 - 30 : TX0 + 30, y: CY, vx: 0, vy: 0, r: 10, big: 0, freeze: 0, shield: 0, tx: side ? TX1 - 30 : TX0 + 30, ty: CY }; }
 function start(m, lvl, arc) { mode = m; cpuLevel = lvl || 0; arcade = !!arc; pads = [newPad(0), newPad(1)]; score = [0, 0]; over = null; pw = null; pwT = 6; PP.parts.length = 0; serve(Math.random() < .5 ? 0 : 1); state = 'play'; }
@@ -83,7 +83,7 @@ function drawPad(p) { const c = COL[p.side]; glowCircle(p.x, p.y, p.r, c); g.fil
 function render() {
   drawTable();
   if (state === 'menu' || state === 'cpusel') { g.fillStyle = '#000b'; g.fillRect(0, 0, W, H);
-    if (state === 'menu') { PP.text('AIR HOCKEY', W / 2, 18, { a: 'c', s: 3, c: COL[0], sh: COL[1] }); PP.text('NEON EDITION', W / 2, 46, { a: 'c', c: '#ff4ab8' }); ['CLASSIC', 'ARCADE', '2P CLASSIC', '2P ARCADE'].forEach((l, i) => PP.button(l, 110, 70 + i * 22, 100, 18, i > 1 ? { fill: '#ff8ad0', hover: '#ffaae0' } : { fill: '#3ae8ff', hover: '#8af0ff' })); PP.text('WINS ' + S.wins + '   GOALS ' + S.goals, W / 2, 170, { a: 'c', c: '#aee0ff' }); PP.text(PP.isTouch ? 'DRAG YOUR PADDLE. FIRST TO 7 WINS' : 'MOUSE OR WASD / ARROWS. FIRST TO 7', W / 2, 184, { a: 'c', c: '#fff8' }); }
+    if (state === 'menu') { PP.text('NEON HOCKEY', W / 2, 18, { a: 'c', s: 3, c: COL[0], sh: COL[1] }); PP.text('AIR HOCKEY', W / 2, 46, { a: 'c', c: '#ff4ab8' }); ['CLASSIC', 'ARCADE', '2P CLASSIC', '2P ARCADE'].forEach((l, i) => PP.button(l, 110, 70 + i * 22, 100, 18, i > 1 ? { fill: '#ff8ad0', hover: '#ffaae0' } : { fill: '#3ae8ff', hover: '#8af0ff' })); PP.text('WINS ' + S.wins + '   GOALS ' + S.goals, W / 2, 170, { a: 'c', c: '#aee0ff' }); PP.text(PP.isTouch ? 'DRAG YOUR PADDLE. FIRST TO 7 WINS' : 'MOUSE OR WASD / ARROWS. FIRST TO 7', W / 2, 184, { a: 'c', c: '#fff8' }); }
     else { PP.text('CHOOSE YOUR RIVAL', W / 2, 24, { a: 'c', s: 1.5, c: '#ffd23f' }); CPUS.forEach((c, i) => { const ok = i <= S.beat; PP.button(ok ? c.n : 'BEAT ' + CPUS[i - 1].n, 70, 48 + i * 26, 180, 22, { disabled: !ok }); }); PP.button('BACK', 120, 166, 80, 18); } return; }
   trail.forEach(t => { g.globalAlpha = t.t * 3; PP.rect(t.x - 2, t.y - 2, 4, 4, '#ffffff'); }); g.globalAlpha = 1;
   if (pw) { const s = 1 + Math.sin(pw.t * 6) * .15; glowCircle(pw.x, pw.y, 6 * s, PW[pw.k][1]); g.fillStyle = PW[pw.k][1]; g.beginPath(); g.arc(pw.x, pw.y, 6 * s, 0, 7); g.fill(); PP.text(PW[pw.k][0], pw.x, pw.y - 3, { a: 'c', c: K }); }
