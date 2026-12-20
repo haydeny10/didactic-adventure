@@ -93,12 +93,15 @@ const PP = (() => {
   };
   P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
   /* ---------- input ---------- */
-  const held = {}, hits = {}; P.keysHeld = held;
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
   addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
-  addEventListener('keyup', e => { held[e.code] = 0; });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
   addEventListener('blur', () => { for (const k in held) held[k] = 0; });
-  P.down = (...k) => k.some(c => held[c] || vheld[c]);
-  P.hit = (...k) => k.some(c => hits[c] || vhits[c]);
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
   const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
   P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
   P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
@@ -162,7 +165,7 @@ const PP = (() => {
       updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
       draw(); g.restore();
-      for (const k in hits) delete hits[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
       requestAnimationFrame(f);
     };
     requestAnimationFrame(f);

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Deep Sea Explorer by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0e2550">
+<title>Deep Sea Explorer</title>
+<meta name="claude:search" content="Deep Sea Explorer is a pixel-art submarine adventure. Dive into a huge underwater cave, light up the darkness with your lamp, and collect gems and treasure chests while dodging jellyfish, eels and anglerfish. Watch your battery and hull, head back to the boat to sell your haul and upgrade your sub, and dive deeper each time to find three lost golden relics in the abyss.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Deep Sea Explorer - an original Pixel Pocket game */
+const W = 320, H = 200, T = 8, MW = 48, MH = 380, SURF = 3;
+PP.screen(W, H, '#0e2550');
+const g = PP.x, K = '#1e1e2e';
+const UP = [{ k: 'bat', n: 'BATTERY', max: 5, base: 70 }, { k: 'hull', n: 'HULL', max: 5, base: 90 }, { k: 'lamp', n: 'LAMP', max: 4, base: 60 }, { k: 'eng', n: 'ENGINE', max: 4, base: 80 }, { k: 'cargo', n: 'CARGO', max: 4, base: 60 }, { k: 'sonar', n: 'SONAR', max: 1, base: 250 }];
+let S = PP.load('deep-sea-explorer', { money: 0, lv: { bat: 0, hull: 0, lamp: 0, eng: 0, cargo: 0, sonar: 0 }, relics: [0, 0, 0], best: 0, dives: 0 });
+const save = () => PP.save('deep-sea-explorer', S);
+const cost = u => Math.round(u.base * Math.pow(1.8, S.lv[u.k]));
+/* ---------- world ---------- */
+let seed = 1234567; const srnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const map = new Uint8Array(MW * MH); const solid = (x, y) => x < 0 || x >= MW || y >= MH ? 1 : y < 0 ? 0 : map[y * MW + x];
+(function gen() { const GW = 12, GH = 80, grid = []; for (let i = 0; i < (GW + 1) * (GH + 1); i++) grid.push(srnd()); const grid2 = []; for (let i = 0; i < 25 * 161; i++) grid2.push(srnd());
+  const vn = (x, y, gr, gw) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, s = t => t * t * (3 - 2 * t); const a = gr[yi * (gw + 1) + xi], b = gr[yi * (gw + 1) + xi + 1], c = gr[(yi + 1) * (gw + 1) + xi], d = gr[(yi + 1) * (gw + 1) + xi + 1]; return a + (b - a) * s(xf) + (c - a) * s(yf) + (a - b - c + d) * s(xf) * s(yf); };
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const n = vn(x / MW * GW * .999, y / MH * GH * .999, grid, GW) * .65 + vn(x / MW * 24 * .999, y / MH * 160 * .999, grid2, 24) * .35; const edge = Math.min(x, MW - 1 - x); let s = n < .5 ? 1 : 0; if (edge < 2) s = 1; if (y < SURF + 3) s = (edge < 2 && y > SURF) ? 1 : 0; if (y >= MH - 2) s = 1; map[y * MW + x] = s; }
+  let cx = MW / 2; for (let y = SURF; y < MH - 3; y++) { cx += (srnd() - .5) * 2.2; cx = Math.max(5, Math.min(MW - 6, cx)); const r = 1.6 + srnd() * 1.2; for (let x = Math.floor(cx - r); x <= cx + r; x++) map[y * MW + x] = 0; }
+  for (let y = 4; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += map[(y + dy) * MW + x + dx]; if (map[y * MW + x] && n <= 3) map[y * MW + x] = 0; } })();
+const fat = new Uint8Array(MW * MH); for (let y = 0; y < MH - 1; y++) for (let x = 0; x < MW - 1; x++) fat[y * MW + x] = !map[y * MW + x] && !map[y * MW + x + 1] && !map[(y + 1) * MW + x] && !map[(y + 1) * MW + x + 1] ? 1 : 0;
+const reach = new Uint8Array(MW * MH); (function () { const q = [MW / 2 - 1 + SURF * MW]; reach[q[0]] = 1; while (q.length) { const i = q.pop(), x = i % MW, y = (i / MW) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx >= 0 && nx < MW - 1 && ny >= 0 && ny < MH - 1 && fat[ny * MW + nx] && !reach[ny * MW + nx]) { reach[ny * MW + nx] = 1; q.push(ny * MW + nx); } }); } })();
+const floors = []; for (let y = SURF + 4; y < MH - 2; y++) for (let x = 2; x < MW - 2; x++) if (!map[y * MW + x] && map[(y + 1) * MW + x] && (reach[(y - 1) * MW + x - 1] || reach[(y - 1) * MW + x])) floors.push([x, y]);
+const RELIC_ROW = [100, 220, 350]; const relicPos = RELIC_ROW.map(r => { let best = null, bd = 1e9; floors.forEach(([x, y]) => { const d = Math.abs(y - r) * 3 + Math.abs(x - MW / 2) * .2 + (srnd() * 4); if (d < bd) { bd = d; best = [x, y]; } }); return best; });
+const depthM = py => Math.max(0, (py / T - SURF) * 2.6);
+const ZONES = [{ d: 0, c: [42, 122, 176], r: [90, 140, 120] }, { d: 120, c: [26, 74, 128], r: [70, 90, 110] }, { d: 320, c: [14, 37, 80], r: [60, 60, 90] }, { d: 620, c: [6, 12, 32], r: [70, 40, 70] }];
+function zoneCol(d, key) { let i = 0; while (i < ZONES.length - 1 && d > ZONES[i + 1].d) i++; const a = ZONES[i], b = ZONES[Math.min(i + 1, ZONES.length - 1)], t = b === a ? 0 : PP.clamp((d - a.d) / (b.d - a.d), 0, 1); return a[key].map((v, j) => Math.round(v + (b[key][j] - v) * t)); }
+/* ---------- dive state ---------- */
+let state = 'shop', sub, items = [], mobs = [], cam = { x: 0, y: 0 }, bubbles = [], ping = 0, pingT = 0, res = null, msg = '', msgT = 0;
+const dark = document.createElement('canvas'); dark.width = W; dark.height = H; const dg = dark.getContext('2d');
+PP.vbuttons([{ k: ' ', x: 270, y: 150, w: 46, h: 40, label: 'SONAR' }]);
+function stats() { const L = S.lv; return { bat: 75 + L.bat * 35, hull: 4 + L.hull * 3, lim: 220 + L.hull * 160, lamp: 46 + L.lamp * 14, acc: 220 + L.eng * 50, cap: 8 + L.cargo * 6 }; }
+function dive() { const st = stats(); sub = { x: MW / 2 * T + 4, y: (SURF + 1) * T, vx: 0, vy: 0, face: 1, bat: st.bat, hull: st.hull, inv: 0, cargo: [], st, maxD: 0, creak: 0 }; items = []; mobs = []; PP.parts.length = 0;
+  const used = new Set(); const pickF = (minY, maxY) => { for (let k = 0; k < 40; k++) { const f = floors[PP.ri(0, floors.length - 1)]; if (f[1] >= minY && f[1] <= maxY && !used.has(f[0] + ',' + f[1])) { used.add(f[0] + ',' + f[1]); return f; } } return null; };
+  for (let i = 0; i < 150; i++) { const f = pickF(SURF + 6, MH - 3); if (!f) continue; const d = depthM(f[1] * T); const r = Math.random(); const k = r < .12 + d / 4000 ? 'chest' : r < .55 ? 'gem' : 'shell'; const v = k === 'chest' ? Math.round(80 + d * 1.2) : k === 'gem' ? Math.round(15 + d * .3) : Math.round(3 + d * .04); items.push({ x: f[0] * T + 4, y: f[1] * T + 4, k, v, gc: PP.pick(['#ff5a8a', '#5ae0ff', '#8aff6a', '#c88aff', '#ffd23f']) }); }
+  relicPos.forEach((p, i) => { if (!S.relics[i] && p) items.push({ x: p[0] * T + 4, y: p[1] * T + 4, k: 'relic', v: 800 + i * 600, i }); });
+  for (let i = 0; i < 46; i++) { let x, y, tries = 0; do { x = PP.ri(2, MW - 3); y = PP.ri(SURF + 14, MH - 3); tries++; } while ((!reach[y * MW + x]) && tries < 50); if (!reach[y * MW + x]) continue; x += .5; y += .5; const d = depthM(y * T); const k = d > 380 && Math.random() < .3 ? 'angler' : d > 150 && Math.random() < .3 ? 'eel' : 'jelly'; mobs.push({ k, x: x * T + 4, y: y * T + 4, hx: x * T + 4, hy: y * T + 4, vx: 0, vy: 0, t: Math.random() * 6, face: 1 }); }
+  state = 'dive'; S.dives++; save(); PP.sfx('power'); }
+function collide(o, r) { let hit = 0; for (let k = 0; k < 2; k++) { const tx0 = Math.floor((o.x - r) / T), tx1 = Math.floor((o.x + r) / T), ty0 = Math.floor((o.y - r) / T), ty1 = Math.floor((o.y + r) / T); for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) { if (!solid(tx, ty)) continue; const nx = PP.clamp(o.x, tx * T, tx * T + T), ny = PP.clamp(o.y, ty * T, ty * T + T); let dx = o.x - nx, dy = o.y - ny; const d = Math.hypot(dx, dy); if (d < r) { if (d === 0) { dy = -1; dx = 0; } const L = d || 1; const ux = dx / L, uy = dy / L; o.x += ux * (r - d); o.y += uy * (r - d); const vn = o.vx * ux + o.vy * uy; if (vn < 0) { hit = Math.max(hit, -vn); o.vx -= vn * ux * 1.4; o.vy -= vn * uy * 1.4; } } } } return hit; }
+function damage(n, why) { if (sub.inv > 0) return; sub.hull -= n; sub.inv = 1.5; PP.shake(4); PP.sfx('hit'); PP.burst(sub.x - cam.x, sub.y - cam.y, 8, ['#fff', '#aee0ff'], 60, .4, 0); if (sub.hull <= 0) rescue(why); }
+function rescue(why) { const lost = Math.ceil(sub.cargo.length / 2); const kept = sub.cargo.filter(c => c.k === 'relic').concat(sub.cargo.filter(c => c.k !== 'relic').slice(lost)); finish(why, kept, true); }
+function finish(why, cargo, bad) { let earn = bad ? 0 : (sub.coins || 0); const relicsNew = []; cargo.forEach(c => { earn += c.v; if (c.k === 'relic') { S.relics[c.i] = 1; relicsNew.push(c.i); } }); S.money += earn; S.best = Math.max(S.best, Math.round(sub.maxD)); save(); res = { why, earn, n: cargo.length, lost: sub.cargo.length - cargo.length, bad, relicsNew, d: Math.round(sub.maxD) }; state = 'res'; PP.sfx(bad ? 'lose' : 'coin'); }
+function say(t) { msg = t; msgT = 2.5; }
+function update(dt) { msgT -= dt; bubbles.forEach(b => { b.y -= 20 * dt; b.x += Math.sin(b.y * .1) * .3; b.life -= dt; }); bubbles = bubbles.filter(b => b.life > 0);
+  if (state === 'shop') { UP.forEach((u, i) => { const x = 8 + (i % 3) * 102, y = 70 + Math.floor(i / 3) * 44; if (PP.tapped(x, y, 98, 40) && S.lv[u.k] < u.max) { const c = cost(u); if (S.money >= c) { S.money -= c; S.lv[u.k]++; save(); PP.sfx('coin'); PP.floatText('UPGRADED!', x + 49, y, '#ffd23f'); } else PP.sfx('bad'); } }); if (PP.tapped(110, 166, 100, 26) || PP.hit('Enter', ' ')) { dive(); } return; }
+  if (state === 'res') { if (PP.tapped(110, 166, 100, 24) || PP.hit('Enter', ' ')) { state = 'shop'; PP.sfx('click'); } return; }
+  /* dive */ const st = sub.st; let mx = (PP.down('ArrowRight', 'd') ? 1 : 0) - (PP.down('ArrowLeft', 'a') ? 1 : 0), my = (PP.down('ArrowDown', 's') ? 1 : 0) - (PP.down('ArrowUp', 'w') ? 1 : 0);
+  if (!mx && !my && PP.ptr.down && !PP.inRect(PP.ptr.x, PP.ptr.y, 266, 146, 54, 54)) { const dx = PP.ptr.x - (sub.x - cam.x), dy = PP.ptr.y - (sub.y - cam.y), L = Math.hypot(dx, dy); if (L > 10) { mx = dx / L; my = dy / L; } }
+  const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; } sub.vx += mx * st.acc * dt; sub.vy += my * st.acc * dt; sub.vy += 6 * dt; sub.vx -= sub.vx * 2.2 * dt; sub.vy -= sub.vy * 2.2 * dt; if (mx) sub.face = Math.sign(mx);
+  sub.x += sub.vx * dt; sub.y += sub.vy * dt; if (sub.y < SURF * T + 4) { sub.y = SURF * T + 4; if (sub.vy < 0) sub.vy = 0; } const imp = collide(sub, 6); if (imp > 75) damage(1, 'HULL BROKEN!');
+  sub.inv -= dt; sub.bat -= dt * (1 + (L > .1 ? .5 : 0)); if (L > .1 && Math.random() < .3) bubbles.push({ x: sub.x - sub.face * 10, y: sub.y + (Math.random() - .5) * 4, life: 1 });
+  const d = depthM(sub.y); sub.maxD = Math.max(sub.maxD, d); if (d > st.lim) { sub.creak += dt; if (sub.creak > 2.5) { sub.creak = 0; sub.inv = 0; damage(1, 'CRUSHED BY PRESSURE!'); } } else sub.creak = 0;
+  if (sub.bat <= 0) { rescue('BATTERY DEAD!'); return; }
+  if (d < 2 && sub.maxD > 12 && Math.abs(sub.x - MW / 2 * T) < 36 && !PP.down('ArrowDown', 's')) { finish('BACK AT THE BOAT', sub.cargo, false); return; }
+  pingT -= dt; if (PP.hit(' ', 'Shift') && S.lv.sonar && pingT <= 0) { ping = 3.5; pingT = 6; PP.tone({ f: 1200, d: .3, w: 'sine' }); PP.tone({ f: 900, d: .4, w: 'sine', at: .2 }); } ping -= dt;
+  const reachR = 11; items = items.filter(it => { if (Math.hypot(it.x - sub.x, it.y - sub.y) < reachR) { if (it.k === 'shell') { sub.coins = (sub.coins || 0) + it.v; PP.sfx('coin'); PP.floatText('+' + it.v, it.x - cam.x, it.y - cam.y - 8, '#fff'); return false; } if (sub.cargo.length >= st.cap && it.k !== 'relic') { if (msgT < 1) say('CARGO FULL! GO BACK UP'); return true; } sub.cargo.push(it); PP.sfx(it.k === 'relic' ? 'win' : 'coin'); PP.floatText(it.k === 'relic' ? 'GOLDEN RELIC!' : '+' + it.v, it.x - cam.x, it.y - cam.y - 8, '#ffd23f'); if (it.k === 'relic') say('A LOST RELIC! TAKE IT HOME'); return false; } return true; });
+  mobs.forEach(m => { m.t += dt; const dx = sub.x - m.x, dy = sub.y - m.y, dd = Math.hypot(dx, dy); if (dd > 260) return;
+    if (m.k === 'jelly') { m.y = m.hy + Math.sin(m.t * 1.2) * 14; m.x = m.hx + Math.sin(m.t * .5) * 8; }
+    else if (m.k === 'eel') { if (dd < 56 && !m.dash && !m.wind && m.cool <= 0) { m.wind = .6; m.face = Math.sign(dx) || 1; } if (m.wind) { m.wind -= dt; m.vx *= .8; m.vy *= .8; if (m.wind <= 0) { m.wind = 0; m.dash = .5; m.vx = dx / dd * 150; m.vy = dy / dd * 150; } } m.cool = (m.cool || 0) - dt; if (m.wind) {} else if (m.dash) { m.dash -= dt; if (m.dash <= 0) { m.dash = 0; m.cool = 3; } } else { m.vx += (m.hx - m.x) * dt * 2; m.vy += (m.hy - m.y) * dt * 2; m.vx *= .95; m.vy *= .95; } m.x += m.vx * dt; m.y += m.vy * dt; collide(m, 4); }
+    else { const lit = dd < st.lamp + 20; if (lit) { m.vx += dx / dd * 60 * dt; m.vy += dy / dd * 60 * dt; m.face = Math.sign(dx) || 1; } else { m.vx += (m.hx - m.x) * dt * .5; m.vy += (m.hy - m.y) * dt * .5; } m.vx *= .97; m.vy *= .97; const sp = Math.hypot(m.vx, m.vy); if (sp > 48) { m.vx *= 48 / sp; m.vy *= 48 / sp; } m.x += m.vx * dt; m.y += m.vy * dt; collide(m, 6); }
+    const hr = m.k === 'angler' ? 11 : m.k === 'eel' ? 8 : 7; if (dd < hr) { damage(1, m.k === 'jelly' ? 'STUNG BY A JELLYFISH!' : m.k === 'eel' ? 'BITTEN BY AN EEL!' : 'CAUGHT BY AN ANGLERFISH!'); sub.vx -= dx / dd * 120; sub.vy -= dy / dd * 120; if (m.k === 'eel') { m.dash = 0; m.cool = 3; m.vx *= -.5; m.vy *= -.5; } } });
+  cam.x = PP.clamp(sub.x - W / 2, 0, MW * T - W); cam.y = Math.max(-40, sub.y - H / 2); }
+/* ---------- drawing ---------- */
+function drawSub(x, y, f, sc) { g.save(); g.translate(x, y); g.scale(f * (sc || 1), sc || 1); g.fillStyle = K; g.beginPath(); g.ellipse(0, 0, 11, 7, 0, 0, 7); g.fill(); g.fillRect(-3, -10, 8, 6); g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(0, 0, 10, 6, 0, 0, 7); g.fill(); g.fillRect(-2, -9, 6, 5); g.fillStyle = '#e8b020'; g.fillRect(-10, 1, 20, 3); g.fillStyle = '#aee0ff'; g.beginPath(); g.arc(4, -1, 3, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(3, -3, 1, 1); g.fillStyle = K; g.fillRect(-14, -3, 3, 6); g.fillStyle = '#888'; const pr = Math.sin(PP.time * 30) * 3; g.fillRect(-15, -pr, 2, pr * 2 || 1); g.fillStyle = '#fff8a0'; g.fillRect(10, -1, 2, 2); g.restore(); }
+function drawMob(m, sx, sy) { if (m.k === 'jelly') { const p = Math.sin(m.t * 3); g.fillStyle = '#ff8ad8cc'; g.beginPath(); g.ellipse(sx, sy, 6 + p, 5 - p * .5, 0, Math.PI, 0); g.fill(); g.fillStyle = '#ffffffaa'; g.fillRect(sx - 2, sy - 3, 2, 1); g.strokeStyle = '#ff8ad888'; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(sx + i * 3, sy); g.lineTo(sx + i * 3 + Math.sin(m.t * 4 + i) * 2, sy + 9); g.stroke(); } }
+  else if (m.k === 'eel') { const f = m.wind ? m.face : Math.sign(m.vx) || m.face; if (m.wind) { sx += Math.sin(PP.time * 60) * 1.5; } g.strokeStyle = K; g.lineWidth = 5; g.beginPath(); for (let i = 0; i < 6; i++) { const px = sx - f * i * 3, py = sy + Math.sin(m.t * 8 + i) * 2; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.strokeStyle = '#6ab04a'; g.lineWidth = 3; g.stroke(); g.lineWidth = 1; g.fillStyle = m.wind ? '#ff3a3a' : '#fff'; g.fillRect(sx + f * 1 - 1, sy - 2, 2, 2); if (m.wind) PP.text('!', sx, sy - 12, { a: 'c', c: '#ff5a5a' }); }
+  else { const f = m.face; g.fillStyle = K; g.beginPath(); g.arc(sx, sy, 8, 0, 7); g.fill(); g.fillStyle = '#4a3a5a'; g.beginPath(); g.arc(sx, sy, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; for (let i = 0; i < 3; i++) g.fillRect(sx + f * (3 + i), sy + 1 + (i % 2), 1, 2); g.fillStyle = '#ff5a5a'; g.fillRect(sx + f * 2 - 1, sy - 4, 2, 2); g.strokeStyle = '#6a5a7a'; g.beginPath(); g.moveTo(sx, sy - 7); g.quadraticCurveTo(sx + f * 8, sy - 16, sx + f * 10, sy - 9); g.stroke(); } }
+function drawItem(it, sx, sy) { const b = Math.sin(PP.time * 3 + it.x) * 1; if (it.k === 'shell') { g.fillStyle = K; g.beginPath(); g.arc(sx, sy + 1, 4, Math.PI, 0); g.fill(); g.fillStyle = '#ffb0a0'; g.beginPath(); g.arc(sx, sy + 1, 3, Math.PI, 0); g.fill(); }
+  else if (it.k === 'gem') { g.fillStyle = K; g.beginPath(); g.moveTo(sx, sy - 5 + b); g.lineTo(sx + 4, sy + b); g.lineTo(sx, sy + 4 + b); g.lineTo(sx - 4, sy + b); g.fill(); g.fillStyle = it.gc; g.beginPath(); g.moveTo(sx, sy - 4 + b); g.lineTo(sx + 3, sy + b); g.lineTo(sx, sy + 3 + b); g.lineTo(sx - 3, sy + b); g.fill(); g.fillStyle = '#fff'; g.fillRect(sx - 1, sy - 2 + b, 1, 1); }
+  else if (it.k === 'chest') { PP.rect(sx - 6, sy - 3, 12, 8, K); PP.rect(sx - 5, sy - 2, 10, 6, '#a0643a'); PP.rect(sx - 5, sy - 2, 10, 2, '#c8844a'); PP.rect(sx - 1, sy, 2, 2, '#ffd23f'); }
+  else { const gl = .5 + Math.sin(PP.time * 4) * .3; g.fillStyle = 'rgba(255,210,63,' + gl * .4 + ')'; g.beginPath(); g.arc(sx, sy - 2, 11, 0, 7); g.fill(); PP.rect(sx - 4, sy - 8, 8, 12, K); PP.rect(sx - 3, sy - 7, 6, 10, '#ffd23f'); PP.rect(sx - 1, sy - 5, 2, 2, ['#ff5a5a', '#5ae0ff', '#8aff6a'][it.i]); } }
+function draw() { if (state === 'shop') return drawShop(); if (state === 'res') return drawRes();
+  const d = depthM(sub.y), wc = zoneCol(d, 'c'), rc = zoneCol(d, 'r'); g.fillStyle = 'rgb(' + wc + ')'; g.fillRect(0, 0, W, H);
+  const sy0 = SURF * T - cam.y; if (sy0 > 0) { g.fillStyle = '#8ad0ff'; g.fillRect(0, 0, W, sy0); g.fillStyle = '#fff'; g.fillRect(MW / 2 * T - 30 - cam.x, sy0 - 12, 50, 8); g.fillStyle = '#d04a3a'; g.fillRect(MW / 2 * T - 34 - cam.x, sy0 - 6, 58, 6); g.fillStyle = K; g.fillRect(MW / 2 * T - 34 - cam.x, sy0, 58, 1); for (let x = 0; x < W; x += 8) { g.fillStyle = '#aee0ff'; g.fillRect(x, sy0 + Math.sin(PP.time * 2 + x * .1) * 1.5, 6, 2); } }
+  const tx0 = Math.floor(cam.x / T), ty0 = Math.floor(cam.y / T); for (let ty = ty0; ty < ty0 + H / T + 2; ty++) for (let tx = tx0; tx < tx0 + W / T + 2; tx++) { if (!solid(tx, ty) || ty < 0) continue; const x = tx * T - cam.x, y = ty * T - cam.y; const dd = depthM(ty * T), c = zoneCol(dd, 'r'); g.fillStyle = 'rgb(' + c + ')'; g.fillRect(x, y, T, T); if (!solid(tx, ty - 1)) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, T, 2); if ((tx * 7 + ty) % 5 === 0) { g.fillStyle = dd > 300 ? '#8a5aaa' : '#5ab04a'; g.fillRect(x + 3, y - 4, 1, 4); g.fillRect(x + 5, y - 3, 1, 3); } } if (!solid(tx, ty + 1)) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x, y + T - 2, T, 2); } if ((tx * 13 + ty * 7) % 11 === 0) { g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(x + 2, y + 3, 2, 2); } }
+  items.forEach(it => { const sx = it.x - cam.x, sy = it.y - cam.y; if (sx > -20 && sx < W + 20 && sy > -20 && sy < H + 20) drawItem(it, sx, sy); });
+  mobs.forEach(m => { const sx = m.x - cam.x, sy = m.y - cam.y; if (sx > -20 && sx < W + 20 && sy > -20 && sy < H + 20) drawMob(m, sx, sy); });
+  bubbles.forEach(b => { g.fillStyle = '#ffffff88'; g.fillRect(b.x - cam.x, b.y - cam.y, 2, 2); }); const sx = sub.x - cam.x, sy = sub.y - cam.y; if (sub.inv <= 0 || Math.floor(PP.time * 12) % 2) drawSub(sx, sy, sub.face); PP.drawParts();
+  /* darkness */ const da = PP.clamp((d - 30) / 260, 0, .94); if (da > 0) { dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, W, H); dg.fillStyle = 'rgba(2,4,12,' + da + ')'; dg.fillRect(0, 0, W, H); dg.globalCompositeOperation = 'destination-out'; const R = sub.st.lamp; let gr = dg.createRadialGradient(sx, sy, 4, sx, sy, R); gr.addColorStop(0, '#000'); gr.addColorStop(.6, 'rgba(0,0,0,.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = gr; dg.beginPath(); dg.arc(sx, sy, R, 0, 7); dg.fill(); const bx = sx + sub.face * R * 1.1; gr = dg.createRadialGradient(bx, sy, 4, bx, sy, R * .9); gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = gr; dg.beginPath(); dg.moveTo(sx + sub.face * 10, sy); dg.arc(sx + sub.face * 10, sy, R * 2, sub.face > 0 ? -.45 : Math.PI - .45, sub.face > 0 ? .45 : Math.PI + .45); dg.fill(); items.forEach(it => { if (it.k === 'relic' || it.k === 'gem') { const ix = it.x - cam.x, iy = it.y - cam.y; if (ix > -10 && ix < W + 10 && iy > -10 && iy < H + 10) { dg.fillStyle = 'rgba(0,0,0,.5)'; dg.beginPath(); dg.arc(ix, iy, it.k === 'relic' ? 10 : 4, 0, 7); dg.fill(); } } }); mobs.forEach(m => { if (m.k !== 'eel') { const ix = m.x - cam.x, iy = m.y - cam.y; if (ix > -10 && ix < W + 10 && iy > -10 && iy < H + 10) { dg.fillStyle = 'rgba(0,0,0,.45)'; dg.beginPath(); dg.arc(ix + (m.k === 'angler' ? m.face * 10 : 0), iy - (m.k === 'angler' ? 9 : 0), m.k === 'angler' ? 4 : 5, 0, 7); dg.fill(); } } }); g.drawImage(dark, 0, 0); }
+  if (ping > 0) { const pr = (3.5 - ping) * 160; g.strokeStyle = 'rgba(140,255,200,' + PP.clamp(ping / 3.5, 0, 1) * .6 + ')'; g.beginPath(); g.arc(sx, sy, pr, 0, 7); g.stroke(); items.forEach(it => { const ix = it.x - cam.x, iy = it.y - cam.y; const dd = Math.hypot(it.x - sub.x, it.y - sub.y); if (dd < pr) { const cx = PP.clamp(ix, 6, W - 6), cy = PP.clamp(iy, 26, H - 6); PP.rect(cx - 1, cy - 1, 3, 3, it.k === 'relic' ? '#ffd23f' : it.k === 'chest' ? '#ff9a4a' : '#8affc8'); } }); }
+  /* HUD */ const st = sub.st; PP.rect(0, 0, W, 22, '#00000088'); PP.text('DEPTH ' + Math.round(d) + 'M', 4, 3, { c: d > st.lim ? '#ff5a5a' : '#fff' }); PP.text('LIMIT ' + st.lim + 'M', 4, 12, { c: '#aee0ff' }); PP.text('BATTERY', 92, 3, { c: '#fff' }); PP.rect(92, 12, 50, 5, K); PP.rect(93, 13, 48 * sub.bat / st.bat, 3, sub.bat < st.bat * .25 ? '#ff5a5a' : '#8ae08a'); PP.text('HULL', 150, 3, { c: '#fff' }); for (let i = 0; i < st.hull; i++) PP.rect(150 + i * 5, 12, 4, 5, i < sub.hull ? '#ffd23f' : '#ffffff22');
+  const val = sub.cargo.reduce((a, c) => a + c.v, 0) + (sub.coins || 0); PP.text('CARGO ' + sub.cargo.length + '/' + st.cap, 228, 3, { c: sub.cargo.length >= st.cap ? '#ff8a5a' : '#fff' }); PP.text('$' + val, 228, 12, { c: '#ffd23f' }); for (let i = 0; i < 3; i++) PP.rect(298 + i * 7, 4, 5, 7, S.relics[i] || sub.cargo.some(c => c.k === 'relic' && c.i === i) ? '#ffd23f' : '#ffffff22');
+  if (d > st.lim) PP.text('TOO DEEP! HULL CREAKING', W / 2, 30, { a: 'c', c: '#ff5a5a', sh: K }); else if (sub.bat < st.bat * .25) PP.text('LOW BATTERY - HEAD UP!', W / 2, 30, { a: 'c', c: '#ff8a5a', sh: K }); if (msgT > 0) PP.text(msg, W / 2, 42, { a: 'c', c: '#ffd23f', sh: K }); if (S.dives <= 1 && d < 30) PP.text(PP.isTouch ? 'HOLD TO STEER - COLLECT TREASURE - COME BACK UP TO SELL' : 'ARROWS OR WASD TO STEER - COME BACK UP TO SELL', W / 2, 186, { a: 'c', c: '#fff', sh: K });
+  if (S.lv.sonar) { PP.drawV(); if (pingT > 0) PP.rect(270, 186, 46 * (1 - pingT / 6), 3, '#8affc8'); } }
+function drawShop() { const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#8ad0ff'); grd.addColorStop(.3, '#cfeeff'); grd.addColorStop(.31, '#2a7ab0'); grd.addColorStop(1, '#0e2550'); g.fillStyle = grd; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(150, 40, 70, 12); g.fillStyle = '#d04a3a'; g.fillRect(140, 52, 90, 8); g.fillStyle = K; g.fillRect(140, 60, 90, 1); drawSub(250, 66, 1, 1.4);
+  PP.text('DEEP SEA', 8, 6, { s: 2, c: '#fff', sh: K }); PP.text('EXPLORER', 8, 22, { s: 2, c: '#ffd23f', sh: K }); PP.text('$' + S.money, 312, 6, { a: 'r', s: 2, c: '#ffd23f', sh: K }); PP.text('DEEPEST ' + S.best + 'M', 312, 24, { a: 'r', c: '#fff', sh: K }); PP.text('RELICS', 8, 42, { c: '#fff', sh: K }); for (let i = 0; i < 3; i++) { PP.rect(50 + i * 12, 40, 9, 11, K); PP.rect(51 + i * 12, 41, 7, 9, S.relics[i] ? '#ffd23f' : '#3a4a6a'); }
+  const st = stats(); const info = { bat: st.bat + 'S', hull: st.hull + ' HP ' + st.lim + 'M', lamp: 'RANGE ' + st.lamp, eng: 'SPEED ' + st.acc, cargo: st.cap + ' ITEMS', sonar: S.lv.sonar ? 'SPACE / BUTTON' : 'FIND TREASURE' };
+  UP.forEach((u, i) => { const x = 8 + (i % 3) * 102, y = 70 + Math.floor(i / 3) * 44, mx = S.lv[u.k] >= u.max, c = cost(u); PP.box(x, y, 98, 40, mx ? '#2a5a3a' : '#1a3a6a', K); PP.text(u.n, x + 4, y + 4, { c: '#fff' }); for (let j = 0; j < u.max; j++) PP.rect(x + 4 + j * 9, y + 14, 7, 4, j < S.lv[u.k] ? '#ffd23f' : '#ffffff22'); PP.text(info[u.k], x + 4, y + 22, { c: '#aee0ff' }); PP.text(mx ? 'MAX' : '$' + c, x + 4, y + 31, { c: mx ? '#8ae08a' : S.money >= c ? '#ffd23f' : '#888' }); });
+  if (S.relics.every(Boolean)) PP.text('ALL RELICS FOUND! YOU ARE A MASTER EXPLORER', W / 2, 156, { a: 'c', c: '#ffd23f', sh: K }); PP.button('DIVE!', 110, 166, 100, 26, { fill: '#ffd23f' }); PP.drawParts(); }
+function drawRes() { g.fillStyle = res.bad ? '#2a1a3a' : '#1a4a80'; g.fillRect(0, 0, W, H); PP.text(res.why, W / 2, 24, { a: 'c', s: 2, c: res.bad ? '#ff8a8a' : '#fff', sh: K }); if (res.bad) PP.text('THE BOAT TOWED YOU UP. ' + res.lost + ' ITEMS WERE LOST', W / 2, 46, { a: 'c', c: '#fff' }); PP.text('DEEPEST THIS DIVE ' + res.d + 'M', W / 2, 62, { a: 'c', c: '#aee0ff' }); PP.text('SOLD ' + res.n + ' ITEMS', W / 2, 80, { a: 'c', c: '#fff' }); PP.text('+$' + res.earn, W / 2, 94, { a: 'c', s: 3, c: '#ffd23f', sh: K }); res.relicsNew.forEach((r, i) => PP.text('GOLDEN RELIC ' + (r + 1) + ' RECOVERED!', W / 2, 126 + i * 10, { a: 'c', c: '#ffd23f' })); PP.button('BOAT', 110, 166, 100, 24, { fill: '#ffd23f' }); }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>

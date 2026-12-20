@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Pixel Paint by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f4ecff">
+<title>Pixel Paint</title>
+<meta name="claude:search" content="Pixel Paint is a relaxing colour-by-number game. Pick a colour, tap or drag over the matching numbered squares, and watch a cute pixel picture appear, from a red apple and a sleepy owl to a rocket, a castle and a whale. Use the fill tool for big areas and the finder to spot the last few squares, then fill your gallery with 18 finished pictures.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Pixel Paint - an original Pixel Pocket game */
+const W = 320, H = 200;
+PP.screen(W, H, '#f4ecff');
+const g = PP.x, K = '#1e1e2e';
+const PICS = [{"n":"APPLE","c":["#bfe6ff","#6a4a2a","#4aa83a","#e0383a","#ff8a8a","#a02030"],"g":"1111111111111111111111111111111111111112113311111111111213331111111144424434111111144444444441111144554444444411114554444444461111454444444446111144444444444611114444444444661111144444444661111114444444666111111144666666111111111446166111111111111111111111"},{"n":"CAT","c":["#ffe8c8","#f0902a","#ff8ab0","#2a2a3a","#5ac85a","#ffffff","#c06a1a"],"g":"1111111111111111112111111111211111221111111221111123211111232111112222222222221111222222222222111124422222224421112452222222542111222222222222111122266636662221112266666666622111126646664662111112226444622211111122222222111111111777777111111111111111111111"},{"n":"HOUSE","c":["#9ad8ff","#ffffff","#8a8a9a","#d04a3a","#a03a2a","#f0e0c0","#ffe070","#7a4a2a","#5ab04a"],"g":"1111111111111111112211111113311112222111111331111111111441133111111111444443311111111444444441111111444444444411111444444444444111555555555555551116666666666661111677666667766111167766886776611116666688666661111666668866666199999999999999999999999999999999"},{"n":"FISH","c":["#3a8ad0","#9ad8ff","#ff9a3a","#ffd23f","#ffffff","#1e1e2e","#3ab07a"],"g":"1111111111111111112111111111111112121111113311111121111113341111111111113333311111131113333333111113313333563331111333345566333111133334455333311113313333333331111311133333331111111111333331111111111113311111171111171111111117711717711171117771777777177711"},{"n":"MUSHROOM","c":["#c8f0c0","#e0383a","#ffffff","#f0e0c0","#2a2a3a","#c8b090","#4aa83a"],"g":"1111111111111111111111222211111111112233222211111112233332232111112223322233321111222222222332111233222222222221123332223322222112222222332222111114444444444111111111455411111111111144441111111111114446111111111111444611111111777774467777117777777777777777"},{"n":"ROCKET","c":["#1a1a4a","#e0383a","#ffffff","#eeeef8","#5ab0ff","#a0a0b8","#ff9a3a","#ffe070"],"g":"1111111211111111311111222111111111111222221113111111144444111111111114444411111111114455544111111111445354411111111144555441111111114444444111111112444444421111112244444442211111224666664221111121166666112111111111777111111113111187811113111111111811111111"},{"n":"FLOWER","c":["#fff0f8","#ff6ab0","#ffa8d8","#ffd23f","#f0a020","#4aa83a","#2a7a2a"],"g":"1111111111111111111111122111111111111123321111111112212332122111112333222233321111233244442321111112244544422111122244454442221112324444444232111222444444422211111224444422111111233322223321111112212332122111111111166111111111166116611661111111777777777111"},{"n":"STAR","c":["#2a2a6a","#aee0ff","#ffd23f","#1e1e2e","#ff8ab0","#f0a020"],"g":"1111111111111111121111133111111111111113311111211111113333111111111111333311111113333333333333311133333333333311111333433433311111113333333311111111353343353111111133333333111111133336633331111113336116333111113361111116331111361121111163111111111111111111"},{"n":"TREE","c":["#aee0ff","#4aa83a","#7ad06a","#e0383a","#2a7a2a","#7a4a2a","#5ab04a"],"g":"1111111111111111111111222111111111112223222111111112233322221111112233322422211111233222222521111222242222255211122222222222521112222222242552111122222222255111111552222255111111111556651111111111111661111111111111166111111111111666666111117777777777777777"},{"n":"BOAT","c":["#9ad8ff","#ffe070","#7a4a2a","#e0383a","#ffffff","#4a2e1e","#3a8ad0","#5ab0ff"],"g":"1122111111111111122221111111111111221113111111111111111344111111111111135441111111111113554411111111111355544111111111135555441111111113555554411111111311111111166666666666661111333333333331111113333333331111778877788777887177777777777777777777777777777777"},{"n":"OWL","c":["#2a2a5a","#fff8c0","#9a6a4a","#ffffff","#1e1e2e","#f0902a","#c8a07a","#ffd23f"],"g":"1111111111111211111311111131221111133111133111111113333333311111113444334443111111345433454311111134446644431111113333633333111111377777773111111337777777331111133777777733111113377777777311111137777777311111111333333311111133338833883333331111111111111111"},{"n":"CUPCAKE","c":["#fff0e0","#e0383a","#ff8ab0","#ffc0d8","#ffd23f","#5ab0ff","#c8844a","#a0643a"],"g":"1111111111111111111111122111111111111112211111111111113333111111111133444331111111133454343311111113444644431111113344444453311111334644444431111133333333333311111787878787811111178787878781111111787878781111111178787878111111111888888111111111111111111111"},{"n":"ROBOT","c":["#e0e8f0","#e0383a","#2a2a3a","#8a9ab0","#ffffff","#5ab0ff","#5a6a80","#ffd23f"],"g":"1111111211111111111111131111111111114444444411111111455445541111111146344634111111114444444411111111433333341111111117777771111111444444444444111744882248844711174444444444447117446666666644711144444444444411111177111177111111117711117711111117771111777111"},{"n":"CACTUS","c":["#ffe0a0","#ff6ab0","#4aa83a","#ffffff","#2a7a2a","#c8844a","#a0643a","#f0c070"],"g":"1111111221111111111111333311111111111134331111111111113333113311113311335311331111331133331135111135113343113311113333333333351111153333353551111111113335111111111111334311111111111133351111111111666666661111111167777776111111111666666111118888888888888888"},{"n":"WHALE","c":["#5ab0ff","#ffffff","#2a5ab0","#1e1e2e","#ff8ab0","#aee0ff","#3a8ad0"],"g":"1111121112111111111111212111111111111112111111111111111111111111111133333331111111333333333331111333333333333313133433333333333313533333333333311366666666633311116666666663311111166666663311111111333333111111111111111111111177777777777777777777777777777777"},{"n":"ICE CREAM","c":["#d8f0ff","#e0383a","#ff8ab0","#fff0c0","#8affc8","#e0a060","#b07a3a"],"g":"1111111121111111111111122111111111111333333111111111333333331111111134333333311111113333333311111111155555511111111155555555111111115455555511111111555555551111111166666666111111111676676111111111176676611111111111667611111111111117611111111111111611111111"},{"n":"BALLOON","c":["#9ad8ff","#e0383a","#ff8a8a","#a02030","#5a5a6a","#ffffff","#ffd23f"],"g":"1111111111111111111112222211111111112222222111111112332222221111111232222222111111122222222411111112222222241111111122222241111111111222441111111111111411111111111111151116611111111151116666111111111511111111111111511771111111111115177111111111111151111111"},{"n":"CASTLE","c":["#aee0ff","#e0383a","#2a2a3a","#a0a0b8","#707088","#ffd23f","#5a3a2a","#5ab04a"],"g":"1112111111121111111221111112211111131111111311111141411111414111114441414144411111444444444441111145444444445111114444444444411111446444444641111144447774444111114447777744411111444777774441111155577777555111888888888888888888888888888888881111111111111111"}];
+const N = 16, CS = 11, GX = 6, GY = 12;
+const DIG = { 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
+let S = PP.load('pixel-paint', { prog: {}, done: {} });
+const save = () => PP.save('pixel-paint', S);
+let state = 'gallery', cur = -1, paint = null, colSel = 1, tool = 'brush', findT = 0, findCell = -1, celebrate = 0, lastBlip = 0, saveT = 0, page = 0;
+function lum(hex) { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
+function pale(hex, k) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, gg = n >> 8 & 255, b = n & 255; const m = (v) => Math.round(v + (255 - v) * k); return 'rgb(' + m(r * .4 + 150) + ',' + m(gg * .4 + 150) + ',' + m(b * .4 + 150) + ')'; }
+function digit(d, x, y, c) { const b = DIG[d]; g.fillStyle = c; for (let i = 0; i < 15; i++) if (b[i] === '1') g.fillRect(x + i % 3, y + Math.floor(i / 3), 1, 1); }
+function openPic(i) { cur = i; const P = PICS[i]; const saved = S.prog[P.n]; paint = saved && saved.length === N * N ? saved.split('').map(Number) : new Array(N * N).fill(0); colSel = 1; tool = 'brush'; celebrate = 0; state = 'paint'; for (let c = 1; c <= P.c.length; c++) if (left(c) > 0) { colSel = c; break; } }
+function left(c) { const P = PICS[cur]; let n = 0; for (let i = 0; i < N * N; i++) if (+P.g[i] === c && paint[i] !== c) n++; return n; }
+function totalLeft() { const P = PICS[cur]; let n = 0; for (let i = 0; i < N * N; i++) if (paint[i] !== +P.g[i]) n++; return n; }
+function persist() { const P = PICS[cur]; S.prog[P.n] = paint.join(''); save(); }
+function setCell(i) { if (paint[i] === colSel) return false; paint[i] = colSel; return true; }
+function fill(i) { const P = PICS[cur], want = +P.g[i]; if (want !== colSel) { setCell(i); return 1; } const st = [i], seen = new Set([i]); let n = 0; while (st.length) { const j = st.pop(); if (setCell(j)) n++; const x = j % N, y = (j / N) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy, k = ny * N + nx; if (nx >= 0 && nx < N && ny >= 0 && ny < N && !seen.has(k) && +P.g[k] === want) { seen.add(k); st.push(k); } }); } return n; }
+function update(dt) { findT -= dt; saveT -= dt;
+  if (state === 'gallery') { for (let i = 0; i < PICS.length; i++) { const x = 10 + (i % 6) * 51, y = 30 + Math.floor(i / 6) * 56; if (PP.tapped(x, y, 46, 50)) { openPic(i); PP.sfx('click'); } } return; }
+  const P = PICS[cur];
+  if (celebrate > 0) { celebrate += dt; if (celebrate > 1 && (PP.ptr.hit || PP.hit('Enter', ' '))) { state = 'gallery'; PP.sfx('click'); } if (Math.random() < .3) PP.burst(GX + Math.random() * N * CS, GY + Math.random() * N * CS, 2, ['#fff', '#ffd23f', '#ff8ad8'], 30, .6, -10); return; }
+  if (PP.hit('Escape') || PP.tapped(250, 2, 66, 14)) { persist(); state = 'gallery'; PP.sfx('click'); return; }
+  P.c.forEach((c, i) => { const x = 196 + (i % 2) * 60, y = 20 + Math.floor(i / 2) * 30; if (PP.tapped(x, y, 56, 26)) { colSel = i + 1; PP.tone({ f: 500 + i * 60, d: .06, w: 'sine' }); } if (PP.hit(String(i + 1))) colSel = i + 1; });
+  if (PP.tapped(196, 174, 38, 20)) { tool = tool === 'brush' ? 'fill' : 'brush'; PP.sfx('click'); } if (PP.hit('f')) tool = tool === 'brush' ? 'fill' : 'brush';
+  if (PP.tapped(238, 174, 38, 20) || PP.hit('h')) { const cand = []; for (let i = 0; i < N * N; i++) if (+P.g[i] === colSel && paint[i] !== colSel) cand.push(i); if (cand.length) { findCell = PP.pick(cand); findT = 2; PP.tone({ f: 900, d: .15, w: 'sine' }); } }
+  if (PP.tapped(280, 174, 36, 20)) { for (let i = 0; i < N * N; i++) if (paint[i] && paint[i] !== +P.g[i]) paint[i] = 0; persist(); PP.sfx('click'); }
+  const p = PP.ptr; if ((p.down || p.hit) && p.x >= GX && p.x < GX + N * CS && p.y >= GY && p.y < GY + N * CS) { const i = Math.floor((p.y - GY) / CS) * N + Math.floor((p.x - GX) / CS); let ch = 0; if (tool === 'fill') { if (p.hit) ch = fill(i); } else ch = setCell(i) ? 1 : 0; if (ch) { if (PP.time - lastBlip > .04) { lastBlip = PP.time; PP.tone({ f: 600 + ((i * 37) % 7) * 70, d: .05, w: 'sine', v: .35 }); } if (+P.g[i] === colSel && left(colSel) === 0) { PP.sfx('coin'); PP.floatText('COLOUR DONE!', GX + N * CS / 2, GY + N * CS / 2, '#fff'); for (let k = 1; k <= P.c.length; k++) if (left(k) > 0) { colSel = k; break; } } saveT = .8; if (totalLeft() === 0) { celebrate = .01; S.done[P.n] = 1; persist(); PP.sfx('win'); } } }
+  if (saveT < 0 && saveT > -1) { persist(); saveT = -2; } }
+function thumb(i, x, y, sz) { const P = PICS[i], c = sz / N, prog = S.prog[P.n], done = S.done[P.n]; for (let j = 0; j < N * N; j++) { const v = +P.g[j], pv = prog ? +prog[j] : 0; g.fillStyle = done || pv === v ? P.c[v - 1] : pale(P.c[v - 1], .55); g.fillRect(x + (j % N) * c, y + Math.floor(j / N) * c, Math.ceil(c), Math.ceil(c)); } }
+function draw() { if (state === 'gallery') return drawGallery(); const P = PICS[cur];
+  g.fillStyle = '#f4ecff'; g.fillRect(0, 0, W, H); PP.text(P.n, GX, 2, { c: '#6a4a8a' }); PP.button('GALLERY', 250, 2, 66, 14, { fill: '#e8d8ff' }); PP.rect(GX - 2, GY - 2, N * CS + 4, N * CS + 4, K);
+  const pulse = .5 + Math.sin(PP.time * 6) * .5;
+  for (let j = 0; j < N * N; j++) { const v = +P.g[j], pv = paint[j], x = GX + (j % N) * CS, y = GY + Math.floor(j / N) * CS; if (pv === v) { g.fillStyle = P.c[v - 1]; g.fillRect(x, y, CS, CS); continue; } if (pv) { g.fillStyle = P.c[pv - 1]; g.fillRect(x, y, CS, CS); g.fillStyle = '#ffffffaa'; g.fillRect(x + 2, y + 2, CS - 4, CS - 4); digit(v, x + 4, y + 3, '#d03a3a'); continue; }
+    const selc = v === colSel && celebrate <= 0; g.fillStyle = selc ? 'rgb(' + Math.round(200 + pulse * 40) + ',' + Math.round(200 + pulse * 40) + ',' + Math.round(220 + pulse * 30) + ')' : pale(P.c[v - 1], .6); g.fillRect(x, y, CS, CS); if (celebrate <= 0) digit(v, x + 4, y + 3, selc ? '#3a2a6a' : '#9a90b0'); }
+  if (celebrate <= 0) { g.fillStyle = '#00000018'; for (let k = 0; k <= N; k++) { g.fillRect(GX + k * CS, GY, 1, N * CS); g.fillRect(GX, GY + k * CS, N * CS, 1); } }
+  if (findT > 0 && findCell >= 0) { const x = GX + (findCell % N) * CS + CS / 2, y = GY + Math.floor(findCell / N) * CS + CS / 2; g.strokeStyle = '#ff3a8a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 6 + (2 - findT) * 8 % 8, 0, 7); g.stroke(); g.lineWidth = 1; }
+  P.c.forEach((c, i) => { const x = 196 + (i % 2) * 60, y = 20 + Math.floor(i / 2) * 30, l = left(i + 1), on = colSel === i + 1; PP.rect(x - 1, y - 1, 58, 28, on ? K : '#c8b8e0'); PP.rect(x, y, 56, 26, '#fff'); PP.rect(x + 2, y + 2, 22, 22, c); if (on) { g.strokeStyle = '#fff'; g.strokeRect(x + 3.5, y + 3.5, 19, 19); } PP.text(String(i + 1), x + 13, y + 9, { a: 'c', c: lum(c) > .6 ? K : '#fff' }); PP.text(l ? String(l) : 'OK', x + 40, y + 9, { a: 'c', c: l ? '#6a4a8a' : '#3a9a4a' }); });
+  PP.button(tool === 'brush' ? 'BRUSH' : 'FILL', 196, 174, 38, 20, { fill: tool === 'fill' ? '#ffd23f' : '#e8d8ff' }); PP.button('FIND', 238, 174, 38, 20, { fill: '#e8d8ff' }); PP.button('FIX', 280, 174, 36, 20, { fill: '#e8d8ff' });
+  const tl = totalLeft(); PP.rect(196, 164, 120, 4, '#d8c8f0'); PP.rect(196, 164, 120 * (1 - tl / (N * N)), 4, '#8a5ad0');
+  PP.drawParts(); if (celebrate > 0) { const a = Math.min(1, celebrate); PP.rect(GX, GY + N * CS / 2 - 14, N * CS, 28, 'rgba(255,255,255,' + a * .85 + ')'); PP.text('BEAUTIFUL!', GX + N * CS / 2, GY + N * CS / 2 - 10, { a: 'c', s: 2, c: '#8a5ad0' }); PP.text('TAP TO RETURN', GX + N * CS / 2, GY + N * CS / 2 + 6, { a: 'c', c: '#6a4a8a' }); } }
+function drawGallery() { g.fillStyle = '#f4ecff'; g.fillRect(0, 0, W, H); PP.text('PIXEL PAINT', 10, 7, { s: 2, c: '#8a5ad0', sh: '#d8c8f0' }); const dn = PICS.filter(p => S.done[p.n]).length; PP.text('GALLERY ' + dn + '/' + PICS.length, 310, 10, { a: 'r', c: '#6a4a8a' });
+  for (let i = 0; i < PICS.length; i++) { const x = 10 + (i % 6) * 51, y = 30 + Math.floor(i / 6) * 56, P = PICS[i]; PP.rect(x - 1, y - 1, 48, 52, S.done[P.n] ? '#ffd23f' : '#c8b8e0'); PP.rect(x, y, 46, 50, '#fff'); thumb(i, x + 7, y + 3, 32); const pr = S.prog[P.n]; let pct = 0; if (pr) { let ok = 0; for (let j = 0; j < N * N; j++) if (+pr[j] === +P.g[j]) ok++; pct = Math.round(ok / (N * N) * 100); } PP.text(S.done[P.n] ? 'DONE' : pct + '%', x + 23, y + 39, { a: 'c', c: S.done[P.n] ? '#3a9a4a' : '#9a90b0' }); }
+  PP.text('PICK A PICTURE TO COLOUR IN', W / 2, 192, { a: 'c', c: '#9a90b0' }); }
+PP.loop(update, draw);
+
+</script>
+</body>
+</html>
