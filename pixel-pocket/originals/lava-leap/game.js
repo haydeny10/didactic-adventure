@@ -51,14 +51,26 @@ function bg() { const t = Math.max(0, Math.min(1, -camY / 4000)); const gr = g.c
   for (let side = 0; side < 2; side++) for (let y = -((Math.floor(-camY * .6) % 24) + 24) % 24 - 24; y < H; y += 24) { const x = side ? R + 6 : 0, w = side ? W - R - 6 : L - 6; PP.rect(x, y, w, 24, side ? '#2a1424' : '#2a1424'); PP.rect(x + (y % 48 ? 6 : 14), y + 4, 18, 9, '#341a2c'); PP.rect(x + (y % 48 ? 30 : 4), y + 14, 22, 8, '#341a2c'); } }
 function render() {
   bg(); if (state === 'menu') return menu();
+  // inside of the tower: stone back wall, torches and lava glow
+  const by = -camY * .8;
+  PP.rect(L, 0, R - L, H, '#24141f');
+  for (let r = Math.floor(by / 10) - 1, y0; (y0 = r * 10 - by) < H; r++) { const off = r % 2 ? 0 : 12;
+    for (let x0 = L - 12 + off; x0 < R; x0 += 24) { const sh = ((x0 * 7 + r * 13) & 7); PP.rect(Math.max(L, x0 + 1), y0 + 1, Math.min(22, R - Math.max(L, x0 + 1)), 8, sh < 2 ? '#2e1a28' : sh < 5 ? '#2a1824' : '#301c2a'); PP.rect(Math.max(L, x0 + 1), y0 + 1, Math.min(22, R - Math.max(L, x0 + 1)), 1, '#3a2433'); } }
+  for (let r = Math.floor(by / 90) - 1, y0; (y0 = r * 90 - by) < H + 30; r++) {   // torches and banners
+    const tx = r % 2 ? L + 22 : R - 26, fl = Math.sin(clock * 14 + r) > .2 ? 1 : 0;
+    const gl = g.createRadialGradient(tx + 2, y0 + 2, 1, tx + 2, y0 + 2, 26); gl.addColorStop(0, 'rgba(255,170,60,.28)'); gl.addColorStop(1, 'rgba(255,170,60,0)'); g.fillStyle = gl; g.fillRect(tx - 26, y0 - 24, 56, 52);
+    PP.rect(tx, y0 + 4, 4, 2, '#6a5a6a'); PP.rect(tx + 1, y0 + 6, 2, 4, '#4a3a4a'); PP.rect(tx, y0 - 1 - fl, 4, 5 + fl, '#ff8a3a'); PP.rect(tx + 1, y0 + 1 - fl, 2, 3, '#ffe08a');
+    const bx = r % 2 ? R - 40 : L + 30, bh = 18; PP.rect(bx - 1, y0 + 20, 14, 2, '#6a5a6a'); PP.rect(bx, y0 + 22, 12, bh, r % 3 ? '#7a2a3a' : '#2a4a7a'); PP.rect(bx, y0 + 22 + bh, 6, 3, r % 3 ? '#7a2a3a' : '#2a4a7a'); PP.rect(bx + 6, y0 + 22 + bh, 6, 2, r % 3 ? '#7a2a3a' : '#2a4a7a'); PP.rect(bx + 4, y0 + 27, 4, 4, '#ffd23f'); }
+  { const ly0 = lava - camY, k = Math.max(0, Math.min(1, 1 - (ly0 - H) / 160)); if (k > 0) { const lg = g.createLinearGradient(0, H - 120, 0, H); lg.addColorStop(0, 'rgba(255,80,20,0)'); lg.addColorStop(1, 'rgba(255,80,20,' + (.35 * k).toFixed(3) + ')'); g.fillStyle = lg; g.fillRect(L, H - 120, R - L, 120); } }
   // tower walls
-  for (let y = -((Math.floor(-camY) % 12) + 12) % 12 - 12; y < H; y += 12) { for (const x0 of [L - 8, R]) { PP.rect(x0, y, 8, 12, '#4a3a4a'); PP.rect(x0, y + (Math.floor((y + camY) / 12) % 2 ? 0 : 6), 8, 1, '#3a2a3a'); PP.rect(x0 + (x0 < L ? 7 : 0), y, 1, 12, '#6a5a6a'); } }
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(L, 0, R - L, H);
+  for (let y = -((Math.floor(-camY) % 12) + 12) % 12 - 12; y < H; y += 12) { for (const x0 of [L - 8, R]) { const odd = Math.floor((y + camY) / 12) % 2; PP.rect(x0, y, 8, 12, '#4a3a4a'); PP.rect(x0, y, 8, 1, '#5e4e5e'); PP.rect(x0 + (odd ? 3 : 5), y, 1, 12, '#3a2a3a'); PP.rect(x0 + (x0 < L ? 7 : 0), y, 1, 12, '#7a6a7a'); PP.rect(x0 + (x0 < L ? 0 : 7), y, 1, 12, '#2a1a2a'); } }
   plats.forEach(q => { if (q.k === 'gone') return; const x = Math.round(q.x), y = Math.round(q.y - camY); if (y < -10 || y > H + 10) return;
     if (q.k === 'ground') { PP.rect(x, y, q.w, 30, '#4a3a4a'); PP.rect(x, y, q.w, 2, '#7a6a7a'); return; }
     const shake = q.k === 'crumble' && q.t > 0 ? (Math.random() - .5) * 2 : 0;
-    PP.rect(x + shake, y + 1, q.w, 6, K); PP.rect(x + shake, y, q.w, 5, q.k === 'crumble' ? '#7a5a4a' : q.k === 'move' ? '#5a6a8a' : '#6a5a6a'); PP.rect(x + shake, y, q.w, 1, q.k === 'move' ? '#8a9aba' : '#9a8a9a');
-    if (q.k === 'stone') for (let i = 6; i < q.w - 4; i += 11) PP.rect(x + i, y + 1, 4, 1, '#5a8a4a');
+    const base = q.k === 'crumble' ? '#7a5a4a' : q.k === 'move' ? '#5a6a8a' : '#6a5a6a', dark = q.k === 'crumble' ? '#5a3a2e' : q.k === 'move' ? '#3e4a66' : '#4a3e4a';
+    PP.rect(x + shake + 2, y + 8, q.w - 2, 2, 'rgba(0,0,0,.35)'); PP.rect(x + shake, y + 1, q.w, 7, K); PP.rect(x + shake, y, q.w, 6, base); PP.rect(x + shake, y + 4, q.w, 2, dark); PP.rect(x + shake, y, q.w, 1, q.k === 'move' ? '#8a9aba' : '#9a8a9a');
+    if (q.k !== 'crumble') for (let i = 10; i < q.w - 2; i += 12) PP.rect(x + shake + i, y + 1, 1, 5, dark);
+    if (q.k === 'stone') for (let i = 4; i < q.w - 4; i += 11) { PP.rect(x + i, y, 5, 1, '#6aa04a'); if ((i + x) % 3 === 0) PP.rect(x + i + 2, y + 6, 1, 2 + (i % 2), '#4a7a3a'); }
     if (q.k === 'crumble') for (let i = 5; i < q.w; i += 9) PP.rect(x + i + shake, y + 1, 1, 4, K);
     if (q.k === 'move') { PP.rect(x + 2, y + 2, 2, 2, '#ffd23f'); PP.rect(x + q.w - 4, y + 2, 2, 2, '#ffd23f'); }
     if (q.k === 'spring') { const c = q.t > 0 ? (q.t -= 1 / 60, 2) : 5; PP.rect(x + q.w / 2 - 6, y - c, 12, c, '#c8c8d8'); PP.rect(x + q.w / 2 - 7, y - c - 2, 14, 2, '#e83a3a'); } });
@@ -68,7 +80,7 @@ function render() {
   // player
   const p = pl, x = Math.round(p.x), y = Math.round(p.y - camY), step = p.on && Math.abs(p.vx) > 10 ? Math.floor(p.anim / 5) % 2 : 0;
   if (state === 'play') { if (p.shield > 0) { g.strokeStyle = 'rgba(90,216,255,.8)'; g.beginPath(); g.arc(x + 4, y + 5, 9, 0, 7); g.stroke(); }
-    PP.rect(x, y + 2, 8, 8, K); PP.rect(x + 1, y + 3, 6, 6, '#ff8a3a'); PP.rect(x + 1, y + 1, 6, 3, '#5a3a2a'); PP.rect(x + (p.face > 0 ? 4 : 2), y + 4, 2, 2, '#fff'); PP.rect(x + (p.face > 0 ? 5 : 2), y + 4, 1, 1, K); PP.rect(x + 1, y + 9, 2, 1 + step, '#3a2a3a'); PP.rect(x + 5, y + 9, 2, 2 - step, '#3a2a3a'); if (p.feather > 0) PP.rect(x + (p.face > 0 ? -1 : 8), y + 3, 2, 4, '#fff'); if (p.wall) PP.rect(p.wall < 0 ? x - 1 : x + 8, y + 5, 1, 4, '#ffd23f'); }
+    PP.rect(x - (p.face > 0 ? 3 : -8), y + 5 + (Math.floor(clock * 10) % 2), 3, 2, '#e83a3a'); PP.rect(x, y + 2, 8, 8, K); PP.rect(x + 1, y + 3, 6, 6, '#ff8a3a'); PP.rect(x + 1, y + 1, 6, 3, '#5a3a2a'); PP.rect(x + (p.face > 0 ? 4 : 2), y + 4, 2, 2, '#fff'); PP.rect(x + (p.face > 0 ? 5 : 2), y + 4, 1, 1, K); PP.rect(x + 1, y + 9, 2, 1 + step, '#3a2a3a'); PP.rect(x + 5, y + 9, 2, 2 - step, '#3a2a3a'); if (p.feather > 0) PP.rect(x + (p.face > 0 ? -1 : 8), y + 3, 2, 4, '#fff'); if (p.wall) PP.rect(p.wall < 0 ? x - 1 : x + 8, y + 5, 1, 4, '#ffd23f'); }
   // lava
   const ly = Math.round(lava - camY); if (ly < H + 10) { g.fillStyle = 'rgba(255,90,30,.18)'; g.fillRect(0, ly - 30, W, 30); g.fillStyle = 'rgba(255,90,30,.18)'; g.fillRect(0, ly - 14, W, 14);
     for (let x0 = 0; x0 < W; x0 += 4) { const wv = Math.sin(clock * 3 + x0 * .15) * 2 + Math.sin(clock * 5 + x0 * .07) * 1.5; PP.rect(x0, ly + wv, 4, H, '#e8501a'); PP.rect(x0, ly + wv, 4, 2, '#ffb84a'); }
@@ -84,6 +96,10 @@ function render() {
 }
 function menu() {
   g.fillStyle = '#e8501a'; for (let x0 = 0; x0 < W; x0 += 4) PP.rect(x0, 170 + Math.sin(clock * 3 + x0 * .15) * 2, 4, 40, '#e8501a'); PP.rect(0, 178, W, 30, '#c83a1a');
+  for (const [px, py, pw] of [[10, 150, 46], [24, 120, 34], [8, 92, 30], [262, 144, 46], [274, 112, 36]]) { PP.rect(px, py + 1, pw, 6, K); PP.rect(px, py, pw, 5, '#6a5a6a'); PP.rect(px, py, pw, 1, '#9a8a9a'); PP.rect(px + 3, py, 5, 1, '#6aa04a'); }
+  { const hx = 288, hy = 102 + Math.round(Math.abs(Math.sin(clock * 3)) * -8); PP.rect(hx - 3, hy + 5, 3, 2, '#e83a3a'); PP.rect(hx, hy + 2, 8, 8, K); PP.rect(hx + 1, hy + 3, 6, 6, '#ff8a3a'); PP.rect(hx + 1, hy + 1, 6, 3, '#5a3a2a'); PP.rect(hx + 4, hy + 4, 2, 2, '#fff'); PP.rect(hx + 5, hy + 4, 1, 1, K); }
+  PP.rect(19, 83, 5, 4, '#2a9ac8'); PP.rect(20, 82, 3, 6, '#5af0ff');
+  for (let i = 0; i < 8; i++) { const ex = (i * 43 + 10) % W, ey = 172 - ((clock * 18 + i * 29) % 110); PP.rect(ex, ey, 1, 2, ey < 100 ? '#ff8a3a' : '#ffd23f'); }
   PP.text('LAVA LEAP', W / 2, 30, { a: 'c', s: 4, c: '#ffb84a', sh: K });
   PP.text(PP.isTouch ? 'ARROWS TO MOVE - JUMP OFF WALLS TO CLIMB' : 'ARROWS MOVE - SPACE JUMPS - JUMP OFF THE WALLS', W / 2, 70, { a: 'c', c: '#e8c8d8' });
   if (PP.button('CLIMB', 120, 90, 80, 24, { fill: '#ff8a3a' }) || PP.hit('Enter', 'Space')) newRun();
