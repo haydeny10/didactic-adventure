@@ -81,12 +81,39 @@ def raw(full, branch, path):
         return ''
 
 
+CLONE_DIR = pathlib.Path(sys.argv[sys.argv.index('--clone') + 1]) if '--clone' in sys.argv else None
+
+
+def local_tree(full):
+    """Shallow-clone a public repository (when the contents API is not available) and list its files."""
+    dst = CLONE_DIR / full.replace('/', '__')
+    if not dst.exists():
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', f'https://github.com/{full}', str(dst)],
+                           capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            return None
+    out = []
+    for f in dst.rglob('*'):
+        if f.is_file() and '.git' not in f.parts:
+            out.append({'path': str(f.relative_to(dst)), 'size': f.stat().st_size, 'type': 'blob'})
+    return dst, out
+
+
 def check(repo):
     full, branch = repo['full_name'], repo['default_branch']
-    tree = gh(f'repos/{full}/git/trees/{branch}', recursive='1')
-    if not tree or 'tree' not in tree:
-        return None
-    files = [t for t in tree['tree'] if t['type'] == 'blob']
+    if CLONE_DIR:
+        if repo.get('size', 0) > 25_000:
+            return None
+        lt = local_tree(full)
+        if not lt:
+            return None
+        base, files = lt
+        globals()['raw'] = lambda _f, _b, path: (base / path).read_text('utf-8', 'replace') if (base / path).exists() else ''
+    else:
+        tree = gh(f'repos/{full}/git/trees/{branch}', recursive='1')
+        if not tree or 'tree' not in tree:
+            return None
+        files = [t for t in tree['tree'] if t['type'] == 'blob']
     paths = [f['path'] for f in files]
     size = sum(f.get('size', 0) for f in files)
     idx = [p for p in paths if p.lower().endswith('index.html') and 'node_modules' not in p]

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Field Day by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#5ab04a">
+<title>Field Day</title>
+<meta name="claude:search" content="Field Day is a pixel-art track and field game. Tap left and right as fast as you can to sprint, leap the hurdles, hit the board for a long jump and launch the javelin at the perfect angle. Race three rivals across four events, win medals and set personal bests on the scoreboard.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Field Day - an original Pixel Pocket game */
+const W = 320, H = 180, PX = 8, LANE0 = 104, LANEH = 14;
+PP.screen(W, H, '#5ab04a');
+const g = PP.x, K = '#000';
+let S = PP.load('field-day', { best: {}, golds: 0, cups: 0 });
+const save = () => PP.save('field-day', S);
+const EV = [
+  { id: 'sprint', n: '100M SPRINT', len: 100, how: ['TAP LEFT AND RIGHT IN TURN TO RUN', 'FASTER TAPS = FASTER FEET'], unit: 's', low: 1 },
+  { id: 'hurdles', n: '110M HURDLES', len: 110, how: ['TAP LEFT AND RIGHT TO RUN', 'PRESS JUMP TO CLEAR EACH HURDLE'], unit: 's', low: 1 },
+  { id: 'long', n: 'LONG JUMP', len: 40, how: ['RUN UP, THEN HOLD JUMP AT THE BOARD', 'LET GO AT A GOOD ANGLE. DONT STEP OVER!'], unit: 'm' },
+  { id: 'jav', n: 'JAVELIN', len: 30, how: ['RUN UP, THEN HOLD THROW BEFORE THE LINE', 'LET GO AT A GOOD ANGLE'], unit: 'm' },
+];
+const RIVALS = [{ n: 'BOLT-ISH BEN', c: '#3a7ae0', sk: .85 }, { n: 'QUICK KIM', c: '#e0c83a', sk: .7 }, { n: 'STEADY SAM', c: '#3ac07a', sk: .55 }];
+let state = 'menu', ei = 0, P, rivals, t, phase, results, medals, last = 0, ang, angT, held, msgT, clock = 0, BOT = null, flags = [], camX = 0, cheer = 0, hurdles;
+for (let i = 0; i < 40; i++) flags.push({ x: i * 26, c: ['#e05a5a', '#5a8ae0', '#ffd23f', '#5ad08a', '#e08a3a'][i % 5] });
+function startChamp() { ei = 0; medals = [0, 0, 0, 0]; results = []; intro(); }
+function intro() { state = 'intro'; PP.sfx('click'); }
+function startEvent() {
+  const e = EV[ei]; state = 'play'; t = -2.2; phase = 'ready'; P = { x: 0, v: 0, y: 0, vy: 0, step: 0, done: 0, foul: 0, res: null, fly: null, hit: 0 }; last = 0; ang = 0; angT = 0; held = 0; msgT = 0; cheer = 0;
+  rivals = RIVALS.map(r => ({ ...r, x: 0, v: 0, y: 0, step: 0, done: 0, res: null, target: rivalResult(e, r.sk), fly: null }));
+  hurdles = e.id === 'hurdles' ? Array.from({ length: 10 }, (_, i) => 13.7 + i * 9.14) : [];
+  PP.parts.length = 0;
+}
+function rivalResult(e, sk) {
+  const r = Math.random() * .25 - .125 + sk;
+  if (e.id === 'sprint') return 14.3 - r * 3.5;
+  if (e.id === 'hurdles') return 16.0 - r * 3.5;
+  if (e.id === 'long') return 4.8 + r * 3.6;
+  return 48 + r * 40;
+}
+function tap(side) {
+  if (phase !== 'go' || P.done || P.fly) return;
+  if (side !== last) { P.v += 1.45 * Math.max(0, 1 - P.v / 13); P.step++; } else P.v += .12;
+  last = side;
+}
+function update(dt) {
+  clock += dt;
+  if (state !== 'play') return;
+  const e = EV[ei];
+  t += dt; if (phase === 'ready' && t >= 0) { phase = 'go'; PP.sfx('shoot'); }
+  if (BOT) BOT(dt);
+  else {
+    if (PP.hit('ArrowLeft', 'KeyA', 'KeyZ')) tap(0);
+    if (PP.hit('ArrowRight', 'KeyD', 'KeyX')) tap(1);
+    if (PP.hit('Space', 'ArrowUp', 'KeyW') && !held) press(); if (held === 'key' && !PP.down('Space', 'ArrowUp', 'KeyW')) release();
+  }
+  if (phase !== 'go') return;
+  // player
+  const planted = held && (e.id === 'long' || e.id === 'jav');
+  if (!P.fly && !P.done) {
+    if (!planted) { P.v = Math.max(0, P.v - (P.v * .25 + .35) * dt); P.x += P.v * dt; }
+    if (P.y > 0 || P.vy) { P.vy -= 30 * dt; P.y += P.vy * dt; if (P.y <= 0) { P.y = 0; P.vy = 0; } }
+    for (const hx of hurdles) if (!P.hit && Math.abs(P.x - hx) < .4 && P.y < .55) { P.hit = hx; P.v *= .5; PP.sfx('hit'); PP.shake(3); }
+    if (P.hit && P.x > P.hit + 1) P.hit = 0;
+    if (e.len > 50 && P.x >= e.len) { P.done = 1; P.res = t; PP.sfx('win'); }
+    if (held && (e.id === 'long' || e.id === 'jav')) { angT += dt; ang = Math.min(75, angT * 60); }
+    if ((e.id === 'long' || e.id === 'jav') && P.x > e.len + 1.2 && !P.res) { P.foul = 1; P.done = 1; P.res = 0; PP.sfx('lose'); PP.floatText('FOUL!', 160, 60, '#ff6a6a'); }
+  }
+  if (P.fly) {
+    const f = P.fly; f.vy -= 9.8 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    if (e.id === 'long') { P.x = f.x; P.y = f.y; }
+    if (f.y <= 0) { f.y = 0; const d = Math.max(0, f.x - e.len); P.res = Math.round(d * 100) / 100; P.fly = null; P.done = 1; P.y = 0; PP.sfx(d > 0 ? 'coin' : 'lose'); PP.burst(160, LANE0 + 6, 12, e.id === 'long' ? ['#e8c87a', '#c8a05a'] : ['#6a4a2a', '#5ab04a'], 40, .6, 60); f.land = d; P.landX = f.x; }
+  }
+  // rivals
+  for (const r of rivals) {
+    if (r.done) continue;
+    if (e.len > 50) { const vt = e.len / (r.target - .9); r.v = Math.min(vt * 1.08, r.v + 4.5 * dt); r.x += r.v * dt; r.step += r.v * dt * 1.1;
+      for (const hx of hurdles) if (Math.abs(r.x - hx) < 1.6) r.y = Math.sin((r.x - hx + 1.6) / 3.2 * 3.14) * .7; else if (!hurdles.some(h => Math.abs(r.x - h) < 1.6)) r.y = 0;
+      if (r.x >= e.len) { r.done = 1; r.res = t; } }
+    else { r.done = 1; r.res = Math.round(r.target * 100) / 100; }
+  }
+  cheer = Math.max(0, cheer - dt);
+  if (P.done && rivals.every(r => r.done) && phase === 'go') { phase = 'over'; finishEvent(); }
+  if (t > 60 && phase === 'go') { P.done = 1; P.res = P.res || (e.low ? 60 : 0); }
+}
+function press() {
+  const e = EV[ei]; if (phase !== 'go' || P.done || P.fly) return;
+  held = BOT ? 'bot' : PP.ptr.down ? 'ptr' : 'key';
+  if (e.id === 'hurdles') { if (P.y === 0) { P.vy = 7.5; PP.sfx('jump'); } held = 0; return; }
+  if (e.id === 'sprint') { held = 0; return; }
+  angT = 0; ang = 0;
+  if (P.x > e.len) { held = 0; P.foul = 1; P.done = 1; P.res = 0; PP.sfx('lose'); PP.floatText('FOUL!', 160, 60, '#ff6a6a'); }
+}
+function release() {
+  const e = EV[ei]; const was = held; held = 0; if (!was || phase !== 'go' || P.done || P.fly || e.len > 50) return;
+  const a = ang * Math.PI / 180;
+  if (e.id === 'long') { const sp = 3 + P.v * .6; P.fly = { x: P.x, y: 0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }; PP.sfx('jump'); }
+  else { const sp = 9 + P.v * 1.95; P.fly = { x: P.x, y: 1.8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp }; PP.sfx('shoot'); }
+  if (P.x > e.len) { P.foul = 1; P.fly = null; P.done = 1; P.res = 0; PP.sfx('lose'); PP.floatText('FOUL!', 160, 60, '#ff6a6a'); }
+}
+function finishEvent() {
+  const e = EV[ei], all = [{ n: 'YOU', res: P.foul ? (e.low ? 99 : 0) : P.res, me: 1 }, ...rivals.map(r => ({ n: r.n, res: r.res }))];
+  all.sort((a, b) => e.low ? a.res - b.res : b.res - a.res);
+  const place = all.findIndex(a => a.me);
+  if (place < 3) medals[place]++;
+  results.push({ e, all, place });
+  if (!P.foul && P.res) { const b = S.best[e.id]; if (b == null || (e.low ? P.res < b : P.res > b)) { S.best[e.id] = P.res; P.pb = 1; } }
+  if (place === 0) S.golds++; save();
+  state = 'result'; PP.sfx(place === 0 ? 'win' : place < 3 ? 'coin' : 'lose');
+}
+function fmt(e, v) { return e.low ? (v >= 59 ? '--' : v.toFixed(2) + 's') : (v ? v.toFixed(2) + 'm' : 'FOUL'); }
+// ---------- drawing ----------
+function runner(x, y, col, step, air, crouch) {
+  const ph = Math.floor(step * 2) % 2, s = air ? 2 : ph;
+  PP.rect(x - 2, y - 15, 5, 5, '#f0c8a0'); PP.rect(x - 2, y - 15, 5, 2, '#3a2a1a');
+  PP.rect(x - 3, y - 10, 6, 6, col); PP.rect(x - 1, y - 8, 2, 2, '#fff');
+  if (s === 0) { PP.rect(x - 4, y - 4, 2, 4, '#f0c8a0'); PP.rect(x + 2, y - 4, 2, 3, '#f0c8a0'); PP.rect(x + 3, y - 2, 2, 2, '#f0c8a0'); PP.rect(x - 5, y - 9, 2, 3, '#f0c8a0'); PP.rect(x + 3, y - 10, 2, 3, '#f0c8a0'); }
+  else if (s === 1) { PP.rect(x + 2, y - 4, 2, 4, '#f0c8a0'); PP.rect(x - 3, y - 4, 2, 3, '#f0c8a0'); PP.rect(x - 5, y - 2, 2, 2, '#f0c8a0'); PP.rect(x + 3, y - 9, 2, 3, '#f0c8a0'); PP.rect(x - 5, y - 10, 2, 3, '#f0c8a0'); }
+  else { PP.rect(x - 5, y - 4, 4, 2, '#f0c8a0'); PP.rect(x + 2, y - 4, 4, 2, '#f0c8a0'); PP.rect(x - 5, y - 11, 2, 3, '#f0c8a0'); PP.rect(x + 3, y - 11, 2, 3, '#f0c8a0'); }
+  PP.rect(x - 3, y - 4, 6, 1, '#fff');
+}
+function stadium() {
+  const e = EV[ei], cx = camX;
+  PP.rect(0, 0, W, 60, '#7ac8f0'); PP.rect(0, 22, W, 40, '#5a5a6a');
+  for (let i = 0; i < 70; i++) { const x = ((i * 9 - cx * .5) % W + W) % W, y = 26 + (i % 4) * 8; PP.rect(x, y, 5, 4, ['#e05a5a', '#5a8ae0', '#ffd23f', '#5ad08a', '#e08aea'][i % 5]); PP.rect(x + 1, y - 3, 3, 3, ['#f0c8a0', '#c89a7a', '#8a6a4a'][i % 3]); if (cheer > 0 && (i + Math.floor(clock * 8)) % 3 === 0) PP.rect(x + 1, y - 6, 3, 2, '#f0c8a0'); }
+  PP.rect(0, 60, W, 6, '#3a3a4a'); for (const f of flags) { const x = ((f.x - cx * .9) % (W + 26) + W + 26) % (W + 26) - 13; PP.rect(x, 60, 22, 6, f.c); }
+  PP.rect(0, 66, W, 22, '#4aa04a');
+  for (let i = 0; i < 12; i++) PP.rect(((i * 40 - cx) % W + W) % W, 70 + (i % 3) * 5, 14, 1, '#5ab85a');
+  PP.rect(0, 88, W, LANEH * 4 + 6, '#c85a3a');
+  for (let l = 0; l <= 4; l++) PP.rect(0, 90 + l * LANEH, W, 1, '#f0e0d0');
+  PP.rect(0, 90 + 4 * LANEH + 4, W, H, '#4aa04a');
+  // distance markers
+  for (let m = 0; m <= e.len + 60; m += 10) { const x = m * PX - cx; if (x < -20 || x > W + 20) continue; PP.rect(x, 90, 1, LANEH * 4, 'rgba(255,255,255,.25)'); PP.text(String(m), x, 82, { a: 'c', c: '#e8f8e0' }); }
+  if (e.len > 50) { const fx = e.len * PX - cx; for (let y = 90; y < 90 + LANEH * 4; y += 2) PP.rect(fx, y, 2, 1, (y / 2) % 2 ? '#fff' : '#1a1a1a'); }
+  if (e.id === 'long') { const bx = e.len * PX - cx; PP.rect(bx - 2, 90 + LANEH * 3, 3, LANEH, '#fff'); PP.rect(bx + 1, 90 + LANEH * 3 - 2, 100 * PX, LANEH + 4, '#e8c87a'); for (let m = 1; m < 12; m++) { PP.rect(bx + m * PX, 90 + LANEH * 3 - 4, 1, 3, '#fff'); if (m % 5 === 0) PP.text(m + 'M', bx + m * PX, 90 + LANEH * 4 + 6, { a: 'c', c: '#fff' }); } }
+  if (e.id === 'jav') { const lx = e.len * PX - cx; PP.rect(lx, 90 + LANEH * 3, 2, LANEH, '#fff'); PP.rect(lx + 2, 66, W * 20, 22, '#58b058'); for (let m = 10; m <= 110; m += 10) { const x = lx + m * PX; PP.rect(x, 66, 1, 22, '#fff'); PP.text(m + 'M', x, 70, { a: 'c', c: '#fff' }); } }
+  for (const hx of hurdles) for (let l = 0; l < 4; l++) { const x = hx * PX - cx, y = 90 + l * LANEH + LANEH - 2; if (x < -10 || x > W + 10) continue; PP.rect(x - 1, y - 9, 1, 9, '#e0e0e0'); PP.rect(x + 3, y - 9, 1, 9, '#e0e0e0'); PP.rect(x - 2, y - 10, 7, 2, (l === 3 && P.hit === hx) ? '#ff8a8a' : '#fff'); PP.rect(x - 2, y - 10, 2, 2, '#e03a3a'); PP.rect(x + 3, y - 10, 2, 2, '#e03a3a'); }
+}
+function render() {
+  if (state === 'menu') return menu();
+  if (state === 'intro') return introScreen();
+  if (state === 'result') return resultScreen();
+  if (state === 'final') return finalScreen();
+  const e = EV[ei];
+  const target = (P.fly && e.id === 'jav' ? P.fly.x : P.x) * PX - 90; camX += (Math.max(0, target) - camX) * Math.min(1, 10 / 60);
+  stadium();
+  rivals.forEach((r, i) => { const x = (e.len > 50 ? r.x : 0) * PX - camX, y = 90 + i * LANEH + LANEH - 1 - r.y * 14; if (e.len > 50) runner(x, y, r.c, r.step, r.y > .05); });
+  const px = P.x * PX - camX, py = 90 + 3 * LANEH + LANEH - 1 - P.y * 14;
+  if (e.id !== 'jav' || !P.fly) runner(px, py, '#e83a3a', P.step, P.y > .05 || !!P.fly);
+  else runner(px, py, '#e83a3a', 0, 0);
+  if (e.id === 'jav') { const f = P.fly; if (f) { const jx = f.x * PX - camX, jy = 90 + 3 * LANEH + LANEH - 12 - f.y * 7 * .5, a = Math.atan2(-f.vy, f.vx); for (let k = -6; k <= 6; k++) PP.rect(jx + Math.cos(a) * k, jy + Math.sin(a) * k, 1, 1, k > 4 ? '#c0c0c8' : '#e8c87a'); }
+    else if (!P.done) { const a = -(held ? ang : 20) * Math.PI / 180; for (let k = -6; k <= 6; k++) PP.rect(px + 2 + Math.cos(a) * k, py - 12 + Math.sin(a) * k, 1, 1, '#e8c87a'); }
+    else if (P.landX) { const jx = P.landX * PX - camX; PP.rect(jx - 4, 90 + 3 * LANEH + LANEH - 8, 1, 8, '#e8c87a'); } }
+  PP.drawParts();
+  // HUD
+  PP.rect(0, 0, W, 13, 'rgba(20,30,50,.85)');
+  PP.text(e.n, 4, 3, { c: '#ffe066' });
+  PP.text(e.low ? Math.max(0, t).toFixed(2) + 's' : (P.res != null && !P.foul ? P.res.toFixed(2) + 'm' : P.fly ? 'GO GO GO!' : P.foul ? 'FOUL' : Math.max(0, e.len - P.x).toFixed(1) + 'm TO GO'), 150, 3, { c: '#fff' });
+  if (PP.button('II', W - 20, 0, 20, 13, { fill: '#2a3a6a' })) { state = 'menu'; return; }
+  // speed meter
+  PP.rect(4, 16, 62, 6, 'rgba(0,0,0,.45)'); PP.rect(5, 17, Math.min(60, P.v / 12 * 60), 4, P.v > 9 ? '#ff6a4a' : '#ffd23f');
+  if (held && (e.id === 'long' || e.id === 'jav')) { PP.box(130, 16, 60, 16, 'rgba(20,30,50,.85)', '#ffe066'); PP.text(Math.round(ang) + ' DEG', 160, 20, { a: 'c', c: ang > 35 && ang < 50 ? '#7ad05a' : '#fff' }); }
+  if (phase === 'ready') PP.text(t < -1.2 ? 'READY...' : 'SET...', 160, 40, { a: 'c', s: 2, c: '#fff', sh: K });
+  else if (t < .6) PP.text('GO!', 160, 40, { a: 'c', s: 2, c: '#7ad05a', sh: K });
+  // buttons
+  if (!P.done) {
+    const b1 = PP.button('L', 4, 150, 44, 26, { fill: last === 0 ? '#3a5a8a' : '#2a6ad8' }), b2 = PP.button('R', 52, 150, 44, 26, { fill: last === 1 ? '#3a5a8a' : '#2a6ad8' });
+    if (b1 && !BOT) tap(0); if (b2 && !BOT) tap(1);
+    if (e.id !== 'sprint') { const lbl = e.id === 'hurdles' ? 'JUMP' : e.id === 'long' ? 'JUMP' : 'THROW', bx = 248, by = 150, inB = PP.inRect(PP.ptr, bx, by, 68, 26);
+      PP.button(lbl, bx, by, 68, 26, { fill: '#e8603a' });
+      if (!BOT) { if (PP.ptr.hit && inB) { press(); if (held) held = 'ptr'; } if (held === 'ptr' && !PP.ptr.down) release(); } }
+  }
+}
+function introScreen() {
+  const e = EV[ei]; camX = 0; P = P || { x: 0, step: 0, y: 0 }; hurdles = []; stadium();
+  runner(140 + Math.sin(clock) * 30, 145, '#e83a3a', clock * 4, 0);
+  PP.box(40, 18, 240, 108, 'rgba(20,30,50,.94)', '#ffe066');
+  PP.text('EVENT ' + (ei + 1) + ' OF 4', 160, 26, { a: 'c', c: '#8ab0e0' });
+  PP.text(e.n, 160, 38, { a: 'c', s: 2, c: '#fff', sh: K });
+  PP.text(e.how[0], 160, 62, { a: 'c', c: '#ffe066' }); PP.text(e.how[1], 160, 74, { a: 'c', c: '#ffe066' });
+  PP.text('KEYS: LEFT/RIGHT TO RUN, SPACE TO ACT', 160, 88, { a: 'c', c: '#8ab0e0' });
+  const b = S.best[e.id]; PP.text('PERSONAL BEST ' + (b != null ? fmt(e, b) : '--'), 160, 100, { a: 'c', c: '#c8e8ff' });
+  if (PP.button('START', 120, 106, 80, 16, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) startEvent();
+}
+function resultScreen() {
+  const r = results[results.length - 1]; stadium();
+  PP.box(40, 16, 240, 148, 'rgba(20,30,50,.95)', '#ffe066');
+  PP.text(r.e.n + ' RESULTS', 160, 24, { a: 'c', c: '#ffe066' });
+  r.all.forEach((a, i) => { const y = 42 + i * 18, mc = ['#ffd23f', '#d0d8e0', '#d88a4a'][i];
+    if (i < 3) { PP.rect(60, y - 2, 10, 10, mc); PP.text(String(i + 1), 65, y, { a: 'c', c: '#1a1a1a' }); } else PP.text(String(i + 1), 65, y, { a: 'c', c: '#8a9aba' });
+    PP.text(a.n, 80, y, { c: a.me ? '#ff8a8a' : '#fff' }); PP.text(fmt(r.e, a.res), 260, y, { a: 'r', c: a.me ? '#ff8a8a' : '#c8e8ff' }); });
+  PP.text(r.place === 0 ? 'GOLD MEDAL!' : r.place === 1 ? 'SILVER MEDAL!' : r.place === 2 ? 'BRONZE MEDAL!' : 'NO MEDAL THIS TIME', 160, 116, { a: 'c', c: r.place < 3 ? '#ffe066' : '#8a9aba' });
+  if (P.pb) PP.text('NEW PERSONAL BEST!', 160, 128, { a: 'c', c: '#7ad05a' });
+  if (PP.button('RETRY', 70, 140, 80, 18, { fill: '#4a5a7a' })) { results.pop(); if (r.place < 3) medals[r.place]--; startEvent(); }
+  if (PP.button(ei < 3 ? 'NEXT EVENT' : 'FINISH', 170, 140, 80, 18, { fill: '#3a9a4a' }) || PP.hit('Enter')) { if (ei < 3) { ei++; intro(); } else { state = 'final'; if (medals[0] >= 3) { S.cups++; save(); } } }
+}
+function finalScreen() {
+  stadium(); PP.box(50, 20, 220, 140, 'rgba(20,30,50,.95)', '#ffe066');
+  PP.text('FIELD DAY OVER', 160, 30, { a: 'c', s: 2, c: '#fff', sh: K });
+  ['GOLD', 'SILVER', 'BRONZE'].forEach((m, i) => { PP.rect(110, 56 + i * 16, 10, 10, ['#ffd23f', '#d0d8e0', '#d88a4a'][i]); PP.text(m + ' x' + medals[i], 128, 58 + i * 16, { c: '#fff' }); });
+  PP.text(medals[0] >= 3 ? 'CHAMPION! YOU WIN THE CUP' : medals[0] + medals[1] + medals[2] >= 3 ? 'GREAT EFFORT!' : 'KEEP TRAINING!', 160, 110, { a: 'c', c: '#ffe066' });
+  PP.text('CUPS WON ' + S.cups + '   GOLDS ' + S.golds, 160, 122, { a: 'c', c: '#c8e8ff' });
+  if (PP.button('AGAIN', 80, 136, 76, 18, { fill: '#3a9a4a' })) startChamp();
+  if (PP.button('MENU', 164, 136, 76, 18, { fill: '#4a5a7a' })) state = 'menu';
+}
+function menu() {
+  ei = 0; camX = clock * 30; hurdles = []; P = { hit: 0 }; stadium();
+  runner(110, 90 + LANEH * 2 - 1, '#e83a3a', clock * 6, 0); runner(150, 90 + LANEH * 3 - 1, '#3a7ae0', clock * 6 + .5, 0); runner(190, 90 + LANEH * 4 - 1, '#e0c83a', clock * 6 + .2, 0);
+  PP.box(70, 16, 180, 40, 'rgba(20,30,50,.9)', '#ffe066');
+  PP.text('FIELD DAY', 160, 22, { a: 'c', s: 2, c: '#fff', sh: '#e83a3a' });
+  PP.text('CUPS ' + S.cups + '   GOLDS ' + S.golds, 160, 42, { a: 'c', c: '#ffe066' });
+  if (PP.button('START', 124, 152, 72, 22, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) startChamp();
+}
+PP.loop(update, render);
+
+</script>
+</body>
+</html>
