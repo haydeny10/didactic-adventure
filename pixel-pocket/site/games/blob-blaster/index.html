@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* store copy: the store's frame blocks browser storage, so keep saves in memory while the page is open */
+(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>
+<!--
+Blob Blaster by Pixel Pocket. An original Pixel Pocket game.
+-->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2a2a3a">
+<title>Blob Blaster</title>
+<meta name="claude:search" content="Blob Blaster is a pixel-art arena shooter against waves of bouncy slime blobs. Move, aim and blast as green, blue, splitting purple and goo-spitting red blobs pour in, then pick a power-up after every wave: rapid fire, spread shots, piercing, bouncing bullets, orbiting orbs and more. Survive fifteen waves and three giant boss blobs.">
+</head>
+<body>
+<script>
+/* Pixel Pocket kit: shared helpers for Pixel Pocket original games. */
+const PP = (() => {
+  const P = {};
+  /* ---------- canvas ---------- */
+  P.W = 320; P.H = 180;
+  P.screen = (w, h, bg) => {
+    P.W = w; P.H = h;
+    document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.style.cssText = 'image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none';
+    document.body.appendChild(c);
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); c.style.width = Math.floor(w * s) + 'px'; c.style.height = Math.floor(h * s) + 'px'; };
+    addEventListener('resize', fit); fit();
+    P.c = c; P.x = c.getContext('2d'); P.x.imageSmoothingEnabled = false;
+    bindPointer(c);
+    return P.x;
+  };
+  /* ---------- font (5x7) ---------- */
+  const G = {
+    A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],
+    F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,15],H:[17,17,17,31,17,17,17],I:[14,4,4,4,4,4,14],J:[7,2,2,2,2,18,12],
+    K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],M:[17,27,21,21,17,17,17],N:[17,17,25,21,19,17,17],O:[14,17,17,17,17,17,14],
+    P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],
+    U:[17,17,17,17,17,17,14],V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,21,10],X:[17,17,10,4,10,17,17],Y:[17,17,10,4,4,4,4],
+    Z:[31,1,2,4,8,16,31],0:[14,17,19,21,25,17,14],1:[4,12,4,4,4,4,14],2:[14,17,1,2,4,8,31],3:[31,2,4,2,1,17,14],
+    4:[2,6,10,18,31,2,2],5:[31,16,30,1,1,17,14],6:[6,8,16,30,17,17,14],7:[31,1,2,4,8,8,8],8:[14,17,17,14,17,17,14],9:[14,17,17,15,1,2,12],
+    ' ':[0,0,0,0,0,0,0],'.':[0,0,0,0,0,12,12],',':[0,0,0,0,12,4,8],'!':[4,4,4,4,4,0,4],'?':[14,17,1,2,4,0,4],':':[0,12,12,0,12,12,0],
+    ';':[0,12,12,0,12,4,8],'-':[0,0,0,31,0,0,0],'+':[0,4,4,31,4,4,0],'/':[1,1,2,4,8,16,16],"'":[4,4,8,0,0,0,0],'"':[10,10,0,0,0,0,0],
+    '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8],'%':[24,25,2,4,8,19,3],'$':[4,15,20,14,5,30,4],'=':[0,0,31,0,31,0,0],'<':[2,4,8,16,8,4,2],
+    '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
+    '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
+    '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
+  };
+  const fc = {};
+  const glyphs = (color) => {
+    if (fc[color]) return fc[color];
+    const keys = Object.keys(G), cv = document.createElement('canvas'); cv.width = keys.length * 6; cv.height = 7;
+    const g = cv.getContext('2d'); g.fillStyle = color; const map = {};
+    keys.forEach((k, i) => { map[k] = i * 6; G[k].forEach((row, y) => { for (let x = 0; x < 5; x++) if (row & (16 >> x)) g.fillRect(i * 6 + x, y, 1, 1); }); });
+    return fc[color] = { cv, map };
+  };
+  P.tw = (s, sc = 1) => (String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length * 6 - 1) * sc;
+  /* text(str, x, y, {c:color, s:scale, a:'l'|'c'|'r', sh:shadow color}) */
+  P.text = (s, x, y, o = {}) => {
+    s = String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); const sc = o.s || 1, x0 = o.a === 'c' ? x - P.tw(s, sc) / 2 : o.a === 'r' ? x - P.tw(s, sc) : x;
+    if (o.sh) P.text(s, x0 + sc, y + sc, { c: o.sh, s: sc });
+    const f = glyphs(o.c || '#fff'), g = P.x;
+    for (let i = 0; i < s.length; i++) { const p = f.map[s[i]]; if (p === undefined) continue; g.drawImage(f.cv, p, 0, 5, 7, Math.round(x0 + i * 6 * sc), Math.round(y), 5 * sc, 7 * sc); }
+  };
+  /* wrap text to width (pixels at scale 1) */
+  P.wrap = (s, w, sc = 1) => { const out = []; let line = ''; for (const word of String(s).split(' ')) { const t = line ? line + ' ' + word : word; if (P.tw(t, sc) > w && line) { out.push(line); line = word; } else line = t; } if (line) out.push(line); return out; };
+  /* ---------- sprites ---------- */
+  P.sprite = (rows, pal, sc = 1) => {
+    const h = rows.length, w = Math.max(...rows.map(r => r.length)), cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const g = cv.getContext('2d');
+    rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = pal[r[x]]; if (col) { g.fillStyle = col; g.fillRect(x * sc, y * sc, sc, sc); } } });
+    return cv;
+  };
+  P.flip = (cv) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.translate(cv.width, 0); g.scale(-1, 1); g.drawImage(cv, 0, 0); return f; };
+  P.tint = (cv, color) => { const f = document.createElement('canvas'); f.width = cv.width; f.height = cv.height; const g = f.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, f.width, f.height); return f; };
+  /* ---------- sound ---------- */
+  let ac = null, master = null; P.muted = false;
+  try { P.muted = localStorage.getItem('pp-muted') === '1'; } catch (e) {}
+  const audio = () => { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); } catch (e) { ac = null; } } if (ac && ac.state === 'suspended') ac.resume(); return ac; };
+  P.toggleMute = () => { P.muted = !P.muted; try { localStorage.setItem('pp-muted', P.muted ? '1' : '0'); } catch (e) {} };
+  /* tone({f:start Hz, e:end Hz, d:seconds, w:wave, v:volume, n:noise 0-1, at:delay}) */
+  P.tone = (o) => {
+    if (P.muted || !audio()) return; const t = ac.currentTime + (o.at || 0), d = o.d || .1, v = o.v || .3;
+    const gn = ac.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); gn.gain.exponentialRampToValueAtTime(.001, t + d); gn.connect(master);
+    if (o.n) {
+      const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(); s.buffer = b; const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(o.f || 2000, t); if (o.e) fl.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      s.connect(fl); fl.connect(gn); s.start(t); s.stop(t + d);
+    } else {
+      const os = ac.createOscillator(); os.type = o.w || 'square'; os.frequency.setValueAtTime(o.f || 440, t); if (o.e) os.frequency.exponentialRampToValueAtTime(o.e, t + d);
+      os.connect(gn); os.start(t); os.stop(t + d);
+    }
+  };
+  const SFX = {
+    coin: () => { P.tone({ f: 988, d: .06, v: .2 }); P.tone({ f: 1319, d: .18, v: .2, at: .06 }); },
+    click: () => P.tone({ f: 600, e: 300, d: .05, v: .15, w: 'triangle' }),
+    jump: () => P.tone({ f: 300, e: 700, d: .15, v: .2 }),
+    hit: () => { P.tone({ f: 200, e: 60, d: .15, v: .3, w: 'sawtooth' }); P.tone({ n: 1, f: 3000, e: 300, d: .12, v: .2 }); },
+    boom: () => P.tone({ n: 1, f: 1500, e: 60, d: .5, v: .5 }),
+    power: () => [523, 659, 784, 1047].forEach((f, i) => P.tone({ f, d: .1, v: .15, at: i * .06 })),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => P.tone({ f, d: .15, v: .18, at: i * .1, w: 'triangle' })),
+    lose: () => [392, 330, 262, 196].forEach((f, i) => P.tone({ f, d: .2, v: .18, at: i * .14, w: 'triangle' })),
+    shoot: () => P.tone({ f: 900, e: 200, d: .08, v: .12 }),
+    pop: () => P.tone({ f: 400, e: 900, d: .07, v: .15, w: 'sine' }),
+    tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
+    engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
+  };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  /* ---------- input ---------- */
+  const held = {}, hits = {}, ups = {}; P.keysHeld = held;
+  addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { held[e.code] = 0; ups[e.code] = 1; });
+  addEventListener('blur', () => { for (const k in held) held[k] = 0; });
+  const norm = c => c === ' ' ? 'Space' : c === 'Shift' ? 'ShiftLeft' : /^[a-z]$/i.test(c) ? 'Key' + c.toUpperCase() : /^[0-9]$/.test(c) ? 'Digit' + c : c;
+  const isOn = (m, v, c) => { const n = norm(c); return m[n] || m[c] || (c === 'Shift' && m.ShiftRight) || v[c] || v[n]; };
+  P.down = (...k) => k.some(c => isOn(held, vheld, c));
+  P.hit = (...k) => k.some(c => isOn(hits, vhits, c));
+  P.released = (...k) => k.some(c => isOn(ups, {}, c));
+  const L = ['ArrowLeft', 'KeyA'], R = ['ArrowRight', 'KeyD'], U = ['ArrowUp', 'KeyW'], D = ['ArrowDown', 'KeyS'];
+  P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
+  P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
+  P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
+  P.isTouch = false;
+  const pts = {};
+  const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
+  function bindPointer(c) {
+    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
+    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
+    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  P.taps = []; /* every pointer press this frame (multi-touch) */
+  P.pointers = () => Object.values(pts);
+  P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
+  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
+  let vbtn = [], vheld = {}, vhits = {};
+  P.vbuttons = (list) => { vbtn = list || []; };
+  const updV = () => {
+    const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
+    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    vheld = now;
+  };
+  P.drawV = () => {
+    if (!P.isTouch) return; const g = P.x;
+    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+  };
+  /* ---------- drawing helpers ---------- */
+  P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  P.rrect = (x, y, w, h) => { const g = P.x; x = Math.round(x); y = Math.round(y); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); };
+  P.box = (x, y, w, h, fill, border, light) => { P.x.fillStyle = border || '#000'; P.rrect(x, y, w, h); P.x.fillStyle = fill; P.rrect(x + 1, y + 1, w - 2, h - 2); if (light) { P.rect(x + 2, y + 1, w - 4, 1, light); } };
+  /* button: draws and returns true when tapped this frame */
+  P.button = (label, x, y, w, h, o = {}) => {
+    const over = P.inRect(P.ptr, x, y, w, h) && !P.ptr.touch, press = P.ptr.down && P.inRect(P.ptr, x, y, w, h), dis = o.disabled;
+    const fill = dis ? (o.off || '#666') : press ? (o.dark || '#c47a00') : over ? (o.hover || '#ffd75e') : (o.fill || '#ffc22b');
+    const yy = press && !dis ? y + 1 : y;
+    if (!press || dis) P.box(x, y + 1, w, h, o.shade || '#000', o.shade || '#000');
+    P.box(x, yy, w, h, fill, o.border || '#000', dis ? null : (o.light || 'rgba(255,255,255,.45)'));
+    const lines = String(label).split('\n'), sc = o.s || 1;
+    lines.forEach((l, i) => P.text(l, x + w / 2, yy + h / 2 - (lines.length * 9 * sc) / 2 + 1 + i * 9 * sc, { a: 'c', c: dis ? '#aaa' : (o.color || '#2a1a00'), s: sc }));
+    const t = P.tapped(x, y, w, h) && !dis; if (t) P.sfx('click'); return t;
+  };
+  /* ---------- particles & shake ---------- */
+  P.parts = [];
+  P.burst = (x, y, n, cols, sp = 60, life = .6, grav = 120) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random()); P.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * .3, t: life * (.5 + Math.random() * .5), c: cols[i % cols.length], g: grav, sz: Math.random() < .3 ? 2 : 1 }); } };
+  P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
+  const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } P.parts = P.parts.filter(p => p.t > 0); };
+  P.drawParts = () => { for (const p of P.parts) { if (p.txt) P.text(p.txt, p.x, p.y, { a: 'c', c: p.c, sh: '#000' }); else P.rect(p.x, p.y, p.sz, p.sz, p.c); } };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  /* ---------- loop ---------- */
+  P.time = 0;
+  P.loop = (update, draw) => {
+    let last = performance.now();
+    const f = (now) => {
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
+      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
+      draw(); g.restore();
+      for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  };
+  /* ---------- save ---------- */
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
+  /* ---------- maths ---------- */
+  P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+  P.ri = (a, b) => Math.floor(P.rnd(a, b + 1));
+  P.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  P.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  P.lerp = (a, b, t) => a + (b - a) * t;
+  P.dist = (a, b, c, d) => Math.hypot(c - a, d - b);
+  P.shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const U2 = ['', 'K', 'M', 'B', 'T', 'QA', 'QI', 'SX', 'SP', 'OC', 'NO', 'DC'];
+  P.fmt = (n) => { if (n < 10 && n % 1 && n > 0) return (Math.floor(n * 10) / 10).toString(); n = Math.floor(n); if (n < 1000) return String(n); let i = 0; while (n >= 1000 && i < U2.length - 1) { n /= 1000; i++; } return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + U2[i]; };
+  P.fmtTime = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + String(r).padStart(2, '0'); };
+  return P;
+})();
+
+/* Blob Blaster - an original Pixel Pocket arena shooter */
+const W = 320, H = 200, AX = 12, AY = 22, AW = 296, AH = 172;
+PP.screen(W, H, '#2a2a3a');
+const g = PP.x, K = '#14141e';
+const PILLARS = [[70, 60, 16, 16], [234, 60, 16, 16], [70, 140, 16, 16], [234, 140, 16, 16], [150, 98, 20, 12]];
+const TYPES = {
+  green: { hp: 3, sp: 30, r: 6, c: ['#6ad85a', '#3a9a3a'], pts: 10 },
+  blue: { hp: 2, sp: 56, r: 5, c: ['#5ab0ff', '#2a6ad0'], pts: 15 },
+  purple: { hp: 5, sp: 26, r: 7, c: ['#c07ae8', '#7a3aa8'], pts: 20 },
+  mini: { hp: 1, sp: 52, r: 4, c: ['#d8a0f0', '#9a5ac8'], pts: 5 },
+  red: { hp: 4, sp: 24, r: 6, c: ['#ff6a5a', '#b02a2a'], pts: 25 },
+  boss: { hp: 60, sp: 18, r: 16, c: ['#ffd23f', '#c89a20'], pts: 500 }
+};
+const UPS = [
+  { k: 'rapid', n: 'RAPID FIRE', d: 'SHOOT 25% FASTER', c: '#ffd23f' }, { k: 'power', n: 'POWER SHOT', d: '+1 DAMAGE', c: '#ff6a5a' },
+  { k: 'spread', n: 'SPREAD', d: '+1 BULLET IN A FAN', c: '#5ab0ff', max: 4 }, { k: 'swift', n: 'SWIFT BOOTS', d: 'MOVE 15% FASTER', c: '#5af0c0', max: 4 },
+  { k: 'heart', n: 'BIG HEART', d: '+1 MAX HEART + HEAL', c: '#ff8aa8' }, { k: 'pierce', n: 'PIERCE', d: 'BULLETS GO THROUGH +1', c: '#e0e0f0', max: 3 },
+  { k: 'bounce', n: 'RICOCHET', d: 'BULLETS BOUNCE OFF WALLS', c: '#c8a0ff', max: 3 }, { k: 'orb', n: 'ORBIT ORB', d: 'A SPINNING ORB GUARDS YOU', c: '#8af07a', max: 4 }
+];
+let S = PP.load('blob-blaster', { best: 0, wave: 0 });
+const save = () => PP.save('blob-blaster', S);
+let state = 'menu', me, foes, bul, goo, splats, wave, toSpawn, spawnT, score, clock = 0, choice = [], pick = null, msg = '', msgT = 0, joy = null, waveT = 0, ai = null, kills = 0;
+function newRun() { me = { x: 160, y: 108, hp: 5, max: 5, inv: 0, fire: 0, rate: .24, dmg: 1, spread: 0, sp: 82, pierce: 0, bounce: 0, orbs: 0, aim: 0, face: 1, ups: {} }; foes = []; bul = []; goo = []; splats = []; wave = 0; score = 0; kills = 0; nextWave(); state = 'play'; }
+function nextWave() { wave++; const boss = wave % 5 === 0; toSpawn = []; const n = 7 + wave * 3;
+  const pool = ['green', 'green', 'blue']; if (wave >= 3) pool.push('purple'); if (wave >= 4) pool.push('red'); if (wave >= 7) pool.push('blue', 'purple', 'red');
+  for (let i = 0; i < (boss ? Math.floor(n / 2) : n); i++) toSpawn.push(PP.pick(pool)); if (boss) toSpawn.splice(2, 0, 'boss');
+  spawnT = 1.2; waveT = 0; msg = boss ? 'WAVE ' + wave + ' - BOSS BLOB!' : 'WAVE ' + wave; msgT = 2; }
+function spawn(type) { const side = Math.floor(Math.random() * 4), T = TYPES[type]; let x, y; if (side === 0) { x = AX + 10 + Math.random() * (AW - 20); y = AY + 4; } else if (side === 1) { x = AX + 10 + Math.random() * (AW - 20); y = AY + AH - 4; } else if (side === 2) { x = AX + 4; y = AY + 10 + Math.random() * (AH - 20); } else { x = AX + AW - 4; y = AY + 10 + Math.random() * (AH - 20); }
+  const hpMul = 1 + (wave - 1) * .14, bossN = Math.floor(wave / 5); foes.push({ type, x, y, vx: 0, vy: 0, hp: Math.ceil((type === 'boss' ? 40 + 50 * bossN : T.hp) * (type === 'boss' ? 1 : hpMul)), r: T.r, sp: T.sp * (1 + wave * .035), t: Math.random() * 6, shot: 1 + Math.random() * 2, kb: 0, hit: 0, maxhp: 0 });
+  foes[foes.length - 1].maxhp = foes[foes.length - 1].hp; }
+function solid(x, y, r) { if (x < AX + r || x > AX + AW - r || y < AY + r || y > AY + AH - r) return true; for (const [px, py, pw, ph] of PILLARS) if (x > px - r && x < px + pw + r && y > py - r && y < py + ph + r) return true; return false; }
+function pushOut(o, r) { o.x = Math.max(AX + r, Math.min(AX + AW - r, o.x)); o.y = Math.max(AY + r, Math.min(AY + AH - r, o.y));
+  for (const [px, py, pw, ph] of PILLARS) { const cx = Math.max(px, Math.min(px + pw, o.x)), cy = Math.max(py, Math.min(py + ph, o.y)), dx = o.x - cx, dy = o.y - cy, d = Math.hypot(dx, dy); if (d < r) { if (d === 0) { o.y = py - r; continue; } o.x = cx + dx / d * r; o.y = cy + dy / d * r; } } }
+function hurt(d) { if (me.inv > 0) return; me.hp -= d; me.inv = 1.1; PP.sfx('hit'); PP.shake(4); PP.burst(me.x, me.y, 10, ['#ff6a5a', '#fff'], 60, .4, 0); if (me.hp <= 0) { state = 'over'; if (score > S.best) S.best = score; if (wave > S.wave) S.wave = wave; save(); PP.sfx('lose'); } }
+function kill(f) { f.dead = true; kills++; score += TYPES[f.type].pts; splats.push({ x: f.x, y: f.y, r: f.r + 2, c: TYPES[f.type].c[1], t: 8 }); PP.burst(f.x, f.y, f.type === 'boss' ? 40 : 10, TYPES[f.type].c, 70, .5, 0); PP.sfx(f.type === 'boss' ? 'boom' : 'pop');
+  if (f.type === 'purple') for (let i = 0; i < 2; i++) { foes.push({ type: 'mini', x: f.x + (i ? 4 : -4), y: f.y, vx: (i ? 60 : -60), vy: 0, hp: 1, r: 4, sp: TYPES.mini.sp, t: 0, shot: 9, kb: .2, hit: 0, maxhp: 1 }); }
+  if (Math.random() < .05 && me.hp < me.max) splats.push({ x: f.x, y: f.y, heart: 1, t: 8 }); }
+function offer() { const av = UPS.filter(u => !u.max || (me.ups[u.k] || 0) < u.max); choice = PP.shuffle(av.slice()).slice(0, 3); state = 'up'; }
+function applyUp(u) { me.ups[u.k] = (me.ups[u.k] || 0) + 1; if (u.k === 'rapid') me.rate *= .78; if (u.k === 'power') me.dmg++; if (u.k === 'spread') me.spread++; if (u.k === 'swift') me.sp *= 1.15; if (u.k === 'heart') { me.max++; me.hp = me.max; } if (u.k === 'pierce') me.pierce++; if (u.k === 'bounce') me.bounce++; if (u.k === 'orb') me.orbs++; PP.sfx('power'); state = 'play'; nextWave(); }
+function nearest() { let b = null, bd = 1e9; for (const f of foes) { const d = Math.hypot(f.x - me.x, f.y - me.y); if (d < bd) { bd = d; b = f; } } return b; }
+function update(dt) {
+  clock += dt; if (msgT > 0) msgT -= dt;
+  if (state !== 'play') return;
+  waveT += dt;
+  // input
+  let mx = 0, my = 0, ax = null;
+  if (ai) { const c = ai(dt); mx = c.mx; my = c.my; ax = c.aim; }
+  else {
+    mx = (PP.down('KeyD', 'ArrowRight') ? 1 : 0) - (PP.down('KeyA', 'ArrowLeft') ? 1 : 0); my = (PP.down('KeyS', 'ArrowDown') ? 1 : 0) - (PP.down('KeyW', 'ArrowUp') ? 1 : 0);
+    const p = PP.ptr;
+    if (PP.isTouch) { if (p.down) { if (!joy) joy = { x: p.x, y: p.y }; const dx = p.x - joy.x, dy = p.y - joy.y, d = Math.hypot(dx, dy); if (d > 3) { mx = dx / Math.max(d, 18); my = dy / Math.max(d, 18); } } else joy = null; const n = nearest(); if (n) ax = Math.atan2(n.y - me.y, n.x - me.x); }
+    else if (p.x || p.y) ax = Math.atan2(p.y - me.y, p.x - me.x);
+  }
+  const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+  me.x += mx * me.sp * dt; me.y += my * me.sp * dt; pushOut(me, 5); if (mx) me.face = mx > 0 ? 1 : -1;
+  if (me.inv > 0) me.inv -= dt;
+  if (ax != null) me.aim = ax;
+  me.fire -= dt; if (me.fire <= 0 && ax != null && foes.length) { me.fire = me.rate; const n = 1 + me.spread; for (let i = 0; i < n; i++) { const a = me.aim + (i - (n - 1) / 2) * .16; bul.push({ x: me.x + Math.cos(a) * 7, y: me.y + Math.sin(a) * 7, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, pierce: me.pierce, bounce: me.bounce, hitSet: new Set(), life: 1.2 }); } PP.sfx('shoot'); }
+  // spawning
+  spawnT -= dt; if (toSpawn.length && spawnT <= 0) { spawn(toSpawn.shift()); spawnT = Math.max(.25, .9 - wave * .04); }
+  // bullets
+  bul.forEach(b => { b.life -= dt; let nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+    if (solid(nx, ny, 1)) { if (b.bounce > 0) { b.bounce--; if (solid(nx, b.y, 1)) b.vx = -b.vx; if (solid(b.x, ny, 1)) b.vy = -b.vy; nx = b.x + b.vx * dt; ny = b.y + b.vy * dt; } else { b.dead = true; PP.burst(b.x, b.y, 3, ['#ffd23f'], 30, .2, 0); return; } }
+    b.x = nx; b.y = ny; if (b.life <= 0) b.dead = true;
+    for (const f of foes) { if (f.dead || b.hitSet.has(f)) continue; if (Math.hypot(f.x - b.x, f.y - b.y) < f.r + 2) { f.hp -= me.dmg; f.hit = .08; const k = f.type === 'boss' ? 20 : 90; f.vx += b.vx / 230 * k; f.vy += b.vy / 230 * k; b.hitSet.add(f); if (f.hp <= 0) kill(f); else PP.sfx('tick'); if (b.pierce-- <= 0) { b.dead = true; break; } } } });
+  bul = bul.filter(b => !b.dead);
+  // orbit orbs
+  for (let i = 0; i < me.orbs; i++) { const a = clock * 3 + i * Math.PI * 2 / me.orbs, ox = me.x + Math.cos(a) * 18, oy = me.y + Math.sin(a) * 18; for (const f of foes) if (!f.dead && Math.hypot(f.x - ox, f.y - oy) < f.r + 3) { f.orbT = (f.orbT || 0) - dt; if (f.orbT <= 0) { f.orbT = .3; f.hp -= 1; f.hit = .08; if (f.hp <= 0) kill(f); } } }
+  // blobs
+  foes.forEach(f => { if (f.dead) return; f.t += dt; if (f.hit > 0) f.hit -= dt;
+    const dx = me.x - f.x, dy = me.y - f.y, d = Math.hypot(dx, dy) || 1; let tx = dx / d, ty = dy / d;
+    if (f.type === 'red' && d < 80) { tx = -tx * .6; ty = -ty * .6; }
+    const hop = .6 + .4 * Math.abs(Math.sin(f.t * 5)); f.vx += (tx * f.sp * hop - f.vx) * Math.min(1, dt * 4); f.vy += (ty * f.sp * hop - f.vy) * Math.min(1, dt * 4);
+    f.x += f.vx * dt; f.y += f.vy * dt; pushOut(f, f.r);
+    if (f.type === 'red' || f.type === 'boss') { f.shot -= dt; if (f.shot <= 0) { if (f.type === 'red') { f.shot = Math.max(1.3, 2.4 - wave * .07); const a = Math.atan2(dy, dx); goo.push({ x: f.x, y: f.y, vx: Math.cos(a) * 75, vy: Math.sin(a) * 75 }); } else { f.shot = 2.6; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + f.t; goo.push({ x: f.x, y: f.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 }); } if (Math.random() < .5) for (let i = 0; i < 2; i++) foes.push({ type: 'mini', x: f.x, y: f.y, vx: (Math.random() - .5) * 120, vy: (Math.random() - .5) * 120, hp: 1, r: 4, sp: 52, t: 0, shot: 9, kb: 0, hit: 0, maxhp: 1 }); } PP.sfx('pop'); } }
+    if (d < f.r + 5) hurt(f.type === 'boss' ? 2 : 1); });
+  // blobs push apart a little
+  for (let i = 0; i < foes.length; i++) for (let j = i + 1; j < foes.length; j++) { const a = foes[i], b = foes[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r; if (d > 0 && d < m) { const p = (m - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; } }
+  foes = foes.filter(f => !f.dead);
+  goo.forEach(o => { o.x += o.vx * dt; o.y += o.vy * dt; if (solid(o.x, o.y, 1)) o.dead = true; if (Math.hypot(o.x - me.x, o.y - me.y) < 6) { o.dead = true; hurt(1); } }); goo = goo.filter(o => !o.dead);
+  splats.forEach(s => { s.t -= dt; if (s.heart && Math.hypot(s.x - me.x, s.y - me.y) < 8) { s.t = 0; me.hp = Math.min(me.max, me.hp + 1); PP.sfx('coin'); PP.floatText('+♥', s.x, s.y - 6, '#ff8aa8'); } }); splats = splats.filter(s => s.t > 0);
+  if (state === 'play' && !toSpawn.length && !foes.length && waveT > 1) { if (wave >= 15) { state = 'won'; if (score > S.best) S.best = score; S.wave = 15; save(); PP.sfx('win'); } else { score += 50 * wave; offer(); } }
+}
+// ---------- drawing ----------
+function floor(np) { g.fillStyle = K; g.fillRect(0, 0, W, H); for (let y = 0; y < AH; y += 12) for (let x = 0; x < AW; x += 12) PP.rect(AX + x, AY + y, 12, 12, (x + y) / 12 % 2 ? '#3a3a52' : '#34344a');
+  PP.rect(AX - 4, AY - 4, AW + 8, 4, '#5a5a7a'); PP.rect(AX - 4, AY + AH, AW + 8, 4, '#5a5a7a'); PP.rect(AX - 4, AY, 4, AH, '#5a5a7a'); PP.rect(AX + AW, AY, 4, AH, '#5a5a7a');
+  if (!np) PILLARS.forEach(([x, y, w, h]) => { PP.rect(x, y + 3, w, h, '#1e1e2a'); PP.rect(x, y, w, h, '#6a6a8a'); PP.rect(x, y, w, 2, '#8a8aaa'); PP.rect(x + 2, y + 4, 3, 3, '#5a5a78'); }); }
+function blob(f) { const T = TYPES[f.type], sq = 1 + Math.sin(f.t * 10) * .12, rx = f.r * sq, ry = f.r / sq * .85, y = f.y + f.r * .15;
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(f.x, f.y + f.r * .8, f.r, f.r * .35, 0, 0, 7); g.fill();
+  g.fillStyle = K; g.beginPath(); g.ellipse(f.x, y, rx + 1, ry + 1, 0, 0, 7); g.fill(); g.fillStyle = f.hit > 0 ? '#fff' : T.c[1]; g.beginPath(); g.ellipse(f.x, y, rx, ry, 0, 0, 7); g.fill();
+  if (f.hit <= 0) { g.fillStyle = T.c[0]; g.beginPath(); g.ellipse(f.x - rx * .15, y - ry * .2, rx * .75, ry * .65, 0, 0, 7); g.fill(); PP.rect(f.x - rx * .5, y - ry * .55, Math.max(1, f.r / 4), Math.max(1, f.r / 4), '#fff'); }
+  const ex = Math.sign((me ? me.x : 160) - f.x) * Math.min(1, f.r / 6), es = Math.max(1, Math.round(f.r / 4)); PP.rect(f.x - f.r * .4 + ex, y - es, es, es + 1, K); PP.rect(f.x + f.r * .25 + ex, y - es, es, es + 1, K);
+  if (f.type === 'red') PP.rect(f.x - 2, y + f.r * .35, 4, 1, K);
+  if (f.type === 'boss') { PP.rect(f.x - 8, f.y - f.r - 8, 16, 2, '#3a3a3a'); PP.rect(f.x - 8, f.y - f.r - 8, 16 * f.hp / f.maxhp, 2, '#ff5a5a'); PP.rect(f.x - 5, f.y - f.r - 4, 10, 3, '#ffd23f'); PP.rect(f.x - 5, f.y - f.r - 6, 2, 2, '#ffd23f'); PP.rect(f.x - 1, f.y - f.r - 7, 2, 3, '#ffd23f'); PP.rect(f.x + 3, f.y - f.r - 6, 2, 2, '#ffd23f'); } }
+function hero() { if (me.inv > 0 && Math.floor(clock * 14) % 2) return; const x = Math.round(me.x), y = Math.round(me.y);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 5, 5, 2, 0, 0, 7); g.fill();
+  PP.rect(x - 4, y - 5, 8, 9, K); PP.rect(x - 3, y - 4, 6, 7, '#e8e8f0'); PP.rect(x - 3, y - 4, 6, 3, '#5af0ff'); PP.rect(x - 2, y - 3, 1, 1, '#fff'); PP.rect(x - 3, y + 3, 2, 2, '#5a5a7a'); PP.rect(x + 1, y + 3, 2, 2, '#5a5a7a');
+  g.save(); g.translate(x, y); g.rotate(me.aim); PP.rect(2, -1, 7, 3, K); PP.rect(3, 0, 6, 1, '#ffd23f'); g.restore();
+  for (let i = 0; i < me.orbs; i++) { const a = clock * 3 + i * Math.PI * 2 / me.orbs; PP.rect(me.x + Math.cos(a) * 18 - 2, me.y + Math.sin(a) * 18 - 2, 4, 4, '#8af07a'); PP.rect(me.x + Math.cos(a) * 18 - 1, me.y + Math.sin(a) * 18 - 1, 2, 2, '#fff'); } }
+function render() {
+  floor(state === 'menu');
+  if (state === 'menu') return menu();
+  splats.forEach(s => { if (s.heart) { PP.text('♥', s.x - 2, s.y - 3 + Math.sin(clock * 5) * 1, { c: '#ff8aa8' }); return; } g.globalAlpha = Math.min(.5, s.t / 4); g.fillStyle = s.c; g.beginPath(); g.ellipse(s.x, s.y + 3, s.r, s.r * .5, 0, 0, 7); g.fill(); g.globalAlpha = 1; });
+  [...foes].sort((a, b) => a.y - b.y).forEach(blob); hero();
+  bul.forEach(b => { PP.rect(b.x - 1.5, b.y - 1.5, 3, 3, '#ffd23f'); PP.rect(b.x - .5, b.y - .5, 1, 1, '#fff'); });
+  goo.forEach(o => { PP.rect(o.x - 2, o.y - 2, 4, 4, '#2a6a1a'); PP.rect(o.x - 1.5, o.y - 1.5, 3, 3, '#8af05a'); });
+  PP.drawParts();
+  for (let i = 0; i < me.max; i++) PP.text('♥', 4 + i * 8, 6, { c: i < me.hp ? '#ff5a6a' : '#4a4a5a' });
+  PP.text('WAVE ' + wave + '/15', W / 2, 6, { a: 'c', c: '#ffd23f' }); PP.text(String(score), W - 4, 6, { a: 'r', c: '#fff' });
+  if (joy && PP.ptr.down) { g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(joy.x, joy.y, 16, 0, 7); g.stroke(); PP.rect(PP.ptr.x - 3, PP.ptr.y - 3, 6, 6, 'rgba(255,255,255,.4)'); }
+  if (msgT > 0 && state === 'play') PP.text(msg, W / 2, 44, { a: 'c', s: 2, c: '#fff', sh: K });
+  if (state === 'up') { g.fillStyle = 'rgba(10,10,20,.8)'; g.fillRect(0, 0, W, H); PP.text('WAVE ' + wave + ' CLEARED!', W / 2, 24, { a: 'c', s: 2, c: '#5af07a', sh: K }); PP.text('PICK A POWER-UP', W / 2, 46, { a: 'c', c: '#c8c8e8' });
+    choice.forEach((u, i) => { const x = 14 + i * 100; PP.box(x, 62, 92, 90, '#24243a', u.c); PP.text(u.n, x + 46, 72, { a: 'c', c: u.c }); PP.wrap(u.d, 84).forEach((l, k) => PP.text(l, x + 46, 92 + k * 10, { a: 'c', c: '#e8e8f0' })); PP.text('LV ' + ((me.ups[u.k] || 0) + 1), x + 46, 124, { a: 'c', c: '#8a8aaa' });
+      if (PP.button('TAKE', x + 16, 132, 60, 16, { fill: u.c })) applyUp(u); }); }
+  if (state === 'over' || state === 'won') { g.fillStyle = 'rgba(10,10,20,.8)'; g.fillRect(0, 0, W, H); PP.text(state === 'won' ? 'ARENA CLEARED!' : 'BLOBBED!', W / 2, 50, { a: 'c', s: 2, c: state === 'won' ? '#5af07a' : '#ff6a5a', sh: K });
+    PP.text('WAVE ' + wave + '   SCORE ' + score, W / 2, 80, { a: 'c', c: '#fff' }); PP.text('BEST ' + S.best + '   BEST WAVE ' + S.wave, W / 2, 94, { a: 'c', c: '#ffd23f' });
+    if (PP.button('AGAIN', 80, 116, 76, 20, { fill: '#5af07a' })) newRun(); if (PP.button('MENU', 164, 116, 76, 20)) state = 'menu'; }
+}
+function menu() {
+  [['green', 60, 150], ['blue', 100, 160], ['purple', 220, 150], ['red', 260, 160], ['mini', 130, 172], ['mini', 192, 174]].forEach(([t, x, y], i) => blob({ type: t, x, y: y + Math.sin(clock * 3 + i) * 2, r: TYPES[t].r + 2, t: clock + i, hit: 0 }));
+  blob({ type: 'boss', x: 160, y: 156, r: 16, t: clock, hit: 0, hp: 1, maxhp: 1 });
+  PP.text('BLOB BLASTER', W / 2, 30, { a: 'c', s: 3, c: '#8af05a', sh: K });
+  PP.text(PP.isTouch ? 'DRAG TO MOVE - AUTO AIM AND FIRE' : 'WASD TO MOVE - AIM WITH THE MOUSE', W / 2, 60, { a: 'c', c: '#c8c8e8' });
+  if (PP.button('PLAY', 120, 76, 80, 24, { fill: '#8af05a' }) || PP.hit('Enter', 'Space')) newRun();
+  PP.text('BEST ' + S.best + '   BEST WAVE ' + S.wave, W / 2, 110, { a: 'c', c: '#ffd23f' });
+}
+PP.loop(update, render);
+
+</script>
+</body>
+</html>
