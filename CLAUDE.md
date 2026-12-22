@@ -96,6 +96,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Robot Rumble: 4 arenas with hazards, 12 rivals, stars, flamer, drill, spider legs, spiked armour, power-ups.
   - Cave Flyer: rock textures and scenery per zone, headlamp, icicles, geysers, swinging lamps, close-call bonus.
   - Whisker Survivors: 3 maps, 3 cats, 7 weapons with evolutions, charging bosses, chests, stars.
+  - Bubble Pop Blast: rebuilt tall for phones, 48 levels, 4 worlds, 4 bosses, eggs, special bubbles, coins, bird book, daily board, endless Bubble Storm.
 - **Balloon Kaboom** is the owner's premier game: it keeps the big spot at the top of the home page (`STAR` in `site/index.html`).
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
