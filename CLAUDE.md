@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (431 games, about 230 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (451 games, about 250 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -72,6 +72,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
 - `EDU.sim(world, level)` plays a level with right answers and returns the stars. Check facts, spelling and that only one answer is right.
 - They have their own store tag, `Learning` (first tag), menu category and `/learning-games/` page.
+
+- 20 more are trivia games using `originals/trivia.js` on top (`"uses": ["learn.js","trivia.js"]`), each with its own way to play. `TV.start({worlds:[{n,sub,scene,d}], pick, render})`; `d` is one `QUESTION|RIGHT|WRONG|WRONG|WRONG` per line. They carry the `Trivia` tag and have a `/trivia-games/` page.
 
 ## Walk-around tycoon games
 - 10 tycoon games use `originals/tycoon.js` (`"uses": ["learn.js","tycoon.js"]`): 3 places, 9 stars, workers, upgrades, rush hour.

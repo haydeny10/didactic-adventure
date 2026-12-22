@@ -1,0 +1,25 @@
+/* Pixel Pocket trivia kit, on top of learn.js. A game calls TV.start({ ...EDU options, worlds:[{ n, sub, scene, d }] }).
+   d is one question per line: 'QUESTION|RIGHT ANSWER|WRONG|WRONG|WRONG'. TV.q is the current question: { Q, opts, v (index of the right one), id }.
+   TV.hit(i, x, y) answers with option i. A game with other data gives its own make(lv) and uses TV.next(lv) to choose an entry. */
+const TV = (() => {
+  const T = {}, K = EDU.K, COL = T.COL = ['#ff9ab4', '#8ad4ff', '#ffd75e', '#a4e88a']; let C; T.q = {};
+  T.sc = { park: { sky: ['#5ec4ff', '#e4f9ff'], cloud: '#ffffff', sun: '#fff2a0', far: '#8ad47a', gnd: '#6abc58', deco: ['tree', 'flower'] }, dusk: { sky: ['#5a3a8a', '#ffb08a'], sun: '#fff0c0', far: '#5a3a70', gnd: '#6a4a78', deco: ['pine', 'rock'] }, night: { sky: ['#0c1034', '#3c3a86'], stars: 1, sun: '#fff6d8', moon: 1, far: '#262a5c', gnd: '#34447a', deco: ['pine', 'rock'] }, beach: { sky: ['#3ab8f0', '#dcfaff'], sun: '#fff4a8', cloud: '#ffffff', gnd: '#f4d890', deco: ['palm', 'rock'] }, desert: { sky: ['#ff9c5a', '#ffeab8'], sun: '#fffbe0', peak: '#d88a58', gnd: '#e4b468', deco: ['cactus', 'rock'] }, snow: { sky: ['#7ab8e8', '#f4fbff'], cloud: '#ffffff', peak: '#8aa4c4', cap: '#ffffff', gnd: '#eaf4ff', deco: ['pine', 'rock'], snow: 1 }, city: { sky: ['#4a5ac0', '#ffc8a8'], city: '#3a3a70', gnd: '#5a5a78' }, jungle: { sky: ['#3aa078', '#d8f8b8'], far: '#3a8a58', mid: '#2c7448', gnd: '#3c7a40', leaf: '#2c8a48', deco: ['palm', 'tree'] }, cave: { sky: ['#1c1430', '#4a3468'], gnd: '#3a2850', deco: ['crystal', 'rock'], stone: '#5a4878' }, space: { sky: ['#04061c', '#2a1c5c'], stars: 1, gnd: '#4a4478', deco: ['rock', 'crystal'] } };
+  T.scene = (k, o) => ({ ...T.sc[k], ...o });
+  /* a whole little character: animal head on a body with a shirt */
+  T.buddy = (k, s = '#3a9ad8') => EDU.art('tb-' + k + s, 60, 66, c => { const b = EDU.AN[k].c, oe = EDU.oe; oe(c, 23, 62, 5, 2, '#4a3a4a'); oe(c, 37, 62, 5, 2, '#4a3a4a'); oe(c, 17, 48, 3, 6, b); oe(c, 43, 48, 3, 6, b); oe(c, 30, 51, 11, 10, s); EDU.el(c, 27, 48, 6, 4, '#ffffff30'); c.drawImage(EDU.animal(k), 6, -2); });
+  /* choose what to ask: big tests mix in earlier worlds */
+  T.next = lv => { const w = lv.boss && lv.w && EDU.asked % 3 === 0 ? EDU.ri(0, lv.w - 1) : lv.w, L = C.data[w], id = EDU.next(L.map((_, i) => w + '-' + i)); return [id, L[+id.split('-')[1]], w]; };
+  T.ask = lv => { const [id, s, w] = T.next(lv), p = s.split('|'), m = C.max || 4, n = m < 4 ? lv.i < 1 ? 2 : 3 : lv.i < 1 ? 3 : 4, opts = EDU.opts(p[1], p.slice(2), n); T.q = { id, w, Q: p[0], opts, v: opts.indexOf(p[1]), tell: p[1] + ' - ' + p[0], t: 0 }; if (C.asked) C.asked(T.q, lv); };
+  T.hit = (i, x, y, o = {}) => { const q = T.q; if (EDU.busy() || EDU.tried.has(i) || q.got) return 0; if (i === q.v) { q.got = 1; EDU.ok(x, y, q.id, { wait: 1.2, ...o }); return 1; } EDU.mark(i); EDU.no(x, y, q.id, q.tell); return -1; };
+  /* text in a box: the biggest size that fits, centred both ways */
+  T.text = (s, x, y, w, h, o = {}) => { let z = o.max || 2, l; for (; ; z -= .5) { l = PP.wrap(String(s), w, z); if (z <= 1 || l.length * 9.5 * z <= h + 2 * z && l.every(t => PP.tw(t, z) <= w)) break; } const lh = 9.5 * z, y0 = y + (h - (l.length * lh - 2.5 * z)) / 2; l.forEach((t, i) => { const g = EDU.g(), tw = PP.tw(t, z); if (tw > w) { g.save(); g.translate(x, y0 + i * lh); g.scale(w / tw, 1); PP.text(t, 0, 0, { a: 'c', s: z, c: o.c || K }); g.restore(); } else PP.text(t, x, y0 + i * lh, { a: 'c', s: z, c: o.c || K, sh: o.sh }); }); };
+  T.head = (s, h = 50, f = '#fff8e4') => { EDU.panel(8, 22, 224, h, f); T.text(s, 120, 26, 212, h - 8); };
+  T.fill = (i, f) => T.q.got && i === T.q.v ? '#7af08a' : EDU.tried.has(i) ? '#8a8a98' : f || COL[i % 4];
+  /* option i on a sign centred on x, y; true when tapped */
+  T.sign = (i, x, y, w, h, o = {}) => { const hot = PP.inRect(PP.ptr, x - w / 2, y - h / 2, w, h) && !PP.ptr.touch && !EDU.busy(); PP.rect(x - w / 2 + 2, y - h / 2 + 3, w, h, '#00000050'); PP.box(x - w / 2, y - h / 2, w, h, hot && !EDU.tried.has(i) ? '#ffffff' : T.fill(i, o.f), K, '#ffffff70'); T.text(T.q.opts[i], x, y - h / 2 + 2, w - 8, h - 4, { max: o.max || 2, c: EDU.tried.has(i) ? '#4a4a58' : K }); return !EDU.busy() && (PP.tapped(x - w / 2 - 2, y - h / 2 - 2, w + 4, h + 4) || PP.hit('Digit' + (i + 1))); };
+  T.lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+  /* notes on the results page get two lines: shorten long ones on a whole word */
+  const no = EDU.no, brief = t => { if (!t || PP.wrap(t, 200).length < 3) return t; const w = t.split(' '); while (w.length > 3 && PP.wrap(w.join(' ') + '...', 200).length > 2) w.pop(); return w.join(' ') + '...'; }; EDU.no = (x, y, id, t) => no(x, y, id, brief(t));
+  T.start = cfg => { C = T.cfg = cfg; C.data = cfg.worlds.map(w => typeof w.d === 'string' ? w.d.split('\n').map(s => s.trim()).filter(Boolean) : w.d); EDU.start({ per: 4, sayY: 76, make: T.ask, auto() { cfg.pick(T.q.v); }, skills: cfg.worlds.map((w, i) => ({ n: w.sub, ids: new RegExp('^' + i + '-') })), rounds: (w, i, b) => b ? 10 : 7 + Math.min(1, i), ...cfg }); };
+  return T;
+})();
