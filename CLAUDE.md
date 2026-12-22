@@ -1,0 +1,96 @@
+# Pixel Pocket – notes for Claude
+
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (400 games, about 200 of them our own originals).
+The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
+
+## Hosting and deploy
+- A Git-connected Cloudflare Worker ("pixelpocket-sit"). `wrangler.jsonc` serves `./pixel-pocket/site`.
+- Pushing to branch `claude/hello-qryvxm` deploys it live in about 90–150 s.
+- Commit on the session's own `claude/...` branch, push it, then also push `HEAD:claude/hello-qryvxm` (the owner allows this).
+- Before each commit, run `git checkout -- pixel-pocket/tools/__pycache__`.
+- Check it's live afterwards: wait about 170 s, then `curl https://pixelpocketgames.com/<id>/?v=N` (expect 200), or grep the game file at `/games/<id>/`.
+- No pull requests unless asked. No subagents unless asked. Never put model names in commits.
+
+## Hard rules (owner's standing instructions)
+- **Rainbow Reef** (`/rainbow-reef`) must NOT go in the store until the owner says it's finished.
+- **Huecorn** (a PewPlay game) stays in the store, but never add more PewPlay games.
+- Never put the owner's real name or email on anything published.
+  - Own games are credited "by Pixel Pocket".
+  - The public contact is hello@pixelpocketgames.com.
+- Don't contact game developers on the owner's behalf.
+- Third-party games:
+  - Read or scan every file before publishing.
+  - Strip or reject outside code, analytics, ads, tracking, monetization, crypto, clones, trademarks and unclear or non-commercial licences.
+  - No outside ads or tracking inside games. The owner will add their own site ads later.
+- Content must be family-friendly and high quality. Pixel art is good; basic-looking games are not.
+- Don't recreate specific existing games, and don't reference real games, brands or people.
+  - Avoid trademark names such as Sokoban, Picross, Skee-Ball, Wordle and Timberman.
+- Before building a new game, check its **name, id AND game type** against the store, to avoid duplicates and near-duplicates.
+- Never ask for a Cloudflare API token (the owner declined). I can't sign up for or pay for services.
+- Call artifacts "updated" or "created", not "published".
+
+## Making an original game
+- Each game lives in `pixel-pocket/originals/<id>/`:
+  - `meta.json` holds `{title, bg, uses, desc}`.
+  - `game.js` holds the game code.
+- Shared kit: `originals/kit.js` (idle games also use `idle.js`). It provides:
+  - drawing, text and boxes: `PP.screen`, `PP.x`, `PP.text`, `PP.rect`, `PP.box`, `PP.button`;
+  - input: `PP.ptr`, `PP.down`, `PP.hit`, `PP.tapped`, touch buttons (`PP.vbuttons`, `PP.drawV`, `PP.isTouch`);
+  - sound: `PP.sfx`, `PP.tone`;
+  - effects: `PP.burst`, `PP.floatText`, `PP.shake`;
+  - saving: `PP.load`, `PP.save`;
+  - the main loop: `PP.loop(update, draw)`;
+  - the card helpers `CARDS`.
+- Music:
+  - `PP.playSong(song)` plays a looping 16-step tune.
+  - `PP.genSong(seed, calm)` makes a tune automatically.
+  - Every original calls one of these at the top of `update`.
+  - Hand-written songs use the format `{sc:[midi scale], m:['16-char bars, digits index sc, . = rest'], b:[bass root per bar], w, st, tr, v, drums}`.
+- Build: `cd pixel-pocket/originals && python3 ../tools/build_originals.py <ids>`. This writes `site/games/<id>/index.html` with the kit inlined.
+- Kit font gotchas:
+  - No ':' or ',' and no °, ✓, ↺, ↻. '←' works.
+  - Its 'S' looks like '5', so write "TIME 42", not "42S".
+  - Glyphs are 6 px wide and about 7 px tall.
+- Never name a JS function `draw(...)` and never declare a global named `top`.
+- `setTimeout` doesn't fire in synchronous test sims, so use in-game timers instead.
+- Quality bar:
+  - several levels or stages with stars;
+  - a bot or solver run to check difficulty;
+  - screenshots checked for overlapping or cut-off text;
+  - juice: particles, shake, flashes;
+  - a title screen.
+
+## Testing helpers (`pixel-pocket/tools/dev/`)
+- `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
+  - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
+  - It prints page errors and any outside network requests (`ext`).
+- `node pixel-pocket/tools/dev/home.js` checks the home page loads (port 8771).
+- Covers: put a 960×600 screenshot at `$SHOTS/rc_<id>-0.png`, add the id to the dict `C` in `tools/dev/c_race.py`, then run `SHOTS=/tmp/pp-shots python3 pixel-pocket/tools/dev/c_race.py <ids>`.
+
+## Adding games to the store
+1. Write a batch file: `[{id,name,tags[2],tl[10],kw,alt,text,how,pick:0,kb:0}]`.
+   - `kw` is a SHORT kind phrase (e.g. "Car Parking"), because it goes into page titles.
+   - Tags must use "Cards", not "Card".
+   - Set `kb:1` only for games with no touch controls.
+2. Run `python3 pixel-pocket/tools/dev/add2.py batch.json`.
+3. Run `cd pixel-pocket/tools && python3 build_thumbs.py && python3 build_pages.py`. This builds the WebP thumbnail sheets, the game pages, the collection pages and the sitemap.
+- Store tags in use: Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
+- Collection ("hub") pages are defined in `HUBS` in `tools/build_pages.py`.
+
+## Status and ideas (Dec 2026)
+- Upgraded so far:
+  - Tank Treads: 36 arenas, 3 worlds, Iron King bosses, music.
+  - Sky Pirates: themed skies and weather, boss banners.
+  - Pixel Parkour: three times of day.
+  - Little Knight: torch lighting.
+  - Hand-written music for Whisker Survivors, Robot Rumble and Cave Flyer.
+- Next upgrade candidates: Robot Rumble, Cave Flyer and Whisker Survivors visuals. Also any popular original that still looks basic.
+- Growth ideas not done yet:
+  - a daily challenge with streaks;
+  - how-to guide pages;
+  - a social clip pack;
+  - itch.io listings (the owner posts them).
+- Waiting on the owner:
+  - Search Console: resubmit the sitemap and "Validate fix";
+  - Cloudflare "Always Use HTTPS";
+  - Email Routing.
