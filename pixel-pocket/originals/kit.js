@@ -132,9 +132,11 @@ const PP = (() => {
     addEventListener('contextmenu', e => { if (e.target === c || P.isTouch) e.preventDefault(); });
   }
   /* a soft ring under a finger that is outside the game picture */
-  const rings = {}; const ring = (e, start, stop) => { let r = rings[e.pointerId]; if (stop) { if (r) { r.a.remove(); r.b.remove(); delete rings[e.pointerId]; } return; }
+  const rings = {}; const ring = (e, start, stop) => { let r = rings[e.pointerId]; const S = P.stick, inPad = start && S && Math.hypot(e.clientX - S.cx, e.clientY - S.cy) < S.r * 1.25; if (stop) { if (r && r.pad && gdKnob) gdKnob.style.opacity = 1; if (r && r.btn) r.btn.style.filter = ''; if (r) { r.a.remove(); r.b.remove(); delete rings[e.pointerId]; } return; }
+    if (start && gdBtn && !inPad) { const q = gdBtn.getBoundingClientRect(); if (e.clientX > q.left - 20 && e.clientX < q.right + 20 && e.clientY > q.top - 20 && e.clientY < q.bottom + 20) { gdBtn.style.filter = 'brightness(1.5)'; rings[e.pointerId] = { a: document.createElement('i'), b: document.createElement('i'), btn: gdBtn }; return; } }
     if (start) { const mk = (z, css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;pointer-events:none;border-radius:50%;width:' + z + 'px;height:' + z + 'px;margin:-' + z / 2 + 'px 0 0 -' + z / 2 + 'px;' + css; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; document.body.appendChild(d); return d; }; r = rings[e.pointerId] = { a: mk(84, 'border:3px solid rgba(255,255,255,.28);box-sizing:border-box'), b: mk(40, 'background:rgba(255,255,255,.3)') }; }
-    if (r) { r.b.style.left = e.clientX + 'px'; r.b.style.top = e.clientY + 'px'; } };
+    if (r && inPad) { r.pad = S; r.a.style.display = 'none'; if (gdKnob) gdKnob.style.opacity = 0; }
+    if (r) { let x = e.clientX, y = e.clientY; if (r.pad) { const dx = x - r.pad.cx, dy = y - r.pad.cy, k = Math.min(1, r.pad.r * .7 / (Math.hypot(dx, dy) || 1)); x = r.pad.cx + dx * k; y = r.pad.cy + dy * k; } r.b.style.left = x + 'px'; r.b.style.top = y + 'px'; } };
   P.taps = []; /* every pointer press this frame (multi-touch) */
   P.pointers = () => Object.values(pts).filter(p => !p.dk);
   P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
@@ -169,18 +171,21 @@ const PP = (() => {
         const z = Math.max(1, Math.min(w < 8 ? 5 : 3, Math.floor((b.WW - gp - 10) / w * 2) / 2)); cv.style.cssText = 'image-rendering:pixelated;width:' + w * z + 'px;height:' + cv.height * z + 'px'; d.appendChild(cv); deckEl.appendChild(d); } deckEl.L = deck; }
     if (deckEl && deckEl.L) for (const b of deckEl.L) { const on = keysOf(b).some(k => vheld[k]); if (b.el && b.on !== on) { b.on = on; b.el.style.background = on ? 'rgba(255,255,255,.55)' : 'rgba(16,20,36,.5)'; } }
   };
-  /* Guides in the empty space. P.guide(left, right) each frame while playing: two labelled sticks (the game reads P.taps / P.pointers() with .out).
+  /* Guides in the empty space. P.guide(stick, button) each frame while playing: a direction pad and a round button (the game reads P.taps / P.pointers() with .out;
+     P.stick is the pad's centre in game coordinates, so a press on its up arrow means up).
      Other P.wide games get a short note until the space is used once. */
-  let hinted = false, gd = null, gdEl = null, gdKey = ''; P.guide = (l, r) => { gd = [l, r]; };
+  P.stick = null; let gdKnob = null, gdBtn = null, hinted = false, gd = null, gdEl = null, gdKey = ''; P.guide = (l, r) => { gd = [l, r]; };
   const pxText = (lines, z) => { const cv = document.createElement('canvas'), w = Math.max(...lines.map(l => P.tw(l))); cv.width = w; cv.height = lines.length * 10 - 3; const keep = P.x; P.x = cv.getContext('2d'); lines.forEach((l, i) => P.text(l, w / 2, i * 10, { a: 'c', c: '#fff' })); P.x = keep; cv.style.cssText = 'image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000a);width:' + w * z + 'px;height:' + cv.height * z + 'px'; return cv; };
   const showGuide = () => {
     const r = P.c.getBoundingClientRect(), up = r.top, dn = innerHeight - r.bottom, g2 = gd; gd = null; const note = !g2 && P.wide && !hinted;
-    const key = !P.isTouch || !(g2 || note) ? '' : [g2, note, deck.length > 0, up | 0, dn | 0, innerWidth].join('|'); if (key === gdKey) return; gdKey = key;
+    const key = !P.isTouch || !(g2 || note) ? '' : [g2, note, deck.length > 0, up | 0, dn | 0, innerWidth].join('|'); if (key === gdKey) return; gdKey = key; P.stick = null; gdKnob = gdBtn = null;
     if (!gdEl) { gdEl = document.createElement('div'); gdEl.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.appendChild(gdEl); } gdEl.textContent = ''; if (!key) return;
-    const put = (x, y, w, h, css, kid) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:' + (x - w / 2) + 'px;top:' + (y - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' + css; if (kid) d.appendChild(kid); gdEl.appendChild(d); };
-    if (g2 && dn >= 84) g2.forEach((l, i) => { const z = Math.min(120, dn - 44), x = innerWidth * (i ? .75 : .25), y = r.bottom + (dn - 22) / 2; put(x, y, z, z, 'border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(16,20,36,.35)'); put(x, y, z * .42, z * .42, 'border-radius:50%;background:rgba(255,255,255,.4)'); put(x, y + z / 2 + 12, innerWidth / 2, 16, '', pxText([l], 1.5)); });
+    const put = (x, y, w, h, css, kid) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:' + (x - w / 2) + 'px;top:' + (y - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' + css; if (kid) d.appendChild(kid); gdEl.appendChild(d); return d; };
+    if (g2 && dn >= 84) { const z = Math.min(140, dn - 20, innerWidth * .42), x = innerWidth * .25, bx = innerWidth * .75, y = r.bottom + dn / 2, bz = Math.min(z, 116), sc = P.W / r.width; P.stick = { cx: x, cy: y, r: z / 2, x: (x - r.left) * sc, y: (y - r.top) * sc, gr: z / 2 * sc };
+      put(x, y, z, z, 'border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,20,36,.5)'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(a => put(x + a[1] * z * .36, y + a[2] * z * .36, 24, 24, '', pxText([a[0]], 2.5))); gdKnob = put(x, y, 40, 40, 'border-radius:50%;background:rgba(255,255,255,.4)');
+      gdBtn = put(bx, y, bz, bz, 'border-radius:50%;border:3px solid rgba(255,255,255,.7);background:#d8402e;box-shadow:0 5px 0 #7a1e14', pxText([g2[1]], 3)); }
     if (note && dn >= 60 && !deck.length) put(innerWidth / 2, r.bottom + dn / 2, innerWidth, 40, 'opacity:.75', pxText(['WHILE PLAYING', 'TOUCH HERE TOO'], 2));
-    if (up >= 60) put(innerWidth / 2, up / 2, innerWidth, 40, 'opacity:.6', pxText(g2 ? ['STICKS WORK', 'UP HERE TOO'] : ['WHILE PLAYING', 'TOUCH HERE TOO'], g2 ? 1.5 : 2));
+    if (up >= 60) put(innerWidth / 2, up / 2, innerWidth, 40, 'opacity:.6', pxText(g2 ? ['LEFT SIDE ' + g2[0] + ' - RIGHT SIDE ' + g2[1], 'WORKS UP HERE TOO'] : ['WHILE PLAYING', 'TOUCH HERE TOO'], g2 ? 1.5 : 2));
   };
   P.drawV = () => {
     if (!P.isTouch) return; const g = P.x; deck = layDeck(); deckUsed = true; if (deck.length) return;
