@@ -80,6 +80,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `TY.start({items, nodes, pads, maps, ...})` sets one up; copy a small game such as `ice-pop-island` to begin.
 - `TY.sim(map, seconds)` lets a bot play and returns what it built. Every place should be fully built in about 15 minutes.
 
+## Art upgrades
+- To make an older game look nicer without changing how it plays, use `originals/art.js` (`"uses": ["learn.js","art.js"]`): `ART.start` gives a 3x finer picture, `EDU.art` + `ART.put` draw sprites, `ART.bg` caches a background. Leave the update and physics code alone and only replace the drawing.
+
 ## Testing helpers (`pixel-pocket/tools/dev/`)
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
@@ -110,6 +113,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Cave Flyer: rock textures and scenery per zone, headlamp, icicles, geysers, swinging lamps, close-call bonus.
   - Whisker Survivors: 3 maps, 3 cats, 7 weapons with evolutions, charging bosses, chests, stars.
   - Bubble Pop Blast: rebuilt tall for phones, 48 levels, 4 worlds, 4 bosses, eggs, special bubbles, coins, bird book, daily board, endless Bubble Storm.
+  - Gnome Guard, Mini Golf Quest, Hoop Shot: new art only (same rules and physics), using `originals/art.js`.
 - **Balloon Kaboom** is the owner's premier game: it keeps the big spot at the top of the home page (`STAR` in `site/index.html`).
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
