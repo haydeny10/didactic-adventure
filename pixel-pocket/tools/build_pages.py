@@ -64,6 +64,13 @@ h1{font-size:34px;line-height:1.15}
 .go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;border:0;cursor:pointer;
   background:var(--acc);color:var(--ink);font:700 28px Fredoka,sans-serif;padding:14px 40px;border-radius:999px;box-shadow:0 6px 0 #D9A21E}
 .go:hover{transform:translate(-50%,-52%)}
+.fsbar{display:none}
+.stage.full{position:fixed;inset:0;z-index:99;width:auto;max-height:none;aspect-ratio:auto;height:100vh;height:100dvh;border-radius:0;box-shadow:none;display:flex;flex-direction:column;background:#26324A;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.stage.full iframe{position:static;flex:1;height:auto;min-height:0}
+.stage.full .fsbar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:42px;padding:0 8px 0 14px;color:#fff;font-weight:800;font-size:15px}
+.fsbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsbar button{flex:none;border:0;cursor:pointer;background:var(--acc);color:var(--ink);font:800 15px Nunito,sans-serif;padding:5px 16px;border-radius:999px}
+@media (orientation:landscape) and (max-height:500px){.stage.full{flex-direction:row}.stage.full .fsbar{order:2;height:auto;align-items:flex-start;padding:8px}.fsbar span{display:none}}
 .need{display:inline-block;margin:12px 0 0;background:#FFE3DF;color:#8A2A1F;font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;margin-top:22px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-bottom:16px}
@@ -376,9 +383,10 @@ def page(g):
   <div class="stage" id="stage">
     {picture('/thumbs/c/' + g['id'], g['alt'], 960, 720, lazy=False, prio=True)}
     <button class="go" id="go" type="button" aria-label="Play {e(g['name'])}">▶ Play</button>
+    <div class="fsbar"><span>{e(g['name'])}</span><button id="fsx" type="button">✕ Close</button></div>
   </div>
   {f'<p class="need">{NEED[g["needs"]][0]} {NEED[g["needs"]][1]}</p>' if g['needs'] else ''}
-  <div class="share"><button class="btn" id="share" type="button">🔗 Share this game</button>{share_links(g, url)}<span id="shared" aria-live="polite"></span></div>
+  <div class="share"><button class="btn" id="fs" type="button">⛶ Full screen</button><button class="btn" id="share" type="button">🔗 Share this game</button>{share_links(g, url)}<span id="shared" aria-live="polite"></span></div>
   <section class="next"><h2>Play next</h2><div class="nextrow">{''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}<b>{e(x["name"])}</b></a>' for x in others[:4])}</div></section>
   <div class="cols">
     <div>
@@ -396,12 +404,27 @@ def page(g):
   </div>
 </main>
 {foot()}<script>
-document.getElementById('go').addEventListener('click', () => {{
+const stage = document.getElementById('stage');
+function play() {{
+  if (stage.querySelector('iframe')) return;
   const f = document.createElement('iframe');
   f.src = '{path(g)}index.html?v=2'; f.title = {json.dumps(g['name'] + ' game')};
   f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
-  const s = document.getElementById('stage'); s.innerHTML = ''; s.appendChild(f); f.focus();
-}});
+  [...stage.children].forEach(x => {{ if (x.className !== 'fsbar') x.remove(); }}); stage.appendChild(f); f.focus();
+}}
+document.getElementById('go').addEventListener('click', play);
+/* real full screen where the browser allows it (not on iPhones), otherwise the game fills the window; the phone's back button closes it */
+function full(on) {{
+  if (on === stage.classList.contains('full')) return;
+  stage.classList.toggle('full', on); document.documentElement.style.overflow = on ? 'hidden' : '';
+  if (on) {{ play(); history.pushState({{ full: 1 }}, ''); if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {{}}); stage.querySelector('iframe').focus(); }}
+  else {{ if (document.fullscreenElement) document.exitFullscreen().catch(() => {{}}); if (history.state && history.state.full) history.back(); }}
+}}
+document.getElementById('fs').addEventListener('click', () => full(true));
+document.getElementById('fsx').addEventListener('click', () => full(false));
+addEventListener('popstate', () => full(false));
+document.addEventListener('keydown', ev => {{ if (ev.key === 'Escape') full(false); }});
+document.addEventListener('fullscreenchange', () => {{ if (!document.fullscreenElement) full(false); }});
 document.getElementById('share').addEventListener('click', async () => {{
   const d = {{title: {json.dumps(g['name'] + ' – free on Pixel Pocket')}, url: {json.dumps(url)}}}, o = document.getElementById('shared');
   try {{ if (navigator.share) {{ await navigator.share(d); return; }} await navigator.clipboard.writeText(d.url); o.textContent = 'Link copied!'; }}
