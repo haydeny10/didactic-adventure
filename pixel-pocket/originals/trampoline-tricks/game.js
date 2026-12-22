@@ -24,7 +24,8 @@ function land() { // touching the mat
     else { combo = 0; bailT = 1; popups.push({ s: 'BAIL!', t: 1.2, c: '#ff5a5a' }); PP.sfx('hit'); PP.shake(3); vy = 120; a = 0; airSpin = 0; posed = false; return; } }
   else if (!clean) { combo = 0; bailT = .8; popups.push({ s: 'WOBBLE', t: 1, c: '#ffb86a' }); PP.sfx('hit'); vy = 120; a = 0; airSpin = 0; return; }
   a = 0; airSpin = 0; posed = false; }
-function update(dt) {
+const MUS_G = PP.genSong('trampoline-tricks', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; popups.forEach(p => p.t -= dt); popups = popups.filter(p => p.t > 0);
   if (state === 'count') { if (msgT <= 0) { state = 'play'; PP.sfx('power'); } return; }
   if (state !== 'play') return;

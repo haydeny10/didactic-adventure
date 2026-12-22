@@ -34,7 +34,8 @@ function resolve() { const sw = ball.swing; n++;
   if (hr) { hrs++; streak++; const pts = Math.round(100 + (dist - P.fence) * 1.5) * (streak >= 3 ? 2 : 1); score += pts; lastHit = { k: 'HR', dist: Math.round(dist), pts }; log.push('H'); }
   else { streak = 0; const kind = ang < 8 * Math.PI / 180 ? (dist > 120 ? 'GROUND BALL HIT' : 'GROUNDER') : ang > 50 * Math.PI / 180 ? 'POP FLY' : dist > P.fence * .8 ? 'DEEP FLY' : 'BASE HIT'; const pts = kind === 'POP FLY' || kind === 'GROUNDER' ? 5 : Math.round(dist / 10); score += pts; lastHit = { k: kind, dist: Math.round(dist), pts }; log.push('S'); } }
 function end() { const st = P.stars.filter(x => score >= x).length; result = { score, st, hrs }; if (st) S.open = Math.max(S.open, pi + 2); if (!S.best[pi] || score > S.best[pi]) S.best[pi] = score; S.stars[pi] = Math.max(S.stars[pi] || 0, st); PP.save('home-run-hero', S); state = 'done'; PP.sfx(st ? 'win' : 'lose'); if (st === 3) PP.burst(160, 80, 40, ['#ffd23f', '#fff'], 120, 1, 60); }
-function update(dt) {
+const MUS_G = PP.genSong('home-run-hero', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; popups.forEach(p => p.t -= dt); popups = popups.filter(p => p.t > 0);
   if (state !== 'play') return;
   const c = ctl ? ctl(ball, phase) : null;

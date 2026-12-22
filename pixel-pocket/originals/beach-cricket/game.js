@@ -114,7 +114,8 @@ function loft(x, y, ang, dist) {
   ph = 'live'; pt = 0;
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('beach-cricket', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   dt = Math.min(dt, .04);

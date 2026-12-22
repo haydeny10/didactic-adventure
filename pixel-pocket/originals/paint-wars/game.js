@@ -29,7 +29,8 @@ function cpu(dt) { const p = pl[1]; if (!cpuTgt || Math.hypot(cpuTgt[0] - p.x, c
   if (!cpuTgt) return [0, 0]; const dx = cpuTgt[0] - p.x, dy = cpuTgt[1] - p.y; let mx = Math.abs(dx) > 3 ? Math.sign(dx) : 0, my = Math.abs(dy) > 3 ? Math.sign(dy) : 0;
   if (p.stuck > .3) { cpuTgt = null; p.stuck = 0; } return [mx, my]; }
 const ITYPES = ['bomb', 'boots', 'freeze', 'big'];
-function update(dt) {
+const MUS_G = PP.genSong('paint-wars', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.tapped(60, 80, 90, 34) || PP.hit('Digit1')) { mode = 1; wins = [0, 0]; round = 0; arena = 0; startRound(); } if (PP.tapped(170, 80, 90, 34) || PP.hit('Digit2')) { mode = 2; wins = [0, 0]; round = 0; arena = 0; startRound(); } return; }
   if (state === 'roundEnd') { if (PP.tapped(120, 140, 80, 16) || PP.hit('Space', 'Enter')) { if (wins[0] >= 2 || wins[1] >= 2) { state = 'menu'; return; } round++; arena = round % 3; startRound(); } return; }
   if (PP.tapped(W - 30, 2, 28, 12)) { state = 'menu'; return; }

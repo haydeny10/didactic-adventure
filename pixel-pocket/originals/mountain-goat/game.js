@@ -38,7 +38,8 @@ function jump(d, p) {
   goat.vx = d * Math.cos(a) * v; goat.vy = -Math.sin(a) * v; goat.face = d; goat.on = null; PP.sfx('jump');
   PP.burst(goat.x, goat.y - camY, 4, ['#c8b89a', '#fff'], 30, .3, 40);
 }
-function update(dt) {
+const MUS_G = PP.genSong('mountain-goat', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   for (const s of snow) { s.y += s.v * dt; s.x += Math.sin(PP.time + s.y * .05) * 8 * dt; }

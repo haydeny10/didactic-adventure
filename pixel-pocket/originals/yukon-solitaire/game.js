@@ -57,7 +57,8 @@ function tapCard(i, k) {
   if (d && d.f != null) return moveTo(i, k, d);
   sel = { col: i, idx: k }; PP.sfx('click');
 }
-function update(dt) {
+const MUS_G = PP.genSong('yukon-solitaire', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter', 'KeyN')) deal(); return; }

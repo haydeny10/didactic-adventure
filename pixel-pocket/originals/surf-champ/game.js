@@ -17,7 +17,8 @@ function respawn() { s = .45; vs = 0; v = B.curl + 30; gap = 110; air = false; a
 const norm = x => Math.atan2(Math.sin(x), Math.cos(x));
 function wipe(why) { if (wipeT > 0) return; wipeT = 2.2; combo = 0; air = false; popups.push({ s: why, t: 1.6, c: '#ff6a5a' }); PP.sfx('lose'); PP.shake(4); for (let k = 0; k < 24; k++) spray.push({ x: SX, y: TROUGH - s * FH, vx: (Math.random() - .5) * 120, vy: -Math.random() * 120, t: .9 }); }
 function add(pts, name, c) { combo++; const m = Math.min(4, 1 + (combo - 1) * .25), p = Math.round(pts * m); score += p; popups.push({ s: name + ' +' + p, t: 1.4, c: c || '#fff' }); if (combo > 1) popups.push({ s: 'COMBO X' + m.toFixed(2).replace(/\.?0+$/, ''), t: 1.1, c: '#5ad87a' }); }
-function update(dt) {
+const MUS_G = PP.genSong('surf-champ', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; popups.forEach(p => p.t -= dt); popups = popups.filter(p => p.t > 0);
   spray.forEach(p => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; }); spray = spray.filter(p => p.t > 0);
   if (state === 'count') { if (msgT <= 0) { state = 'play'; PP.sfx('power'); } return; }

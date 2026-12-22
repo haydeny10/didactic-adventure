@@ -19,7 +19,8 @@ function loseLife() { if (ship.inv > 0 || ship.shield > 0) return; lives--; boom
   if (lives <= 0) { state = 'over'; if (score > S.best) S.best = score; if (wave > S.wave) S.wave = wave; PP.save('meteor-storm', S); PP.sfx('lose'); return; }
   Object.assign(ship, { x: W / 2, y: H / 2, vx: 0, vy: 0, inv: 2.5, triple: 0, rapid: 0 }); }
 function fire() { const n = ship.triple > 0 ? 3 : 1; for (let i = 0; i < n; i++) { const a = ship.a + (i - (n - 1) / 2) * .18; shots.push({ x: ship.x + Math.cos(a) * 7, y: ship.y + Math.sin(a) * 7, vx: Math.cos(a) * 220 + ship.vx, vy: Math.sin(a) * 220 + ship.vy, t: .9 }); } ship.cd = ship.rapid > 0 ? .11 : .22; PP.sfx('shoot'); }
-function update(dt) {
+const MUS_G = PP.genSong('meteor-storm', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (state !== 'play') return; waveT += dt;
   let I; if (ctl) I = ctl(); else I = { l: PP.down('ArrowLeft', 'KeyA', 'lt'), r: PP.down('ArrowRight', 'KeyD', 'rt'), t: PP.down('ArrowUp', 'KeyW', 'thr'), f: PP.down('Space', 'KeyX', 'KeyJ', 'fir') };
   const s = ship; s.a += ((I.r ? 1 : 0) - (I.l ? 1 : 0)) * 4.2 * dt; s.thrust = I.t;

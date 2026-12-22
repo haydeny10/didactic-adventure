@@ -68,7 +68,8 @@ function litBy(x, y) {
 }
 function obstacles() { const o = rocks.slice(); for (const w of whales) if (w.up > 0) o.push({ x: w.x, y: w.y, r: 8, wh: w }); return o; }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('lighthouse-keeper', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   dt = Math.min(dt, .04); if (msgT > 0) msgT -= dt;

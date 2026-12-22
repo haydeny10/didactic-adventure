@@ -81,7 +81,8 @@ function cpuPick(p) {
   if (winners.length) return lastToPlay || trick.length === 2 ? winners[0] : winners[winners.length - 1];
   return losers.length ? losers[0] : asc[0]; }
 let botPlay = null;
-function update(dt) {
+const MUS_G = PP.genSong('euchre', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (msgT > 0) msgT -= dt;
   if (state === 'hand' || state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) { if (state === 'over') newGame(); else deal(); } return; }
   if (state === 'collect') { wait -= dt; if (wait <= 0) collect(); return; }

@@ -54,7 +54,8 @@ function after(popped) {
 }
 let winSt = 0;
 function fire() { if (shot) return; const sp = 300; const b = power ? { c: cur.c, pw: power } : cur; if (power) powers[power]--; shot = { x: SHX, y: SHY, vx: Math.cos(aimA) * sp, vy: Math.sin(aimA) * sp, b, fireHits: 0 }; if (!power) { cur = null; } power = null; PP.sfx('shoot'); }
-function update(dt) {
+const MUS_G = PP.genSong('bubble-pop-blast', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   fallers.forEach(f => { f.vy += (f.bird ? -80 : 400) * dt; if (f.bird) f.vy = Math.max(f.vy, -70); f.x += f.vx * dt; f.y += f.vy * dt; f.t -= dt; }); fallers = fallers.filter(f => f.t > 0 && f.y < H + 20 && f.y > -20);
   if (state === 'map') { for (let i = 0; i < LEVELS; i++) { const [x, y] = mapPos(i); if (i < save.unlocked && PP.tapped(x - 11, y - 11, 22, 22)) startLevel(i); } return; }

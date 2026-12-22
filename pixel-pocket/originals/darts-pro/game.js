@@ -36,7 +36,8 @@ let setTimeout0 = 0, turnPause = 0;
 function endTurn() { turnPause = 1.1; }
 function nextTurn() { darts = []; turnDarts = 0; turnLog = []; if (mode === 'cpu' || mode === '2p') cur = 1 - cur; turnStart = players[cur].rem; cpuT = .9; breath = 1; }
 function cpuPick(rem) { if (rem > 60 && rem !== 50) { if (rem <= 100 && rem - 50 <= 40 && rem - 50 > 0 && rem > 70) return [19, 3]; return [20, 3]; } if (rem === 50) return [25, 2]; if (rem === 25) return [25, 1]; if (rem <= 20) return [rem, 1]; if (rem <= 40 && rem % 2 === 0) return [rem / 2, 2]; if (rem <= 60 && rem % 3 === 0 && rem / 3 <= 20) return [rem / 3, 3]; for (let s = 20; s >= 1; s--) { const left = rem - s; if (left > 0 && left <= 20) return [s, 1]; } return [20, 1]; }
-function update(dt) { msgT -= dt;
+const MUS_G = PP.genSong('darts-pro', false);
+function update(dt) { PP.playSong(MUS_G); msgT -= dt;
   if (state === 'menu') { const B = [['cpu', 'VS COMPUTER'], ['2p', '2 PLAYERS'], ['clock', 'ROUND THE CLOCK'], ['attack', 'SCORE ATTACK']]; B.forEach((b, i) => { if (PP.tapped(190, 62 + i * 24, 120, 20)) { PP.sfx('click'); if (b[0] === 'cpu') state = 'cpusel'; else start(b[0]); } }); FLIGHTS.forEach((f, i) => { if (PP.tapped(196 + i * 19, 168, 16, 16) && S.wins >= i * 2) { S.flight = i; save(); PP.sfx('click'); } }); return; }
   if (state === 'cpusel') { CPUS.forEach((c, i) => { if (PP.tapped(60, 50 + i * 28, 200, 24) && i <= S.beat) { PP.sfx('click'); start('cpu', i); } }); if (PP.tapped(120, 170, 80, 18) || PP.hit('Escape')) state = 'menu'; return; }
   if (over) { if (PP.tapped(110, 150, 100, 22) || PP.hit('Enter')) { state = 'menu'; over = null; PP.sfx('click'); } return; }

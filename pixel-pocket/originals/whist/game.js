@@ -56,7 +56,8 @@ function cpuPick(p) {
   if (winners.length) { if (lastP || trick.length === 2) return winners[0]; const top = winners[winners.length - 1]; return highestLeft(top) || top.s === trump ? winners[0].s === trump ? winners[0] : top : winners[0]; }
   return lowLoser(); }
 let botPlay = null;
-function update(dt) {
+const MUS_G = PP.genSong('whist', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (msgT > 0) msgT -= dt;
   if (state === 'hand' || state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter') || botPlay) { if (state === 'over') newGame(); else deal(); } return; }
   if (state === 'show') { wait -= dt; if (wait <= 0 || botPlay) { if (dealer !== 0) turned.up = false; state = 'play'; turn = (dealer + 1) % 4; wait = turn ? .8 : 0; } return; }

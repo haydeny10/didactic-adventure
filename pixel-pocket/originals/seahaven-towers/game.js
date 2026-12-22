@@ -55,7 +55,8 @@ function hitTarget(p) { // what is under the pointer
   if (p.y >= TOPY && p.y < TOPY + C.CH) for (let i = 0; i < NC; i++) if (p.x >= CX(i) && p.x < CX(i) + C.CW) return i < 4 ? { k: 'cell', i } : i >= 6 ? { k: 'found', i: i - 6 } : null;
   for (let i = 0; i < NC; i++) if (p.x >= CX(i) && p.x < CX(i) + C.CW && p.y >= TY - 2) { const col = cols[i]; let k = -1; for (let j = col.length - 1; j >= 0; j--) if (C.hit(col[j], p)) { k = j; break; } return { k: 'col', i, at: k }; }
   return null; }
-function update(dt) {
+const MUS_G = PP.genSong('seahaven-towers', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit && PP.ptr.y < H - 16) deal(); return; }

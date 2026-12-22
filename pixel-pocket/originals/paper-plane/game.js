@@ -60,7 +60,8 @@ function step(dt, up, dn, puff) {
   pl.x += pl.vx * dt; pl.y += pl.vy * dt;
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('paper-plane', false);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   if (state === 'aim') {
     aimT += dt;

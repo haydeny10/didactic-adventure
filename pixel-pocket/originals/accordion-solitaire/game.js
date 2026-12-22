@@ -22,7 +22,8 @@ function check() { if (!stock.length && !anyMove() && state === 'play') { state 
 function giveHint() { // prefer moves onto the pile 3 back, then the rightmost move
   let best = null; for (let i = piles.length - 1; i >= 1; i--) { const l = legal(i); if (l.length) { const j = l.includes(i - 3) ? i - 3 : l[0]; if (!best || j === i - 3 && best[1] !== best[0] - 3) best = [i, j]; } }
   if (best) { hint = best; hintT = 2; } else { hint = 'stock'; hintT = 2; } PP.sfx('tick'); }
-function update(dt) { if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
+const MUS_G = PP.genSong('accordion-solitaire', true);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
   if (state === 'done') { if (PP.ptr.hit && PP.ptr.y < 180 || PP.hit('Enter')) deal(); }
   if (state === 'play') t += dt;
   if (PP.hit('KeyZ', 'Backspace')) doUndo(); if (state !== 'play') return; if (PP.hit('KeyH')) giveHint(); if (PP.hit('Space', 'KeyD')) dealOne();

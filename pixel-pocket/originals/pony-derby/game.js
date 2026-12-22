@@ -32,7 +32,8 @@ function start(i) { cup = i; const c = CUPS[i]; racers = PONIES.map((p, j) => ({
   hurdles = []; for (let k = 0; k < c.hurd; k++) hurdles.push(250 + (c.len - 400) / Math.max(1, c.hurd) * (k + .5));
   order = []; state = 'count'; cd = 3.4; rt = 0; camX = 0; beat = 0; combo = 0; PP.sfx('click'); }
 const BEAT = .55;
-function update(dt) {
+const MUS_G = PP.genSong('pony-derby', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.hit(...PP.K.U)) cup = (cup + 4) % 5; if (PP.hit(...PP.K.D)) cup = (cup + 1) % 5; if (PP.hit(...PP.K.A)) { if (open(cup)) start(cup); else PP.sfx('lose'); } return; }
   if (state === 'results') { if (PP.hit(...PP.K.A) || PP.ptr.hit) { state = 'menu'; PP.sfx('click'); } return; }
   PP.vbuttons([{ k: 'Space', x: W - 70, y: H - 50, w: 66, h: 46, label: 'GALLOP' }, { k: 'ArrowUp', x: 4, y: H - 50, w: 66, h: 46, label: 'JUMP' }]);

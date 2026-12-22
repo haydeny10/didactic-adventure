@@ -41,7 +41,8 @@ function moveEn(e, dt) { let sp = ENS[e.t].sp * (e.slow > 0 ? e.slowK : 1) * dt;
 function progress(e) { return e.seg * 1000 - Math.hypot(pathPts[Math.min(pathPts.length - 1, e.seg + 1)][0] - e.x, pathPts[Math.min(pathPts.length - 1, e.seg + 1)][1] - e.y); }
 function damage(e, dmg) { const a = ENS[e.t].armor || 0; e.hp -= Math.max(1, dmg - a); if (e.hp <= 0 && !e.dead) { e.dead = true; gold += ENS[e.t].gold; PP.burst(e.x, e.y, 8, [ENS[e.t].col, '#fff'], 60, .4, 50); PP.floatText('+' + ENS[e.t].gold, e.x, e.y - 6, '#ffd23f'); PP.sfx(e.t === 'boss' ? 'boom' : 'pop'); if (e.t === 'boss') PP.shake(5); } }
 function tCell(p) { const c = Math.floor(p.x / TS), r = Math.floor((p.y - OY) / TS); return c >= 0 && r >= 0 && c < GW && r < GH ? [c, r] : null; }
-function update(dt) {
+const MUS_G = PP.genSong('tower-keep', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { MAPS.forEach((m, i) => { if (PP.tapped(28 + i * 92, 70, 80, 70)) start(i); }); return; }
   if (state === 'win' || state === 'lose') { if (PP.tapped(120, 128, 80, 16) || PP.hit('Enter')) state = 'menu'; return; }
   /* ui bar at bottom: y 190 */

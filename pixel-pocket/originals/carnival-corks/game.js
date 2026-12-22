@@ -55,7 +55,8 @@ function fire(x, y) {
   ammo--; shots++; recoil = .12; corks.push({ x0: 160, y0: H - 10, x1: x, y1: y, t: 0 }); PP.sfx('shoot');
   if (ammo === 0) reload = .8;
 }
-function update(dt) {
+const MUS_G = PP.genSong('carnival-corks', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   if (endT > 0) { endT += dt; return; }

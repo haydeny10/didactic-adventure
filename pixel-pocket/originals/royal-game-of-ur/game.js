@@ -27,7 +27,8 @@ function danger(side, p) { if (p < 5 || p > 12 || p === 8) return 0; let d = 0; 
 function scoreMove(side, m) { let s = m.to - m.from; if (m.cap != null) s += 8 + pos[1 - side][m.cap] * .5; if (ROSE.includes(m.to)) s += 6; if (m.to === 8) s += 3; if (m.to === 15) s += 5;
   if (m.from === 8) s -= 4; s -= danger(side, m.to) * 10; s += danger(side, m.from) * (diff ? 8 : 0); return s + Math.random() * (diff ? .5 : 3); }
 function choose(side) { if (!diff && side === 1 && Math.random() < .25) return PP.pick(moves); return moves.slice().sort((a, b) => scoreMove(side, b) - scoreMove(side, a))[0]; }
-function update(dt) {
+const MUS_G = PP.genSong('royal-game-of-ur', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (rollT > 0) { rollT -= dt; return; }
   if (state === 'menu' || state === 'over') return;
   if (state === 'pass') { wait -= dt; if (wait <= 0) { turn = 1 - turn; state = 'play'; roll = null; wait = bot ? 0 : (turn ? .7 : .2); } return; }

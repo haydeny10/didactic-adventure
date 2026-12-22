@@ -21,7 +21,8 @@ const torque = r => r < .2 ? .55 + r : r < .9 ? .75 + (r - .2) * .35 : r < 1.02 
 function shift() { if (gear >= GEARS.length - 1 || shiftCD > 0) return; const r = rpm; gear++; shiftCD = .35;
   if (r > .82 && r < 1.0) { shiftMsg = 'PERFECT SHIFT'; v += .35; PP.sfx('power'); } else if (r < .6) { shiftMsg = 'TOO EARLY'; PP.sfx('hit'); } else { shiftMsg = 'GOOD SHIFT'; PP.sfx('click'); } msgT = 1; msg = shiftMsg; }
 function downshift() { if (gear <= 0 || shiftCD > 0) return; gear--; shiftCD = .35; msg = 'DOWN TO GEAR ' + (gear + 1); msgT = .8; PP.sfx('click'); }
-function update(dt) {
+const MUS_G = PP.genSong('tractor-pull', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state === 'count') { stopT -= dt; if (Math.ceil(stopT) !== Math.ceil(stopT + dt) && stopT > 0) PP.sfx('tick'); if (stopT <= 0) { state = 'pull'; PP.sfx('power'); msg = 'GO!'; msgT = .8; } return; }
   if (state !== 'pull') return;

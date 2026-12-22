@@ -48,7 +48,8 @@ function startRace(i) { tr = i; buildTrack(i); const order = PP.shuffle([0, 1, 2
 function safeSpeed(car, m) { const L = lanes[car.lane]; let tgt = VMAX; for (let d = 0; d < 230; d += 2) { const kk = L.k[Math.floor(car.s + d) % L.n]; if (kk > .001) { const vs = Math.sqrt(GRIP * m / kk), v = Math.sqrt(vs * vs + 2 * 150 * d); if (v < tgt) tgt = v; } } return tgt; }
 const pos = (car) => { const L = lanes[car.lane], i = Math.floor(car.s) % L.n; return [L.xs[i], L.ys[i], L.ang[i], L.k[i]]; };
 function progress(c) { return c.done ? 100 - c.done : c.lap + (c.s % lanes[c.lane].n) / lanes[c.lane].n; }
-function update(dt) {
+const MUS_G = PP.genSong('slot-racers', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'race') return;
   if (cd > 0) { const before = Math.ceil(cd); cd -= dt; if (Math.ceil(cd) !== before && cd > 0) PP.sfx('tick'); if (cd <= 0) PP.sfx('power'); return; }

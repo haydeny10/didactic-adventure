@@ -49,7 +49,8 @@ function checkEnd() { const f = foxAt(B); let w = null, why = '';
 const humanTurn = () => !ended && (mode === '2' || turn === mode);
 function targets(i) { if (B[i] === 1) return gooseMoves(B).filter(m => m[0] === i).map(m => ({ to: m[1], cap: -1 })); const js = foxJumps(B, i).map(m => ({ to: m[1], cap: m[2] })); if (chain) return js; return js.concat(foxSteps(B, i).map(m => ({ to: m[1], cap: -1 }))); }
 function nearest(x, y) { let b = -1, bd = 11; for (let i = 0; i < 33; i++) { const d = Math.hypot(px(i) - x, py(i) - y); if (d < bd) { bd = d; b = i; } } return b; }
-function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt); snow.forEach(s => { s.y += s.s * 8 * dt; s.x += Math.sin(tt + s.y * .05) * 3 * dt; if (s.y > H) { s.y = -2; s.x = Math.random() * W; } });
+const MUS_G = PP.genSong('fox-and-geese', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt; msgT = Math.max(0, msgT - dt); snow.forEach(s => { s.y += s.s * 8 * dt; s.x += Math.sin(tt + s.y * .05) * 3 * dt; if (s.y > H) { s.y = -2; s.x = Math.random() * W; } });
   if (state === 'menu') { if (PP.tapped(18, 92, 120, 20)) { PP.sfx('click'); newGame('g'); } else if (PP.tapped(18, 118, 120, 20)) { PP.sfx('click'); newGame('f'); } else if (PP.tapped(18, 144, 120, 20)) { PP.sfx('click'); newGame('2'); } for (let k = 0; k < 3; k++) if (PP.tapped(18 + k * 41, 176, 38, 14)) { S.diff = k; save(); PP.sfx('click'); } return; }
   if (state === 'rules') { if (PP.ptr.hit || PP.hit(' ', 'Escape')) state = 'play'; return; }
   for (let i = 0; i < 33; i++) { const s = show[i]; s.x += (px(i) - s.x) * Math.min(1, dt * 12); s.y += (py(i) - s.y) * Math.min(1, dt * 12); }

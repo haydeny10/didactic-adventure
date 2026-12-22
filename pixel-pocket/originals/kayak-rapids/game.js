@@ -31,7 +31,8 @@ function build(i) { lv = i; R = RIVERS[i]; seed = 1234 + i * 777; ph = [rnd() * 
 function start(i) { build(i); p = { x: cx(0), d: 0, vx: 0, v: 60, ang: 0 }; t = 0; hp = 4; missed = 0; got = 0; inv = 0; splash = []; state = 'race'; msg = R.n; msgT = 2; PP.sfx('click'); }
 const sy = d => PY - (d - p.d);
 function hurt() { if (inv > 0) return; hp--; inv = 1.2; PP.sfx('hit'); PP.shake(4); p.v = 25; if (hp <= 0) { state = 'crash'; result = null; PP.sfx('lose'); msg = 'CAPSIZED!'; msgT = 9; } }
-function update(dt) {
+const MUS_G = PP.genSong('kayak-rapids', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'race') { if ((state === 'crash' || state === 'done') && PP.hit('Space', 'Enter')) start(lv); return; }
   t += dt; if (inv > 0) inv -= dt;

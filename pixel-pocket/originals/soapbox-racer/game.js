@@ -90,7 +90,8 @@ function aiInput(c) {
   return { up: d < -.05, dn: d > .05, tuck: !curvy, brake: false };
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('soapbox-racer', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'race') { PP.vbuttons([]); return; }
   dt = Math.min(dt, .05);
   for (const o of obs) if (o.vx) { o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= .96; o.vy *= .96; o.rot = (o.rot || 0) + dt * 8; }

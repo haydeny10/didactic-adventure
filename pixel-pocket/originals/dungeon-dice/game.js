@@ -58,7 +58,8 @@ function win() { enemy.hp = 0; PP.sfx('win'); if (roomType() === 'boss') { if (f
 function makeRewards() { const faces = PP.shuffle(['S', 'F', 'H', 'G', 'F', 'G', 'H']); choices = [{ t: 'face', f: faces[0] }, { t: 'face', f: faces[1] }, PP.rnd() < .5 ? { t: 'hp', v: 8 } : { t: 'up', v: 1 }]; if (hero.dice.some(d => d.includes(1) || d.includes(2))) choices[2] = PP.pick([choices[2], { t: 'six' }]); }
 function advance() { room++; if (room > 5) { room = 0; floor++; hero.hp = Math.min(hero.max, hero.hp + 15); } nextRoom(); }
 function applyFace(di, face) { const d = hero.dice[di]; let idx = d.findIndex(f => typeof f === 'number' && f <= 2); if (idx < 0) idx = d.findIndex(f => typeof f === 'number'); if (idx < 0) idx = 0; d[idx] = face; PP.sfx('power'); }
-function update(dt) {
+const MUS_G = PP.genSong('dungeon-dice', false);
+function update(dt) { PP.playSong(MUS_G);
   if (rollAnim > 0) rollAnim -= dt; if (enemy && enemy.shake > 0) enemy.shake -= dt; if (heroShake > 0) heroShake -= dt; hitFx.forEach(h => h.t -= dt); hitFx = hitFx.filter(h => h.t > 0);
   if (state === 'title') { if (PP.tapped(110, 140, 100, 20) || PP.hit('Space', 'Enter')) newRun(); return; }
   if (state === 'dead' || state === 'victory') { if (PP.tapped(110, 150, 100, 18) || PP.hit('Enter')) state = 'title'; return; }

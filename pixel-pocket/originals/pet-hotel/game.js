@@ -26,7 +26,8 @@ function roomRect(i) { return [RX + (i % 3) * (RW + 2), RY + Math.floor(i / 3) *
 function checkout(i, angry) { const p = rooms[i]; rooms[i] = null; const [x, y] = roomRect(i); if (angry) { sadN++; PP.floatText('LEFT UPSET!', x + RW / 2, y + 10, '#ff5a5a'); PP.sfx('lose'); return; }
   const h = happiness(p), pay = Math.round(PETS[p.k].pay * (0.6 + h) * (1 + save.rating * .15)); save.coins += pay; earned += pay; if (h > .6) happyN++; PP.floatText('+$' + pay + (h > .75 ? ' <3' : ''), x + RW / 2, y + 12, '#ffd23f'); PP.sfx('coin'); PP.burst(x + RW / 2, y + RH / 2, 10, ['#ffd23f', '#ff8a9a', '#fff'], 50, .6, 20); }
 function useTool(i) { const p = rooms[i]; if (!p || !tool) return; const k = tool; p.needs[k] = Math.min(1, p.needs[k] + .55); p.act = { k, t: .8 }; const [x, y] = roomRect(i); PP.sfx(k === 'food' ? 'pop' : k === 'fun' ? 'jump' : 'power'); PP.burst(x + p.x, y + 40, 8, k === 'food' ? ['#ff9a3a', '#ffd23f'] : k === 'fun' ? ['#3ac8e0', '#fff'] : ['#e0b8ff', '#fff', '#b0e8ff'], 40, .5, -20); }
-function update(dt) {
+const MUS_G = PP.genSong('pet-hotel', false);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   if (state === 'title') { if (PP.tapped(110, 150, 100, 20) || PP.hit('Space', 'Enter')) startDay(); return; }
   if (state === 'shop') { UPS.forEach((u, i) => { const y = 54 + i * 28, l = save.up[u.k]; if (PP.tapped(216, y + 2, 70, 20) && l < u.max && save.coins >= u.cost(l)) { save.coins -= u.cost(l); save.up[u.k]++; PP.sfx('power'); PP.save('pet-hotel', save); } }); if (PP.tapped(120, 172, 80, 18) || PP.hit('Enter')) startDay(); return; }

@@ -57,7 +57,8 @@ function cpuMove() {
   if (best) doMove(best); else { turn = (turn + 1) % players.length; }
 }
 function holeAt(pt) { let b = null, bd = 6; for (const h of holes) { const d = Math.hypot(pt.x - SX(h), pt.y - SY(h)); if (d < bd) { bd = d; b = h; } } return b; }
-function update(dt) {
+const MUS_G = PP.genSong('star-hop', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { for (let m = 0; m < 3; m++) if (PP.tapped(16, 76 + m * 24, 112, 18)) start(m); return; }
   if (anim) { anim.t += dt * 7; if (anim.t >= anim.path.length - 1) finishMove(); return; }
   if (state === 'over') { if (PP.tapped(16, 150, 100, 18) || PP.hit('Enter')) state = 'menu'; return; }

@@ -86,7 +86,8 @@ const goals = [
   { t: 'Start a new tower', test: S => S.resets >= 1, r: 1e6 },
   { t: 'Discover all 15 potions', test: S => found(S) >= 15, r: 1e11 },
 ];
-function update(dt, S) {
+const MUS_G = PP.genSong('potion-lab', true);
+function update(dt, S) { PP.playSong(MUS_G);
   bubT -= dt; if (bubT <= 0) { bubT = PP.rnd(30, 60); bubbles.push({ x: 120 + PP.rnd(-20, 20), y: 100, t: 0 }); }
   bubbles.forEach(b => { b.t += dt; b.y -= 10 * dt; b.x += Math.sin(b.t * 2) * .4; }); bubbles = bubbles.filter(b => b.y > -10);
   if (brewFx > 0) brewFx -= dt;

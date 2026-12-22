@@ -25,7 +25,8 @@ function check() { if (found.every(f => f[f.length - 1].r === 13)) { state = 'wo
   if (!stock.length && !hand && !(S.easy && pass < 2) && !waste.some(p => p.length && fFor(p[p.length - 1]) >= 0)) { msg = 'NO MOVES LEFT - TRY UNDO OR A NEW DEAL'; msgT = 3; } }
 function giveHint() { let h = null; if (hand && fFor(hand) >= 0) h = hand; else for (const p of waste) if (p.length && fFor(p[p.length - 1]) >= 0) { h = p[p.length - 1]; break; }
   if (h) { hint = h; hintT = 2; } else if (hand) { msg = 'PARK IT ON A WASTE PILE'; msgT = 1.6; } else { hint = 'stock'; hintT = 2; } PP.sfx('tick'); }
-function update(dt) { if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
+const MUS_G = PP.genSong('calculation', true);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) deal(); return; }
   t += dt; if (PP.hit('KeyZ', 'Backspace')) doUndo(); if (PP.hit('KeyH')) giveHint(); if (PP.hit('Space', 'KeyD')) draw();
   for (let i = 0; i < 4; i++) if (PP.hit('Digit' + (i + 1))) { if (hand) toWaste(i); }

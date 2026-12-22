@@ -33,7 +33,8 @@ function tap(side) {
   if (side !== last) { P.v += 1.45 * Math.max(0, 1 - P.v / 13); P.step++; } else P.v += .12;
   last = side;
 }
-function update(dt) {
+const MUS_G = PP.genSong('field-day', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt;
   if (state !== 'play') return;
   const e = EV[ei];

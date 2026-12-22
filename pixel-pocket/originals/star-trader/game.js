@@ -43,7 +43,8 @@ function resolveEvent(i) { const e = ev;
   ev = null; arrive(); }
 function arrive() { at = travel.to; advance(travel.dc); travel = null; state = 'market'; sel = null; PP.sfx('click'); if (day >= DAYS) endGame(); }
 function yardItems() { return [{ n: 'BIGGER HOLD +10', c: 400 + (hold - 20) * 40, ok: hold < 60, f: () => hold += 10 }, { n: 'BIGGER FUEL TANK +4', c: 300 + (tank - 10) * 50, ok: tank < 22, f: () => tank += 4 }, { n: 'SHIELDS (' + shield + '/3)', c: 500 + shield * 400, ok: shield < 3, f: () => shield++ }]; }
-function update(dt) { tt += dt; if (toast) { toast.t -= dt; if (toast.t <= 0) toast = null; }
+const MUS_G = PP.genSong('star-trader', false);
+function update(dt) { PP.playSong(MUS_G); tt += dt; if (toast) { toast.t -= dt; if (toast.t <= 0) toast = null; }
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); newGame(); } return; }
   if (state === 'end') { endT += dt; if (endT > 1 && (PP.tapped(110, 166, 100, 20) || PP.hit(' ', 'Enter'))) { PP.sfx('click'); newGame(); } return; }
   if (state === 'travel') { travel.t += dt; if (travel.ev && !ev && travel.t > travel.dur * .5) { ev = makeEvent(); state = 'event'; } else if (travel.t >= travel.dur) arrive(); return; }

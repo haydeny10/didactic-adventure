@@ -55,7 +55,8 @@ let msgS = '', msgT = 0; function msg(s) { msgS = s; msgT = 1.4; }
 function bust() { busted = { t: 0 }; PP.sfx('lose'); PP.shake(3); }
 function undo() { const h = hist.pop(); if (!h) return; P = { x: h.x, y: h.y, gems: h.gems }; t = h.t; moves = h.moves; busted = null; PP.sfx('click'); }
 function restart() { P = { x: lv.sx, y: lv.sy, gems: 0 }; t = 0; moves = 0; hist = []; busted = null; won = null; }
-function update(dt) { anim = Math.min(1, anim + dt * 10); msgT -= dt;
+const MUS_G = PP.genSong('gem-heist', true);
+function update(dt) { PP.playSong(MUS_G); anim = Math.min(1, anim + dt * 10); msgT -= dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 20); } return; }
   if (state === 'levels') { for (let i = 0; i < 20; i++) { const n = page * 20 + i + 1, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 34; if (PP.tapped(x, y, 46, 28) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }
   if (won) { won.t += dt; if (won.t > .6) { if (PP.tapped(70, 146, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (L < NL) load(L + 1); else state = 'levels'; } else if (PP.tapped(170, 146, 80, 20)) { PP.sfx('click'); restart(); } } return; }

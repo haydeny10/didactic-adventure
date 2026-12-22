@@ -35,7 +35,8 @@ function bounce() { const b = ball, side = b.y > NET ? 1 : 0, inX = Math.abs(b.x
   bounces++; if (bounces >= 2) { const loser = side; if (b.wasServe && rally <= 1 && lastHit === 0) { S.aces++; save(); pointTo(0, 'ACE!'); return; } pointTo(1 - loser, loser === 0 ? 'MISSED IT' : 'WINNER!'); } }
 function reach(p) { const b = ball; if (!b || b.serve === undefined && false) return false; const dir = p.side ? 1 : -1; if (lastHit === p.side) return false; if ((b.vy > 0) === (p.side === 0)) return false; if (bounces === 0 && b.serve) return false; const volley = p.side ? p.y < LEN - 5 : p.y > 6; if (bounces === 0 && !volley) return false; return Math.abs(b.x - p.x) < 1.2 && Math.abs(b.y - p.y) < .8 && b.z < 2.8; }
 function predictLanding(b) { /* where ball will be when it reaches player depth after one bounce: rough */ let x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz, bn = bounces; for (let i = 0; i < 400; i++) { x += vx / 60; y += vy / 60; vz -= GR / 60; z += vz / 60; if (z < 0) { z = 0; vz = -vz * .7; vx *= .85; vy *= .85; bn++; } if (bn >= 1 && z < 1.3 && (op.side && y > LEN - 6 || y > LEN + 2)) return { x, y }; if (bn >= 2) return { x, y }; } return { x, y }; }
-function update(dt) {
+const MUS_G = PP.genSong('tennis-rally', false);
+function update(dt) { PP.playSong(MUS_G);
   msgT -= dt; powerT -= dt; if (me) { me.swing -= dt; op.swing -= dt; }
   if (state === 'menu') { if (PP.tapped(110, 80, 100, 20)) { PP.sfx('click'); state = 'cpusel'; } if (PP.tapped(110, 104, 100, 20)) { PP.sfx('click'); start('rally'); } return; }
   if (state === 'cpusel') { CPUS.forEach((c, i) => { if (PP.tapped(70, 48 + i * 26, 180, 22) && i <= S.beat) { PP.sfx('click'); start('match', i); op.nm = c.n.split(' ')[0]; } }); if (PP.tapped(120, 166, 80, 18) || PP.hit('Escape')) state = 'menu'; return; }

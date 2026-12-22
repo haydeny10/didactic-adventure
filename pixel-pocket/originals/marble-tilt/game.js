@@ -40,7 +40,8 @@ function physics(dt) {
   m.rot += sp * dt / MR;
 }
 function win() { const tt = time + falls * 3, all = got === lv.gems.length, st = 1 + (all ? 1 : 0) + (all && tt <= lv.par ? 1 : 0); won = { st, t: 0, tt }; const k = 'l' + L; S.stars[k] = Math.max(S.stars[k] || 0, st); if (!S.best[k] || tt < S.best[k]) S.best[k] = Math.round(tt * 10) / 10; S.open = Math.max(S.open, Math.min(NL, L + 1)); save(); PP.sfx('win'); PP.burst(lv.goal[0], lv.goal[1], 30, ['#8affa8', '#ffd23f', '#fff'], 80, .9, 40); }
-function update(dt) {
+const MUS_G = PP.genSong('marble-tilt', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 15); } return; }
   if (state === 'levels') { for (let i = 0; i < 15; i++) { const n = page * 15 + i + 1, x = 30 + (i % 5) * 54, y = 36 + Math.floor(i / 5) * 40; if (PP.tapped(x, y, 46, 32) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }
   if (won) { won.t += dt; if (won.t > .6) { if (PP.tapped(70, 146, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (L < NL) load(L + 1); else state = 'levels'; } else if (PP.tapped(170, 146, 80, 20)) { PP.sfx('click'); reset(); } } return; }

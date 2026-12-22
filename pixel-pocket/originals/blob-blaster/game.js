@@ -38,7 +38,8 @@ function kill(f) { f.dead = true; kills++; score += TYPES[f.type].pts; splats.pu
 function offer() { const av = UPS.filter(u => !u.max || (me.ups[u.k] || 0) < u.max); choice = PP.shuffle(av.slice()).slice(0, 3); state = 'up'; }
 function applyUp(u) { me.ups[u.k] = (me.ups[u.k] || 0) + 1; if (u.k === 'rapid') me.rate *= .78; if (u.k === 'power') me.dmg++; if (u.k === 'spread') me.spread++; if (u.k === 'swift') me.sp *= 1.15; if (u.k === 'heart') { me.max++; me.hp = me.max; } if (u.k === 'pierce') me.pierce++; if (u.k === 'bounce') me.bounce++; if (u.k === 'orb') me.orbs++; PP.sfx('power'); state = 'play'; nextWave(); }
 function nearest() { let b = null, bd = 1e9; for (const f of foes) { const d = Math.hypot(f.x - me.x, f.y - me.y); if (d < bd) { bd = d; b = f; } } return b; }
-function update(dt) {
+const MUS_G = PP.genSong('blob-blaster', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   waveT += dt;

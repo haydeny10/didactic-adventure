@@ -16,7 +16,8 @@ function startComp(i) { hi = i; hill = HILLS[i]; prof = makeProf(hill.K); inLen 
 function readyJump() { PP.parts.length = 0; phase = 'ready'; s = 0; v = 0; tapE = null; imp = 0; a = .4; land = null; msg = null; res = null; trail = []; wind = Math.round((Math.random() * 3.6 - 1.4) * 10) / 10; ph1 = Math.random() * 7; ph2 = Math.random() * 7; const p = inPos(0); x = p[0]; y = p[1]; camX = x; camY = y; tt = 0; }
 function cpuJump(f) { const d = Math.round(hill.K * (.84 + f.skill * .26 + (Math.random() - .5) * .14) * 2) / 2, st = Math.round((15 + f.skill * 3.5 + Math.random() * 1.5) * 3 * 2) / 2; return { d, st, p: Math.round(points(d, st) * 10) / 10 }; }
 function finishJump(d, st) { const me = field[0], p = Math.round(points(d, st) * 10) / 10; me.j.push({ d, st, p }); me.tot += p; for (const f of field.slice(1)) { const r = cpuJump(f); f.j.push(r); f.tot += r.p; } S.best['h' + hi] = Math.max(S.best['h' + hi] || 0, d); save(); res = { d, st, p }; }
-function update(dt) {
+const MUS_G = PP.genSong('ski-jump', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'hills'; } return; }
   if (state === 'hills') { HILLS.forEach((h, i) => { if (PP.tapped(20, 30 + i * 28, 280, 24) && i < S.open) { PP.sfx('click'); startComp(i); } }); if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }

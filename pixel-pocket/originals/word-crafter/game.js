@@ -43,7 +43,8 @@ function flash(m) { msg = m; msgT = 1.6; }
 function dropOne() { const cols = []; for (let c = 0; c < COLS; c++) cols.push(c); const c = PP.pick(cols); if (grid[c].length >= ROWS) { over(); return; } const t = mkTile(); t.dy = -(ROWS - grid[c].length) * TS; grid[c].push(t); PP.sfx('tick'); }
 function over() { state = 'over'; PP.sfx('lose'); if (score > best[mode]) best[mode] = score; if (longest.length > (best.long || '').length) best.long = longest; PP.save('word-crafter', best); }
 function doShuffle() { if (shuffles <= 0) return; shuffles--; const all = []; grid.forEach(c => c.forEach(t => all.push(t.l))); PP.shuffle(all); let i = 0; grid.forEach(c => c.forEach(t => { t.l = all[i++]; })); sel = []; PP.sfx('power'); }
-function update(dt) { if (msgT > 0) msgT -= dt; if (bad > 0) bad -= dt;
+const MUS_G = PP.genSong('word-crafter', true);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; if (bad > 0) bad -= dt;
   if (state === 'menu') { if (PP.tapped(110, 100, 100, 22)) { start('classic'); PP.sfx('click'); } if (PP.tapped(110, 128, 100, 22)) { start('zen'); PP.sfx('click'); } return; }
   if (state === 'over') { if (PP.tapped(110, 150, 100, 20)) { state = 'menu'; PP.sfx('click'); } return; }
   for (const c of grid) for (const t of c) if (t.dy < 0) t.dy = Math.min(0, t.dy + dt * 260);

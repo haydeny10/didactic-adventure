@@ -33,7 +33,8 @@ function newContract(S, slot) {
   const u = unlocked(S); if (!u.length) return null; const g = PP.pick(u), need = PP.ri(30, 90) * (1 + S.x.cdone * .03);
   return { g: g.id, need: Math.round(need), got: 0, pay: 3 + PP.rnd(0, 2), slot };
 }
-function update(dt, S) {
+const MUS_G = PP.genSong('factory-line', true);
+function update(dt, S) { PP.playSong(MUS_G);
   const C = S.x.con; for (let i = 0; i < 3; i++) { if (!C[i]) C[i] = newContract(S, i); }
   C.forEach(c => { if (c && c.got < c.need && IDLE.owned(c.g) > 0) c.got = Math.min(c.need, c.got + dt * (1 + IDLE.owned(c.g) * .05)); });
   /* belt */

@@ -114,7 +114,8 @@ function move(dx, dy) { if (anim.t < 1 || R.freed) return; const n = step(R, dx,
 let stars = 0;
 function undo() { if (!hist.length || R.freed) return; R = hist.pop(); moves = Math.max(0, moves - 1); anim = { t: 1, fx: R.px, fy: R.py }; PP.sfx('pop'); }
 const SC = () => Math.min(304 / (R.w * TS), 152 / (R.h * TS), 2), ox = () => Math.floor((W - R.w * TS * SC()) / 2), oy = () => 26 + Math.floor((154 - R.h * TS * SC()) / 2);
-function update(dt) { if (bump > 0) bump -= dt; if (anim.t < 1) anim.t = Math.min(1, anim.t + dt / .1);
+const MUS_G = PP.genSong('ghost-mansion', true);
+function update(dt) { PP.playSong(MUS_G); if (bump > 0) bump -= dt; if (anim.t < 1) anim.t = Math.min(1, anim.t + dt / .1);
   if (state === 'menu') { for (let i = 0; i < ROOMS.length; i++) { const x = 22 + (i % 4) * 72, y = 56 + Math.floor(i / 4) * 40; if (i < save.open && PP.tapped(x, y, 62, 32)) load(i); } return; }
   if (freedT > 0) { freedT += dt; if (freedT > 1.2 && (PP.ptr.hit || PP.hit('Space', 'Enter'))) { if (PP.ptr.hit && PP.inRect(PP.ptr, 96, 160, 60, 16)) { state = 'menu'; return; } if (ri < ROOMS.length - 1) load(ri + 1); else state = 'menu'; } return; }
   if (PP.tapped(4, 4, 40, 13)) { state = 'menu'; return; } if (PP.tapped(W - 92, 4, 42, 13) || PP.hit('KeyZ', 'Backspace')) undo(); if (PP.tapped(W - 46, 4, 42, 13) || PP.hit('KeyR')) load(ri);

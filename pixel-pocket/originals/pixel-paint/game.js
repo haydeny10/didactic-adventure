@@ -17,7 +17,8 @@ function totalLeft() { const P = PICS[cur]; let n = 0; for (let i = 0; i < N * N
 function persist() { const P = PICS[cur]; S.prog[P.n] = paint.join(''); save(); }
 function setCell(i) { if (paint[i] === colSel) return false; paint[i] = colSel; return true; }
 function fill(i) { const P = PICS[cur], want = +P.g[i]; if (want !== colSel) { setCell(i); return 1; } const st = [i], seen = new Set([i]); let n = 0; while (st.length) { const j = st.pop(); if (setCell(j)) n++; const x = j % N, y = (j / N) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy, k = ny * N + nx; if (nx >= 0 && nx < N && ny >= 0 && ny < N && !seen.has(k) && +P.g[k] === want) { seen.add(k); st.push(k); } }); } return n; }
-function update(dt) { findT -= dt; saveT -= dt;
+const MUS_G = PP.genSong('pixel-paint', true);
+function update(dt) { PP.playSong(MUS_G); findT -= dt; saveT -= dt;
   if (state === 'gallery') { for (let i = 0; i < PICS.length; i++) { const x = 10 + (i % 6) * 51, y = 30 + Math.floor(i / 6) * 56; if (PP.tapped(x, y, 46, 50)) { openPic(i); PP.sfx('click'); } } return; }
   const P = PICS[cur];
   if (celebrate > 0) { celebrate += dt; if (celebrate > 1 && (PP.ptr.hit || PP.hit('Enter', ' '))) { state = 'gallery'; PP.sfx('click'); } if (Math.random() < .3) PP.burst(GX + Math.random() * N * CS, GY + Math.random() * N * CS, 2, ['#fff', '#ffd23f', '#ff8ad8'], 30, .6, -10); return; }

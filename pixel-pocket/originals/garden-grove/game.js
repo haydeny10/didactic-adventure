@@ -67,7 +67,8 @@ function harvest(S, i, auto) {
   S.x.p[i] = null;
 }
 const plant = (S, i) => { S.x.p[i] = { s: S.x.cur, t: 0 }; };
-function update(dt, S) {
+const MUS_G = PP.genSong('garden-grove', true);
+function update(dt, S) { PP.playSong(MUS_G);
   while (S.x.p.length < S.x.plots) S.x.p.push(null);
   S.x.p.forEach((p, i) => { if (p) p.t += dt * speed(); if (IDLE.has('auto')) { if (p && p.t >= SEEDS[p.s].t) harvest(S, i, true); if (!S.x.p[i]) plant(S, i); } });
 }

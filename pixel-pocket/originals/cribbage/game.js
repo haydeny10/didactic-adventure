@@ -58,7 +58,8 @@ function startShow() { hands.forEach(h => h.forEach(c => c.up = true)); crib.for
   state = 'show'; scoreStep(); }
 function scoreStep() { const st = show.steps[show.i]; st.res = scoreHand(st.cards, starter, st.crib); add(st.p, st.res.tot, st.crib ? 'CRIB' : 'HAND'); }
 function nextShow() { if (state !== 'show') return; show.i++; if (show.i >= 3) { deal(); return; } scoreStep(); }
-function update(dt) {
+const MUS_G = PP.genSong('cribbage', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0);
   C.step(all, dt);
   if (state === 'over') { if (PP.ptr.hit && PP.ptr.y < 190 && !bot) newGame(); return; }

@@ -31,7 +31,8 @@ function move(d) { if (won || dead) return; const [na, nb] = stepBoth(lv, a, b, 
   if (deadly(lv.A, a) || deadly(lv.B, b)) { dead = { t: 0 }; PP.sfx('hit'); PP.shake(3); return; }
   if (a[0] === lv.ga[0] && a[1] === lv.ga[1] && b[0] === lv.gb[0] && b[1] === lv.gb[1]) { const st = moves <= lv.par ? 3 : moves <= lv.par + 4 ? 2 : 1; won = { st, t: 0 }; S.stars['l' + L] = Math.max(S.stars['l' + L] || 0, st); S.open = Math.max(S.open, Math.min(NL, L + 1)); save(); PP.sfx('win'); [[oxA, a, '#ffb43a'], [oxB, b, '#8ac8ff']].forEach(([ox, p, c]) => PP.burst(ox + p[0] * cs + cs / 2, oy + p[1] * cs + cs / 2, 20, [c, '#fff'], 60, .7, 30)); } }
 function undo() { const h = hist.pop(); if (!h) return; [a, b, moves] = h; prevA = a; prevB = b; dead = null; anim = 1; PP.sfx('click'); }
-function update(dt) { anim = Math.min(1, anim + dt * 10); bumpA = Math.max(0, bumpA - dt); bumpB = Math.max(0, bumpB - dt);
+const MUS_G = PP.genSong('mirror-twins', true);
+function update(dt) { PP.playSong(MUS_G); anim = Math.min(1, anim + dt * 10); bumpA = Math.max(0, bumpA - dt); bumpB = Math.max(0, bumpB - dt);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 20); } return; }
   if (state === 'levels') { for (let i = 0; i < 20; i++) { const n = page * 20 + i + 1, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 34; if (PP.tapped(x, y, 46, 28) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }
   if (won) { won.t += dt; if (won.t > .6) { if (PP.tapped(70, 146, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (L < NL) load(L + 1); else state = 'levels'; } else if (PP.tapped(170, 146, 80, 20)) { PP.sfx('click'); restart(); } } return; }

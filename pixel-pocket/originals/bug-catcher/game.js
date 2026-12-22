@@ -42,7 +42,8 @@ function swing(x, y) { if (cool > 0) return; cool = .38; net = { x, y, t: 0 }; P
   for (const b of bugs) { if (b.gone) continue; const d = Math.hypot(b.x - x, b.y - b.z - y); if (d < 13 && (visible(b) || BUGS[b.k][2] === 'blink')) { const B = BUGS[b.k]; b.gone = true; if (B[2] === 'avoid') { timeLeft -= 5; sting = 1; combo = 0; PP.sfx('hit'); PP.shake(4); PP.floatText('OUCH! -5S', x, y - 10, '#ff5a5a'); continue; } got++; combo = comboT > 0 ? combo + 1 : 1; comboT = 2; const pts = Math.round(B[3] * (1 + (combo - 1) * .25)); score += pts; caught.push(b.k); const isNew = !S.book[b.k]; S.book[b.k] = (S.book[b.k] || 0) + 1; if (isNew) { newOnes.push(b.k); card = { k: b.k, t: 2.2 }; PP.sfx('win'); } else PP.sfx('coin'); PP.floatText('+' + pts + (combo > 1 ? ' X' + combo : ''), x, y - 12, '#ffd23f'); PP.burst(x, y, 10, ['#fff', B[5][0]], 40, .4, 0); }
     else if (d < 40) { b.flee = 1.5; b.fx = x; b.fy = y; } }
   if (!got) PP.burst(x, y, 4, ['#fff'], 20, .2, 0); save(); }
-function update(dt) {
+const MUS_G = PP.genSong('bug-catcher', true);
+function update(dt) { PP.playSong(MUS_G);
   T += dt; if (card) { card.t -= dt; if (card.t <= 0) card = null; }
   if (state === 'menu') { if (PP.tapped(110, 100, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'habs'; } if (PP.tapped(110, 128, 100, 20)) { PP.sfx('click'); state = 'book'; pageB = 0; } return; }
   if (state === 'book') { if (PP.tapped(10, 178, 40, 16)) pageB = Math.max(0, pageB - 1); else if (PP.tapped(270, 178, 40, 16)) pageB = Math.min(3, pageB + 1); else if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('ArrowLeft')) pageB = Math.max(0, pageB - 1); if (PP.hit('ArrowRight')) pageB = Math.min(3, pageB + 1); return; }

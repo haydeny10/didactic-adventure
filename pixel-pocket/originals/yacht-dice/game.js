@@ -37,7 +37,8 @@ function cpuStep() { const cd = cards[cur];
   const [c0, v0] = bestCat(cd, dice);
   if (rollsLeft > 0) { const [m, mv] = planHold(cd, dice, rollsLeft); if (mv > v0 + .5 && m !== 31) { held = [0, 1, 2, 3, 4].map(i => (m >> i) & 1); return roll(); } }
   take(c0); }
-function update(dt) {
+const MUS_G = PP.genSong('yacht-dice', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (flash) { flash.t -= dt; if (flash.t <= 0) flash = null; }
   if (rollT > 0) { rollT -= dt; return; }
   if (state !== 'play') return;

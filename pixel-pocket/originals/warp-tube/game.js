@@ -25,7 +25,8 @@ function spawn(z) {
   if (Math.random() < .12) obs.push({ k: 'ring', z: z + 8, s: 0, n: N });
 }
 const sectorOf = a => ((Math.round(a / TAU * N) % N) + N) % N;
-function update(dt) {
+const MUS_G = PP.genSong('warp-tube', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' ? [{ k: 'ArrowLeft', x: 0, y: 0, w: W / 2, h: H, label: '' }, { k: 'ArrowRight', x: W / 2, y: 0, w: W / 2, h: H, label: '' }] : []);
   for (const s of stars) { s.z -= dt * (speed + 4) * .5; if (s.z < .5) { s.z = FAR; s.a = PP.rnd(TAU); } }
   if (state !== 'play') { over -= dt; if ((PP.hit(...PP.K.A) || PP.ptr.hit) && over <= 0) reset(); speed = 6; dist += dt * 6; ang += dt * .3; return; }

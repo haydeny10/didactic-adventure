@@ -34,7 +34,8 @@ function key(ch) { if (state !== 'play') return;
       rockets.push({ x: 160, y: groundY() - 10, f, big: true }); PP.sfx('shoot'); } }
   else miss(); }
 function miss() { errors++; combo = 0; PP.sfx('hit'); }
-function update(dt) {
+const MUS_G = PP.genSong('type-rocket', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   booms.forEach(b => b.t -= dt); booms = booms.filter(b => b.t > 0);
   if (state === 'count') { if (msgT <= 0) state = 'play'; return; }

@@ -39,7 +39,8 @@ const sqSpeed = () => 95 + Lv * 9;
 function moveTo(o, x, y, sp, dt) { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy); if (d < sp * dt) { o.x = x; o.y = y; return true; } o.x += dx / d * sp * dt; o.y += dy / d * sp * dt; if (Math.abs(dx) > 1) o.face = dx > 0 ? 1 : -1; return false; }
 function dirt(x, y, n) { PP.burst(x, y, n, ['#7a4a2a', '#9a6a3a', '#5a3a1a'], 40, .45, 150); }
 function snowPuff(x, y) { PP.burst(x, y, 10, ['#ffffff', '#d8e8f8', '#b8c8e8'], 45, .5, 140); }
-function update(dt) {
+const MUS_G = PP.genSong('squirrel-stash', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') return;
   clock += dt; if (msgT > 0) msgT -= dt; pt += dt;
   for (const s of spots) if (s.pop > 0) s.pop -= dt;

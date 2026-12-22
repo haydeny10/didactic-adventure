@@ -83,7 +83,8 @@ function cpu(p) {
   const tq = others.filter(q => hands[q].length); if (!tq.length) { fish(p); nextTurn(); return; }
   ask(p, PP.pick(tq), r);
 }
-function update(dt) {
+const MUS_G = PP.genSong('kitty-go-fish', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (bubble && (bubble.life -= dt) < 0) bubble = null;
   for (const t of timers.slice()) if ((t.t -= dt) <= 0) { timers.splice(timers.indexOf(t), 1); t.f(); }
   if (state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) newGame(); return; }

@@ -68,7 +68,8 @@ const goals = [
   { t: 'Reach the planet core', test: S => S.x.depth >= LAYER_M * 11, r: 1e10 },
 ];
 let boulder = null, boulderT = 25, debris = [];
-function update(dt, S) {
+const MUS_G = PP.genSong('deep-dig', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (!boulder) { const before = layerOf(S.x.depth); S.x.depth += digRate(S) * dt; const after = layerOf(S.x.depth); if (after > before) { IDLE.toast('Reached ' + LAYERS[after].n + '! Ore x1.4', '#ffd23f'); PP.sfx('win'); } }
   boulderT -= dt; if (!boulder && boulderT <= 0 && S.x.depth > 5) { const hp = 8 + layerOf(S.x.depth) * 3; boulder = { hp, max: hp }; IDLE.toast('A boulder blocks the shaft!', '#fff'); }
   debris.forEach(d => { d.y += d.v * dt; d.v += 200 * dt; }); debris = debris.filter(d => d.y < 170);

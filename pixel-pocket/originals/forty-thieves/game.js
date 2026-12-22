@@ -58,7 +58,8 @@ function tapSrc(s) { const c = cardOf(s); if (!c) return;
   const d = bestDest(s); if (d && d.f != null) return move(s, d);
   sel = s; PP.sfx('click'); }
 let botPlay = null;
-function update(dt) {
+const MUS_G = PP.genSong('forty-thieves', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter', 'KeyN')) deal(); return; }
   t += dt;

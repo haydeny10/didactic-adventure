@@ -24,7 +24,8 @@ function back() { if (state === 'play' && cur.length) { cur = cur.slice(0, -1); 
 function hint() { if (state !== 'play' || hints.length >= 2) return; const known = new Set(); marks.forEach((m, r) => m.forEach((x, i) => { if (x === 'g') known.add(i); })); hints.forEach(i => known.add(i));
   const opts = [0, 1, 2, 3, 4].filter(i => !known.has(i)); if (!opts.length) return; const i = opts[Math.floor(Math.random() * opts.length)]; hints.push(i); keyc[answer[i]] = 'g'; msg = 'LETTER ' + (i + 1) + ' IS ' + answer[i] + ' - COSTS ONE GUESS FOR STARS'; msgT = 2.5; PP.sfx('power'); }
 const GX = 112, GY = 6, CS = 17;
-function update(dt) { clock += dt; if (msgT > 0) msgT -= dt; if (shakeT > 0) shakeT -= dt; revealT += dt;
+const MUS_G = PP.genSong('word-guess', true);
+function update(dt) { PP.playSong(MUS_G); clock += dt; if (msgT > 0) msgT -= dt; if (shakeT > 0) shakeT -= dt; revealT += dt;
   if (state === 'play') { for (let c = 65; c <= 90; c++) if (PP.hit('Key' + String.fromCharCode(c))) type(String.fromCharCode(c)); if (PP.hit('Enter')) submit(); if (PP.hit('Backspace')) back(); } }
 function tile(x, y, ch, st, a) { const c = st === 'g' ? GC : st === 'y' ? YC : st === 'x' ? XC : '#123040'; const h = a == null ? 1 : Math.abs(Math.cos(Math.min(1, a) * Math.PI));
   const hh = CS * (a == null || a >= 1 ? 1 : h); const col = a != null && a < .5 ? '#123040' : c; PP.rect(x, y + (CS - hh) / 2, CS, hh, col); if (!st || (a != null && a < .5)) { g.strokeStyle = ch ? '#8ab8c8' : '#2a5a6a'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5 + (CS - hh) / 2, CS - 1, hh - 1); }

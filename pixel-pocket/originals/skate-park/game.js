@@ -18,7 +18,8 @@ function finishCur() { const c = air.cur; if (!c) return; const prev = air.list[
 function land() { const x = air; air = null; if (x.cur && x.cur.left > 0) { bail = 1.1; v *= .3; combo = 1; pop('BAIL!', '#ff8a8a', 1); PP.sfx('hit'); PP.shake(4); PP.burst(pos(s)[0], pos(s)[1] - 6, 12, ['#fff', '#d0d0d0'], 40, .5, 60); return; }
   const n = x.list.length; if (!n) { PP.tone({ f: 200, d: .05, w: 'square', v: .06 }); return; } const hf = 1 + x.peak / 60, base = x.list.reduce((a, b) => a + b.p, 0) * n * hf, pts = Math.round(base * (1 + (combo - 1) * .25) / 10) * 10; score += pts; pop(x.list.map(t => t.name).join(' + '), '#ffd23f'); pop('+' + pts + (combo > 1 ? '  X' + combo : ''), '#fff', 1); combo = Math.min(8, combo + 1);
   for (const t of x.list) if (gl[1].k === 'trick' && t.base === gl[1].t) prog.trick += t.n; prog.chain = Math.max(prog.chain, x.list.reduce((a, b) => a + b.n, 0)); prog.combo = Math.max(prog.combo, combo); PP.sfx('coin'); }
-function update(dt) {
+const MUS_G = PP.genSong('skate-park', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt; pops.forEach(p => p.life -= dt); pops = pops.filter(p => p.life > 0);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 34 + (i % 4) * 66, y = 34 + Math.floor(i / 4) * 44; if (PP.tapped(x, y, 56, 36) && i + 1 <= S.open) { PP.sfx('click'); start(i + 1); } } if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }

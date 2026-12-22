@@ -60,7 +60,8 @@ const tile = (c, r) => (r < 0 || r >= map.length || c < 0 || c >= COLS) ? '#' : 
 function die() { if (me.dead) return; me.dead = .8; deaths++; PP.sfx('hit'); PP.shake(4); PP.burst(me.x + 4, me.y + 8, 16, ['#ff5a5a', '#ffd23f', '#fff'], 70, .6, 120); }
 function bounce(v, x) { me.vy = -v; me.sq = .12; PP.sfx(v >= PERF ? 'power' : v >= BIG ? 'jump' : 'tick');
   if (v === PERF) { perfT = .5; PP.burst(me.x + 4, me.y + 14, 8, ['#fff', '#ffd23f'], 50, .4, 0); } }
-function update(dt) {
+const MUS_G = PP.genSong('pogo-peak', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (perfT > 0) perfT -= dt;
   if (state !== 'play') return;
   if (ended) { endT += dt; return; }

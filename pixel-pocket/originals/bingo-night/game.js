@@ -38,7 +38,8 @@ function bingo() { if (lock > 0) return; if (cards.some(c => won(c, Hl.pat))) { 
 function finish(win, st, who) { result = { win, st: win ? st : 0, who }; state = 'done'; if (win) { S.open = Math.max(S.open, hi + 2); S.stars[hi] = Math.max(S.stars[hi] || 0, st); PP.save('bingo-night', S); PP.sfx('win'); PP.burst(160, 60, 40, LC, 100, .9, 30); } else PP.sfx('lose'); }
 function starBtn() { if (lucky > 0) aimStar = !aimStar; PP.sfx('tick'); }
 const CY = 44, cardX = ci => Hl.cards === 1 ? 140 : 100 + ci * 108;
-function update(dt) { clock += dt; if (msgT > 0) msgT -= dt; ballAnim += dt; if (state !== 'play') return;
+const MUS_G = PP.genSong('bingo-night', true);
+function update(dt) { PP.playSong(MUS_G); clock += dt; if (msgT > 0) msgT -= dt; ballAnim += dt; if (state !== 'play') return;
   if (lock > 0) lock -= dt; callT -= dt; if (callT <= 0) { callBall(); callT = Hl.call; }
   for (const rv of rivals) if (rv.t != null) { rv.t -= dt; if (rv.t <= 0) return finish(false, 0, rv.n); }
   if (ctl) return ctl(dt);

@@ -43,7 +43,8 @@ const UPG = [
   { n: 'FAST REFILL', d: 'ENERGY COMES BACK FASTER', key: 'regen', max: 6, cost: l => Math.round(50 * Math.pow(2.4, l)) },
 ];
 const rate = t => t >= 3 ? Math.pow(t - 2, 1.7) * .25 : 0;
-function update(dt) {
+const MUS_G = PP.genSong('merge-garden', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (celebrate > 0) celebrate -= dt; pop.forEach(p => p.t -= dt); pop = pop.filter(p => p.t > 0);
   regenT += dt; if (S.energy < emax() && regenT >= regenTime()) { regenT = 0; S.energy++; } if (S.energy >= emax()) regenT = 0;
   prodT += dt; if (prodT >= 1) { prodT -= 1; let c = 0; S.grid.forEach((t, i) => { if (t >= 3) { const r = rate(t); c += r; if (Math.random() < .12) { const [x, y] = cellXY(i); PP.floatText('+' + Math.ceil(r * 8), x + 15, y + 4, '#ffd23f'); } } }); S.coins += c; }

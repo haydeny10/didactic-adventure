@@ -46,7 +46,8 @@ function roomArt(i, x, y, w, h) { const R = ROOMS[i]; PP.rect(x, y, w, h, ['#e8d
 function openCase(n) { C = mkCase(n); strikes = 0; popup = { k: 'intro' }; state = 'case'; sel = -1; }
 const rank = () => RANKS[Math.min(RANKS.length - 1, Math.floor(S.stars.reduce((a, b) => a + (b || 0), 0) / 10))];
 function layout() { const ns = C.sus.length, w = Math.min(38, 312 / ns); return { ns, w, x0: W / 2 - ns * w / 2 }; }
-function update(dt) {
+const MUS_G = PP.genSong('detective-case', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'title') { if (PP.tapped(0, 0, W, H) || PP.hit('Enter', ' ')) { state = 'cases'; PP.sfx('click'); } return; }
   if (state === 'cases') { for (let i = 0; i < 20; i++) { const x = 14 + (i % 5) * 60, y = 34 + Math.floor(i / 5) * 38; if (PP.tapped(x, y, 54, 32) && i <= S.at) { openCase(i); PP.sfx('click'); } } return; }
   if (searching >= 0) { searchT -= dt; if (searchT <= 0) { const i = searching; searching = -1; if (!C.found.includes(i)) C.found.push(i); popup = { k: 'clue', i }; PP.sfx('coin'); } return; }

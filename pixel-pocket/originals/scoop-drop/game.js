@@ -23,7 +23,8 @@ const topY = () => CY - 14 - stack.length * SH;
 function serve(bonus) { served++; combo++; const pts = order.length * 20 + (bonus ? 50 : 0) + Math.max(0, Math.round(40 - orderT * 2)); score += pts * Math.min(3, 1 + Math.floor(combo / 3) * .5); PP.floatText('SERVED +' + pts, cx, topY() - 10, '#fff'); PP.sfx('win'); PP.burst(cx, topY(), 20, ['#ff9ab8', '#fff', '#ffd23f'], 70, .6, 20);
   if (served >= P.orders) return end(true); newOrder(); }
 function hurt(why) { hearts--; combo = 0; PP.sfx('lose'); PP.shake(4); msg = why; msgT = 1.2; if (hearts <= 0) end(false); }
-function update(dt) {
+const MUS_G = PP.genSong('scoop-drop', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   splats.forEach(s => s.t -= dt); splats = splats.filter(s => s.t > 0);
   if (state === 'count') { if (msgT <= 0) state = 'play'; return; }

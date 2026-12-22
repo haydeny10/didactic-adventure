@@ -91,7 +91,8 @@ function doMove(m) {
     msg = w === -1 ? 'A DRAW' : w === 2 ? (kingPos(B) ? 'THE KING ESCAPED!' : 'RAIDERS STUCK') : 'THE KING IS CAUGHT!'; }
   thinkT = .5;
 }
-function update(dt) {
+const MUS_G = PP.genSong('viking-tafl', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; for (const f of flash) f.t += dt; flash = flash.filter(f => f.t < .6);
   if (state !== 'play') return;
   if (ended) { endT += dt; return; }

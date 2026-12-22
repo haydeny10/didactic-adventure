@@ -50,7 +50,8 @@ function cpu(p, dt) {
   else if (comingAt) { const t = (home.x - tgt.x) / tgt.vx; let py = tgt.y + tgt.vy * t; const span = TY1 - TY0 - PR * 2; py -= TY0 + PR; py = ((py % (2 * span)) + 2 * span) % (2 * span); if (py > span) py = 2 * span - py; py += TY0 + PR; p.tx = home.x - 8; p.ty = PP.clamp(py + e, GY0 - 6, GY1 + 6); }
   else { p.tx = home.x; p.ty = PP.lerp(CY, tgt.y, .4) + e * .3; }
 }
-function update(dt) {
+const MUS_G = PP.genSong('neon-hockey', false);
+function update(dt) { PP.playSong(MUS_G);
   msgT -= dt;
   if (state === 'menu') { const B = [['cpu', 'CLASSIC', false], ['cpu', 'ARCADE', true], ['2p', '2P CLASSIC', false], ['2p', '2P ARCADE', true]]; B.forEach((b, i) => { if (PP.tapped(110, 70 + i * 22, 100, 18)) { PP.sfx('click'); if (b[0] === 'cpu') { arcade = b[2]; state = 'cpusel'; } else start('2p', 0, b[2]); } }); return; }
   if (state === 'cpusel') { CPUS.forEach((c, i) => { if (PP.tapped(70, 48 + i * 26, 180, 22) && i <= S.beat) { PP.sfx('click'); start('cpu', i, arcade); } }); if (PP.tapped(120, 166, 80, 18) || PP.hit('Escape')) state = 'menu'; return; }

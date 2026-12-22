@@ -69,7 +69,8 @@ function aiInput(k) {
   const wall = solids.some(s => k.x + k.w + 14 > s.x && k.x < s.x && s.y < k.y + k.h - 2 && s.y + s.h > k.y);
   return { right: true, jump: k.ground && (!groundAhead || wall) };
 }
-function update(dt) {
+const MUS_G = PP.genSong('rooftop-cats', false);
+function update(dt) { PP.playSong(MUS_G);
   for (const f of flakes) { f.y += f.s * dt; f.x -= 10 * dt; if (f.y > H) { f.y = 0; f.x = PP.rnd(W); } if (f.x < 0) f.x = W; }
   if (state === 'menu') {
     if (PP.hit(...PP.K.L)) { ci = (ci + 2) % 3; PP.sfx('click'); } if (PP.hit(...PP.K.R)) { ci = (ci + 1) % 3; PP.sfx('click'); }

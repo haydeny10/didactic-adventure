@@ -27,7 +27,8 @@ function shape(dt) {
   if (drag === 'height') { const nh = Math.max(4, Math.min(NR, Math.round((BASE - PP.ptr.y) / RH))); if (nh > h) { for (let i = h; i < nh; i++) r[i] = Math.max(6, r[h - 1] * .97); const tot = nh - h; for (let i = 0; i < h; i++) r[i] = Math.max(5, r[i] - tot * .15); } h = nh; shapeT += dt; }
   else if (drag === 'shape') { const i = Math.floor((BASE - PP.ptr.y) / RH); const tr = Math.max(4, Math.min(76, Math.abs(PP.ptr.x - CX))); for (let j = Math.max(0, i - 6); j <= Math.min(h - 1, i + 6); j++) { const w = (1 - Math.abs(j - i) / 7) ** 2; r[j] += (tr - r[j]) * Math.min(1, w * dt * 9); } for (let j = Math.max(1, i - 7); j <= Math.min(h - 2, i + 7); j++) r[j] = r[j] * .94 + (r[j - 1] + r[j + 1]) * .03; shapeT += dt; if (Math.random() < dt * 12) PP.tone({ f: 90 + Math.random() * 30, d: .05, w: 'triangle', v: .04 }); if (Math.random() < dt * 20) PP.parts.push({ x: PP.ptr.x, y: PP.ptr.y, vx: (PP.ptr.x > CX ? 1 : -1) * (20 + Math.random() * 30), vy: -10 - Math.random() * 20, life: .5, max: .5, c: CLAY[3], s: 1.5, g: 120 }); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('pottery-pals', true);
+function update(dt) { PP.playSong(MUS_G);
   T += dt; spin += dt * (phase === 'shape' || phase === 'glaze' || state === 'menu' ? 7 : phase === 'done' ? 1.2 : 0);
   if (state === 'menu') { if (PP.tapped(110, 104, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 10); } if (PP.tapped(110, 130, 100, 20)) { PP.sfx('click'); start(1, true); phase = 'shape'; } if (PP.tapped(110, 154, 100, 20)) { PP.sfx('click'); state = 'shelf'; } return; }
   if (state === 'shelf') { if (PP.ptr.hit || PP.hit('Escape', ' ')) { PP.sfx('click'); state = 'menu'; } return; }

@@ -195,7 +195,8 @@ function step(p, dt, inL, inR, inJ) {
 function killAt(x, y) { const x0 = Math.floor((x - 3) / T), x1 = Math.floor((x + 3) / T), y0 = Math.floor((y - 3) / T), y1 = Math.floor((y + 3) / T); for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (at(tx, ty) === '^') return true; for (const d of drones) if (Math.abs(d.x - x) < 7 && Math.abs(d.y - y) < 7) return true; return x < -40 || y < -40 || x > MW * T + 40 || y > MH * T + 40; }
 function exitAt(x, y) { const tx = Math.floor(x / T), ty = Math.floor(y / T); return at(tx, ty) === 'E'; }
 function moveDrones(dt) { for (const d of drones) { const nx = d.x + d.vx * dt, ny = d.y + d.vy * dt, c = at(Math.floor((nx + Math.sign(d.vx) * 4) / T), Math.floor((ny + Math.sign(d.vy) * 4) / T)); if (solid(c) || c === '^') { d.vx *= -1; d.vy *= -1; } else { d.x = nx; d.y = ny; } } }
-function update(dt) {
+const MUS_G = PP.genSong('magnet-boots', false);
+function update(dt) { PP.playSong(MUS_G);
   tt += dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 22 + (i % 4) * 72, y = 34 + Math.floor(i / 4) * 44, n = i + 1; if (PP.tapped(x, y, 64, 36) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 180, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }

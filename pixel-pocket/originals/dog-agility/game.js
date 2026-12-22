@@ -38,7 +38,8 @@ function say(m, c = '#fff') { msg = m; msgT = 1.1; fx.push({ m, c, t: 1.1, x: DX
 function fault(m) { faults++; say(m || 'FAULT', '#ff6a5a'); PP.sfx('hit'); }
 PP.loop(update, render);
 function input() { if (BOT) return BOT(); return { tap: PP.hit(' ', 'ArrowUp', 'w') || (PP.ptr.hit && !(PP.ptr.y < 14 && PP.ptr.x > W - 22)), hold: PP.down(' ', 'ArrowUp', 'w') || PP.ptr.down }; }
-function update(dt) {
+const MUS_G = PP.genSong('dog-agility', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   for (const f of fx) { f.t -= dt; f.y -= 12 * dt; } fx = fx.filter(f => f.t > 0);

@@ -46,7 +46,8 @@ const SHOP = () => { const l = []; CROPS.forEach((c, i) => { if (c.s === S.seaso
   if (!S.coop) l.push({ n: 'CHICKEN COOP', p: 300, info: 'COMES WITH 1 CHICKEN', buy: () => { S.coop = 1; S.chickens = 1; } }); else if (S.chickens < 4) l.push({ n: 'CHICKEN', p: 90, info: '1 EGG EVERY DAY', buy: () => S.chickens++ });
   if (!S.barn) l.push({ n: 'COW BARN', p: 700, info: 'COMES WITH 1 COW', buy: () => { S.barn = 1; S.cows = 1; } }); else if (S.cows < 3) l.push({ n: 'COW', p: 300, info: '1 MILK EVERY DAY', buy: () => S.cows++ }); return l; };
 let shopScroll = 0;
-function update(dt) { if (toastT > 0) toastT -= dt;
+const MUS_G = PP.genSong('tiny-farm-valley', true);
+function update(dt) { PP.playSong(MUS_G); if (toastT > 0) toastT -= dt;
   if (state === 'title') { if (PP.tapped(110, 128, 100, 18) || PP.hit('Enter', 'Space')) { if (!load()) { S = fresh(); startDay(); } state = 'play'; PP.sfx('click'); } if (load() && PP.tapped(110, 152, 100, 14)) { S = fresh(); startDay(); state = 'play'; persist(); } return; }
   if (summary) { if (PP.tapped(120, 150, 80, 18) || PP.hit('Enter', 'Space')) summary = null; return; }
   if (S.mill === 2) { if (PP.tapped(110, 150, 100, 18)) { S.mill = 1; persist(); } return; }

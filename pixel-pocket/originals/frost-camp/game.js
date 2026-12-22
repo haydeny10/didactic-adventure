@@ -63,7 +63,8 @@ const goals = [
   { t: 'Have 150 survivors', test: S => S.x.pop >= 150, r: 1e10 },
 ];
 let hare = null, hareT = 25, flakes = [...Array(60)].map(() => ({ x: PP.rnd(240), y: PP.rnd(164), v: PP.rnd(10, 20) }));
-function update(dt, S) {
+const MUS_G = PP.genSong('frost-camp', true);
+function update(dt, S) { PP.playSong(MUS_G);
   const was = inStorm(S); S.x.wt += dt; if (!was && inStorm(S)) { IDLE.toast('BLIZZARD! Hold on!', '#7fe3ff'); PP.sfx('boom'); } if (was && !inStorm(S)) { S.x.storms++; IDLE.toast('The storm has passed', '#ffd23f'); }
   S.x.food = Math.max(0, S.x.food + (foodRate(S) - eatRate(S)) * dt);
   const cap = 3 + IDLE.owned('tent') * 2 + IDLE.owned('igloo') * 4 + IDLE.owned('hall') * 10 + IDLE.owned('geo') * 20 + IDLE.owned('aur') * 40;

@@ -145,7 +145,8 @@ function drawCafe(g, W, H, S) {
   if (purr > 0) { PP.box(4, 4, 64, 12, '#ff9eb5', '#2b1d14'); PP.text('PURR X2 ' + Math.ceil(purr), 36, 7, { a: 'c', c: '#2b1d14' }); }
   if (S.taps < 3) { const b = Math.sin(PP.time * 5) * 2; PP.box(70, 128 + b, 100, 14, '#fff', '#2b1d14'); PP.text('TAP TO SERVE!', 120, 132 + b, { a: 'c', c: '#2b1d14' }); }
 }
-function update(dt, S) {
+const MUS_G = PP.genSong('cat-cafe', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (purr > 0) purr -= dt;
   /* customers */
   const want = Math.min(seatCount(S), 1 + Math.floor(Math.log10(1 + IDLE.rate()) * 1.5));

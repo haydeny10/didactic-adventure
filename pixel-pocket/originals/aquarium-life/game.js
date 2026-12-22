@@ -23,7 +23,8 @@ fish = S.fish.map(f => mkFish(f.s, f.age));
 const maxFish = () => 8 + S.tank * 4;
 function persist() { S.fish = fish.map(f => ({ s: f.s, age: Math.round(f.age * 100) / 100 })); PP.save('aquarium-life', S); }
 function happiness() { const dirt = S.dirt.reduce((a, b) => a + b, 0) / S.dirt.length; const dec = Math.min(1, S.decor.reduce((a, d) => a + DECOR[d.d].hap, 0) / 10); const crowd = fish.length > maxFish() ? .3 : 0; return PP.clamp(1 - dirt * 1.4 + dec * .3 - crowd, 0, 1); }
-function update(dt) { saveT += dt; if (saveT > 5) { saveT = 0; persist(); }
+const MUS_G = PP.genSong('aquarium-life', true);
+function update(dt) { PP.playSong(MUS_G); saveT += dt; if (saveT > 5) { saveT = 0; persist(); }
   for (let i = 0; i < S.dirt.length; i++) S.dirt[i] = Math.min(1, S.dirt[i] + dt * (0.004 + Math.random() * .004));
   const hap = happiness();
   if (panel) { updPanel(); return; }

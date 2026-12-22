@@ -14,7 +14,8 @@ function addCar() { const hor = Math.random() < .5, line = PP.ri(0, hor ? 4 : 6)
 function startGame() { build(); day = 1; money = 0; up = { speed: 0, bag: 0, grip: 0 }; newDay(); }
 const bagMax = () => 2 + up.bag, maxV = () => 105 + up.speed * 18;
 function addOrder() { const free = houses.filter(h => !orders.some(o => o.h === h)); const h = PP.pick(free); const d = Math.hypot(h.dx - shop.dx, h.dy - shop.dy); orders.push({ h, t: 22 + d / 14, max: 22 + d / 14, pay: 8 + Math.round(d / 30), got: false }); PP.sfx('tick'); }
-function update(dt) { if (msgT > 0) msgT -= dt; skid.forEach(s => s.t -= dt); skid = skid.filter(s => s.t > 0);
+const MUS_G = PP.genSong('pizza-rush', false);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; skid.forEach(s => s.t -= dt); skid = skid.filter(s => s.t > 0);
   if (state === 'menu') { if (PP.tapped(110, 110, 100, 22) || PP.hit('Enter', 'Space')) startGame(); return; }
   if (state === 'dayEnd') { const ok = earned >= target; if (ok) { const U = [['speed', 'FASTER SCOOTER', 3], ['bag', 'BIGGER BAG', 3], ['grip', 'GRIPPY TYRES', 3]]; U.forEach(([k, n, m], i) => { const cost = 60 + up[k] * 60; if (up[k] < m && PP.tapped(200, 76 + i * 24, 80, 18) && money >= cost) { money -= cost; up[k]++; PP.sfx('coin'); } }); if (PP.tapped(110, 166, 100, 18)) { money -= 0; day++; newDay(); } } else if (PP.tapped(110, 166, 100, 18)) state = 'menu'; return; }
   if (PP.tapped(W - 34, 2, 32, 12)) { state = 'menu'; return; }

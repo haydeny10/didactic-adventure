@@ -46,7 +46,8 @@ function finish(S) {
   else if (S.x.lr >= 5) { S.x.lw = 0; S.x.lr = 0; IDLE.toast('Season over: upgrade and try again', '#fff'); }
   race = null; wait = RACE_GAP;
 }
-function update(dt, S) {
+const MUS_G = PP.genSong('speedway-tycoon', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (nitroCd > 0) nitroCd -= dt * (IDLE.has('nos1') ? 1.6 : 1); if (nitro > 0) nitro -= dt;
   if (!race) { wait -= dt; if (wait <= 0) startRace(S); return; }
   race.t += dt;

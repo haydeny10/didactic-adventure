@@ -35,7 +35,8 @@ function start(i) {
   state = 'play'; PP.sfx('click');
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('space-miner', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') { PP.vbuttons([]); return; }
   dt = Math.min(dt, .04); if (msgT > 0) msgT -= dt;
   if (ended) { endT += dt; return; }

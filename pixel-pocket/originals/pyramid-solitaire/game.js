@@ -37,7 +37,8 @@ function check() {
   if (pyr.every(r => r.every(c => !c))) { state = 'won'; score += 100 + (3 - passes) * 50; stats.won++; if (score > stats.best) stats.best = score; PP.save('pyramid-solitaire', stats); PP.sfx('win'); C.celebrate(); return; }
   if (!anyMove() && !stock.length && passes >= 3) { state = 'lost'; if (score > stats.best) stats.best = score; PP.save('pyramid-solitaire', stats); PP.sfx('lose'); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('pyramid-solitaire', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   const live = pyr.flat().filter(Boolean).concat(stock, waste, gone); C.step(live, dt);
   if (state !== 'play') { if (PP.ptr.hit && PP.ptr.y > 120 || PP.hit('Space', 'Enter', 'KeyN')) deal(); return; }

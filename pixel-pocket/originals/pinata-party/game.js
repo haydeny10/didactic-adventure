@@ -23,7 +23,8 @@ function contact() { const dx = (px - HZ.x) / 25, dy = (py - HZ.y) / 18, d = Mat
     if (hp <= 0) { state = 'catch'; catchT = 6; drop(28, px, py, true); PP.sfx('win'); PP.burst(px, py, 40, P.c.concat(CANDY), 140, .9, 30); pops.push({ s: 'IT BURST!', x: 160, y: 50, t: 1.5, c: '#ffd23f' }); } }
   else { pops.push({ s: 'MISS', x: HZ.x, y: HZ.y - 22, t: .8, c: '#8a6a5a' }); } }
 function end() { const burst = hp <= 0; const pct = total ? caught / total : 0; const st = !burst ? 0 : 1 + (swings >= 3 ? 1 : 0) + (pct >= .55 ? 1 : 0); S.stars[pi] = Math.max(S.stars[pi] || 0, st); if (!S.best[pi] || score > S.best[pi]) S.best[pi] = score; if (burst) S.open = Math.max(S.open, pi + 2); PP.save('pinata-party', S); result = { burst, st, pct }; state = 'done'; PP.sfx(st ? 'win' : 'lose'); }
-function update(dt) { clock += dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0); if (hitFlash > 0) hitFlash -= dt; if (state !== 'play' && state !== 'catch') return;
+const MUS_G = PP.genSong('pinata-party', false);
+function update(dt) { PP.playSong(MUS_G); clock += dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0); if (hitFlash > 0) hitFlash -= dt; if (state !== 'play' && state !== 'catch') return;
   if (state === 'play') { t += dt; if (P.yank && Math.random() < P.yank * dt) yankV = -110; yankY += yankV * dt; yankV += 400 * dt; if (yankY > 0) { yankY = 0; yankV = 0; } if (yankY < -40) { yankY = -40; yankV = Math.max(yankV, 0); } pos(); if (wob > 0) wob -= dt;
     if (ctl) { if (ctl()) swing(); } else if (PP.hit('Space', 'ArrowUp', 'Enter') || (PP.ptr.hit && PP.ptr.y < 180)) swing();
     if (swingT >= 0) { const o = swingT; swingT += dt; if (o < .12 && swingT >= .12) contact(); if (swingT > .35) swingT = -1; } if (swings <= 0 && swingT < 0 && state === 'play') { endT += dt; if (endT > .9) end(); } }

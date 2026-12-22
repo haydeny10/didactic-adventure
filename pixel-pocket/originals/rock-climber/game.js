@@ -69,7 +69,8 @@ function fall(why) {
   stam = Math.max(stam, 70); tm += 3;
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('rock-climber', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   dt = Math.min(dt, .04); if (msgT > 0) msgT -= dt;

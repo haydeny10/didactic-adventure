@@ -47,7 +47,8 @@ function hit(S, dmg, x, y, show) {
     S.x.max = Math.max(S.x.max, S.x.floor);
   }
 }
-function update(dt, S) {
+const MUS_G = PP.genSong('dungeon-delvers', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (!mon) newMon(S);
   if (mon.dead) { mon.dead -= dt; if (mon.dead <= 0) newMon(S); }
   else { const d = IDLE.rate() * dt; if (d > 0) hit(S, d, 0, 0, false); if (isBoss(mon.f)) { bossT -= dt; if (bossT <= 0 && !mon.dead) { IDLE.toast('Too slow! Grow your party', '#ff7a5a'); S.x.floor = Math.max(1, S.x.floor - 1); S.x.farm = 1; S.x.wave = 0; PP.sfx('lose'); newMon(S); } } }

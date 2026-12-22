@@ -29,7 +29,8 @@ function place(cx, cy) { if (cx < 0 || cy < 0 || cx >= GW || cy >= GH) return; c
   else if (tool === 'door') { if (cy < 1) return; world[cy][cx] = 'door'; world[cy - 1][cx] = 'door'; PP.sfx('hit'); }
   else { if (world[cy][cx] === tool) return; world[cy][cx] = tool; PP.sfx('pop'); }
   dirty = true; saveT = 1; }
-function update(dt) {
+const MUS_G = PP.genSong('block-builder', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; nightK += ((night ? 1 : 0) - nightK) * Math.min(1, dt * 3);
   if (dirty) { refresh(); dirty = false; } if (saveT > 0) { saveT -= dt; if (saveT <= 0) persist(); }
   /* toolbar */ const PW = 15, visible = 17; for (let i = 0; i < visible; i++) { const pi = i + palScroll; if (pi >= PAL.length) break; if (PP.tapped(18 + i * 17, 184, 16, 16)) { tool = PAL[pi]; PP.sfx('click'); return; } }

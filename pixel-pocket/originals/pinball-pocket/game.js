@@ -43,7 +43,8 @@ function step(dt) {
   for (const f of fl) { const [ax, ay, bx, by] = flipEnds(f); const angW = f.dir > 0 ? f.w : -f.w; const cx = ball.x - f.px, cy = ball.y - f.py; collideSeg(ax, ay, bx, by, BR + 2, .3, 0, -angW * cy, angW * cx); }
 }
 let slingGlow = { L: 0, R: 0 };
-function update(dt) {
+const MUS_G = PP.genSong('pinball-pocket', false);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; bumpGlow && bumpGlow.forEach((v, i) => bumpGlow[i] = Math.max(0, v - dt)); slingGlow.L -= dt; slingGlow.R -= dt;
   if (state === 'menu') { TABLES.forEach((t, i) => { if (PP.tapped(40 + i * 130, 60, 110, 100)) start(i); }); return; }
   if (state === 'over') { if (PP.tapped(110, 140, 100, 18) || PP.hit('Enter', 'Space')) state = 'menu'; return; }

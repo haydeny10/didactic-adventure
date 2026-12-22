@@ -70,7 +70,8 @@ function cpuThink(pl = 1, errA) { const cands = [], y = BASE[pl], me = mine(pl),
   return { sx: best.sx, vx: Math.cos(a) * v, vy: Math.sin(a) * v }; }
 // ---------- update ----------
 let botPlay = null;
-function update(dt) {
+const MUS_G = PP.genSong('carrom', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state === 'menu') return;
   if (state === 'over') { if (PP.ptr.hit || PP.hit('Enter', 'Space')) state = 'menu'; return; }

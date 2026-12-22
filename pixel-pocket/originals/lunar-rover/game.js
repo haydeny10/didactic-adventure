@@ -113,7 +113,8 @@ function finish() {
 
 PP.loop(update, render);
 let acc = 0;
-function update(dt) {
+const MUS_G = PP.genSong('lunar-rover', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu' || state === 'garage') { PP.vbuttons([]); return; }
   if (msgT > 0) msgT -= dt;
   const gas = BOT ? BOT.g : PP.down('ArrowRight', 'd', 'ArrowUp', 'w', 'VG', ' '), brake = BOT ? BOT.b : PP.down('ArrowLeft', 'a', 'ArrowDown', 's', 'VB');

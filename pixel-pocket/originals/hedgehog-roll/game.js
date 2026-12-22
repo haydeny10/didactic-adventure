@@ -67,7 +67,8 @@ function start(i) {
   cam.x = 0; cam.y = hh.y - 110; PP.parts.length = 0; state = 'play'; PP.sfx('click');
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('hedgehog-roll', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') { PP.vbuttons([]); return; }
   PP.vbuttons([{ k: 'ArrowLeft', x: 4, y: H - 40, w: 36, h: 36, label: '<' }, { k: 'ArrowRight', x: 44, y: H - 40, w: 36, h: 36, label: '>' }, { k: 'ArrowDown', x: W - 96, y: H - 40, w: 44, h: 36, label: 'CURL' }, { k: 'ArrowUp', x: W - 48, y: H - 40, w: 44, h: 36, label: 'JUMP' }]);
   dt = Math.min(dt, .033); if (msgT > 0) msgT -= dt;

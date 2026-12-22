@@ -88,7 +88,8 @@ function solvable() {
   for (let n = 0; n < 60 * 120; n++) { const j = botDecide(p); step(p, 1 / 60, j, 0); if (p.win) return true; if (p.fall || p.hit) return false; }
   return false;
 }
-function update(dt) {
+const MUS_G = PP.genSong('treetop-zipline', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') return;
   clock += dt; if (msgT > 0) msgT -= dt;
   if (ended) { endT += dt; return; }

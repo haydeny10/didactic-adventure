@@ -26,7 +26,8 @@ function check() {
 }
 function endHole(sc) { scores.push(sc); state = 'hole'; PP.sfx(sc <= 0 ? 'win' : sc < 6 ? 'coin' : 'lose'); if (sc <= 0) C.celebrate(); if (scores.length >= 9) { const tot = scores.reduce((a, b) => a + b, 0); stats.rounds++; if (stats.best === null || tot < stats.best) stats.best = tot; PP.save('golf-solitaire', stats); } }
 function hint() { hintC = null; for (const c of cols) { const t = c[c.length - 1]; if (t && fits(t)) { hintC = t; break; } } if (!hintC) { msg = stock.length ? 'NO PLAY - DRAW A CARD' : 'NO PLAYS LEFT'; msgT = 1.2; } hintT = 1.5; }
-function update(dt) {
+const MUS_G = PP.genSong('golf-solitaire', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   if (state === 'hole') { if (PP.hit('Space', 'Enter') || PP.ptr.hit) { if (scores.length >= 9) newRound(); else { hole++; dealHole(); } } return; }
   if (PP.hit('Space', 'KeyD')) draw1(); if (PP.hit('KeyZ', 'Backspace')) doUndo(); if (PP.hit('KeyH')) hint();

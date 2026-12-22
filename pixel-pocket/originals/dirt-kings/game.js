@@ -46,7 +46,8 @@ function start(i) {
 }
 function surface(x, y) { const [, d] = nearestIdx(x, y, lastIdx, 40); return d <= HW ? 'road' : 'off'; }
 function finish() { const time = t; fin = { time, medal: MEDAL[st].findIndex(m => time <= m) }; const b = S.best[st]; fin.pb = !b || time < b; if (fin.pb) { S.best[st] = time; ghosts[st] = rec.slice(); } if (fin.medal >= 0 && fin.medal <= 2 && S.open < st + 2) S.open = Math.min(STAGES.length, st + 2); save(); state = 'done'; PP.sfx(fin.medal >= 0 ? 'win' : 'lose'); }
-function update(dt) {
+const MUS_G = PP.genSong('dirt-kings', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'race') return;
   if (countdown > 0) { const c0 = Math.ceil(countdown); countdown -= dt; if (Math.ceil(countdown) !== c0 && c0 > 1) PP.sfx('tick'); if (countdown <= 0) PP.sfx('power'); return; }

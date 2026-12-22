@@ -46,7 +46,8 @@ function bark() { if (barkCd > 0) return; barkCd = 1.6; barkFx = .4; PP.tone({ f
   for (const s of sheep) { if (s.pen) continue; const dx = s.x - dog.x, dy = s.y - dog.y, d = Math.hypot(dx, dy) || 1; if (d < 60) { const k = (1 - d / 60) * 120 + 30; s.vx += dx / d * k; s.vy += dy / d * k; s.bleat = .6; } }
   for (const f of foxes) if (f.st !== 'wait' && f.st !== 'gone' && Math.hypot(f.x - dog.x, f.y - dog.y) < 70) runOff(f); }
 function runOff(f) { if (f.st === 'flee') return; f.st = 'flee'; PP.floatText('SHOO!', f.x, f.y - 10, '#ffd23f'); }
-function update(dt) {
+const MUS_G = PP.genSong('sheep-herder', true);
+function update(dt) { PP.playSong(MUS_G);
   T += dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 22 + (i % 6) * 47, y = 34 + Math.floor(i / 6) * 36, n = i + 1; if (PP.tapped(x, y, 40, 30) && n <= S.open) { PP.sfx('click'); start(n); } } if (PP.tapped(130, 180, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }

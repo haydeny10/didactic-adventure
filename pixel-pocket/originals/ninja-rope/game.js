@@ -20,7 +20,8 @@ function gen() { while (genX < camX + W * 2) { const d = diff(); const gap = PP.
 function target() { let best = null, bd = 1e9; for (const a of anchors) { const ay = ancY(a); if (a.x < p.x - 10 || ay > p.y + 15) continue; const d = Math.hypot(a.x - p.x, ay - p.y); if (d > 190) continue; const score = d - (a.x - p.x) * .4; if (score < bd) { bd = score; best = a; } } return best; }
 const ancY = a => a.move ? a.move.y0 + Math.sin(PP.time * a.move.s + a.move.o) * a.move.a : a.y;
 function die() { if (dead) return; dead = true; deadT = 0; rope = null; PP.sfx('boom'); PP.shake(6); PP.burst(p.x - camX, p.y, 20, [SKINS[save.skin].c, SKINS[save.skin].b, '#fff'], 80, .6, 120); }
-function update(dt) {
+const MUS_G = PP.genSong('ninja-rope', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.tapped(110, 100, 100, 22) || PP.hit('Space', 'Enter')) start(); if (PP.tapped(110, 128, 100, 16)) state = 'shop'; return; }
   if (state === 'shop') { SKINS.forEach((s, i) => { if (PP.tapped(16 + (i % 3) * 100, 40 + Math.floor(i / 3) * 62, 90, 56)) { if (save.owned[i]) save.skin = i; else if (save.bank >= s.cost) { save.bank -= s.cost; save.owned[i] = 1; save.skin = i; PP.sfx('coin'); } PP.save('ninja-rope', save); } }); if (PP.tapped(130, 172, 60, 18)) state = 'menu'; return; }
   if (state === 'over') { if (PP.tapped(110, 140, 100, 18) || PP.hit('Space', 'Enter')) start(); if (PP.tapped(110, 162, 100, 16)) state = 'menu'; return; }

@@ -27,7 +27,8 @@ function place(i) { const x = i % GW, y = Math.floor(i / GW), cur = S.map[i], b 
   if (cur && !(cur.t === 'tree' && tool !== 'tree')) { if (cur.t !== tool) flash('BULLDOZE IT FIRST'); return; }
   if (b.pop && stats().pop < b.pop) { flash('NEEDS ' + b.pop + ' PEOPLE'); PP.sfx('lose'); return; } if (S.money < b.cost) { flash('NOT ENOUGH MONEY'); PP.sfx('lose'); return; }
   S.money -= b.cost; S.map[i] = { t: tool, lv: 0 }; PP.sfx(tool === 'road' ? 'tick' : 'coin'); if (tool !== 'road' && tool !== 'tree' && !roadNext(x, y)) flash('BUILD A ROAD NEXT TO IT'); }
-function update(dt) { if (msgT > 0) msgT -= dt; tod = (tod + dt / 120) % 1; tick += dt; if (tick >= 2) { tick = 0; economy(); } saveT += dt; if (saveT > 6) { saveT = 0; PP.save('tiny-town', S); }
+const MUS_G = PP.genSong('tiny-town', false);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; tod = (tod + dt / 120) % 1; tick += dt; if (tick >= 2) { tick = 0; economy(); } saveT += dt; if (saveT > 6) { saveT = 0; PP.save('tiny-town', S); }
   MENU.forEach((k, i) => { if (PP.tapped(248, 16 + i * 17, 68, 16)) { tool = k; PP.sfx('click'); } });
   const gx = Math.floor((PP.ptr.x - OX) / TS), gy = Math.floor((PP.ptr.y - OY) / TS); hov = gx >= 0 && gy >= 0 && gx < GW && gy < GH ? gy * GW + gx : -1;
   if (hov >= 0 && PP.ptr.down && (PP.ptr.hit || tool === 'road' || tool === 'bulldoze' || tool === 'tree')) { if (PP.ptr.hit || S.map[hov] === null || tool === 'bulldoze') { if (!(S.map[hov] && S.map[hov].t === tool)) place(hov); } }

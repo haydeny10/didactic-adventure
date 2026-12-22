@@ -53,7 +53,8 @@ function endTurn() { s.disc.push(...s.hand); s.hand = []; const f = s.foe; if (f
 function win() { PP.sfx('win'); PP.burst(250, 90, 30, [s.foe.c, '#fff', '#ffd23f'], 100, .9, 60); run.stage++; if (run.stage >= FOES.length) { state = 'victory'; save.wins++; save.best = FOES.length; PP.save('spell-duel', save); return; } save.best = Math.max(save.best, run.stage); PP.save('spell-duel', save); const pool = Object.keys(CARDS).filter(k => !['firebolt', 'shield'].includes(k)); choice = []; while (choice.length < 3) { const k = PP.pick(pool); if (!choice.includes(k)) choice.push(k); } state = 'reward'; }
 function lose() { state = 'lost'; PP.sfx('lose'); }
 function cardRect(i, n) { const w = 46, gap = n > 1 ? Math.min(3, (W - 16 - n * w) / (n - 1)) : 0, tot = n * w + (n - 1) * gap, x0 = (W - tot) / 2; return { x: x0 + i * (w + gap), y: 138, w, h: 60 }; }
-function update(dt) { if (msgT > 0) msgT -= dt; anim.forEach(a => a.t += dt); anim = anim.filter(a => a.t < .35); if (s) { s.foe.shake = Math.max(0, s.foe.shake - dt); s.me.shake = Math.max(0, s.me.shake - dt); }
+const MUS_G = PP.genSong('spell-duel', true);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; anim.forEach(a => a.t += dt); anim = anim.filter(a => a.t < .35); if (s) { s.foe.shake = Math.max(0, s.foe.shake - dt); s.me.shake = Math.max(0, s.me.shake - dt); }
   if (state === 'menu') { if (PP.tapped(110, 110, 100, 22)) { newRun(); PP.sfx('click'); } return; }
   if (state === 'lost' || state === 'victory') { if (PP.tapped(110, 160, 100, 20)) { state = 'menu'; PP.sfx('click'); } return; }
   if (state === 'reward') { choice.forEach((k, i) => { if (PP.tapped(52 + i * 74, 56, 66, 86)) { run.deck.push(k); afterReward(); PP.sfx('coin'); } }); if (PP.tapped(130, 156, 60, 16)) afterReward(); return; }

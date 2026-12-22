@@ -23,7 +23,8 @@ function slice(a, b) { const ang = Math.atan2(b.y - a.y, b.x - a.x); let cut = 0
     for (const s of [-1, 1]) halves.push({ f, k: it.k, x: it.x, y: it.y, vx: it.vx * .6 + Math.cos(ang + Math.PI / 2) * s * 40, vy: it.vy * .3 - 30, a: ang, va: s * 4, s, r: it.r });
     splats.push({ x: it.x, y: it.y, c: FR[f][3], t: 3, r: it.r }); PP.burst(it.x, it.y, 10, [FR[f][3], FR[f][2]], 70, .5, 12); if (it.k === 'gold') pops.push({ s: '+25', x: it.x, y: it.y - 10, t: 1, c: '#ffd23f' }); }
   if (cut) { comboN += cut; comboT = .35; } }
-function update(dt) { clock += dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0); splats.forEach(s => s.t -= dt); splats = splats.filter(s => s.t > 0); if (bombT > 0) bombT -= dt;
+const MUS_G = PP.genSong('fruit-slice', false);
+function update(dt) { PP.playSong(MUS_G); clock += dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0); splats.forEach(s => s.t -= dt); splats = splats.filter(s => s.t > 0); if (bombT > 0) bombT -= dt;
   if (state !== 'play') return; const sd = slowT > 0 ? dt * .45 : dt; if (slowT > 0) slowT -= dt;
   timeLeft -= dt; if (timeLeft <= 0) return end();
   spawnT -= sd; if (spawnT <= 0) { toss(); spawnT = O.rate * (.7 + Math.random() * .6); }

@@ -62,7 +62,8 @@ function hurt(e, dmg) {
   e.hp -= dmg; e.flash = .1;
   if (e.hp <= 0 && !e.dead) { e.dead = 1; squished += PEST[e.k].pts; PP.burst(e.x, e.y, 8, [PEST[e.k].c, '#a8e0ff', '#fff'], 50, .4, 60); PP.sfx(PEST[e.k].boss ? 'boom' : 'pop'); if (PEST[e.k].boss) PP.shake(5); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('gnome-guard', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') return;
   clock += dt; if (msgT > 0) msgT -= dt;
   if (ended) { endT += dt; return; }

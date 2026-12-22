@@ -32,7 +32,8 @@ function allMoves() { const out = []; for (let i = 0; i < 7; i++) for (let k = 0
 function check() { if (done.length === 4) { state = 'won'; S.won++; if (S.best == null || t < S.best) S.best = Math.round(t); save(); PP.sfx('win'); C.celebrate(); return; }
   if (!stock.length && !allMoves().length) { msg = 'NO MOVES LEFT - TRY UNDO OR A NEW DEAL'; msgT = 3; } }
 function giveHint() { const m = allMoves()[0]; if (m) { hint = tab[m.i][m.k]; hintT = 2; } else if (stock.length) { hint = 'stock'; hintT = 2; } else { msg = 'NO MOVES LEFT - TRY UNDO'; msgT = 2; } PP.sfx('tick'); }
-function update(dt) { if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
+const MUS_G = PP.genSong('scorpion-solitaire', true);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) deal(); return; }
   t += dt; if (PP.hit('KeyZ', 'Backspace')) doUndo(); if (PP.hit('KeyH')) giveHint(); if (PP.hit('Space', 'KeyD')) dealStock();
   if (!PP.ptr.hit) return; const p = PP.ptr; if (p.y > 180) return;

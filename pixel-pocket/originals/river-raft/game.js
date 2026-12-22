@@ -44,7 +44,8 @@ function hurt(o) {
   if (follow.length) { const d = follow.pop(); d.lost = 1; PP.floatText('DUCKLING LOST', rx, ry - camY - 14, '#ffd23f'); }
   if (hp <= 0) { ended = 'sink'; PP.sfx('lose'); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('river-raft', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') { PP.vbuttons([]); return; }
   PP.vbuttons([{ k: 'ArrowLeft', x: 4, y: H - 40, w: 40, h: 36, label: '<' }, { k: 'ArrowRight', x: W - 44, y: H - 40, w: 40, h: 36, label: '>' }]);
   if (msgT > 0) msgT -= dt;

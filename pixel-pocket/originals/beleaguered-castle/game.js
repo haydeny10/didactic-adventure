@@ -39,7 +39,8 @@ function check() {
 }
 function autoPlay() { for (let i = 0; i < 8; i++) { const c = topC(i); if (c && canFound(c) && found.every(f => f.length >= c.r - 2)) { move(i, 'f'); return true; } } return false; }
 let autoT = 0;
-function update(dt) {
+const MUS_G = PP.genSong('beleaguered-castle', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter', 'KeyN')) deal(); return; }

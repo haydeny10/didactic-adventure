@@ -52,7 +52,8 @@ function endMove() {
 // where would this roll end? used by the reroll choice
 function wouldLand(pos, d) { for (let i = 0, dir = 1; i < d; i++) { if (pos === 100) dir = -1; pos += dir; } return pos; }
 function useReroll() { const p = cur(); if (phase !== 'decide' || p.re < 1) return; p.re--; msg = p.name + ' USES THE LUCKY REROLL'; msgT = 1.2; roll(); }
-function update(dt) {
+const MUS_G = PP.genSong('snakes-and-ladders', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   if (state === 'menu') return;
   players.forEach(p => { if (phase !== 'slide' || p !== cur()) { const tx = p.tx ?? p.x, ty = p.ty ?? p.y; p.x += (tx - p.x) * Math.min(1, dt * 14); p.y += (ty - p.y) * Math.min(1, dt * 14); } if (p.hop > 0) p.hop -= dt; });

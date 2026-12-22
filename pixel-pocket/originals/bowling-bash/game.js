@@ -45,7 +45,8 @@ function endRoll() {
 }
 function finish() { over = true; const me = total(players[0]); if (me > S.best) S.best = me; S.games++; if (mode === 'cpu' && me > total(players[1])) S.beat = Math.max(S.beat, cpuLevel + 1); save(); PP.sfx('win'); }
 /* ---------- update ---------- */
-function update(dt) { msgT -= dt; flash = Math.max(0, flash - dt);
+const MUS_G = PP.genSong('bowling-bash', false);
+function update(dt) { PP.playSong(MUS_G); msgT -= dt; flash = Math.max(0, flash - dt);
   if (state === 'menu') { [['solo', 'SOLO GAME'], ['cpu', 'VS COMPUTER'], ['2p', '2 PLAYERS']].forEach((b, i) => { if (PP.tapped(110, 80 + i * 24, 100, 20)) { PP.sfx('click'); if (b[0] === 'cpu') state = 'cpusel'; else start(b[0]); } }); if (PP.tapped(110, 158, 100, 16)) { S.ball = ((S.ball || 0) + 1) % BALLS.length; save(); PP.sfx('click'); } return; }
   if (state === 'cpusel') { CPUS.forEach((c, i) => { if (PP.tapped(70, 48 + i * 26, 180, 22) && i <= S.beat) { PP.sfx('click'); start('cpu', i); } }); if (PP.tapped(120, 166, 80, 18) || PP.hit('Escape')) state = 'menu'; return; }
   if (over) { if (PP.tapped(110, 160, 100, 20) || PP.hit('Enter')) { state = 'menu'; } return; }

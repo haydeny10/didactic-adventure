@@ -15,7 +15,8 @@ function ai(p, o) { const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy)
   if (myEdge > RR - 22) { const cx = CX - p.x, cy = CY - p.y, L = Math.hypot(cx, cy); mx = mx * .3 + cx / L * .9; my = my * .3 + cy / L * .9; } const it = items[0]; if (it && Math.hypot(it.x - p.x, it.y - p.y) < 50 && Math.random() < cpuSkill) { const L = Math.hypot(it.x - p.x, it.y - p.y) || 1; mx = (it.x - p.x) / L; my = (it.y - p.y) / L; }
   if (Math.random() > cpuSkill * .9 + .1) { mx *= .4; my *= .4; } const slam = p.cd <= 0 && d < 46 && d > 20 && Math.random() < cpuSkill * .12 && myEdge < RR - 12; if (o.dash > 0 && d < 40 && Math.random() < cpuSkill * .3) { mx = -dy / d; my = dx / d; } return { mx, my, slam }; }
 const inRing = p => Math.hypot(p.x - CX, (p.y - CY) * 1.3) < RR;
-function update(dt) { crowd.forEach(c => c.p += dt * (state === 'play' ? 8 : 3));
+const MUS_G = PP.genSong('sumo-slam', false);
+function update(dt) { PP.playSong(MUS_G); crowd.forEach(c => c.p += dt * (state === 'play' ? 8 : 3));
   if (state === 'menu') { if (PP.tapped(100, 100, 120, 20)) { stage = 0; startBout(1); PP.sfx('click'); } if (PP.tapped(100, 124, 120, 20)) { startBout(2); PP.sfx('click'); } FIGHTERS.forEach((f, i) => { if (PP.tapped(16 + i * 49, 152, 45, 40)) { save.pick = i; PP.save('sumo-slam', save); PP.sfx('click'); } }); return; }
   if (state === 'boutEnd') { rT -= dt; if (rT < 0 && (PP.tapped(100, 150, 120, 20) || PP.hit(' ', 'Enter'))) { const pw = wins[0] > wins[1]; if (mode === 1 && pw && stage < 4) { stage++; startBout(1); } else { state = 'menu'; } PP.sfx('click'); } return; }
   if (PP.hit('Escape')) { state = 'menu'; return; }

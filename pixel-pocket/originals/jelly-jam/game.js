@@ -94,7 +94,8 @@ function checkEnd() {
 }
 let winStars = 0;
 function cellAt(p) { const c = Math.floor((p.x - BX) / TS), r = Math.floor((p.y - BY) / TS); return r >= 0 && c >= 0 && r < N && c < N ? [r, c] : null; }
-function update(dt) {
+const MUS_G = PP.genSong('jelly-jam', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; pops.forEach(p => p.t -= dt); pops = pops.filter(p => p.t > 0); fx.forEach(f => f.t -= dt); fx = fx.filter(f => f.t > 0);
   if (state === 'map') { for (let i = 0; i < LEVELS; i++) { const [x, y] = mapPos(i); if (i < save.unlocked && PP.tapped(x - 11, y - 11, 22, 22)) startLevel(i); } return; }
   if (state === 'win' || state === 'lose') { if (PP.tapped(110, 128, 46, 16)) state = 'map'; if (PP.tapped(164, 128, 46, 16) || PP.hit('Enter', 'Space')) startLevel(state === 'win' ? Math.min(LEVELS - 1, level + 1) : level); return; }

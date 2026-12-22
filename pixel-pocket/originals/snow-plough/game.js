@@ -60,7 +60,8 @@ function go(d) {
 }
 function undo() { if (!hist.length || ended) return; const h = hist.pop(); if (h.snow) { grid[pl.y][pl.x].snow = 1; left++; } pl.x = h.x; pl.y = h.y; pl.d = h.d; pl.t = 1; moves--; PP.sfx('click'); }
 function reset() { start(Lv); }
-function update(dt) {
+const MUS_G = PP.genSong('snow-plough', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') return;
   clock += dt; if (msgT > 0) msgT -= dt; if (pl.t < 1) pl.t = Math.min(1, pl.t + dt / .11);
   for (const row of grid) for (const c of row) if (c.fresh > 0) c.fresh -= dt;

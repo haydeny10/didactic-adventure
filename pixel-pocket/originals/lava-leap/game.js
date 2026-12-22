@@ -12,7 +12,8 @@ function gen() { while (topGen > camY - 120) { const hgt = -topGen; const gap = 
     const p = { x, y, w, k, t: 0, vx: k === 'move' ? (Math.random() < .5 ? 30 : -30) * (1 + hgt / 4000) : 0, x0: x }; plats.push(p);
     if (Math.random() < .35) items.push({ x: x + w / 2, y: y - 10, k: 'gem' }); else if (Math.random() < .04) items.push({ x: x + w / 2, y: y - 12, k: PP.pick(['feather', 'shield', 'clock']) }); } } }
 function solidTop(p) { return p.k !== 'gone'; }
-function update(dt) {
+const MUS_G = PP.genSong('lava-leap', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (state !== 'play') return;
   const I = ctl ? ctl() : { l: PP.down('ArrowLeft', 'KeyA', 'lt'), r: PP.down('ArrowRight', 'KeyD', 'rt'), jh: PP.hit('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'jmp'), j: PP.down('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'jmp') };
   const p = pl, want = (I.r ? 1 : 0) - (I.l ? 1 : 0); if (want) p.face = want;

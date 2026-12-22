@@ -75,7 +75,8 @@ const goals = [
 const FLOWERS = [[24, 132, '#ff9eb5'], [52, 146, '#ffd23f'], [84, 134, '#9c7ad9'], [118, 150, '#fff'], [150, 136, '#ff9eb5'], [178, 148, '#d9534f'], [206, 132, '#ffd23f'], [226, 150, '#9c7ad9']].map(([x, y, c]) => ({ x, y, c, wilt: 0, gold: 0 }));
 let bees = [], goldT = 30, snow = [];
 const HX = 52, HY = 44;
-function update(dt, S) {
+const MUS_G = PP.genSong('honey-hollow', true);
+function update(dt, S) { PP.playSong(MUS_G);
   S.x.st += dt;
   const want = Math.min(30, 2 + Math.floor(Math.log2(1 + IDLE.owned('bee')) * 3 + Math.log10(1 + IDLE.rate()) * 2));
   if (bees.length < want && Math.random() < dt * 3) bees.push({ x: HX + 18, y: HY + 30, f: PP.pick(FLOWERS), st: 0, t: 0 });

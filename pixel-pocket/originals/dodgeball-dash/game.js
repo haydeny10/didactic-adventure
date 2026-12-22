@@ -35,7 +35,8 @@ function ai(p, dt) { const [x0, x1] = half(p); p.think -= dt; p.catchCD = Math.m
   else { let bb = null, bd = 1e9; balls.forEach(b => { if (b.st !== 'ground' || b.x < x0 - PR - 6 || b.x > x1 + PR + 6) return; if (pl.some(o => o !== p && o.tm === p.tm && !o.out && o.goal === b && Math.hypot(o.x - b.x, o.y - b.y) < Math.hypot(p.x - b.x, p.y - b.y))) return; const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; bb = b; } }); p.goal = bb;
     if (bb) { p.tx = bb.x; p.ty = bb.y; } else if (p.think <= 0) { p.think = .6 + Math.random(); p.tx = p.tm ? MID + 50 + Math.random() * 90 : MID - 140 + Math.random() * 90; p.ty = CT + 16 + Math.random() * (CB - CT - 32); } }
   const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); if (d < 4) return { ax: 0, ay: 0 }; return { ax: dx / d, ay: dy / d }; }
-function update(dt) {
+const MUS_G = PP.genSong('dodgeball-dash', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state === 'count') { if (msgT <= 0) { state = 'play'; PP.sfx('power'); } return; }
   if (state !== 'play' && state !== 'roundEnd') return;

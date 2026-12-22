@@ -27,7 +27,8 @@ function go() { train = { x: L.start[0] - 1, y: L.start[1], dir: 'E', t: 0, path
 function stepTrain() { const nx = train.x + D[train.dir][0], ny = train.y + D[train.dir][1];
   if (nx === L.end[0] + 1 && ny === L.end[1] && train.dir === 'E') { return 'win'; }
   if (nx < 0 || ny < 0 || nx >= L.gw || ny >= L.gh) return 'crash'; const c = grid[ny][nx]; if (!c.t) return 'crash'; const from = OPP[train.dir]; if (!c.t.includes(from)) return 'crash'; const out = c.t.replace(from, ''); train.px = train.x; train.py = train.y; train.x = nx; train.y = ny; train.inDir = train.dir; train.dir = out; if (c.stop && !train.picked.has(nx + ',' + ny)) { train.picked.add(nx + ',' + ny); PP.sfx('coin'); PP.floatText('+1', ox + nx * cs + cs / 2, oy + ny * cs, '#ffd23f'); } return 'ok'; }
-function update(dt) {
+const MUS_G = PP.genSong('train-tracks', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; puffs.forEach(p => { p.t += dt; p.y -= 12 * dt; p.x -= 4 * dt; }); puffs = puffs.filter(p => p.t < 1.2);
   if (state === 'menu') { for (let i = 0; i < LEVELS; i++) { const x = 30 + (i % 5) * 65, y = 50 + Math.floor(i / 5) * 34; if (i < save.unlocked && PP.tapped(x - 22, y - 12, 44, 26)) startLevel(i); } return; }
   if (state === 'win' || state === 'crash') { if (PP.tapped(100, 140, 56, 16)) state = 'menu'; if (PP.tapped(164, 140, 56, 16) || PP.hit('Enter', 'Space')) { if (state === 'win') startLevel(Math.min(LEVELS - 1, level + 1)); else { state = 'build'; train = null; } } return; }

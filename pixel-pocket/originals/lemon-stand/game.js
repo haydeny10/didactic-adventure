@@ -45,7 +45,8 @@ const goals = [
   { t: 'Build a citrus empire', test: S => IDLE.owned('crown') >= 1, r: 1e11 },
 ];
 let peeps = [], drops = [];
-function update(dt, S) {
+const MUS_G = PP.genSong('lemon-stand', true);
+function update(dt, S) { PP.playSong(MUS_G);
   S.x.dt += dt; if (S.x.dt >= DAY) { S.x.dt = 0; S.x.days++; if (fit(S) > .995) S.x.perfect++; S.x.wx.shift(); S.x.wx.push(PP.ri(0, 3)); IDLE.toast('New day: ' + WX[S.x.wx[0]].n + '! Best price $' + (S.x.days < 3 ? WX[S.x.wx[0]].i : '?'), '#ffe14a'); PP.sfx('power'); }
   if (Math.random() < dt * (.6 + S.x.wx[0] * .4)) peeps.push({ x: Math.random() < .5 ? -10 : 250, y: PP.rnd(126, 150), col: PP.pick(['#e0503a', '#3f7ad9', '#5fd35f', '#ff9eb5', '#9c7ad9']), buy: Math.random() < fit(S), st: 0 });
   peeps.forEach(p => { const dir = p.x < 120 ? 1 : -1; if (p.buy && p.st === 0 && Math.abs(p.x - 120) < 4) { p.st = 1; p.t = 1; } if (p.st === 1) { p.t -= dt; if (p.t <= 0) { p.st = 2; p.cup = 1; PP.burst(120, 26 + 120, 3, ['#ffe14a'], 20); } } else p.x += (p.dx || (p.dx = p.x < 0 ? 1 : -1)) * 28 * dt; });

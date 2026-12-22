@@ -92,7 +92,8 @@ function moveAlong(o, sp, dt) {
   return !o.path.length;
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('ant-colony', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   dt = Math.min(dt, .04); if (msgT > 0) msgT -= dt;

@@ -79,7 +79,8 @@ function colX(col) { return X0 + col * PW + PW / 2 + (col >= 6 ? BARW : 0); }
 function pointCol(i) { return i >= 12 ? i - 12 : 11 - i; }
 function pointXY(i, k) { const top = i >= 12, n = Math.max(5, cnt(cur(), i)), step = Math.min(14, 72 / n); return [colX(pointCol(i)), top ? 18 + k * step : 182 - k * step]; }
 function hitPoint(p) { if (p.x < X0 || p.x > X0 + 12 * PW + BARW) return null; if (p.x >= X0 + 6 * PW && p.x < X0 + 6 * PW + BARW) return 'bar'; let col = Math.floor((p.x - X0 - (p.x >= X0 + 6 * PW + BARW ? BARW : 0)) / PW); col = PP.clamp(col, 0, 11); return p.y < 100 ? 12 + col : 11 - col; }
-function update(dt) {
+const MUS_G = PP.genSong('backgammon', true);
+function update(dt) { PP.playSong(MUS_G);
   for (const a of anim) a.t -= dt; anim = anim.filter(a => a.t > 0); if (msgT > 0) msgT -= dt; if (rollT > 0) rollT -= dt;
   if (state === 'menu') { if (PP.tapped(96, 96, 128, 18)) start(0); if (PP.tapped(96, 120, 128, 18)) start(1); return; }
   if (state === 'over') { if (PP.tapped(110, 120, 100, 18) || PP.hit('Enter')) state = 'menu'; return; }

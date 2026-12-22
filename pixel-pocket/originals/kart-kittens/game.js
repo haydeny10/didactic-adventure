@@ -104,7 +104,8 @@ function updKart(k, dt) {
   for (const t of traps) if (!t.dead && t.t > .4 && Math.hypot(t.x - k.x, t.y - k.y) < 6) { t.dead = 1; k.spin = .9; PP.sfx('hit'); PP.burst(k.x, k.y, 10, ['#ff9eb5', '#fff'], 40, .5, 0); }
 }
 const prog = k => k.lap * path.length + k.idx + (k.done ? 1e6 * (10 - finishOrder.indexOf(k)) : 0);
-function update(dt) {
+const MUS_G = PP.genSong('kart-kittens', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') return menu();
   if (state === 'results') { if (PP.hit(...PP.K.A, 'Enter') || PP.ptr.hit) { state = 'menu'; PP.sfx('click'); } return; }
   PP.vbuttons(players === 1 ? [{ k: 'P1L', x: 4, y: 156, w: 40, h: 40, label: '←' }, { k: 'P1R', x: 48, y: 156, w: 40, h: 40, label: '→' }, { k: 'ArrowDown', x: 232, y: 156, w: 40, h: 40, label: 'BRAKE' }, { k: 'P1I', x: 276, y: 156, w: 40, h: 40, label: 'ITEM' }]

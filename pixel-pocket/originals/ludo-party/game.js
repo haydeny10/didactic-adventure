@@ -57,7 +57,8 @@ function cpuPick() {
   move(best);
 }
 function tokAt(pt) { const p = turn; for (const k of movable) { const [x, y] = px(cellOf(p, k)); if (Math.hypot(pt.x - x, pt.y - y) < 9) return k; } return -1; }
-function update(dt) {
+const MUS_G = PP.genSong('ludo-party', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   if (state === 'menu') { ['VS 3 CPUS', '2 PLAYERS + 2 CPUS', '4 PLAYERS'].forEach((t, m) => { if (PP.tapped(98, 88 + m * 24, 124, 18)) start(m); }); return; }
   if (state === 'over') { if (PP.tapped(110, 130, 100, 18) || PP.hit('Enter')) state = 'menu'; return; }

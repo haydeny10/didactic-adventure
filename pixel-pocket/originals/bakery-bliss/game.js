@@ -56,7 +56,8 @@ let oven = { p: 0, burnt: 0 }, streak = 0, special = null, specT = 0, sparkle = 
 const OX = 92, OY = 34, OW = 56, OH = 52;
 const zone = () => { const w = .1 + (IDLE.has('ov0') ? .04 : 0) + (IDLE.has('ov1') ? .05 : 0); return [.82 - w / 2, .82 + w / 2]; };
 const breadCol = p => p < .3 ? '#f7e7c4' : p < .6 ? '#f2d08a' : p < zone()[0] ? '#e8a54b' : p <= zone()[1] ? '#c9781f' : p < 1 ? '#8a4b1f' : '#3a2416';
-function update(dt, S) {
+const MUS_G = PP.genSong('bakery-bliss', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (oven.burnt > 0) { oven.burnt -= dt; if (oven.burnt <= 0) oven.p = 0; }
   else { oven.p += dt / 4.5; if (oven.p > 1.08) { oven.burnt = 1.5; if (streak > 0) IDLE.toast('Burnt! Streak lost', '#ff8a7a'); streak = 0; PP.sfx('lose'); } }
   specT -= dt; if (specT <= 0) { special = PP.pick(gens.filter(g => IDLE.owned(g.id) > 0)) || null; specT = 90; if (special) { S.x.specials++; IDLE.toast("Today's special: " + special.name + ' x3', '#ffd23f'); } }

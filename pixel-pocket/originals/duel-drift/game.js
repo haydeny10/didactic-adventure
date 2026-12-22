@@ -51,7 +51,8 @@ function stepCar(k, dt) {
   const ni = nearest(k); if (ni < k.idx - path.length / 2 && k.half) { k.lap++; k.half = false; if (k.lap > 0 && k.lapT > 1) { if (!k.bestLap || k.lapT < k.bestLap) k.bestLap = k.lapT; } k.lapT = 0; if (k.lap >= LAPS && !k.done) { k.done = true; k.t = rt; if (!win) { win = k; PP.sfx('win'); } } else if (k.human) PP.sfx('tick'); }
   if (ni > path.length * .4 && ni < path.length * .6) k.half = true; k.idx = ni; k.lapT += dt;
 }
-function update(dt) {
+const MUS_G = PP.genSong('duel-drift', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { PP.vbuttons([]); if (PP.hit(...PP.K.U)) sel = (sel + 2) % 3; if (PP.hit(...PP.K.D)) sel = (sel + 1) % 3;
     if (PP.hit(...PP.K.L, ...PP.K.R)) { if (sel === 0) players = 3 - players; if (sel === 1) ti = (ti + (PP.hit(...PP.K.R) ? 1 : 2)) % 3; PP.sfx('click'); }
     if (PP.hit('Space', 'Enter')) { if (sel === 2) start(); else sel = 2; } return; }

@@ -82,7 +82,8 @@ function win() {
   PP.burst(W / 2, 70, 40, ['#ffd23f', '#7ed06a', '#ffffff', '#ff8ab0'], 120, 1.2, 80);
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('mower-mayhem', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') { PP.vbuttons([]); return; }
   if (msgT > 0) msgT -= dt;
   mw.t = Math.min(1, mw.t + dt / (mw.dur || .12)); stepT -= dt;

@@ -50,7 +50,8 @@ function finish(r) { const gotFish = r.fish & ~P.fish; P = { x: r.x, y: r.y, fis
   PP.tone({ f: 160, d: .05, w: 'square', v: .15 }); }
 function undo() { const h = hist.pop(); if (!h) return; P = { x: h.x, y: h.y, fish: h.fish, cracks: h.cracks }; moves = h.moves; fell = 0; anim = null; PP.sfx('click'); }
 function restart() { P = { x: lv.sx, y: lv.sy, fish: 0, cracks: 0 }; moves = 0; hist = []; fell = 0; anim = null; won = null; }
-function update(dt) {
+const MUS_G = PP.genSong('frozen-path', true);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 25); } return; }
   if (state === 'levels') { for (let i = 0; i < 25; i++) { const n = page * 25 + i + 1, x = 22 + (i % 5) * 56, y = 30 + Math.floor(i / 5) * 28; if (PP.tapped(x, y, 50, 24) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 178, 40, 16) && page > 0) page--; if (PP.tapped(270, 178, 40, 16) && page < 1) page++; if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }
   if (won) { won.t += dt; if (won.t > .6) { if (PP.tapped(70, 146, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (L < NL) load(L + 1); else state = 'levels'; } else if (PP.tapped(170, 146, 80, 20)) { PP.sfx('click'); restart(); } } return; }

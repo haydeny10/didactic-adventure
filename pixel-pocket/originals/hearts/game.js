@@ -88,7 +88,8 @@ function cpuPick(p) {
   const hs = asc.filter(c => c.s === 0); if (hs.length) return hs[hs.length - 1];
   return asc[asc.length - 1];
 }
-function update(dt) {
+const MUS_G = PP.genSong('hearts', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (msgT > 0) msgT -= dt;
   if (state === 'hand' || state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) { if (state === 'over') newGame(); else deal(); } return; }
   if (state === 'collect') { wait -= dt; if (wait <= 0) collect(); return; }

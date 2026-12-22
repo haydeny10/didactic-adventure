@@ -50,7 +50,8 @@ function match(a, b) { undo.push([a, b]); a.gone = b.gone = true; [a, b].forEach
 function mix() { const l = live(); if (!l.length) return; assign(l); sel = null; hint = null; PP.sfx('power'); msg = 'TILES SHUFFLED'; msgT = 1.5; }
 function doUndo() { const u = undo.pop(); if (!u) return; u.forEach(o => o.gone = false); fly = fly.filter(f => !u.includes(f.o)); sel = null; PP.sfx('tick'); }
 function giveHint() { const p = pairs(); if (p.length) { hint = PP.pick(p); hintT = 2; } else { msg = 'NO MATCHES LEFT - TAP MIX'; msgT = 3; } PP.sfx('tick'); }
-function update(dt) {
+const MUS_G = PP.genSong('mahjong-garden', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt;
   fly.forEach(f => f.t += dt); fly = fly.filter(f => f.t < .4);
   if (shake) { shake.t -= dt; if (shake.t <= 0) shake = null; }

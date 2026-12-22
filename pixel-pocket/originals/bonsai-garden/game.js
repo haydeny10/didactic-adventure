@@ -34,7 +34,8 @@ function calcHarm() { const tr = TREES[T], gw = 80, gh = 50; let inT = 0, inF = 
   hgrid = fol; harm = Math.max(0, Math.min(100, Math.round((inF / inT) * 100 - (out / inT) * 70))); }
 function hitBranch(x, y) { let best = null, bd = 5; each(tree, (n, px, py, ex, ey) => { if (n === tree) return; const vx = ex - px, vy = ey - py, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - px) * vx + (y - py) * vy) / l2)), d = Math.hypot(px + vx * t - x, py + vy * t - y); const dl = Math.hypot(ex - x, ey - y) < 7 ? 0 : d; if (Math.min(d, dl) < bd) { bd = Math.min(d, dl); best = { n, px, py }; } }); return best; }
 function parentOf(t, n) { if (t.kids.includes(n)) return t; for (const k of t.kids) { const p = parentOf(k, n); if (p) return p; } return null; }
-function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt); petals.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; }); petals = petals.filter(p => p.t > 0);
+const MUS_G = PP.genSong('bonsai-garden', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt; msgT = Math.max(0, msgT - dt); petals.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; }); petals = petals.filter(p => p.t > 0);
   if (state === 'menu') { for (let i = 0; i < NT; i++) { const x = 14 + i * 60, y = 70; if (PP.tapped(x, y, 54, 90) && i < S.open) { PP.sfx('click'); newTree(i); } } return; }
   if (state === 'help') { if (PP.ptr.hit || PP.hit(' ', 'Escape')) state = 'play'; return; }
   if (shown) { shown.t += dt; if (shown.t > 1 && (PP.tapped(110, 166, 100, 20) || PP.hit(' ', 'Enter'))) { PP.sfx('click'); state = 'menu'; shown = null; } return; }

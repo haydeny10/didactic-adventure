@@ -73,7 +73,8 @@ function cpuTurn() {
   if (allSunk(b)) { over = 2; S.p[S.lv]++; save(); PP.sfx('lose'); state = 'over'; return; }
   turn = 'me';
 }
-function update(dt) {
+const MUS_G = PP.genSong('fleet-strike', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; fx.forEach(f => f.t += dt); fx = fx.filter(f => f.t < 1);
   if (state === 'place') {
     if (PP.hit('KeyR')) horiz = !horiz;

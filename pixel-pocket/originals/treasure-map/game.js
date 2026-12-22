@@ -109,7 +109,8 @@ function win() { ended = 'win'; endT = 0; const st = starsNow(), k = 'l' + L; S.
 let endGold = 0;
 
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('treasure-map', true);
+function update(dt) { PP.playSong(MUS_G);
   wave += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   if (ended) { endT += dt; return; }

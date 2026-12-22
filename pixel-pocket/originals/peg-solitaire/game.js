@@ -21,7 +21,8 @@ function starsNow() { const n = pegs(); if (n === 1) { const k = cells.find(k =>
 function doJump(i, j) { hist.push(cells.map(k => k.peg)); const a = cells[i], m = cells[j.m], t = cells[j.t]; a.peg = false; anim = { from: a, to: t, mid: m, col: a.col, t: 0 }; sel = -1; }
 function land() { const { to, mid, col } = anim; to.peg = true; to.col = col; mid.peg = false; tray++; PP.tone({ f: 700 + tray * 12, d: .05, w: 'square', v: .06 }); setTimeout(() => PP.tone({ f: 420, d: .08, w: 'triangle', v: .08 }), 40); PP.burst(mid.x, mid.y, 6, [COLS[mid.col][0], '#fff'], 40, .5, 80); anim = null;
   if (!anyMove()) { const st = starsNow(); ended = { st, t: 0, n: pegs() }; if (st) { S.stars['l' + L] = Math.max(S.stars['l' + L] || 0, st); S.open = Math.max(S.open, Math.min(NL, L + 1)); save(); PP.sfx(st === 3 ? 'win' : 'power'); } else PP.sfx('lose'); } }
-function update(dt) { tt += dt;
+const MUS_G = PP.genSong('peg-solitaire', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt;
   if (state === 'menu') { if (PP.tapped(110, 130, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 16 + (i % 4) * 74, y = 34 + Math.floor(i / 4) * 44, n = i + 1; if (PP.tapped(x, y, 66, 38) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }
   if (anim) { anim.t += dt / .22; if (anim.t >= 1) land(); return; }

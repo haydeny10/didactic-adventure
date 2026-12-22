@@ -93,7 +93,8 @@ function step(dt) {
   for (const p of P) if (p.y > 172) { p.y = 172; }
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('plank-bridge', true);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   if (msgT > 0) msgT -= dt;

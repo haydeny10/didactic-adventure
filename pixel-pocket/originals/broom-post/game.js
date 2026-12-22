@@ -38,7 +38,8 @@ const mbX = h => h.x + h.mb, groundAt = () => GY;
 function drop() { if (left <= 0 || cool > 0) { if (left <= 0) PP.sfx('tick'); return; } left--; cool = .25; letters.push({ x: cam + PX + 4, y: py + 6, vx: lv.speed, vy: Math.max(-20, vy * .3), rot: 0, done: false }); PP.tone({ f: 700, d: .05, w: 'triangle', v: .15 }); }
 function hurt() { if (inv > 0) return; hearts--; inv = 1.6; PP.sfx('hit'); PP.shake(4); PP.burst(PX, py, 12, ['#fff', '#ffd23f', '#b48aff'], 50, .5, 30); vy = 40; if (hearts <= 0) { lost = { t: 0 }; PP.sfx('lose'); } }
 function hzPos(z) { if (z.k === 'tower') return null; const x = z.x - T * z.sp * (z.k === 'balloon' ? .3 : 1), y = z.y + Math.sin(T * (z.k === 'bat' ? 4 : 2) + z.ph) * (z.k === 'balloon' ? 8 : 14); return [x, y]; }
-function update(dt) {
+const MUS_G = PP.genSong('broom-post', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt; cool = Math.max(0, cool - dt);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = 0; } return; }
   if (state === 'levels') { for (let i = 0; i < 20; i++) { const n = i + 1, x = 30 + (i % 5) * 54, y = 30 + Math.floor(i / 5) * 34; if (PP.tapped(x, y, 46, 28) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }

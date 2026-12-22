@@ -48,7 +48,8 @@ function serve(si) { const s = seats[si], pl = plates[activeP]; if (!s || s.leav
     PP.floatText('+$' + tot + (combo > 1 ? ' x' + combo : ''), SEATX[si], 20, '#ffd23f'); PP.sfx('coin'); PP.burst(SEATX[si], 40, 10, ['#ffd23f', '#fff'], 50, .5, 40); s.leave = 1; s.happy = 1; }
   else { combo = 0; PP.floatText('WRONG ORDER!', SEATX[si], 20, '#ff8f8f'); PP.sfx('hit'); s.pat -= s.max * .3; PP.shake(2); }
   if (ok) { pl.st = []; pl.drink = null; } }
-function update(dt) {
+const MUS_G = PP.genSong('stack-kitchen', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'title') { if (PP.tapped(110, 130, 100, 20) || PP.hit('Space', 'Enter')) startDay(); return; }
   if (state === 'shop') { const ups = upList(); ups.forEach((u, i) => { const y = 60 + i * 26; if (PP.tapped(200, y, 70, 20) && save.up[u.k] < u.max && coins >= u.cost()) { coins -= u.cost(); save.up[u.k]++; PP.sfx('power'); persist(); } });
     if (PP.tapped(120, 170, 80, 18) || PP.hit('Enter')) startDay(); return; }

@@ -142,6 +142,7 @@ const PP = (() => {
   P.vbuttons = (list) => { vbtn = list || []; };
   const updV = () => {
     const now = {};
+    if (!P.isTouch) { vheld = {}; return; }
     for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
     for (const k in now) if (!vheld[k]) vhits[k] = 1;
     vheld = now;
@@ -174,11 +175,26 @@ const PP = (() => {
   let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
   /* ---------- loop ---------- */
   P.time = 0;
+  /* ---------- music: P.playSong({sc:[midi scale], m:['16-step bars, digits index sc, . rest'], b:[bass root per bar], w, st, tr, v, drums}) ---------- */
+  let song = null, mT = 0, mS = 0; const NF = n => 440 * Math.pow(2, (n - 69) / 12);
+  P.genSong = (seed, calm) => { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296, pick = a => a[Math.floor(r() * a.length)];
+    const minor = r() < (calm ? .35 : .5), iv = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = pick(calm ? [57, 60, 62, 65] : [57, 59, 60, 62, 64]), sc = []; for (let i = 0; i < 10; i++) sc.push(root + iv[i % 7] + 12 * Math.floor(i / 7));
+    const prog = pick(minor ? [[0, 5, 6, 4], [0, 3, 4, 0], [0, 6, 5, 4], [0, 5, 3, 4]] : [[0, 5, 3, 4], [0, 3, 4, 0], [0, 4, 5, 3], [0, 3, 0, 4]]);
+    const RH = calm ? ['x...x...x.x.x...', 'x...x.x.x.......', 'x.....x.x...x...', 'x...x...x...x.x.'] : ['x.x.x.x.x.x.x...', 'x.xxx.x.x...x.x.', 'x..x..x.x.x.x...', 'xx.x.x.x.x..x...', 'x.x.xx.xx.x.x...'];
+    const r1 = pick(RH), r2 = pick(RH), bar = (rh, deg, end) => { let n = Math.min(9, deg + pick([0, 2, 4])), o = ''; const xs = [...rh].map((c, i) => c === 'x' ? i : -1).filter(i => i >= 0); for (let i = 0; i < 16; i++) { if (rh[i] !== 'x') { o += '.'; continue; } if (end && i === xs[xs.length - 1]) n = pick([0, 7]); o += n; n = Math.max(0, Math.min(9, n + pick([-2, -1, -1, 1, 1, 2, 0]))); } return o; };
+    const b1 = bar(r1, prog[0]), m = [b1, bar(r2, prog[1]), b1, bar(r2, prog[3], true)];
+    return { sc, m, b: prog.map(d => root - 24 + iv[d]), w: calm ? 'triangle' : pick(['square', 'square', 'triangle']), st: calm ? .17 + r() * .04 : .11 + r() * .03, drums: calm ? 0 : 1, v: calm ? .8 : 1 }; };
+  P.playSong = (s) => { if (s !== song) { song = s; mT = 0; mS = 0; } };
+  const musTick = (dt) => { if (!song) return; const s = song, st = s.st || .13, v = s.v || 1, tr = s.tr || 0; mT += dt; while (mT >= st) { mT -= st; const k = mS % 16, bar = Math.floor(mS / 16) % s.m.length, ch = s.m[bar][k];
+      if (ch && ch !== '.') { const f = NF(s.sc[parseInt(ch, 36)] + tr); P.tone({ f, d: st * .85, w: s.w || 'square', v: .035 * v }); if ((s.w || '') === 'triangle') P.tone({ f: f * 2, d: st * .6, w: 'sine', v: .014 * v, at: st * 2 }); }
+      if (k % 4 === 0 || k % 8 === 6) P.tone({ f: NF(s.b[bar % s.b.length] + tr + (k % 8 === 6 ? 7 : 0)), d: st * 1.6, w: 'triangle', v: .085 * v });
+      if (s.drums !== 0) { if (k % 8 === 0) P.tone({ f: 90, e: 40, d: .09, w: 'sine', v: .11 * v }); if (k % 4 === 2) P.tone({ n: 1, f: 6000, d: .03, v: .022 * v }); }
+      mS++; } };
   P.loop = (update, draw) => {
     let last = performance.now();
     const f = (now) => {
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
-      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      updV(); update(dt); musTick(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
       draw(); g.restore();
       for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
@@ -232,7 +248,8 @@ function go() { train = { x: L.start[0] - 1, y: L.start[1], dir: 'E', t: 0, path
 function stepTrain() { const nx = train.x + D[train.dir][0], ny = train.y + D[train.dir][1];
   if (nx === L.end[0] + 1 && ny === L.end[1] && train.dir === 'E') { return 'win'; }
   if (nx < 0 || ny < 0 || nx >= L.gw || ny >= L.gh) return 'crash'; const c = grid[ny][nx]; if (!c.t) return 'crash'; const from = OPP[train.dir]; if (!c.t.includes(from)) return 'crash'; const out = c.t.replace(from, ''); train.px = train.x; train.py = train.y; train.x = nx; train.y = ny; train.inDir = train.dir; train.dir = out; if (c.stop && !train.picked.has(nx + ',' + ny)) { train.picked.add(nx + ',' + ny); PP.sfx('coin'); PP.floatText('+1', ox + nx * cs + cs / 2, oy + ny * cs, '#ffd23f'); } return 'ok'; }
-function update(dt) {
+const MUS_G = PP.genSong('train-tracks', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; puffs.forEach(p => { p.t += dt; p.y -= 12 * dt; p.x -= 4 * dt; }); puffs = puffs.filter(p => p.t < 1.2);
   if (state === 'menu') { for (let i = 0; i < LEVELS; i++) { const x = 30 + (i % 5) * 65, y = 50 + Math.floor(i / 5) * 34; if (i < save.unlocked && PP.tapped(x - 22, y - 12, 44, 26)) startLevel(i); } return; }
   if (state === 'win' || state === 'crash') { if (PP.tapped(100, 140, 56, 16)) state = 'menu'; if (PP.tapped(164, 140, 56, 16) || PP.hit('Enter', 'Space')) { if (state === 'win') startLevel(Math.min(LEVELS - 1, level + 1)); else { state = 'build'; train = null; } } return; }

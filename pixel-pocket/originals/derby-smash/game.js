@@ -25,7 +25,8 @@ function control(c) {
   const tx = c.target.x + c.target.vx * .3, ty = c.target.y + c.target.vy * .3; let d = Math.atan2(ty - c.y, tx - c.x) - c.a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
   const rev = c.stuck > .8; return { l: rev ? d > 0 : d < -.1, r: rev ? d < 0 : d > .1, u: !rev, d: rev, b: Math.abs(d) < .2 && Math.random() < .01 };
 }
-function update(dt) {
+const MUS_G = PP.genSong('derby-smash', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' || state === 'count' ? [{ k: 'VL', x: 4, y: H - 46, w: 42, h: 42, label: '←' }, { k: 'VR', x: 50, y: H - 46, w: 42, h: 42, label: '→' }, { k: 'VB', x: W - 92, y: H - 46, w: 42, h: 42, label: 'BACK' }, { k: 'VN', x: W - 46, y: H - 46, w: 42, h: 42, label: 'BOOST' }] : []);
   if (msgT > 0) msgT -= dt;
   for (const d of debris) { d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= .9; d.vy *= .9; d.t -= dt; } debris = debris.filter(d => d.t > 0);

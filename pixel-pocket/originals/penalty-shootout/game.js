@@ -30,7 +30,8 @@ function checkEnd() { const a = kicks[0], b = kicks[1], ga = a.filter(Boolean).l
   if (na === nb && na >= 5 && ga !== gb) return end(ga > gb); }
 function end(win) { over = { win }; if (win && tour) { if (round === 2) { S.cups++; save(); } } }
 function nextKick() { if (over) { phase = 'over'; return; } turn = 1 - turn; setupKick(); }
-function update(dt) {
+const MUS_G = PP.genSong('penalty-shootout', false);
+function update(dt) { PP.playSong(MUS_G);
   msgT -= dt; crowd = Math.max(0, crowd - dt);
   if (state === 'menu') { if (PP.tapped(110, 80, 100, 20)) { PP.sfx('click'); start(true); } if (PP.tapped(110, 104, 100, 20)) { PP.sfx('click'); start(false); } if (PP.tapped(110, 128, 100, 20) || PP.tapped(40, 128, 30, 20) || PP.tapped(250, 128, 30, 20)) { S.team = (S.team + (PP.ptr.x < 100 ? TEAMS.length - 1 : 1)) % TEAMS.length; save(); PP.sfx('click'); } if (PP.hit('ArrowLeft')) { S.team = (S.team + TEAMS.length - 1) % TEAMS.length; save(); } if (PP.hit('ArrowRight')) { S.team = (S.team + 1) % TEAMS.length; save(); } if (PP.hit('Enter', ' ')) start(true); return; }
   if (phase === 'over') { if (PP.ptr.hit || PP.hit('Enter', ' ')) { PP.sfx('click'); if (over.win && tour && round < 2) { round++; skill = .35 + round * .25; newMatch(start.pool[round]); } else state = 'menu'; } return; }

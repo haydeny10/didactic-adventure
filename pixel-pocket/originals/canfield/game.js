@@ -68,7 +68,8 @@ function tapSrc(s) { const c = cardsOf(s)[0]; if (!c) return;
   if (s.src === 't' && !seqOK(tab[s.col], s.idx)) { sel = null; PP.sfx('tick'); return; }
   sel = s; PP.sfx('click'); }
 let botPlay = null;
-function update(dt) {
+const MUS_G = PP.genSong('canfield', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; if (hintT > 0) hintT -= dt; C.step(all, dt);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter', 'KeyN')) deal(); return; }
   t += dt;

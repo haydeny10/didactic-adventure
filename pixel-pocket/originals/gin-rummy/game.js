@@ -57,7 +57,8 @@ function cpuDiscard() { const h = hands[1], sk = FOES[foe].sk; if (h.length === 
   discard1(1, bc); const dw = dwOf(h); const lim = sk === 0 ? 10 : sk === 1 ? 5 : (stock.length > 12 ? 10 : 5);
   if (dw <= lim || dw === 0) { msg = FOES[foe].n + (dw === 0 ? ' GOES GIN!' : ' KNOCKS!'); msgT = 2; knock(1, false); return; } endTurn(); }
 // ---- input ----
-function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt);
+const MUS_G = PP.genSong('gin-rummy', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt; msgT = Math.max(0, msgT - dt);
   if (state === 'menu') { for (let i = 0; i < 3; i++) if (PP.tapped(16 + i * 100, 64, 88, 104) && i < S.open) { PP.sfx('click'); newMatch(i); } return; }
   if (all.length) C.step(all, dt);
   if (state === 'show') { show.t += dt; if (show.t > .8) { if (show.match !== undefined) { if (PP.tapped(110, 178, 100, 18) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'menu'; C.party = []; } } else if (PP.tapped(110, 178, 100, 18) || PP.hit(' ', 'Enter')) { deal(); state = 'play'; } } return; }

@@ -84,7 +84,8 @@ function win() {
   const st = 1 + (lost === 0 ? 1 : 0) + (tLeft >= P.time * .35 ? 1 : 0);
   S.stars[Lv] = Math.max(S.stars[Lv] || 0, st); S.open = Math.max(S.open, Math.min(PONDS.length, Lv + 2)); save();
 }
-function update(dt) {
+const MUS_G = PP.genSong('frog-pond', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') return;
   clock += dt; if (msgT > 0) msgT -= dt;
   for (const p of pads) p.x = padPos(p);

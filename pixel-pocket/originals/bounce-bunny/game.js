@@ -44,7 +44,8 @@ function step(dt) { const inL = INP ? INP.l : PP.left() || PP.down('VL'), inR = 
 function land(c, tx, ty) { const sup = pl.charge > .35; let v = sup ? VS : VN; if (c === 's') { v = VSP; PP.tone({ f: 300, e: 1200, d: .25, v: .12 }); map[ty][tx] = 's'; crum['s' + tx + ',' + ty] = .25; } else PP.tone({ f: sup ? 420 : 520, e: sup ? 900 : 700, d: .08, w: 'square', v: .06 });
   if (c === 'x' && !crum[tx + ',' + ty]) crum[tx + ',' + ty] = .35;
   pl.vy = -v; pl.sq = .15; pl.landed = c; if (sup) { PP.burst(pl.x, pl.y, 6, ['#ffffff', '#ffe0f0'], 40, .4, 40); pl.charge = 0; } }
-function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt); clouds.forEach(c => { c.x -= c.s * 6 * dt; if (c.x < -40) c.x += 640; });
+const MUS_G = PP.genSong('bounce-bunny', false);
+function update(dt) { PP.playSong(MUS_G); tt += dt; msgT = Math.max(0, msgT - dt); clouds.forEach(c => { c.x -= c.s * 6 * dt; if (c.x < -40) c.x += 640; });
   if (state === 'menu') { if (PP.tapped(110, 132, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 18 + (i % 5) * 58, y = 40 + Math.floor(i / 5) * 56, n = i + 1; if (PP.tapped(x, y, 52, 48) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }
   PP.vbuttons([{ k: 'VL', x: 4, y: 160, w: 34, h: 34, label: '<' }, { k: 'VR', x: 44, y: 160, w: 34, h: 34, label: '>' }, { k: 'VJ', x: W - 54, y: 150, w: 50, h: 44, label: 'BIG\nHOP' }]);

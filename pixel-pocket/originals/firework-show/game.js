@@ -70,7 +70,8 @@ function detonate(r) {
 }
 function pop(m, x, y, c) { PP.floatText(m, Math.max(30, Math.min(W - 30, x)), Math.max(24, y), c); }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('firework-show', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   flash = Math.max(0, flash - dt);

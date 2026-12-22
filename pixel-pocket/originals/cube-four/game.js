@@ -54,7 +54,8 @@ function cpuMove() {
 const S = 30, ZH = 19;
 function proj(x, y, z) { const px = (x - 1.5) * S, py = (y - 1.5) * S, c = Math.cos(rot), s = Math.sin(rot); const rx = px * c - py * s, ry = px * s + py * c; return [W / 2 + rx * 1.15, 122 + ry * .55 - z * ZH, ry]; }
 function colAt(p) { let best = -1, bd = 14; for (let i = 0; i < 16; i++) { const x = i % 4, y = i >> 2; for (let z = 0; z <= 4; z++) { const [sx, sy] = proj(x, y, Math.min(z, 3.6)); const d = Math.hypot(p.x - sx, p.y - sy + 4); if (d < bd) { bd = d; best = i; } } } return best; }
-function update(dt) {
+const MUS_G = PP.genSong('cube-four', true);
+function update(dt) { PP.playSong(MUS_G);
   rot += (rotT - rot) * Math.min(1, dt * 8);
   if (PP.hit('ArrowLeft', 'KeyQ')) rotT -= Math.PI / 4; if (PP.hit('ArrowRight', 'KeyE')) rotT += Math.PI / 4;
   for (const d of drops) { d.v += 600 * dt; d.y -= d.v * dt; if (d.y < 0) d.y = 0; }

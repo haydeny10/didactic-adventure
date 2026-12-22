@@ -37,7 +37,8 @@ function end(why) { if (R.done) return; R.done = true; const earn = Math.floor(R
 /* ---------- build UI ---------- */
 function rows() { const r = [{ k: 'nose', lab: 'NOSE', get: () => S.cfg.nose, set: v => S.cfg.nose = v }, { k: 'fins', lab: 'FINS', get: () => S.cfg.fins, set: v => S.cfg.fins = v }]; for (let i = 2; i >= 0; i--) { if (i >= S.st) { r.push({ add: i }); continue; } r.push({ k: 'tank', lab: 'STAGE ' + (i + 1), get: () => S.cfg.s[i][0], set: v => S.cfg.s[i][0] = v }); r.push({ k: 'eng', lab: '', get: () => S.cfg.s[i][1], set: v => S.cfg.s[i][1] = v }); } return r; }
 const ADD = [0, 300, 900];
-function update(dt) { msgs.forEach(m => m.life -= dt); msgs = msgs.filter(m => m.life > 0);
+const MUS_G = PP.genSong('rocket-builder', false);
+function update(dt) { PP.playSong(MUS_G); msgs.forEach(m => m.life -= dt); msgs = msgs.filter(m => m.life > 0);
   if (state === 'build') { let y = 22; for (const r of rows()) { if (r.add !== undefined) { if (r.add === S.st && PP.tapped(130, y, 186, 26)) { if (S.coins >= ADD[r.add]) { S.coins -= ADD[r.add]; S.st++; save(); PP.sfx('coin'); } else PP.sfx('bad'); } y += r.add === S.st ? 28 : 0; continue; }
       const L = PARTS[r.k], cur = r.get(); if (PP.tapped(186, y, 14, 13)) { r.set((cur + L.length - 1) % L.length); PP.sfx('click'); } if (PP.tapped(302, y, 14, 13)) { r.set((cur + 1) % L.length); PP.sfx('click'); } if (!S.own[L[cur].id] && PP.tapped(200, y, 102, 13)) { if (S.coins >= L[cur].c) { S.coins -= L[cur].c; S.own[L[cur].id] = 1; PP.sfx('coin'); PP.floatText('UNLOCKED!', 250, y, '#ffd23f'); } else PP.sfx('bad'); save(); } y += 14; }
     if (PP.tapped(214, 176, 102, 20) || PP.hit('Enter')) { if (allOwned() && stats().twr > 1) { save(); launch(); PP.sfx('click'); } else if (allOwned()) { PP.sfx('bad'); msg('TOO HEAVY! USE A BIGGER', '#ff8a8a'); msg('ENGINE OR LESS FUEL', '#ff8a8a'); } else { PP.sfx('bad'); msg('UNLOCK THE GREY PARTS FIRST', '#ff8a8a'); } } return; }

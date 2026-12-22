@@ -40,7 +40,8 @@ function end() {
   if (mode === 0 && a > b) { stats.cpuWins[lvl]++; PP.sfx('win'); C.celebrate(); } else if (mode === 1) { PP.sfx('win'); C.celebrate(); } else PP.sfx('lose');
   PP.save('snap-dash', stats);
 }
-function update(dt) {
+const MUS_G = PP.genSong('snap-dash', true);
+function update(dt) { PP.playSong(MUS_G);
   if (all) C.step(all, dt); if (flashT > 0) flashT -= dt; if (lockT > 0) lockT -= dt;
   if (state === 'menu') {
     for (let l = 0; l < 3; l++) if (PP.tapped(96, 72 + l * 22, 128, 18)) start(0, l);

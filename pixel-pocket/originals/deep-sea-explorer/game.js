@@ -37,7 +37,8 @@ function damage(n, why) { if (sub.inv > 0) return; sub.hull -= n; sub.inv = 1.5;
 function rescue(why) { const lost = Math.ceil(sub.cargo.length / 2); const kept = sub.cargo.filter(c => c.k === 'relic').concat(sub.cargo.filter(c => c.k !== 'relic').slice(lost)); finish(why, kept, true); }
 function finish(why, cargo, bad) { let earn = bad ? 0 : (sub.coins || 0); const relicsNew = []; cargo.forEach(c => { earn += c.v; if (c.k === 'relic') { S.relics[c.i] = 1; relicsNew.push(c.i); } }); S.money += earn; S.best = Math.max(S.best, Math.round(sub.maxD)); save(); res = { why, earn, n: cargo.length, lost: sub.cargo.length - cargo.length, bad, relicsNew, d: Math.round(sub.maxD) }; state = 'res'; PP.sfx(bad ? 'lose' : 'coin'); }
 function say(t) { msg = t; msgT = 2.5; }
-function update(dt) { msgT -= dt; bubbles.forEach(b => { b.y -= 20 * dt; b.x += Math.sin(b.y * .1) * .3; b.life -= dt; }); bubbles = bubbles.filter(b => b.life > 0);
+const MUS_G = PP.genSong('deep-sea-explorer', false);
+function update(dt) { PP.playSong(MUS_G); msgT -= dt; bubbles.forEach(b => { b.y -= 20 * dt; b.x += Math.sin(b.y * .1) * .3; b.life -= dt; }); bubbles = bubbles.filter(b => b.life > 0);
   if (state === 'shop') { UP.forEach((u, i) => { const x = 8 + (i % 3) * 102, y = 70 + Math.floor(i / 3) * 44; if (PP.tapped(x, y, 98, 40) && S.lv[u.k] < u.max) { const c = cost(u); if (S.money >= c) { S.money -= c; S.lv[u.k]++; save(); PP.sfx('coin'); PP.floatText('UPGRADED!', x + 49, y, '#ffd23f'); } else PP.sfx('bad'); } }); if (PP.tapped(110, 166, 100, 26) || PP.hit('Enter', ' ')) { dive(); } return; }
   if (state === 'res') { if (PP.tapped(110, 166, 100, 24) || PP.hit('Enter', ' ')) { state = 'shop'; PP.sfx('click'); } return; }
   /* dive */ const st = sub.st; let mx = (PP.down('ArrowRight', 'd') ? 1 : 0) - (PP.down('ArrowLeft', 'a') ? 1 : 0), my = (PP.down('ArrowDown', 's') ? 1 : 0) - (PP.down('ArrowUp', 'w') ? 1 : 0);

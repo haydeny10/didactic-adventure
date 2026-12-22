@@ -114,7 +114,8 @@ function drawWand() {
   g.fillStyle = '#ffd23f'; g.fillRect(bx - 3, by - 5, 8, 7); g.fillStyle = '#7fe3ff'; g.fillRect(bx - 1, by - 8, 4, 4);
   if (flash > 0) { g.fillStyle = '#ffffffcc'; g.beginPath(); g.arc(bx + 1, by - 7, 7, 0, 7); g.fill(); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('slime-siege', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' && PP.isTouch ? [{ k: 'VTL', x: 2, y: H - 40, w: 26, h: 26, label: '<' }, { k: 'VF', x: 30, y: H - 54, w: 26, h: 26, label: '^' }, { k: 'VB', x: 30, y: H - 27, w: 26, h: 25, label: 'v' }, { k: 'VTR', x: 58, y: H - 40, w: 26, h: 26, label: '>' }, { k: 'VS', x: W - 46, y: H - 46, w: 44, h: 44, label: 'ZAP' }] : []);
   if (state === 'title' || state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); if (state === 'title') { pa += dt * .3; bob += dt; } return; }
   if (state === 'pause') { if (PP.hit('KeyP', 'Escape') || PP.ptr.hit) state = 'play'; return; } if (PP.hit('KeyP', 'Escape')) { state = 'pause'; return; }

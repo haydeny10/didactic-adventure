@@ -49,7 +49,8 @@ function upd(c, dt, green) {
   c.x += c.v * dt; if (c.msgT > 0) c.msgT -= dt;
   if (c.x >= LEN) { c.done = true; c.t = rt; }
 }
-function update(dt) {
+const MUS_G = PP.genSong('drag-strip', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu' || state === 'garage') return;
   const two = mode === 2;
   PP.vbuttons(two ? [{ k: 'P1G', x: 2, y: 100, w: 50, h: 38, label: 'GAS' }, { k: 'P1S', x: 2, y: 140, w: 50, h: 38, label: 'SHIFT' }, { k: 'P1N', x: 54, y: 140, w: 40, h: 38, label: 'NOS' }, { k: 'P2G', x: W - 52, y: 100, w: 50, h: 38, label: 'GAS' }, { k: 'P2S', x: W - 52, y: 140, w: 50, h: 38, label: 'SHIFT' }, { k: 'P2N', x: W - 94, y: 140, w: 40, h: 38, label: 'NOS' }]

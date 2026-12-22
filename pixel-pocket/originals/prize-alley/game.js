@@ -15,7 +15,8 @@ function release() { if (!charging) return; charging = false; const p = power; c
   ball = { t: 0, x0: 160 + aim * 30, tx, ty, p }; state = 'roll'; PP.sfx('jump'); }
 function zone(x, y) { for (const sx of [-1, 1]) if (Math.hypot(x - (BCX + sx * 44), y - 22) < 5.5) return 100; if (Math.hypot(x - BCX, y - 26) < 6) return 50;
   const d = Math.hypot(x - BCX, y - BCY); if (d < 8) return 40; if (d < 16) return 30; if (d < 25) return 20; if (y > 36 && y < 90 && Math.abs(x - BCX) < 46) return 10; return 0; }
-function update(dt) {
+const MUS_G = PP.genSong('prize-alley', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; popups.forEach(p => p.t -= dt); popups = popups.filter(p => p.t > 0);
   if (state === 'aim') {
     const c = ctl ? ctl() : null;

@@ -86,7 +86,8 @@ function reset() {
 }
 const cpDist = n => n * 900 * SEG; // each checkpoint ~900 segments further
 /* ---------- update ---------- */
-function update(dt) {
+const MUS_G = PP.genSong('neon-highway', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' ? [{ k: 'ArrowLeft', x: 4, y: 150, w: 44, h: 44, label: '←' }, { k: 'ArrowRight', x: 52, y: 150, w: 44, h: 44, label: '→' }, { k: 'ArrowDown', x: 224, y: 150, w: 44, h: 44, label: 'BRAKE' }, { k: 'Space', x: 272, y: 150, w: 44, h: 44, label: 'NITRO' }] : []);
   if (state !== 'play') { if (PP.hit(...PP.K.A) || PP.ptr.hit) { if (state === 'title' || endT <= 0) { reset(); PP.sfx('power'); } } endT -= dt; return; }
   const seg = findSeg(pos + PZ), sp = speed / MAXV, dx = dt * 2 * sp;

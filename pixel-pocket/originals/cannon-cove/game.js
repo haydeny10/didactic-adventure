@@ -45,7 +45,8 @@ function fire() {
   PP.burst(CX + Math.cos(ang) * 14, CY + Math.sin(ang) * 14, 8, ['#fff', '#d8d8d8', '#ffb84a'], 40, .5, -20);
 }
 function stepBall(b, dt, w) { b.vx += w * dt; b.vy += GR * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
-function update(dt) {
+const MUS_G = PP.genSong('cannon-cove', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt;
   for (const c of clouds) { c.x += (4 + (state === 'play' ? windAt(t) * .3 : 0)) * dt; if (c.x > W + 30) c.x = -40; if (c.x < -50) c.x = W + 20; }
   if (state !== 'play') return;
@@ -158,7 +159,7 @@ function aimGuide() {
   for (let i = 0; i < 9; i++) { for (let k = 0; k < 4; k++) stepBall(b, 1 / 60, 0); if (i > 1) PP.rect(b.x - 1, b.y - 1, 2, 2, 'rgba(255,255,255,' + (0.8 - i * .08) + ')'); }
 }
 function render() {
-  if (state === 'menu') return menu();
+  if (state === 'menu' || state === 'levels') return menu();
   sky(); sea(); cliff();
   for (const b of barrels) barrelDraw(b);
   for (const s of ships) shipDraw(s);
@@ -202,7 +203,7 @@ function levels() {
   PP.text('PICK A BATTLE', 160, 10, { a: 'c', s: 2, c: '#fff', sh: K });
   LV.forEach((l, i) => { const x = 20 + (i % 5) * 58, y = 36 + Math.floor(i / 5) * 62, open = i === 0 || (S.stars[i - 1] || 0) > 0;
     if (PP.button(open ? String(i + 1) : '-', x, y, 50, 34, { fill: open ? '#2a6aa8' : '#3a4a5a', disabled: !open }) && open) start(i);
-    PP.text(l.n.split(' ')[0], x + 25, y + 38, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' });
+    PP.text(l.n.replace(/^(A|THE) /, '').split(' ')[0], x + 25, y + 38, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' });
     for (let k = 0; k < 3; k++) PP.text('★', x + 13 + k * 12, y + 48, { a: 'c', c: k < (S.stars[i] || 0) ? '#ffd23f' : '#3a4a5a' }); });
   if (PP.button('BACK', 130, 160, 60, 16, { fill: '#4a5a7a' })) state = 'menu';
 }

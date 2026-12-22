@@ -38,7 +38,8 @@ function kill(f) {
   PP.burst(f.x, f.y, f.k === 'gunship' ? 24 : 10, ['#ffb84a', '#ffe066', '#fff', '#8a6a4a'], 60, .6);
   if (f.k === 'gunship' || f.k === 'balloon' || Math.random() < .07) pups.push({ x: f.x, y: f.y, k: PP.pick(P.gun < 3 ? ['gun', 'gun', 'shield'] : ['shield', 'star']), t: 0 });
 }
-function update(dt) {
+const MUS_G = PP.genSong('sky-squadron', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; for (const c of clouds) { c.x -= (20 + c.s * 40) * dt; if (c.x < -60) { c.x = W + 10; c.y = 15 + Math.random() * 110; } }
   for (const h of hills) { h.x -= 30 * dt; if (h.x < -34) h.x += 12 * 34; }
   if (state !== 'play') return;

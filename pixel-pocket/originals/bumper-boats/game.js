@@ -35,7 +35,8 @@ function cpu(b, dt) { const D = P.ai; b.think -= dt;
   let ax = tx - b.x, ay = ty - b.y; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
   const d = Math.hypot(tg.x - b.x, tg.y - b.y); if (!b.item && d < 55 && b.boost >= 1 && Math.random() < dt * 3 * D) { const dot = (b.vx * ax + b.vy * ay) / (Math.hypot(b.vx, b.vy) || 1); if (dot > .7) doBoost(b); }
   return { ax: ax * D, ay: ay * D }; }
-function update(dt) {
+const MUS_G = PP.genSong('bumper-boats', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state === 'count') { if (msgT <= 0) { state = 'play'; msg = 'BUMP!'; msgT = .7; PP.sfx('power'); } return; }
   if (state !== 'play' && state !== 'roundEnd') return;

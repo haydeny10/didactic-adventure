@@ -33,7 +33,8 @@ function scoreMove(side, m) { let s = (m.to === 31 ? 12 : m.to - m.from); if (m.
   const a = at(m.to - 1), b = at(m.to + 1); if ((a && a[0] === side && a[1] !== m.i) || (b && b[0] === side && b[1] !== m.i)) s += 3; if (m.from === Math.min(...pos[side].filter(q => q <= 30))) s += 1.5;
   return s + Math.random() * (diff ? .4 : 4); }
 function choose(side) { if (!diff && side === 1 && Math.random() < .45) return PP.pick(moves); return moves.slice().sort((a, b) => scoreMove(side, b) - scoreMove(side, a))[0]; }
-function update(dt) {
+const MUS_G = PP.genSong('senet', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; if (rollT > 0) { rollT -= dt; return; }
   if (state === 'menu' || state === 'over') return;
   if (state === 'pass') { wait -= dt; if (wait <= 0) { turn = 1 - turn; roll = null; state = 'play'; wait = bot ? 0 : (turn ? .7 : .1); } return; }

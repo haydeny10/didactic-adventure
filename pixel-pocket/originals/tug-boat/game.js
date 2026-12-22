@@ -117,7 +117,8 @@ function physics(dt) {
     else b.dockT = 0;
   }
 }
-function update(dt) {
+const MUS_G = PP.genSong('tug-boat', true);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt;
   for (const w of wake) w.t += dt; wake = wake.filter(w => w.t < 1);
   if (state !== 'play') return;

@@ -23,7 +23,8 @@ function startNight(n) { night = n; const N = NIGHTS[n]; ufo = { x: W / 2, vx: 0
 const beamW = () => 14, liftV = () => 58 + S.up[0] * 16, ufoV = () => 110 + S.up[1] * 25, drain = () => .2 - S.up[2] * .04;
 function lightAngle(L) { return -Math.PI / 2 + Math.sin(clock * L.sp + L.ph) * 1.05; }
 function inLight(L, x, y, half) { const a = Math.atan2(y - L.y, x - L.x), d = a - L.a; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < half; }
-function update(dt) {
+const MUS_G = PP.genSong('moo-beam', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   t -= dt; if (t <= 0) return endNight(false);

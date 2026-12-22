@@ -25,7 +25,8 @@ function build(tr) {
 const hAt = x => { const i = Math.floor(x / STEP), f = x / STEP - i; const a = terrain[Math.max(0, i)] ?? 130, c = terrain[Math.max(0, i + 1)] ?? 130; return a + (c - a) * f; };
 const slopeAt = x => Math.atan2(hAt(x + 4) - hAt(x - 4), 8);
 function start(i) { sel = i; build(TRAILS[i]); b = { x: 40, y: hAt(40), vx: 0, vy: 0, a: 0, ground: true, spin: 0, wheel: 0, checkX: 40 }; t = 0; bonus = 0; crashT = 0; state = 'count'; cd = 2.4; camX = 0; PP.sfx('click'); }
-function update(dt) {
+const MUS_G = PP.genSong('pedal-peaks', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state === 'menu') { if (PP.hit(...PP.K.U)) sel = (sel + 4) % 5; if (PP.hit(...PP.K.D)) sel = (sel + 1) % 5; if (PP.hit(...PP.K.A)) { if (unl(sel)) start(sel); else PP.sfx('lose'); } return; }
   if (state === 'done') { cd -= dt; if (cd < 0 && (PP.hit(...PP.K.A) || PP.ptr.hit)) { state = 'menu'; PP.sfx('click'); } return; }
   PP.vbuttons([{ k: 'ArrowLeft', x: 4, y: H - 48, w: 44, h: 44, label: '↺' }, { k: 'ArrowRight', x: 52, y: H - 48, w: 44, h: 44, label: '↻' }, { k: 'Space', x: W - 60, y: H - 48, w: 56, h: 44, label: 'PEDAL' }]);

@@ -46,7 +46,8 @@ function start(i) {
 }
 const DIRS = [-1.15, -.6, 0, .6, 1.15];
 let dirI = 2, turnT = 0;
-function update(dt) {
+const MUS_G = PP.genSong('slalom-peak', false);
+function update(dt) { PP.playSong(MUS_G);
   for (const s of snow) { s.y += s.s * dt; s.x += Math.sin(PP.time + s.s) * 6 * dt; if (s.y > H) { s.y = 0; s.x = PP.rnd(W); } }
   if (state === 'menu') {
     if (PP.hit(...PP.K.U)) sel = (sel + 4) % 5; if (PP.hit(...PP.K.D)) sel = (sel + 1) % 5;

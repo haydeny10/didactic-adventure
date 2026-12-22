@@ -98,7 +98,8 @@ function nextTurn() {
   cur = i; ball = players[cur]; ang = Math.atan2(py(hole.cup[1]) - ball.y, px(hole.cup[0]) - ball.x); power = 0;
 }
 function finishRound() { const tot = players[0].score.reduce((a, b) => a + b, 0); if (nPlayers === 1 && (!S.best[course] || tot < S.best[course])) { S.best[course] = tot; save(); } state = 'end'; PP.sfx('win'); }
-function update(dt) {
+const MUS_G = PP.genSong('mini-golf-quest', false);
+function update(dt) { PP.playSong(MUS_G);
   msgT -= dt; HOLES.forEach(h => (h.bump || []).forEach(q => q.flash = Math.max(0, (q.flash || 0) - dt))); trail.forEach(t => t[2] -= dt); trail = trail.filter(t => t[2] > 0);
   if (state === 'menu') { if (PP.tapped(110, 150, 100, 18)) { nPlayers = 3 - nPlayers; PP.sfx('click'); } COURSES.forEach((c, i) => { if (PP.tapped(110, 78 + i * 22, 100, 18)) { PP.sfx('click'); start(i); } }); if (PP.hit('Enter', ' ')) start(0); return; }
   if (state === 'card') { card -= dt; if (card < 0 && (PP.ptr.hit || PP.hit('Enter', ' '))) { PP.sfx('click'); hi++; if (hi >= COURSES[course].b) finishRound(); else startHole(); } return; }

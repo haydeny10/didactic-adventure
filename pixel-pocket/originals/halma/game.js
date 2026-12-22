@@ -38,7 +38,8 @@ function apply(m) { hist.push({ B: B.slice(), turn, moves, last }); B[m.from] = 
 function finish() { const p = anim.p; B[anim.to] = p; anim = null; moves++; if (won(B, p)) { const human = mode === 'cpu' ? 1 : 0; ended = { w: p, t: 0 }; if (!human || p === 1) PP.sfx('win'); else PP.sfx('lose'); if (human && p === 1) { S.wins[S.diff]++; const mv = Math.ceil(moves / 2); if (!S.best[S.diff] || mv < S.best[S.diff]) S.best[S.diff] = mv; save(); } return; } turn = 3 - p; aiT = .35; if (moves >= 400) ended = { w: 0, t: 0 }; }
 const cx = i => BX + (i % N) * CS + CS / 2, cy = i => BY + ((i / N) | 0) * CS + CS / 2;
 const humanTurn = () => !ended && !anim && (mode === '2p' || turn === 1);
-function update(dt) { tt += dt;
+const MUS_G = PP.genSong('halma', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt;
   if (state === 'menu') { if (PP.tapped(20, 104, 110, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); newGame('cpu'); } else if (PP.tapped(20, 130, 110, 20)) { PP.sfx('click'); newGame('2p'); } for (let k = 0; k < 3; k++) if (PP.tapped(20 + k * 38, 160, 34, 14)) { S.diff = k; save(); PP.sfx('click'); } return; }
   if (state === 'rules') { if (PP.ptr.hit || PP.hit(' ', 'Escape')) state = 'play'; return; }
   if (anim) { anim.t += dt / .16; if (anim.t >= 1) { anim.t = 0; anim.k++; PP.tone({ f: 500 + anim.k * 90, e: 800 + anim.k * 90, d: .06, w: 'square', v: .05 }); const q = anim.path[anim.k]; PP.burst(cx(q), cy(q) + 3, 4, ['#a8e8ff', '#ffffff'], 20, .4, 0); if (anim.k >= anim.path.length - 1) finish(); } return; }

@@ -50,7 +50,8 @@ function aiCtl(b) { const j = (b.idx + 12 + Math.floor(Math.sin(t * .7 + b.wob) 
   const sp = Math.hypot(b.vx, b.vy), tgt = curv > .35 ? 85 : curv > .2 ? 110 : 999; return { gas: sp < tgt, brake: sp > tgt + 20, steer: Math.max(-1, Math.min(1, d * 2.5)) }; }
 function place() { return boats.slice().sort((a, b) => (a.done != null && b.done != null) ? a.done - b.done : a.done != null ? -1 : b.done != null ? 1 : b.prog - a.prog); }
 function finishBoat(b) { if (b.k) return; const pos = place().indexOf(b) + 1; results = { pos, time: t }; PP.sfx(pos <= 3 ? 'win' : 'lose'); const best = S.best[cid]; if (!best || pos < best) S.best[cid] = pos; if (pos <= 3) S.open = Math.max(S.open, Math.min(COURSES.length, cid + 2)); PP.save('speedboat-splash', S); state = 'done'; }
-function update(dt) {
+const MUS_G = PP.genSong('speedboat-splash', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt; wakes.forEach && wakes.forEach(w => { w.l -= dt; w.r += dt * 4; w.x += w.vx * dt; w.y += w.vy * dt; }); if (wakes.filter) wakes = wakes.filter(w => w.l > 0);
   if (state !== 'race' && state !== 'done') return;
   if (state === 'race' && countdown > 0) { const c0 = Math.ceil(countdown); countdown -= dt; if (Math.ceil(countdown) !== c0) PP.sfx(countdown <= 0 ? 'power' : 'tick'); return; }

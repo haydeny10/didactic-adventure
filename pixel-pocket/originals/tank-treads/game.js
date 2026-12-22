@@ -76,7 +76,8 @@ function music(dt) { musT += dt; while (musT >= .13) { musT -= .13; const sg = S
     if (ch !== '.') { const f = NOTE(sg.sc[+ch] + tr); PP.tone({ f, d: .11, w: sg.w, v: .035 }); if (sg.w === 'triangle') PP.tone({ f: f * 2, d: .08, w: 'sine', v: .015, at: .26 }); }
     if (st % 4 === 0 || st % 8 === 6) PP.tone({ f: NOTE(sg.b[bar] + tr + (st % 8 === 6 ? 7 : 0)), d: .2, w: 'triangle', v: .09 });
     if (st % 8 === 0) PP.tone({ f: 90, e: 40, d: .09, w: 'sine', v: .12 }); if (st % 4 === 2 || (boss && st % 2 === 1)) PP.tone({ n: 1, f: 6000, d: .03, v: .025 }); musStep++; } }
-function update(dt) {
+const MUS_G = PP.genSong('tank-treads', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt; music(dt);
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 12); } return; }
   if (state === 'levels') { for (let i = 0; i < 12; i++) { const n = page * 12 + i + 1, x = 34 + (i % 4) * 66, y = 34 + Math.floor(i / 4) * 44; if (PP.tapped(x, y, 56, 36) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 2) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) load(S.open); return; }

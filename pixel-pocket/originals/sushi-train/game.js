@@ -40,7 +40,8 @@ function serve() { const d = matchTray(); if (d < 0) { PP.sfx('hit'); msg = tray
 function spawn() { const free = SEATS.map((_, i) => i).filter(i => !cust[i]); if (!free.length) return; const i = free[Math.floor(Math.random() * free.length)], D = DAYS[day];
   const ds = dishes(), w = ds.map((d, k) => k >= ds.length - 2 && day > 0 ? 1.5 : 1); let r = Math.random() * w.reduce((a, b) => a + b), d = 0; while (r > w[d]) { r -= w[d]; d++; }
   cust[i] = { d, pat: D.pat, max: D.pat, look: Math.floor(Math.random() * LOOKS.length), st: 'wait', t: 0, bob: Math.random() * 6 }; }
-function update(dt) {
+const MUS_G = PP.genSong('sushi-train', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') { if (state === 'done' && (PP.hit('Space', 'Enter'))) state = 'menu'; return; }
   t -= dt; if (t <= 0) { t = 0; return endDay(); }

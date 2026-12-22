@@ -17,7 +17,8 @@ function cellAt(x, y) { for (const q of cells) if (x >= q.x && x < q.x + B.cw - 
 function inBuilding(x, y) { return x >= B.bx && x < B.bx + B.bw && y >= B.by && y < ST; }
 function launch(tx, ty) { const dx = tx - NZX, dy = NZY - ty, v2 = SPD * SPD, disc = v2 * v2 - GRV * (GRV * dx * dx + 2 * dy * v2); let ang; if (disc >= 0 && dx > 0) ang = Math.atan((v2 - Math.sqrt(disc)) / (GRV * dx)); else ang = Math.PI / 4; ang += (Math.random() - .5) * .03; const vx = Math.cos(ang) * SPD * (1 + (Math.random() - .5) * .02); drops.push({ x: NZX, y: NZY, vx, vy: -Math.sin(ang) * SPD, t: 0, tt: Math.max(.05, dx / vx) }); }
 function neighbours(q) { return cells.filter(o => Math.abs(o.c - q.c) + Math.abs(o.r - q.r) === 1 || (o.c === q.c && o.r === q.r - 1)); }
-function update(dt) {
+const MUS_G = PP.genSong('fire-rescue', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 10); } return; }
   if (state === 'levels') { for (let i = 0; i < 10; i++) { const n = page * 10 + i + 1, x = 30 + (i % 5) * 54, y = 40 + Math.floor(i / 5) * 50; if (PP.tapped(x, y, 46, 40) && n <= S.open) { PP.sfx('click'); start(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }

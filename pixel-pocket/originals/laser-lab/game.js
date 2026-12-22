@@ -29,7 +29,8 @@ let prog = PP.load('laser-lab', { stars: [] }), state = 'menu', lv = 0, L = null
 const LEVELS = []; function level(n) { if (!LEVELS[n]) LEVELS[n] = gen(n + 1); return LEVELS[n]; }
 function startLevel(n) { lv = n; L = level(n); ors = L.start.slice(); taps = 0; winT = 0; state = 'play'; res = trace(L, ors); PP.parts.length = 0; }
 const unlocked = n => n === 0 || prog.stars[n - 1] > 0;
-function update(dt) { if (state === 'menu') { if (PP.tapped(110, 120, 100, 24)) { state = 'select'; PP.sfx('click'); } return; }
+const MUS_G = PP.genSong('laser-lab', true);
+function update(dt) { PP.playSong(MUS_G); if (state === 'menu') { if (PP.tapped(110, 120, 100, 24)) { state = 'select'; PP.sfx('click'); } return; }
   if (state === 'select') { for (let i = 0; i < 15; i++) { const n = page * 15 + i, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 46; if (PP.tapped(x, y, 46, 38) && unlocked(n)) { startLevel(n); PP.sfx('click'); } } if (PP.tapped(10, 178, 50, 16)) state = 'menu'; if (page > 0 && PP.tapped(200, 178, 50, 16)) page--; if (page < 1 && PP.tapped(260, 178, 50, 16)) page++; return; }
   if (PP.tapped(4, 4, 40, 14) || PP.hit('Escape')) { state = 'select'; page = Math.floor(lv / 15); return; } if (PP.tapped(48, 4, 40, 14) || PP.hit('r')) { startLevel(lv); return; }
   if (state === 'win') { winT += dt; if (winT > .6 && (PP.tapped(110, 150, 100, 20) || PP.hit('Enter', ' '))) { if (lv + 1 < NL) startLevel(lv + 1); else state = 'select'; } return; }

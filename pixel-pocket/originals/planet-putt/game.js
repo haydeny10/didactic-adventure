@@ -42,7 +42,8 @@ function stepBall(b, dt, time) {
 function cupPos(pl) { return surf(pl, hole.cup, 0); }
 function shoot(vx, vy) { last = { x: ball.x, y: ball.y, on: ball.on }; ball.vx = vx; ball.vy = vy; ball.moving = true; rest = 0; strokes++; PP.sfx('jump'); trail = []; }
 function finishHole() { card[hi] = strokes; const d = strokes - hole.par; msg = strokes === 1 ? 'HOLE IN ONE!' : d <= -2 ? 'EAGLE!' : d === -1 ? 'BIRDIE!' : d === 0 ? 'PAR' : d === 1 ? 'BOGEY' : '+' + d; msgT = 2.2; sunk = 1.8; PP.sfx(d <= 0 ? 'win' : 'coin'); }
-function update(dt) {
+const MUS_G = PP.genSong('planet-putt', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   T += dt;

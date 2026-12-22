@@ -12,7 +12,8 @@ function start(m) { mode = m; score = [0, 0]; player = 0; startTurn(); state = '
 function startTurn() { timeLeft = mode === 1 ? 60 : 40; level = 1; made = 0; streak = 0; fire = 0; newHoop(); spawn(); aim = null; }
 function rimPts() { return [{ x: hoop.bx - 30, y: hoop.ry }, { x: hoop.bx - 5, y: hoop.ry }]; }
 function collidePoint(p, r) { const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy), m = BR + r; if (d < m && d > 0) { const nx = dx / d, ny = dy / d; ball.x = p.x + nx * m; ball.y = p.y + ny * m; const vn = ball.vx * nx + ball.vy * ny; if (vn < 0) { ball.vx -= 1.6 * vn * nx; ball.vy -= 1.6 * vn * ny; ball.vx *= .85; ball.vy *= .85; } return true; } return false; }
-function update(dt) { if (msgT > 0) msgT -= dt; crowd.forEach(c => c.p += dt * (fire ? 12 : 3));
+const MUS_G = PP.genSong('hoop-shot', false);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; crowd.forEach(c => c.p += dt * (fire ? 12 : 3));
   if (state === 'menu') { if (PP.tapped(60, 100, 90, 30)) start(1); if (PP.tapped(170, 100, 90, 30)) start(2); BALLS.forEach((b, i) => { if (PP.tapped(70 + i * 38, 152, 30, 28) && save.best >= b.need) { save.ball = i; PP.save('hoop-shot', save); PP.sfx('pop'); } }); return; }
   if (state === 'over') { if (PP.tapped(110, 150, 100, 18) || PP.hit('Enter', 'Space')) state = 'menu'; return; }
   if (turnBreak > 0) { turnBreak -= dt; if (turnBreak <= 0) { player = 1; startTurn(); } return; }

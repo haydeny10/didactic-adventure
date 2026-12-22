@@ -73,7 +73,8 @@ function scoreEnd() {
   if (c.team >= 0) { score[c.team] += c.n; firstT = c.team; msg = (c.team === 0 ? 'YOU SCORE ' : foe.n.split(' ')[1] + ' SCORES ') + c.n; PP.sfx(c.team === 0 ? 'win' : 'lose'); }
   else msg = 'BLANK END';
 }
-function update(dt) {
+const MUS_G = PP.genSong('curling-cup', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt;
   if (state !== 'play') return;
   if (ended) { endT += dt; return; }

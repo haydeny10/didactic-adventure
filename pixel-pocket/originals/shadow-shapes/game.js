@@ -254,7 +254,8 @@ function checkWin() {
 }
 
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('shadow-shapes', true);
+function update(dt) { PP.playSong(MUS_G);
   flick += dt;
   if (state === 'menu') return menuUpd();
   if (state === 'play' || state === 'win') for (const p of pieces) if (p.st === 'tray' && p !== (drag && drag.p)) { p.px += (p.tx - p.px) * Math.min(1, dt * 12); p.py += (p.ty - p.py) * Math.min(1, dt * 12); }

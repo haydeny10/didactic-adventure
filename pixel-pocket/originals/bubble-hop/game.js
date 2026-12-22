@@ -148,7 +148,8 @@ function blow() {
   bubbles.push({ x: P.x + P.face * 10, y: P.y - 2, vx: P.face * 70, vy: -6, r: 2, life: 4.5, stood: 0, wob: 0 }); cool = .32; PP.sfx('pop');
 }
 function die() { if (P.dead) return; P.dead = .9; deaths++; PP.sfx('hit'); PP.shake(4); PP.burst(P.x, P.y, 14, ['#ffd23f', '#ff8ac8', '#fff'], 60, .6); }
-function update(dt) {
+const MUS_G = PP.genSong('bubble-hop', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (state !== 'play') return;
   if (ended) { endT += dt; return; }
   dt = Math.min(dt, 1 / 30); t += dt; msgT -= dt; cool -= dt;

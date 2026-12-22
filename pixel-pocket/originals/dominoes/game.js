@@ -76,7 +76,8 @@ function aiMove(i) {
   return best;
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('dominoes', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   if (roundOver) { rT += dt; return; }

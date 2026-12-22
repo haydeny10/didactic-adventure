@@ -68,7 +68,8 @@ function youDraw() {
   drawn++; if (!hands[0].some(legal) && drawn >= 3) { msg = 'NO LUCK - YOU PASS'; msgT = 1.2; next(); }
 }
 let pending = null;
-function update(dt) {
+const MUS_G = PP.genSong('wild-eights', true);
+function update(dt) { PP.playSong(MUS_G);
   C.step(all, dt); if (msgT > 0) msgT -= dt;
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) { if (state === 'match') newMatch(); else newRound(); } return; }
   if (pickSuit) {

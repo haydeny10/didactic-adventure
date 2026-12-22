@@ -46,7 +46,8 @@ const SKY = Array.from({ length: 90 }, (_, i) => ({ x: (i * 97.3) % W, y: (i * 5
 function start(n, e) { PP.parts.length = 0; endless = !!e; L = n; lv = makeLevel(n, endless); lives = 3; got = 0; score = 0; won = null; oops = null; T = 0; trail = []; pl = { mode: 'orbit', on: 0, th: Math.PI / 2, x: 0, y: 0 }; camY = lv.P[0].y - 150; state = 'play'; }
 function launch() { const A = lv.P[pl.on]; pl.mode = 'fly'; pl.vx = -Math.sin(pl.th) * A.s * SPD; pl.vy = Math.cos(pl.th) * A.s * SPD; pl.from = pl.on; pl.t = T; PP.sfx('jump'); }
 function lose(msg) { lives--; PP.sfx('hit'); PP.shake(4); PP.burst(pl.x, pl.y - camY, 16, ['#fff', '#ffb43a', '#8ac8ff'], 50, .5, 0); oops = { msg, t: 0 }; }
-function update(dt) {
+const MUS_G = PP.genSong('orbit-hopper', false);
+function update(dt) { PP.playSong(MUS_G);
   T += dt;
   if (state === 'menu') { if (PP.tapped(110, 112, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; page = Math.floor((S.open - 1) / 15); } if (PP.tapped(110, 140, 100, 22)) { PP.sfx('click'); start(1, true); } return; }
   if (state === 'levels') { for (let i = 0; i < 15; i++) { const n = page * 15 + i + 1, x = 30 + (i % 5) * 54, y = 34 + Math.floor(i / 5) * 42; if (PP.tapped(x, y, 46, 34) && n <= S.open) { PP.sfx('click'); start(n); } } if (PP.tapped(10, 176, 40, 16) && page > 0) page--; if (PP.tapped(270, 176, 40, 16) && page < 1) page++; if (PP.tapped(130, 176, 60, 16) || PP.hit('Escape')) state = 'menu'; if (PP.hit('Enter', ' ')) start(S.open); return; }

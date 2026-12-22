@@ -78,7 +78,8 @@ function render() {
   if (state !== 'title') { const [ex, ey] = proj(ship.x, ship.y - .05, -1.1); g.fillStyle = Math.random() < .5 ? '#7fe3ff' : '#ffffff'; g.beginPath(); g.arc(ex, ey, 2 + Math.random() * 1.5, 0, 7); g.fill(); }
   for (const o of objs) if (o.k === 'comet') { const [x, y] = proj(o.x, o.y, o.z), [x2, y2] = proj(o.x - Math.sign(o.x0) * 6, o.y, o.z + 2); g.strokeStyle = '#ffb04088'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); }
 }
-function update(dt) {
+const MUS_G = PP.genSong('comet-run', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state === 'title') { if (!stars) initStars(); t += dt; for (const s of stars) { s.z -= dt * 20; if (s.z < 1) s.z += 90; } for (const o of objs || []) { o.z -= dt * 10; o.a += dt * o.va; if (o.z < 14) o.z += 50; } if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); return; }
   if (state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); return; }

@@ -50,7 +50,8 @@ function moveGhosts() { const r = rad(); ghosts.forEach(gh => { gh.px = gh.x; gh
 function bfsFrom(p) { return bfs([p.x, p.y]); }
 function checkGhost() { ghosts.forEach(gh => { if (gh.x === pl.x && gh.y === pl.y) { touched++; oil = Math.max(0, oil - 10); flash = .5; PP.sfx('hit'); msg = 'BOO! THE GHOST STOLE SOME OIL'; msgT = 1.5; const d = bfsFrom(pl); let far = null, fd = 0; d.forEach((v, k) => { if (v > fd && v < 40) { fd = v; far = k; } }); if (far) { const [x, y] = far.split(',').map(Number); gh.x = gh.px = x; gh.y = gh.py = y; } } }); }
 const ox = () => Math.floor((W - MW * TS) / 2), oy = () => OY + Math.floor((H - OY - MH * TS) / 2);
-function update(dt) { tt += dt; msgT = Math.max(0, msgT - dt); flash = Math.max(0, flash - dt); anim = Math.max(0, anim - dt * 9);
+const MUS_G = PP.genSong('lantern-lost', true);
+function update(dt) { PP.playSong(MUS_G); tt += dt; msgT = Math.max(0, msgT - dt); flash = Math.max(0, flash - dt); anim = Math.max(0, anim - dt * 9);
   if (state === 'menu') { if (PP.tapped(110, 130, 100, 22) || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'levels'; } return; }
   if (state === 'levels') { for (let i = 0; i < NL; i++) { const x = 16 + (i % 4) * 74, y = 34 + Math.floor(i / 4) * 44, n = i + 1; if (PP.tapped(x, y, 66, 38) && n <= S.open) { PP.sfx('click'); load(n); } } if (PP.tapped(130, 178, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }
   PP.vbuttons([{ k: 'ArrowUp', x: W - 60, y: 120, w: 26, h: 24, label: '^' }, { k: 'ArrowLeft', x: W - 88, y: 146, w: 26, h: 24, label: '<' }, { k: 'ArrowRight', x: W - 32, y: 146, w: 26, h: 24, label: '>' }, { k: 'ArrowDown', x: W - 60, y: 172, w: 26, h: 24, label: 'v' }]);

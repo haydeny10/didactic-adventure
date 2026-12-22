@@ -58,7 +58,8 @@ function hurt() {
   if (hearts <= 0) { ended = 'crash'; endT = 0; PP.sfx('boom'); PP.burst(cop.x - cam.x, cop.y - cam.y, 40, ['#ffd23f', '#ff5a3a', '#555', '#fff'], 110, 1, 100); }
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('rescue-copter', false);
+function update(dt) { PP.playSong(MUS_G);
   if (state !== 'play') { PP.vbuttons([]); return; }
   dt = Math.min(dt, .04); if (msgT > 0) msgT -= dt;
   const inp = BOT ? BOT() : { l: PP.down('ArrowLeft', 'a'), r: PP.down('ArrowRight', 'd'), u: PP.down('ArrowUp', 'w', ' '), w: PP.down('ArrowDown', 's', 'VW', 'z') };

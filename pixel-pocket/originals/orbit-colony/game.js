@@ -70,7 +70,8 @@ const goals = [
   { t: 'Open the warp gate', test: S => IDLE.owned('gate') >= 1, r: 1e11 },
 ];
 let rockets = [], meteor = null, metT = 40, stars = [...Array(50)].map(() => [PP.rnd(240), PP.rnd(90), Math.random()]);
-function update(dt, S) {
+const MUS_G = PP.genSong('orbit-colony', true);
+function update(dt, S) { PP.playSong(MUS_G);
   rockets.forEach(r => { r.v += 90 * dt; r.y -= r.v * dt; }); rockets = rockets.filter(r => r.y > -20);
   metT -= dt; if (!meteor && metT <= 0) meteor = { x: 250, y: PP.rnd(10, 60), vx: -PP.rnd(30, 45), vy: PP.rnd(4, 10) };
   if (meteor) { meteor.x += meteor.vx * dt; meteor.y += meteor.vy * dt; if (meteor.x < -20) { meteor = null; metT = PP.rnd(45, 90); } }

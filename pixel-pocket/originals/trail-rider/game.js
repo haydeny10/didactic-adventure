@@ -88,7 +88,8 @@ function step(dt, gas, brake, lean) {
   const mx = b.x, my = b.y - 2 * ca; if (my > hAt(mx) + 3) crash();
   for (const p of T.pits) if (b.x > p.x0 + 6 && b.x < p.x1 - 6 && b.y > p.y) crash();
 }
-function update(dt) {
+const MUS_G = PP.genSong('trail-rider', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   if (state !== 'play') return;
   if (ended) { endT += dt; bike.vx *= .96; return; }

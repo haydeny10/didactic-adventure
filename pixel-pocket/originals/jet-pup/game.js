@@ -63,7 +63,8 @@ const over = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && 
 const laserOn = l => ((clock + l.ph) % 3) < 1.6, laserWarn = l => !laserOn(l) && ((clock + l.ph) % 3) > 2.6;
 function hurt() { if (pl.inv > 0) return; pl.hp--; pl.inv = 1.3; pl.vy = -160; PP.sfx('hit'); PP.shake(4); PP.burst(pl.x + 4, pl.y + 5, 10, ['#ff5a5a', '#fff'], 60, .5, 60); if (pl.hp <= 0) die(); }
 function die() { deaths++; PP.sfx('lose'); PP.burst(pl.x + 4, pl.y + 5, 20, ['#e8c890', '#e83a3a', '#fff'], 90, .7, 80); spawn(); msg = 'OUCH! TRY AGAIN'; msgT = 1.2; }
-function update(dt) {
+const MUS_G = PP.genSong('jet-pup', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; if (msgT > 0) msgT -= dt;
   puffs = puffs.filter(p => (p.t -= dt) > 0); puffs.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; });
   if (state !== 'play') return;

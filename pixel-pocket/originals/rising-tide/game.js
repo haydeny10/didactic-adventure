@@ -87,7 +87,8 @@ function step(dt) {
 }
 const tideLevel = () => -tide + 40 + 40;
 function lose(why) { state = 'over'; msg = why; PP.sfx('lose'); PP.shake(4); if (height > best.m) best.m = height; best.pearls = Math.max(best.pearls, pearls); PP.save('rising-tide', best); }
-function update(dt) {
+const MUS_G = PP.genSong('rising-tide', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' ? [{ k: 'VL', x: 2, y: H - 30, w: 28, h: 28, label: '<' }, { k: 'VR', x: 33, y: H - 30, w: 28, h: 28, label: '>' }, { k: 'VJ', x: W - 38, y: H - 32, w: 36, h: 30, label: 'JUMP' }] : []);
   if (state !== 'play') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); if (state === 'title') { tide += dt * 6; } return; }
   if (PP.hit('KeyP', 'Escape')) { state = 'pause'; return; }

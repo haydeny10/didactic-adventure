@@ -60,7 +60,8 @@ const goals = [
 /* fishing */
 let line = null, streak = 0, shown = null, ripples = [];
 const WATER_Y = 70, CAT_X = 46, CAT_Y = 60;
-function update(dt, S) {
+const MUS_G = PP.genSong('whisker-wharf', true);
+function update(dt, S) { PP.playSong(MUS_G);
   if (line) {
     line.t -= dt;
     if (line.st === 'wait' && line.t <= 0) { line.st = 'bite'; line.t = .9 + S.x.rod * .1; PP.sfx('tick'); PP.tone({ f: 1400, d: .05, v: .12 }); }

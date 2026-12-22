@@ -61,7 +61,8 @@ function win() {
   PP.burst(GX + bot.x * T + T / 2, GY + bot.y * T + T / 2, 20, ['#7aff8a', '#5ab0ff', '#ffd23f', '#fff'], 60, .9, 20);
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('little-bot', true);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   if (msgT > 0) msgT -= dt;

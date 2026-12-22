@@ -33,7 +33,8 @@ function drawFish(i, x, y, dir, sc = 1) { const f = FISH[i], L = f[10] * sc, h =
   if (i === 1 || i === 13) { /* sunny/clown extra */ } if (i === 16) { g.fillStyle = '#1e1e2e'; g.fillRect(L / 2, -1, L * .4, 2); g.fillStyle = '#d0e0f0'; g.fillRect(L / 2, -1, L * .4 - 1, 1); }
   g.fillStyle = '#fff'; g.fillRect(L / 2 - 4, -h * .2 - 1, 3, 3); g.fillStyle = '#1e1e2e'; g.fillRect(L / 2 - 3, -h * .2, 2, 2); g.restore(); }
 function cast() { const d = Math.max(8, charge * RODS[save.rod].depth); lure = { x: 120, y: 40, tx: 140 + charge * 150, ty: WY + 8 + d * .85, vx: 0, vy: 0, fly: 1, t: 0, bob: 0 }; lure.vx = (lure.tx - 120) / .6; lure.vy = -60; state = 'cast'; PP.sfx('shoot'); }
-function update(dt) {
+const MUS_G = PP.genSong('fishing-frenzy', true);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; waves += dt;
   if (Math.random() < dt * 1.2 && swimmers.length < 7) spawnSwimmer();
   swimmers.forEach(s => { s.wob += dt * 3; if (!s.chasing) s.x += s.dir * s.sp * dt; }); swimmers = swimmers.filter(s => s.x > -60 && s.x < W + 60);

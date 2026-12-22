@@ -16,7 +16,8 @@ let plan = null;
 function cpuPlan() { const me = archers[1], foe = archers[0]; let best = null, bd = 1e9; for (let k = 0; k < 160; k++) { const ang = -Math.PI + PP.rnd(.25, 1.3), pw = PP.rnd(.3, 1); const d = Math.abs(simulate(ang, pw, me, foe)); if (d < bd) { bd = d; best = [ang, pw]; } }
   const err = [.09, .06, .04, .025, .012][Math.min(4, cpuLvl)]; plan = [best[0] + PP.rnd(-err, err), PP.clamp(best[1] + PP.rnd(-err, err) * 1.5, .1, 1)]; }
 function hitTest(a, x, y) { const hx = a.x, hy = a.y - 24; if (Math.hypot(x - hx, y - hy) < 5) return 'head'; if (Math.abs(x - a.x) < 3.5 && y > a.y - 20 && y < a.y - 2) return 'body'; return null; }
-function update(dt) {
+const MUS_G = PP.genSong('stickman-archer', false);
+function update(dt) { PP.playSong(MUS_G);
   if (msgT > 0) msgT -= dt; archers && archers.forEach(a => { a.hurt -= dt; });
   if (state === 'menu') { if (PP.tapped(50, 90, 100, 40)) { cpuLvl = Math.min(save.beaten, 4); start(1); } if (PP.tapped(170, 90, 100, 40)) { cpuLvl = 0; start(2); } return; }
   if (state === 'over') { if (PP.tapped(110, 140, 100, 18) || PP.hit('Enter', 'Space')) state = 'menu'; if (PP.tapped(110, 120, 100, 16) && winner === 0 && mode === 1 && cpuLvl < 4) { cpuLvl++; start(1); } return; }

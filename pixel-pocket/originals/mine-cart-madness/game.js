@@ -25,7 +25,8 @@ const colAt = wx => cols[Math.floor(wx / COL)];
 const trackAt = (wx, l) => { const c = colAt(wx); return c && c.t[l]; };
 function crash(reason) { if (shield > 0) { shield--; PP.sfx('hit'); PP.shake(5); PP.floatText('HARD HAT SAVED YOU!', CX, cart.y - 30, '#ffd23f'); cart.vy = -260; cart.air = true; return; } state = 'dead'; deadT = 0; PP.sfx('boom'); PP.shake(8); PP.burst(CX, cart.y - 8, 24, ['#9a6a3a', '#ffd23f', '#fff', '#8a8a9a'], 120, .9, 200); finishRun(); }
 function finishRun() { S.gems += gems; if (Math.floor(dist) > S.best) S.best = Math.floor(dist); PP.save('mine-cart-madness', S); }
-function update(dt) { if (state === 'menu') { if (PP.tapped(110, 96, 100, 22) || PP.hit(' ', 'Enter')) { start(); PP.sfx('click'); } if (PP.tapped(110, 124, 100, 18)) { state = 'shop'; PP.sfx('click'); } return; }
+const MUS_G = PP.genSong('mine-cart-madness', false);
+function update(dt) { PP.playSong(MUS_G); if (state === 'menu') { if (PP.tapped(110, 96, 100, 22) || PP.hit(' ', 'Enter')) { start(); PP.sfx('click'); } if (PP.tapped(110, 124, 100, 18)) { state = 'shop'; PP.sfx('click'); } return; }
   if (state === 'shop') { UPG.forEach((u, i) => { if (!S[u.k] && PP.tapped(214, 34 + i * 24, 92, 18) && S.gems >= u.cost) { S.gems -= u.cost; S[u.k] = 1; PP.sfx('power'); PP.save('mine-cart-madness', S); } }); CARTS.forEach((c, i) => { if (PP.tapped(14 + i * 76, 118, 70, 52)) { if (S.carts[i]) { S.cart = i; PP.sfx('click'); } else if (S.gems >= c.cost) { S.gems -= c.cost; S.carts[i] = 1; S.cart = i; PP.sfx('coin'); } PP.save('mine-cart-madness', S); } }); if (PP.tapped(130, 178, 60, 18) || PP.hit('Escape')) state = 'menu'; return; }
   if (state === 'dead') { deadT += dt; if (cart.fall) { cart.vy += 700 * dt; cart.y += cart.vy * dt; } if (deadT > 1 && (PP.tapped(70, 150, 84, 20) || PP.hit(' ', 'Enter'))) start(); if (deadT > 1 && PP.tapped(166, 150, 84, 20)) state = 'menu'; return; }
   if (tip > 0) tip -= dt; if (themeT > 0) themeT -= dt;

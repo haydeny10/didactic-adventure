@@ -29,7 +29,8 @@ function inSpot() { const sp = L.spot, R = sp.d === 'v' ? [sp.x - 9, sp.y - 16, 
   const want = sp.d === 'v' ? -Math.PI / 2 : 0; let d = ((car.h - want) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; // d in [-pi,pi]
   if (sp.face === undefined) return Math.abs(d) < .25 || Math.abs(Math.abs(d) - Math.PI) < .25;
   if (sp.face === 0) return Math.abs(d) < .25; return Math.abs(Math.abs(d) - Math.PI) < .25; }
-function update(dt) { clock += dt; if (msgT > 0) msgT -= dt; if (bumpT > 0) bumpT -= dt; if (state !== 'play') return; t += dt;
+const MUS_G = PP.genSong('valet-parking', false);
+function update(dt) { PP.playSong(MUS_G); clock += dt; if (msgT > 0) msgT -= dt; if (bumpT > 0) bumpT -= dt; if (state !== 'play') return; t += dt;
   let gas = 0, steer = 0; if (ctl) { const c = ctl(); gas = c.g; steer = c.s; } else { gas = (PP.down('ArrowUp', 'KeyW', 'gas') ? 1 : 0) - (PP.down('ArrowDown', 'KeyS', 'rev') ? 1 : 0); steer = (PP.down('ArrowRight', 'KeyD', 'right') ? 1 : 0) - (PP.down('ArrowLeft', 'KeyA', 'left') ? 1 : 0); }
   car.st += (steer * .6 - car.st) * Math.min(1, dt * 8);
   if (gas) car.v += gas * (Math.sign(car.v) === -gas ? 140 : 60) * dt; else car.v -= Math.sign(car.v) * Math.min(Math.abs(car.v), 70 * dt);

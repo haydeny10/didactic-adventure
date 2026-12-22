@@ -34,7 +34,8 @@ function dig(x, y) { const c = grid[y][x]; if (c.open) return; if (!exposed(x, y
     else if (c.t === 'treasure') { tripCash += VAL[c.kind]; PP.floatText(c.kind + ' +$' + VAL[c.kind], px, py - 8, '#ffd23f'); PP.sfx('coin'); } } }
 function endTrip() { found.forEach(f => { if (!f.broke) save.have[f.d][f.part] = 1; }); const done = save.have.filter(h => h.every(v => v)).length; const parts = save.have.flat().filter(v => v).length; const tickets = done * 60 + parts * 6; save.money += tripCash + tickets; save.trips++; summary = { cash: tripCash, tickets, found: found.slice(), newDone: done > save.done }; if (done > save.done) { save.done = done; celebrate = 2; } persist(); state = 'summary'; PP.sfx('win'); }
 let summary = null;
-function update(dt) { if (msgT > 0) msgT -= dt; if (hit) { hit.t -= dt; if (hit.t <= 0) hit = null; } if (celebrate > 0) celebrate -= dt * .3;
+const MUS_G = PP.genSong('dino-dig', false);
+function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; if (hit) { hit.t -= dt; if (hit.t <= 0) hit = null; } if (celebrate > 0) celebrate -= dt * .3;
   if (state === 'museum') { SITES.forEach((s, i) => { if (PP.tapped(10 + i * 102, 172, 96, 22)) { if (save.sites[i]) startDig(i); else if (save.money >= s.cost) { save.money -= s.cost; save.sites[i] = 1; persist(); PP.sfx('power'); } } }); if (PP.tapped(W - 58, 2, 56, 13)) state = 'shop'; return; }
   if (state === 'shop') { UPG.forEach((u, i) => { const l = save.up[u.k]; if (l < u.max && PP.tapped(240, 40 + i * 30, 66, 20) && save.money >= u.cost(l)) { save.money -= u.cost(l); save.up[u.k]++; persist(); PP.sfx('coin'); } }); if (PP.tapped(130, 170, 60, 18)) state = 'museum'; return; }
   if (state === 'summary') { if (PP.tapped(110, 166, 100, 18) || PP.hit('Enter', 'Space')) state = 'museum'; return; }

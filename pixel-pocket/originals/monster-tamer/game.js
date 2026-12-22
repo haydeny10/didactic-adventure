@@ -117,7 +117,8 @@ function throwOrb() { save.orbs--; bt.phase = 'msg'; const f = foe(); const ch =
     if (team.length < 6) say(SP[f.s].n + ' JOINED YOUR TEAM!', () => { f.vis = f.dhp = f.hp; f.anim = 0; f.hurt = 0; f.faint = 0; team.push(f); }, endBattle); else say('YOUR TEAM IS FULL, SO IT WENT TO THE RANCH.', null, endBattle); }
   else { say('OH NO! IT BROKE FREE!', () => { bt.orb = null; PP.sfx('hit'); }); act(f, me(), cpuMove(), false); endTurn(); } }
 /* ---------- update ---------- */
-function update(dt) { if (flash > 0) flash -= dt; if (msgT > 0) msgT -= dt;
+const MUS_G = PP.genSong('monster-tamer', false);
+function update(dt) { PP.playSong(MUS_G); if (flash > 0) flash -= dt; if (msgT > 0) msgT -= dt;
   if (state === 'title') { if (PP.tapped(110, 120, 100, 18) || PP.hit('Enter', 'Space')) { if (save && save.team && save.team.length) { loadTeam(); enterZone(save.zone || 0, false); } else { save = freshSave(); state = 'starter'; } } if (save && save.team && save.team.length && PP.tapped(110, 144, 100, 14)) { save = freshSave(); state = 'starter'; } return; }
   if (state === 'starter') { ['SPROUTLE', 'EMBERPUP', 'BUBBLIN'].forEach((n, i) => { if (PP.tapped(28 + i * 96, 60, 80, 96)) { team = [mkMon(n, 5)]; save.caught.push(SPI[n]); save.seen.push(SPI[n]); enterZone(0, false); flash = .5; PP.sfx('win'); } }); return; }
   if (state === 'champ') { if (PP.tapped(100, 150, 120, 18) || PP.hit('Enter')) { endBattle(); } return; }

@@ -56,7 +56,8 @@ function cpuSteer(sl) {
   want = Math.max(center(sl.s + 50) - HW + 8, Math.min(center(sl.s + 50) + HW - 8, want));
   return Math.max(-1, Math.min(1, (want - sl.x) / 14));
 }
-function update(dt) {
+const MUS_G = PP.genSong('sled-dogs', false);
+function update(dt) { PP.playSong(MUS_G);
   clock += dt; for (const f of flakes) { f.y += (20 + f.s * 30) * dt * (C && C.sky === 'storm' ? 2.5 : 1); f.x += Math.sin(clock + f.s * 9) * 10 * dt + (C && C.sky === 'storm' ? 40 * dt : 0); if (f.y > H) { f.y = -2; f.x = Math.random() * W; } if (f.x > W) f.x = 0; }
   if (state !== 'play') return;
   dt = Math.min(dt, 1 / 30); t += dt;

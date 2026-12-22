@@ -45,7 +45,8 @@ const goals = [
 ];
 let shadows = [], spawnT = 6, sparks = [];
 const FX = 120, FY = 112;
-function update(dt, S) {
+const MUS_G = PP.genSong('last-light', true);
+function update(dt, S) { PP.playSong(MUS_G);
   const auto = IDLE.owned('axe') * .25 * (IDLE.has('axe0') ? 2 : 1);
   S.x.fuel = PP.clamp(S.x.fuel - burn() * dt + auto * dt, 0, 100);
   S.x.nt += dt; if (S.x.nt >= NIGHT) { S.x.nt = 0; S.x.nights++; IDLE.toast('Dawn! You survived night ' + S.x.nights, '#ffd23f'); PP.sfx('win'); shadows = []; }

@@ -25,7 +25,8 @@ function spawn(y) {
   else objs.push({ k: 'fall', y, x: 0 });
 }
 const KY = 190;
-function update(dt) {
+const MUS_G = PP.genSong('rapids-rush', false);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons(state === 'play' ? [{ k: 'ArrowLeft', x: 2, y: H - 46, w: 44, h: 44, label: '←' }, { k: 'ArrowRight', x: W - 46, y: H - 46, w: 44, h: 44, label: '→' }, { k: 'Space', x: W / 2 - 22, y: H - 46, w: 44, h: 44, label: 'PADDLE' }] : []);
   for (const r of ripples) r.t -= dt; ripples = ripples.filter(r => r.t > 0);
   if (state !== 'play') { over -= dt; if ((PP.hit(...PP.K.A) || PP.ptr.hit) && over <= 0) reset(); return; }

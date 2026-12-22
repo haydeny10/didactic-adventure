@@ -131,7 +131,8 @@ function hint() {
   }
 }
 PP.loop(update, render);
-function update(dt) {
+const MUS_G = PP.genSong('weather-wizard', true);
+function update(dt) { PP.playSong(MUS_G);
   PP.vbuttons([]);
   if (state !== 'play') return;
   if (msgT > 0) msgT -= dt; pulse += dt;

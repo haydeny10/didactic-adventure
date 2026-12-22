@@ -61,7 +61,8 @@ function physics(sh, dt, steer, brake) {
 }
 function aiSteer(sh) { const sp = Math.hypot(sh.vx, sh.vy), look = 5 + Math.floor(sp / 18), i = (sh.idx + look) % NP, p = trk.pts[i]; let off = Math.sin(tt * .3 + sh.wob) * trk.T.hw * .25; for (const pd of trk.pads) { const dd = (pd.i - sh.idx + NP) % NP; if (dd > 0 && dd < 16) off = pd.off; } for (const m of trk.mov) { const dd = (m.i - sh.idx + NP) % NP; if (dd > 0 && dd < 10) { const o = Math.sin(tt * m.sp + m.ph) * (trk.T.hw - 8); off = o > 0 ? -trk.T.hw * .55 : trk.T.hw * .55; } }
   const tx = p.x + p.nx * off, ty = p.y + p.ny * off; let da = Math.atan2(ty - sh.y, tx - sh.x) - sh.a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const c = trk.pts[(sh.idx + look + 6) % NP].curv; return { st: Math.max(-1, Math.min(1, da * 3)), br: sp > 60 && c > .5 && Math.abs(da) > .35 }; }
-function update(dt) { tt += dt;
+const MUS_G = PP.genSong('nebula-rally', false);
+function update(dt) { PP.playSong(MUS_G); tt += dt;
   if (state === 'menu') { if (PP.ptr.hit || PP.hit(' ', 'Enter')) { PP.sfx('click'); state = 'tracks'; } return; }
   if (state === 'tracks') { for (let i = 0; i < NT; i++) { const x = 22 + (i % 4) * 72, y = 36 + Math.floor(i / 4) * 64, n = i + 1; if (PP.tapped(x, y, 64, 56) && n <= S.open) { PP.sfx('click'); start(n); } } if (PP.tapped(130, 180, 60, 16) || PP.hit('Escape')) state = 'menu'; return; }
   PP.vbuttons([{ k: 'VL', x: 4, y: 150, w: 40, h: 44, label: '<' }, { k: 'VR', x: 50, y: 150, w: 40, h: 44, label: '>' }, { k: 'VB', x: W - 54, y: 150, w: 50, h: 44, label: 'BRAKE' }]);
