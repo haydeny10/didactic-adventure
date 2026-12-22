@@ -67,6 +67,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - juice: particles, shake, flashes;
   - a title screen.
 
+## Learning games
+- 20 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
+- A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
+- `EDU.sim(world, level)` plays a level with right answers and returns the stars. Check facts, spelling and that only one answer is right.
+- They were built on branch `claude/learning-games` and are NOT in the store list yet: covers, store entries and a "Learning games" page are still to do, after the owner says yes.
+
 ## Testing helpers (`pixel-pocket/tools/dev/`)
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
