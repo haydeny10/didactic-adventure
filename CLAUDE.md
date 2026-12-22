@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (400 games, about 200 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (401 games, about 200 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
