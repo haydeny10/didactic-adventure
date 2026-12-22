@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (401 games, about 200 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (421 games, about 220 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -71,7 +71,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - 20 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
 - `EDU.sim(world, level)` plays a level with right answers and returns the stars. Check facts, spelling and that only one answer is right.
-- They were built on branch `claude/learning-games` and are NOT in the store list yet: covers, store entries and a "Learning games" page are still to do, after the owner says yes.
+- They have their own store tag, `Learning` (first tag), menu category and `/learning-games/` page.
 
 ## Testing helpers (`pixel-pocket/tools/dev/`)
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
@@ -90,7 +90,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
    - Set `kb:1` only for games with no touch controls.
 2. Run `python3 pixel-pocket/tools/dev/add2.py batch.json`.
 3. Run `cd pixel-pocket/tools && python3 build_thumbs.py && python3 build_pages.py`. This builds the WebP thumbnail sheets, the game pages, the collection pages and the sitemap.
-- Store tags in use: Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
+- Store tags in use: Learning, Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
 - Collection ("hub") pages are defined in `HUBS` in `tools/build_pages.py`.
 
 ## Status and ideas (Dec 2026)
