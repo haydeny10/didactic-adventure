@@ -64,6 +64,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
   - It prints page errors and any outside network requests (`ext`).
+  - Always set W=960 H=600. Without them the window is another size, so clicks land in the wrong place and shots look stretched.
 - `node pixel-pocket/tools/dev/home.js` checks the home page loads (port 8771).
 - Covers: put a 960×600 screenshot at `$SHOTS/rc_<id>-0.png`, add the id to the dict `C` in `tools/dev/c_race.py`, then run `SHOTS=/tmp/pp-shots python3 pixel-pocket/tools/dev/c_race.py <ids>`.
 
@@ -83,8 +84,10 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Sky Pirates: themed skies and weather, boss banners.
   - Pixel Parkour: three times of day.
   - Little Knight: torch lighting.
-  - Hand-written music for Whisker Survivors, Robot Rumble and Cave Flyer.
-- Next upgrade candidates: Robot Rumble, Cave Flyer and Whisker Survivors visuals. Also any popular original that still looks basic.
+  - Robot Rumble: 4 arenas with hazards, 12 rivals, stars, flamer, drill, spider legs, spiked armour, power-ups.
+  - Cave Flyer: rock textures and scenery per zone, headlamp, icicles, geysers, swinging lamps, close-call bonus.
+  - Whisker Survivors: 3 maps, 3 cats, 7 weapons with evolutions, charging bosses, chests, stars.
+- Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
   - a daily challenge with streaks;
   - how-to guide pages;
