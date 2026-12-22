@@ -1,6 +1,6 @@
 /* Comet Run - an original Pixel Pocket 3D space survival game (low-poly renderer) */
 const W = 240, H = 150;
-PP.screen(W, H, '#08081a');
+PP.screen(W, H, '#08081a'); PP.wide = 'in';
 const g = PP.x;
 const F = 120; // focal length
 /* meshes */

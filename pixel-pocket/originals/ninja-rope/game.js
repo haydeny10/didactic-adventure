@@ -1,6 +1,6 @@
 /* Ninja Rope - an original Pixel Pocket swinging game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1e1a3a');
+PP.screen(W, H, '#1e1a3a'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e', GRAV = 560;
 const SKINS = [{ n: 'SHADOW', c: '#2a2a3e', b: '#ff4a5a', cost: 0 }, { n: 'OCEAN', c: '#2a5ab0', b: '#ffd23f', cost: 60 }, { n: 'FOREST', c: '#2a7a3a', b: '#ff9a3a', cost: 120 }, { n: 'BLOSSOM', c: '#e07aa8', b: '#ffffff', cost: 200 }, { n: 'SUN', c: '#ffb02a', b: '#c03a2a', cost: 320 }, { n: 'GHOST', c: '#e8e8f0', b: '#8ae0ff', cost: 500 }];
 let save = PP.load('ninja-rope', { best: 0, bank: 0, skin: 0, owned: [1, 0, 0, 0, 0, 0] });

@@ -1,6 +1,6 @@
 /* Gem Heist - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1626');
+PP.screen(W, H, '#1a1626'); PP.wide = 'in';
 const g = PP.x, K = '#0c0a14', NL = 40, VIS = 4;
 let S = PP.load('gem-heist', { open: 1, stars: {} });
 const save = () => PP.save('gem-heist', S);

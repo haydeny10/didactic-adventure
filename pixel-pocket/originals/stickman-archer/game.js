@@ -1,6 +1,6 @@
 /* Stickman Archer - an original Pixel Pocket archery duel */
 const W = 320, H = 200;
-PP.screen(W, H, '#8ac8f0');
+PP.screen(W, H, '#8ac8f0'); PP.wide = 'in';
 const g = PP.x;
 const K = '#1e1e2e', WW = 640, GRAV = 190;
 let terrain, archers, turn, arrow, cam = 0, camT = 0, wind, state = 'menu', mode = 1, aiming = null, aimA = -.6, aimP = .6, stuck = [], cpuLvl = 0, msg = '', msgT = 0, waitT = 0, round = 1, clouds;

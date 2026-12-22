@@ -1,6 +1,6 @@
 /* Bumper Boats - an original Pixel Pocket arena game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a8ad8');
+PP.screen(W, H, '#2a8ad8'); PP.wide = 'free';
 const g = PP.x, K = '#0a1a2a', R = 9;
 const COLS = [['#ff5a3a', '#ffb08a', 'YOU'], ['#3a7ae8', '#9ac0ff', 'BLUE'], ['#ffd23f', '#fff0a0', 'SUNNY'], ['#5ad87a', '#b8f8c8', 'MINTY'], ['#c87aff', '#e8c8ff', 'GRAPE'], ['#ff7ab8', '#ffc8e0', 'ROSIE']];
 const POOLS = [

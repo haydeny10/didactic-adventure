@@ -1,6 +1,6 @@
 /* Fire Rescue - an original Pixel Pocket game */
 const W = 320, H = 200, ST = 178, NZX = 44, NZY = 150, SPD = 320, GRV = 210, NL = 20;
-PP.screen(W, H, '#1a1430');
+PP.screen(W, H, '#1a1430'); PP.wide = 'free';
 const g = PP.x, K = '#120c18';
 let S = PP.load('fire-rescue', { open: 1, stars: {} });
 const save = () => PP.save('fire-rescue', S);
@@ -25,8 +25,8 @@ function update(dt) { PP.playSong(MUS_G);
   if (ended) { ended.t += dt; if (ended.t > .8) { if (PP.tapped(70, 150, 80, 20) || PP.hit(' ', 'Enter')) { PP.sfx('click'); if (ended.st > 0 && L < NL) start(L + 1); else start(L); } else if (PP.tapped(170, 150, 80, 20)) { PP.sfx('click'); if (ended.st > 0) start(L); else state = 'levels'; } } return; }
   if (PP.tapped(272, 2, 44, 14) || PP.hit('Escape')) { state = 'levels'; return; }
   if (PP.left() || PP.right() || PP.up() || PP.dn()) { kmode = true; } if (kmode) { if (PP.hit('ArrowLeft', 'a')) kcur.c = Math.max(0, kcur.c - 1); if (PP.hit('ArrowRight', 'd')) kcur.c = Math.min(B.cols - 1, kcur.c + 1); if (PP.hit('ArrowUp', 'w')) kcur.r = Math.max(0, kcur.r - 1); if (PP.hit('ArrowDown', 's')) kcur.r = Math.min(B.rows - 1, kcur.r + 1); const q = cells.find(o => o.c === kcur.c && o.r === kcur.r); aim = { x: q.x + B.cw / 2 - 2, y: q.y + B.ch / 2 - 3 }; }
-  if (PP.ptr.down && PP.ptr.y > 18) { kmode = false; aim = { x: PP.ptr.x, y: PP.ptr.y }; }
-  spraying = (PP.ptr.down && PP.ptr.y > 18) || PP.down(' ');
+  if (PP.ptr.down && (PP.ptr.y > 18 || PP.ptr.out)) { kmode = false; aim = { x: PP.ptr.x, y: PP.ptr.y }; }
+  spraying = (PP.ptr.down && (PP.ptr.y > 18 || PP.ptr.out)) || PP.down(' ');
   const tapQ = PP.ptr.hit && PP.ptr.y > 18 ? cellAt(PP.ptr.x, PP.ptr.y) : (PP.hit('l', 'Enter') ? cells.find(o => o.c === kcur.c && o.r === kcur.r) : null);
   if (tapQ && tapQ.person && ladder.phase === 'home') { ladder.cell = tapQ; ladder.phase = 'up'; PP.sfx('click'); }
   if (spraying) { for (let k = 0; k < 2; k++) launch(aim.x, aim.y); water += dt; if (Math.random() < dt * 20) PP.tone({ n: 1, d: .05, v: .03 }); }

@@ -1,6 +1,6 @@
 /* Prize Alley - an original Pixel Pocket arcade game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a1a4a');
+PP.screen(W, H, '#2a1a4a'); PP.wide = 'in';
 const g = PP.x, K = '#1a1028', BCX = 160, BCY = 60;
 const LANES = [
   { n: 'LANE 1', hz: 0.7, target: 120, c: '#ff5a8a' }, { n: 'LANE 2', hz: 0.8, target: 150, c: '#5ac8ff' }, { n: 'LANE 3', hz: 0.9, target: 180, c: '#5ad87a' },

@@ -1,6 +1,6 @@
 /* Gnome Guard - an original Pixel Pocket game */
 const W = 320, H = 180, TOP = 12;
-PP.screen(W, H, '#4a8a3a');
+PP.screen(W, H, '#4a8a3a'); PP.wide = 'free';
 const g = PP.x, K = '#000';
 let S = PP.load('gnome-guard', { best: 0, wins: 0 });
 const save = () => PP.save('gnome-guard', S);
@@ -79,7 +79,7 @@ function update(dt) { PP.playSong(MUS_G);
   if (BOT) { const m = BOT.move(); mx = m[0]; my = m[1]; }
   else {
     if (PP.down('ArrowLeft', 'KeyA')) mx -= 1; if (PP.down('ArrowRight', 'KeyD')) mx += 1; if (PP.down('ArrowUp', 'KeyW')) my -= 1; if (PP.down('ArrowDown', 'KeyS')) my += 1;
-    if (!mx && !my && PP.ptr.down && PP.ptr.y > TOP) { const dx = PP.ptr.x - P.x, dy = PP.ptr.y - P.y, d = Math.hypot(dx, dy); if (d > 4) { mx = dx / d; my = dy / d; } }
+    if (!mx && !my && PP.ptr.down && (PP.ptr.y > TOP || PP.ptr.out)) { const dx = PP.ptr.x - P.x, dy = PP.ptr.y - P.y, d = Math.hypot(dx, dy); if (d > 4) { mx = dx / d; my = dy / d; } }
   }
   const ml = Math.hypot(mx, my); if (ml > 0) { mx /= ml; my /= ml; P.x += mx * P.sp * dt; P.y += my * P.sp * dt; P.walk += dt; if (mx) P.face = mx > 0 ? 1 : -1; }
   P.x = Math.max(6, Math.min(W - 6, P.x)); P.y = Math.max(TOP + 8, Math.min(H - 4, P.y));

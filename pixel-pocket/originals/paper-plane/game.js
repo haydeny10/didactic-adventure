@@ -1,6 +1,6 @@
 /* Paper Plane - an original Pixel Pocket game */
 const W = 320, H = 180, SC = 3, GYS = 160;
-PP.screen(W, H, '#9ad4f4');
+PP.screen(W, H, '#9ad4f4'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('paper-plane', { coins: 0, best: 0, up: { t: 0, f: 0, p: 0, b: 0, s: 0 }, ms: {} });
 const save = () => PP.save('paper-plane', S);

@@ -1,6 +1,6 @@
 /* Curling Cup - an original Pixel Pocket game */
 const W = 320, H = 180, HACK = 22, HX = 268, HY = 96, HR = 28, SR = 5, HOG = 214, BACK = HX + HR + 4, TOPE = 52, BOTE = 140, ENDS = 4, PER = 4;
-PP.screen(W, H, '#dfeef8');
+PP.screen(W, H, '#dfeef8'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('curling-cup', { wins: [0, 0, 0], best: 0 });
 const save = () => PP.save('curling-cup', S);

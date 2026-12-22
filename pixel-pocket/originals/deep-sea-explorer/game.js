@@ -1,6 +1,6 @@
 /* Deep Sea Explorer - an original Pixel Pocket game */
 const W = 320, H = 200, T = 8, MW = 48, MH = 380, SURF = 3;
-PP.screen(W, H, '#0e2550');
+PP.screen(W, H, '#0e2550'); PP.wide = 'free';
 const g = PP.x, K = '#1e1e2e';
 const UP = [{ k: 'bat', n: 'BATTERY', max: 5, base: 70 }, { k: 'hull', n: 'HULL', max: 5, base: 90 }, { k: 'lamp', n: 'LAMP', max: 4, base: 60 }, { k: 'eng', n: 'ENGINE', max: 4, base: 80 }, { k: 'cargo', n: 'CARGO', max: 4, base: 60 }, { k: 'sonar', n: 'SONAR', max: 1, base: 250 }];
 let S = PP.load('deep-sea-explorer', { money: 0, lv: { bat: 0, hull: 0, lamp: 0, eng: 0, cargo: 0, sonar: 0 }, relics: [0, 0, 0], best: 0, dives: 0 });
@@ -42,7 +42,7 @@ function update(dt) { PP.playSong(MUS_G); msgT -= dt; bubbles.forEach(b => { b.y
   if (state === 'shop') { UP.forEach((u, i) => { const x = 8 + (i % 3) * 102, y = 70 + Math.floor(i / 3) * 44; if (PP.tapped(x, y, 98, 40) && S.lv[u.k] < u.max) { const c = cost(u); if (S.money >= c) { S.money -= c; S.lv[u.k]++; save(); PP.sfx('coin'); PP.floatText('UPGRADED!', x + 49, y, '#ffd23f'); } else PP.sfx('bad'); } }); if (PP.tapped(110, 166, 100, 26) || PP.hit('Enter', ' ')) { dive(); } return; }
   if (state === 'res') { if (PP.tapped(110, 166, 100, 24) || PP.hit('Enter', ' ')) { state = 'shop'; PP.sfx('click'); } return; }
   /* dive */ const st = sub.st; let mx = (PP.down('ArrowRight', 'd') ? 1 : 0) - (PP.down('ArrowLeft', 'a') ? 1 : 0), my = (PP.down('ArrowDown', 's') ? 1 : 0) - (PP.down('ArrowUp', 'w') ? 1 : 0);
-  if (!mx && !my && PP.ptr.down && !PP.inRect(PP.ptr.x, PP.ptr.y, 266, 146, 54, 54)) { const dx = PP.ptr.x - (sub.x - cam.x), dy = PP.ptr.y - (sub.y - cam.y), L = Math.hypot(dx, dy); if (L > 10) { mx = dx / L; my = dy / L; } }
+  if (!mx && !my && PP.ptr.down && !PP.inRect(PP.ptr, 266, 146, 54, 54)) { const dx = PP.ptr.x - (sub.x - cam.x), dy = PP.ptr.y - (sub.y - cam.y), L = Math.hypot(dx, dy); if (L > 10) { mx = dx / L; my = dy / L; } }
   const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; } sub.vx += mx * st.acc * dt; sub.vy += my * st.acc * dt; sub.vy += 6 * dt; sub.vx -= sub.vx * 2.2 * dt; sub.vy -= sub.vy * 2.2 * dt; if (mx) sub.face = Math.sign(mx);
   sub.x += sub.vx * dt; sub.y += sub.vy * dt; if (sub.y < SURF * T + 4) { sub.y = SURF * T + 4; if (sub.vy < 0) sub.vy = 0; } const imp = collide(sub, 6); if (imp > 75) damage(1, 'HULL BROKEN!');
   sub.inv -= dt; sub.bat -= dt * (1 + (L > .1 ? .5 : 0)); if (L > .1 && Math.random() < .3) bubbles.push({ x: sub.x - sub.face * 10, y: sub.y + (Math.random() - .5) * 4, life: 1 });

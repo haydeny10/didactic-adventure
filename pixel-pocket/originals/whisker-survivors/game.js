@@ -1,6 +1,6 @@
 /* Whisker Survivors - an original Pixel Pocket horde survival game */
 const W = 240, H = 150;
-PP.screen(W, H, '#1c2a1e');
+PP.screen(W, H, '#1c2a1e'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e';
 const S = (rows, pal, sc = 1) => PP.sprite(rows, pal, sc);
 const both = im => { const a = [].concat(im); return { r: a, l: a.map(PP.flip), w: a.map(c => PP.tint(c, '#ffffff')), wl: a.map(c => PP.flip(PP.tint(c, '#ffffff'))) }; };

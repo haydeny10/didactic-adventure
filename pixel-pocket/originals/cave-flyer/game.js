@@ -1,6 +1,6 @@
 /* Cave Flyer - an original Pixel Pocket game */
 const W = 320, H = 200, PX = 80, COL = 4;
-PP.screen(W, H, '#120c20');
+PP.screen(W, H, '#120c20'); PP.wide = 'in';
 const g = PP.x, K = '#0a0610';
 let S = PP.load('cave-flyer', { best: 0, gems: 0, skins: [0], skin: 0, mis: [0, 1, 2], done: 0 });
 const save = () => PP.save('cave-flyer', S);

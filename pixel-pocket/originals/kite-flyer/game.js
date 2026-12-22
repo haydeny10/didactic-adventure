@@ -1,6 +1,6 @@
 /* Kite Flyer - an original Pixel Pocket game */
 const W = 320, H = 180, GY = 160, WALK = 34;
-PP.screen(W, H, '#8ad0f8');
+PP.screen(W, H, '#8ad0f8'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('kite-flyer', { stars: 0, best: 0, kite: 0, own: [1, 0, 0, 0, 0, 0] });
 const save = () => PP.save('kite-flyer', S);

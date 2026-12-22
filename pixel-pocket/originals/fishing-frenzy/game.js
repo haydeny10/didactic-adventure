@@ -1,6 +1,6 @@
 /* Fishing Frenzy - an original Pixel Pocket fishing game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a6aa0');
+PP.screen(W, H, '#2a6aa0'); PP.wide = 'in';
 const g = PP.x;
 const WY = 62; /* water line */
 const SPOTS = [

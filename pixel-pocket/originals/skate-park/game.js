@@ -1,7 +1,7 @@
 /* Skate Park - an original Pixel Pocket game */
 const W = 320, H = 200, CXp = 160, F = 46, R = 58, BOT = 176, GR = 320, NL = 12;
 const L = F + Math.PI * R / 2, LIPY = BOT - R;
-PP.screen(W, H, '#8ad0ff');
+PP.screen(W, H, '#8ad0ff'); PP.wide = 'in';
 const g = PP.x, K = '#1a1420';
 let S = PP.load('skate-park', { open: 1, stars: {}, best: 0 });
 const save = () => PP.save('skate-park', S);

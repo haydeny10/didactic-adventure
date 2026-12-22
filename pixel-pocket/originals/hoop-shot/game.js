@@ -1,6 +1,6 @@
 /* Hoop Shot - an original Pixel Pocket basketball game */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2a5a');
+PP.screen(W, H, '#3a2a5a'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e', FLOOR = 178, GR = 520, BR = 6;
 let save = PP.load('hoop-shot', { best: 0, ball: 0 });
 const BALLS = [{ n: 'CLASSIC', c: '#ff8a3a', l: '#1e1e2e', need: 0 }, { n: 'BEACH', c: '#ffffff', l: '#ff5a5a', need: 20 }, { n: 'LIME', c: '#9af05a', l: '#2a6a1a', need: 40 }, { n: 'GALAXY', c: '#5a3aa0', l: '#ffd23f', need: 60 }, { n: 'GOLD', c: '#ffd23f', l: '#a06a1a', need: 90 }];

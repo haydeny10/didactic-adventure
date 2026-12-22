@@ -1,6 +1,6 @@
 /* Dodgeball Dash - an original Pixel Pocket sports game */
 const W = 320, H = 200;
-PP.screen(W, H, '#c87a4a');
+PP.screen(W, H, '#c87a4a'); PP.wide = 'free';
 const g = PP.x, K = '#1a1a2a', CL = 12, CT = 24, CR = 308, CB = 188, MID = 160, PR = 7;
 const TEAMS = [
   { n: 'SANDBOX SQUAD', c: ['#ffd23f', '#a8801a'], skill: 0.3, sp: 62 },

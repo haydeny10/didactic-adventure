@@ -1,6 +1,6 @@
 /* Frozen Path - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1e2a4a');
+PP.screen(W, H, '#1e2a4a'); PP.wide = 'in';
 const g = PP.x, K = '#10162a', NL = 50;
 let S = PP.load('frozen-path', { open: 1, stars: {} });
 const save = () => PP.save('frozen-path', S);

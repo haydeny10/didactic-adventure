@@ -1,6 +1,6 @@
 /* Bowling Bash - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1430');
+PP.screen(W, H, '#1a1430'); PP.wide = 'in';
 const g = PP.x, K = '#120c20';
 const LW = 1.05, LANE_END = 19.2, HEAD = 18.29, BR = .108, PR = .06, BM = 7, PM = 1.6;
 const CPUS = [{ n: 'BOWLING BEA', e: .09, a: .02 }, { n: 'LUCKY LOU', e: .06, a: .012 }, { n: 'HOOK HANNAH', e: .035, a: .007 }, { n: 'KING PIN', e: .018, a: .004 }];

@@ -46,6 +46,7 @@ const PP = (() => {
     '>':[8,4,2,1,2,4,8],'*':[0,4,21,14,21,4,0],'#':[10,10,31,10,31,10,10],'&':[12,18,20,8,21,18,13],'_':[0,0,0,0,0,0,31],
     '♥':[0,10,31,31,14,4,0],'←':[0,4,8,31,8,4,0],'→':[0,4,2,31,2,4,0],'↑':[4,14,21,4,4,4,0],'↓':[0,4,4,4,21,14,4],
     '★':[4,4,31,14,14,27,17],'●':[0,14,31,31,31,14,0],'×':[0,17,10,4,10,17,0],'·':[0,0,0,12,12,0,0],'♪':[6,5,4,4,12,28,8],
+    '^':[4,10,17,0,0,0,0],'↻':[13,19,23,16,17,17,14],'↺':[22,25,29,1,17,17,14],
     '[':[14,8,8,8,8,8,14],']':[14,2,2,2,2,2,14],'@':[14,17,23,21,23,16,14]
   };
   const fc = {};
@@ -122,34 +123,70 @@ const PP = (() => {
   P.K = { L, R, U, D, A: ['Space', 'KeyZ', 'KeyJ', 'Enter'], B: ['KeyX', 'KeyK', 'ShiftLeft'] };
   P.left = () => P.down(...L); P.right = () => P.down(...R); P.up = () => P.down(...U); P.dn = () => P.down(...D);
   P.ptr = { x: -99, y: -99, down: false, hit: false, up: false, touch: false };
-  P.isTouch = false;
-  const pts = {};
+  /* phones start in touch mode, so the first screen already says TAP and shows touch controls */
+  P.isTouch = !!(window.matchMedia && matchMedia('(pointer:coarse) and (hover:none)').matches);
+  /* Touches that start in the empty space around the game:
+     P.wide = 'in'    any spot works; the touch is moved into the middle of the game (hold, swipe, drag-from-anywhere games)
+     P.wide = 'free'  real position, which can be outside 0..W / 0..H (aim or walk towards the finger)
+     unset            ignored (board, card and tap-a-thing games)
+     P.tapped() never fires for these touches, so they can't press a button by accident. */
+  P.wide = '';
+  const pts = {}; let own = null; /* own: the finger that drives P.ptr */
   const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
   function bindPointer(c) {
-    const upd = (e) => { const p = toGame(e); pts[e.pointerId] = p; if (e.isPrimary) { P.ptr.x = p.x; P.ptr.y = p.y; } };
-    c.addEventListener('pointerdown', e => { audio(); try { window.focus(); } catch (_) {} if (e.pointerType === 'touch') P.isTouch = true; P.ptr.touch = e.pointerType === 'touch'; upd(e); P.taps.push(toGame(e)); if (e.isPrimary) { P.ptr.down = true; P.ptr.hit = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
-    c.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pts[e.pointerId]) upd(e); });
-    const end = e => { delete pts[e.pointerId]; if (e.isPrimary) { P.ptr.down = false; P.ptr.up = true; } };
-    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
-    c.addEventListener('contextmenu', e => e.preventDefault());
+    const at = (e, q) => { const p = toGame(e); if (q) { p.cx = e.clientX; p.cy = e.clientY; p.dk = q.dk; p.out = q.out; p.ox = q.ox; p.oy = q.oy; p.x += p.ox || 0; p.y += p.oy || 0; } return p; };
+    addEventListener('pointerdown', e => {
+      const touch = e.pointerType !== 'mouse', on = e.target === c; if (!on && !touch) return; audio(); try { window.focus(); } catch (_) {} if (touch) P.isTouch = true;
+      const q = { ox: 0, oy: 0 }; if (!on) { e.preventDefault(); q.dk = !!deckHit(e.clientX, e.clientY, 14); if (!q.dk) { if (!P.wide) return; q.out = true; if (P.wide === 'in') { const r = toGame(e); if (r.y < 0 || r.y > P.H) q.oy = P.H * .65 - r.y; if (r.x < 0) q.ox = P.W * .12 - r.x; if (r.x > P.W) q.ox = P.W * .88 - r.x; } } }
+      const p = pts[e.pointerId] = at(e, q); if (q.dk) return; if (q.out) ring(e, true);
+      if (own === null || !pts[own]) own = e.pointerId; P.taps.push(p); if (own === e.pointerId) { Object.assign(P.ptr, { x: p.x, y: p.y, touch, out: !!q.out, down: true, hit: true }); }
+      try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); }, { passive: false });
+    addEventListener('pointermove', e => { const q = pts[e.pointerId]; if (!q) { if (e.pointerType === 'mouse' && e.target === c) { const p = toGame(e); P.ptr.x = p.x; P.ptr.y = p.y; P.ptr.out = false; } return; } const p = pts[e.pointerId] = at(e, q); if (q.out) ring(e); if (own === e.pointerId) { P.ptr.x = p.x; P.ptr.y = p.y; } });
+    const end = e => { if (!pts[e.pointerId]) return; if (pts[e.pointerId].out) ring(e, false, true); delete pts[e.pointerId]; if (own === e.pointerId) { own = null; P.ptr.down = false; P.ptr.up = true; } };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    addEventListener('contextmenu', e => { if (e.target === c || P.isTouch) e.preventDefault(); });
   }
+  /* a soft ring under a finger that is outside the game picture */
+  const rings = {}; const ring = (e, start, stop) => { let r = rings[e.pointerId]; if (stop) { if (r) { r.a.remove(); r.b.remove(); delete rings[e.pointerId]; } return; }
+    if (start) { const mk = (z, css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;pointer-events:none;border-radius:50%;width:' + z + 'px;height:' + z + 'px;margin:-' + z / 2 + 'px 0 0 -' + z / 2 + 'px;' + css; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; document.body.appendChild(d); return d; }; r = rings[e.pointerId] = { a: mk(84, 'border:3px solid rgba(255,255,255,.28);box-sizing:border-box'), b: mk(40, 'background:rgba(255,255,255,.3)') }; }
+    if (r) { r.b.style.left = e.clientX + 'px'; r.b.style.top = e.clientY + 'px'; } };
   P.taps = []; /* every pointer press this frame (multi-touch) */
-  P.pointers = () => Object.values(pts);
+  P.pointers = () => Object.values(pts).filter(p => !p.dk);
   P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
-  P.tapped = (x, y, w, h) => P.ptr.hit && P.inRect(P.ptr, x, y, w, h);
+  P.tapped = (x, y, w, h) => P.ptr.hit && !P.ptr.out && P.inRect(P.ptr, x, y, w, h);
   /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
   let vbtn = [], vheld = {}, vhits = {};
   P.vbuttons = (list) => { vbtn = list || []; };
+  const keysOf = b => Array.isArray(b.k) ? b.k : [b.k];
   const updV = () => {
     const now = {};
     if (!P.isTouch) { vheld = {}; return; }
-    for (const b of vbtn) for (const p of P.pointers()) if (P.inRect(p, b.x, b.y, b.w, b.h)) (Array.isArray(b.k) ? b.k : [b.k]).forEach(k => now[k] = 1);
+    for (const p of Object.values(pts)) { if (p.dk) { const b = deckHit(p.cx, p.cy, 30); if (b && vbtn.some(v => String(v.k) === String(b.k))) keysOf(b).forEach(k => now[k] = 1); } else if (!deck.length) for (const b of vbtn) if (P.inRect(p, b.x, b.y, b.w, b.h)) keysOf(b).forEach(k => now[k] = 1); }
     for (const k in now) if (!vheld[k]) vhits[k] = 1;
     vheld = now;
   };
+  /* Button deck: when a phone leaves empty space under the game, the touch buttons move down there and get bigger. */
+  let deck = [], deckEl = null, deckKey = '', deckUsed = false;
+  const deckHit = (x, y, m) => { let best = null, bd = m; for (const b of deck) { const d = Math.hypot(Math.max(b.X - x, 0, x - b.X - b.WW), Math.max(b.Y - y, 0, y - b.Y - b.HH)); if (d < bd) { bd = d; best = b; } } return best; };
+  const layDeck = () => {
+    const r = P.c.getBoundingClientRect(), free = innerHeight - r.bottom, s = r.width / P.W; if (free < 84 || !vbtn.length) return [];
+    const side = [vbtn.filter(b => b.x + b.w / 2 < P.W / 2), vbtn.filter(b => b.x + b.w / 2 >= P.W / 2)].map(l => l.length ? { l, x: Math.min(...l.map(b => b.x)), y: Math.min(...l.map(b => b.y)), r: Math.max(...l.map(b => b.x + b.w)), b: Math.max(...l.map(b => b.y + b.h)) } : null).filter(Boolean);
+    const wide = side.reduce((a, q) => a + q.r - q.x, 0), tall = Math.max(...side.map(q => q.b - q.y)), big = Math.max(...vbtn.map(b => Math.max(b.w, b.h)));
+    const f = Math.min((innerWidth - 24 - (side.length > 1 ? 18 : 0)) / wide, (free - 24) / tall, 104 / big); if (f < s * .95) return [];
+    return side.flatMap(q => { const left = q.x + q.r < P.W, w = (q.r - q.x) * f, h = (q.b - q.y) * f, X = left ? 12 : innerWidth - 12 - w, Y = r.bottom + (free - h) / 2; return q.l.map(b => ({ k: b.k, label: b.label, X: X + (b.x - q.x) * f, Y: Y + (b.y - q.y) * f, WW: b.w * f, HH: b.h * f })); });
+  };
+  const ARW = { '<': '←', '>': '→', '^': '↑', v: '↓', V: '↓' }, KARW = { U: '↑', D: '↓', L: '←', R: '→' };
+  const showDeck = () => {
+    if (!deckUsed) deck = []; deckUsed = false; const key = deck.map(b => [b.k, b.label, b.X | 0, b.Y | 0, b.WW | 0, b.HH | 0]).join('|');
+    if (key !== deckKey) { deckKey = key; if (!deckEl) { deckEl = document.createElement('div'); deckEl.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.appendChild(deckEl); } deckEl.textContent = '';
+      for (const b of deck) { const d = b.el = document.createElement('div'), gp = Math.min(4, b.WW * .05); d.style.cssText = 'position:absolute;box-sizing:border-box;border-radius:14px;border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;left:' + (b.X + gp / 2) + 'px;top:' + (b.Y + gp / 2) + 'px;width:' + (b.WW - gp) + 'px;height:' + (b.HH - gp) + 'px';
+        const m = /^(?:P?\d?)([UDLR])\d?$/.exec(keysOf(b)[0]), raw = b.label || (m ? KARW[m[1]] : ''), lines = String(raw).split('\n').map(l => ARW[l] || l), cv = document.createElement('canvas'), w = Math.max(5, ...lines.map(l => P.tw(l))); cv.width = w; cv.height = lines.length * 9 - 2; const keep = P.x; P.x = cv.getContext('2d'); lines.forEach((l, i) => P.text(l, w / 2, i * 9, { a: 'c', c: '#fff' })); P.x = keep;
+        const z = Math.max(1, Math.min(w < 8 ? 5 : 3, Math.floor((b.WW - gp - 10) / w * 2) / 2)); cv.style.cssText = 'image-rendering:pixelated;width:' + w * z + 'px;height:' + cv.height * z + 'px'; d.appendChild(cv); deckEl.appendChild(d); } deckEl.L = deck; }
+    if (deckEl && deckEl.L) for (const b of deckEl.L) { const on = keysOf(b).some(k => vheld[k]); if (b.el && b.on !== on) { b.on = on; b.el.style.background = on ? 'rgba(255,255,255,.55)' : 'rgba(16,20,36,.5)'; } }
+  };
   P.drawV = () => {
-    if (!P.isTouch) return; const g = P.x;
-    for (const b of vbtn) { const on = (Array.isArray(b.k) ? b.k : [b.k]).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
+    if (!P.isTouch) return; const g = P.x; deck = layDeck(); deckUsed = true; if (deck.length) return;
+    for (const b of vbtn) { const on = keysOf(b).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
   };
   /* ---------- drawing helpers ---------- */
   P.rect = (x, y, w, h, c) => { P.x.fillStyle = c; P.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -196,7 +233,7 @@ const PP = (() => {
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
       updV(); update(dt); musTick(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
-      draw(); g.restore();
+      draw(); g.restore(); showDeck();
       for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
       requestAnimationFrame(f);
     };
@@ -221,7 +258,7 @@ const PP = (() => {
 
 /* Warp Tube - an original Pixel Pocket 3D tunnel racer */
 const W = 320, H = 200;
-PP.screen(W, H, '#070314');
+PP.screen(W, H, '#070314'); PP.wide = 'in';
 const g = PP.x; g.imageSmoothingEnabled = false;
 const N = 16, TAU = Math.PI * 2, F = 150, PZ = 1.25, FAR = 34;
 const pal = { k: '#0b0b14', w: '#fff', c: '#7fe3ff', C: '#2a8fbf', p: '#ff4fd8', P: '#a02a8a', y: '#ffd23f', g: '#9e9e9e', G: '#555' };

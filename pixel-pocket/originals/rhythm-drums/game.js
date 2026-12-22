@@ -1,6 +1,6 @@
 /* Rhythm Drums - an original Pixel Pocket rhythm game. All music is synthesized live. */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1030');
+PP.screen(W, H, '#1a1030'); PP.wide = 'in';
 const g = PP.x, K = '#120a20', LX = 92, LW = 34, HITY = 166, KEYS = [['d', 'ArrowLeft'], ['f', 'ArrowDown'], ['j', 'ArrowUp'], ['k', 'ArrowRight']];
 const LANE = [{ n: 'KICK', c: '#ff4a6a', c2: '#ffb0c0' }, { n: 'SNARE', c: '#ffd23f', c2: '#fff0a0' }, { n: 'HAT', c: '#4ae0ff', c2: '#c0f8ff' }, { n: 'TOM', c: '#8a6aff', c2: '#d0c0ff' }];
 const SONGS = [{ n: 'PIXEL POP', bpm: 96, key: 60, major: 1, seed: 11, bars: 26 }, { n: 'ROBOT FUNK', bpm: 106, key: 57, major: 0, seed: 23, bars: 28 }, { n: 'JUNGLE DRUMS', bpm: 116, key: 62, major: 0, seed: 37, bars: 30 }, { n: 'SPACE DISCO', bpm: 124, key: 64, major: 1, seed: 41, bars: 32 }, { n: 'TURBO ROCK', bpm: 138, key: 59, major: 0, seed: 53, bars: 32 }, { n: 'STORM BREAK', bpm: 156, key: 61, major: 0, seed: 67, bars: 36 }];

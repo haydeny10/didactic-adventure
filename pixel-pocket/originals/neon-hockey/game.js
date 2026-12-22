@@ -1,6 +1,6 @@
 /* Neon Hockey - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#0a0a1a');
+PP.screen(W, H, '#0a0a1a'); PP.wide = 'free';
 const g = PP.x, K = '#05050c';
 const TX0 = 12, TX1 = 308, TY0 = 22, TY1 = 192, GY0 = 82, GY1 = 132, CX = 160, CY = 107, PR = 5.5;
 const CPUS = [{ n: 'ROBO ROOKIE', sp: 150, re: .35, err: 30, atk: .5 }, { n: 'ZIPPY ZED', sp: 210, re: .22, err: 18, atk: .7 }, { n: 'NEON NOVA', sp: 270, re: .14, err: 10, atk: .85 }, { n: 'THE WALL', sp: 340, re: .08, err: 5, atk: 1 }];

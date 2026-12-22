@@ -122,7 +122,7 @@ function render() {
     else if (o.t === 'duck') drawDuck(o.x, sy + Math.sin(o.ph * 3), 1); }
   for (const d of follow) drawDuck(d.x, d.y - camY + Math.sin(PP.time * 6 + d.x) * .5, 0);
   drawRaft(rx, ry - camY);
-  PP.drawParts();
+  PP.drawParts(); if (state === 'play') PP.drawV();
   // hud
   PP.rect(0, 0, W, 12, 'rgba(0,0,0,.45)');
   for (let i = 0; i < maxHp; i++) { const c = i < hp ? '#c8945a' : '#3a2a1a'; PP.rect(4 + i * 10, 3, 8, 6, c); PP.rect(4 + i * 10, 5, 8, 1, i < hp ? '#8a5a2a' : '#2a1a0a'); }

@@ -1,6 +1,6 @@
 /* Ski Jump - an original Pixel Pocket game */
 const W = 320, H = 200, SC = 2, CL = .0033, CD = .004;
-PP.screen(W, H, '#8ac8f0');
+PP.screen(W, H, '#8ac8f0'); PP.wide = 'in';
 const g = PP.x, K = '#1a2030';
 let S = PP.load('ski-jump', { open: 1, medal: {}, best: {} });
 const save = () => PP.save('ski-jump', S);

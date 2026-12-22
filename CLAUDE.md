@@ -41,6 +41,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - saving: `PP.load`, `PP.save`;
   - the main loop: `PP.loop(update, draw)`;
   - the card helpers `CARDS`.
+- Touch in the empty space around the game (phones): set `PP.wide` right after `PP.screen(...)`.
+  - `'in'` for hold, swipe or drag-from-anywhere games; `'free'` for aiming or walking towards the finger; leave it out for board, card and tap-a-thing games.
+  - `PP.tapped` never fires for those touches. A HUD check like `ptr.y > 18` needs `|| PP.ptr.out` in `'free'` games.
+  - `PP.vbuttons` + `PP.drawV()` buttons move under the game by themselves and get bigger when there is room.
+- Text boxes on the site need 16px text on phones, or iPhones zoom the page in.
 - Music:
   - `PP.playSong(song)` plays a looping 16-step tune.
   - `PP.genSong(seed, calm)` makes a tune automatically.
@@ -65,6 +70,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
   - It prints page errors and any outside network requests (`ext`).
   - Always set W=960 H=600. Without them the window is another size, so clicks land in the wrong place and shots look stretched.
+- `node pixel-pocket/tools/dev/touch.js 3 [ids]` taps and drags randomly in every original on a phone screen and lists crashes (about a minute; `W=844 H=340` for sideways).
 - `node pixel-pocket/tools/dev/home.js` checks the home page loads (port 8771).
 - Covers: put a 960×600 screenshot at `$SHOTS/rc_<id>-0.png`, add the id to the dict `C` in `tools/dev/c_race.py`, then run `SHOTS=/tmp/pp-shots python3 pixel-pocket/tools/dev/c_race.py <ids>`.
 

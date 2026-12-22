@@ -1,6 +1,6 @@
 /* Dog Agility - an original Pixel Pocket game */
 const W = 320, H = 180, GY = 150, DX = 90;
-PP.screen(W, H, '#5aa84a');
+PP.screen(W, H, '#5aa84a'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('dog-agility', { open: 1, med: {}, best: {}, dog: 0 });
 const save = () => PP.save('dog-agility', S);

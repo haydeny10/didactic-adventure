@@ -1,6 +1,6 @@
 /* Pizza Rush - an original Pixel Pocket delivery game */
 const W = 320, H = 200;
-PP.screen(W, H, '#5a5a6a');
+PP.screen(W, H, '#5a5a6a'); PP.wide = 'free';
 const g = PP.x, K = '#1e1e2e', T = 16, GW = 37, GH = 25, WW = GW * T, WH = GH * T;
 const ROOF = ['#d04a4a', '#4a7ad0', '#5ab04a', '#c07ad0', '#e0a03a', '#4ab0b0', '#8a6a4a'];
 let earned = 0, save = PP.load('pizza-rush', { best: 0 }), state = 'menu', tiles, houses, shop, cars, sc, orders, bag, money, day, clock, target, up, spawnT, msg = '', msgT = 0, delivered, skid = [];

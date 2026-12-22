@@ -1,6 +1,6 @@
 /* Lantern Lost - an original Pixel Pocket game */
 const W = 320, H = 200, TS = 12, OY = 18;
-PP.screen(W, H, '#0a0a14');
+PP.screen(W, H, '#0a0a14'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('lantern-lost', { open: 1, stars: {} });
 const save = () => PP.save('lantern-lost', S);

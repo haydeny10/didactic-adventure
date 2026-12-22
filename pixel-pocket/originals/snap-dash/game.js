@@ -1,6 +1,6 @@
 /* Snap Dash - an original Pixel Pocket reaction card game for 1 or 2 players */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2a6a');
+PP.screen(W, H, '#3a2a6a'); PP.wide = 'in';
 const g = PP.x, C = CARDS;
 const COL = ['#3f7ad9', '#e0503a'], LITE = ['#8fb8ff', '#ffa08f'];
 const LEVELS = [{ n: 'EASY', react: [.75, 1.1], fake: .04 }, { n: 'NORMAL', react: [.5, .8], fake: .02 }, { n: 'HARD', react: [.32, .52], fake: 0 }];

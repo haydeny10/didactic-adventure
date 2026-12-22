@@ -1,6 +1,6 @@
 /* Moon Shield - an original Pixel Pocket game */
 const W = 320, H = 200, GY = 182;
-PP.screen(W, H, '#05050f');
+PP.screen(W, H, '#05050f'); PP.wide = 'free';
 const g = PP.x, K = '#03030a';
 let S = PP.load('moon-shield', { best: 0, bestWave: 0 });
 const save = () => PP.save('moon-shield', S);

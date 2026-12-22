@@ -1,6 +1,6 @@
 /* Scoop Drop - an original Pixel Pocket catching game */
 const W = 320, H = 200;
-PP.screen(W, H, '#ffc8d8');
+PP.screen(W, H, '#ffc8d8'); PP.wide = 'in';
 const g = PP.x, K = '#3a1a2a', CY = 176, SR = 8, SH = 10;
 const FL = [['VANILLA', '#fff4d8', '#e8d8a8'], ['STRAWBERRY', '#ff9ab8', '#e8708a'], ['CHOCOLATE', '#8a5a3a', '#6a3a1a'], ['MINT', '#9af0c8', '#5ac898'], ['BLUEBERRY', '#8aa8ff', '#5a78d8'], ['LEMON', '#fff08a', '#e8c84a']];
 const SHOPS = [

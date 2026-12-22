@@ -1,6 +1,6 @@
 /* Broom Post - an original Pixel Pocket game */
 const W = 320, H = 200, GY = 180, PX = 70, NL = 20, GRAV = 230;
-PP.screen(W, H, '#8ad0ff');
+PP.screen(W, H, '#8ad0ff'); PP.wide = 'in';
 const g = PP.x, K = '#1a1420';
 let S = PP.load('broom-post', { open: 1, stars: {} });
 const save = () => PP.save('broom-post', S);

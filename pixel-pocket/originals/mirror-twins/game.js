@@ -1,6 +1,6 @@
 /* Mirror Twins - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1a2e');
+PP.screen(W, H, '#1a1a2e'); PP.wide = 'in';
 const g = PP.x, K = '#0c0c18', NL = 40;
 let S = PP.load('mirror-twins', { open: 1, stars: {} });
 const save = () => PP.save('mirror-twins', S);

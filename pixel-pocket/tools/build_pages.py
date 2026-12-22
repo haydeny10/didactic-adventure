@@ -270,7 +270,7 @@ def head(title, desc, url, image, ld, alt=''):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 {''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<\\\\/")}</script>' for x in ld)}
-<style>{CSS}</style>
+<style>{CSS}@media(pointer:coarse){{textarea{{font-size:16px!important}}}}</style>
 </head>
 <body>
 <header><a class="brand" href="/">{LOGO}<span><b>Pixel</b> Pocket</span></a><a class="all" href="/all-games/">🎮 <span>All {len(GAMES)} games</span></a></header>

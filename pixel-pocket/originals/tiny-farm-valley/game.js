@@ -48,7 +48,7 @@ const SHOP = () => { const l = []; CROPS.forEach((c, i) => { if (c.s === S.seaso
 let shopScroll = 0;
 const MUS_G = PP.genSong('tiny-farm-valley', true);
 function update(dt) { PP.playSong(MUS_G); if (toastT > 0) toastT -= dt;
-  if (state === 'title') { if (PP.tapped(110, 128, 100, 18) || PP.hit('Enter', 'Space')) { if (!load()) { S = fresh(); startDay(); } state = 'play'; PP.sfx('click'); } if (load() && PP.tapped(110, 152, 100, 14)) { S = fresh(); startDay(); state = 'play'; persist(); } return; }
+  if (state === 'title') { if (PP.tapped(110, 128, 100, 18) || PP.hit('Enter', 'Space')) { if (!load()) { S = fresh(); startDay(); } state = 'play'; PP.sfx('click'); return; } if (load() && PP.tapped(110, 152, 100, 14)) { S = fresh(); startDay(); state = 'play'; persist(); } return; }
   if (summary) { if (PP.tapped(120, 150, 80, 18) || PP.hit('Enter', 'Space')) summary = null; return; }
   if (S.mill === 2) { if (PP.tapped(110, 150, 100, 18)) { S.mill = 1; persist(); } return; }
   farmer.x += (farmer.tx - farmer.x) * Math.min(1, dt * 8); farmer.y += (farmer.ty - farmer.y) * Math.min(1, dt * 8);

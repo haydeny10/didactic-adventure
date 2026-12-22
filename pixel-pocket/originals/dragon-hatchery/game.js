@@ -1,6 +1,6 @@
 /* Dragon Hatchery - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#5a9ae0');
+PP.screen(W, H, '#5a9ae0'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e';
 const TYPES = [
   { n: 'EMBER', c: '#ff6a3a', c2: '#ffd23f', egg: 0, cost: 60, b: [2, 1, 1] },

@@ -1,6 +1,6 @@
 /* Slot Racers - an original Pixel Pocket slot car racing game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a3a2a');
+PP.screen(W, H, '#2a3a2a'); PP.wide = 'in';
 const g = PP.x, K = '#101418';
 const LANES = [-13.5, -4.5, 4.5, 13.5], GRIP = 760, VMAX = 270, LAPS = 8;
 const COLS = [['#e83a3a', '#ff8a7a'], ['#3f7ad9', '#8ab8ff'], ['#ffd23f', '#fff0a0'], ['#5ad87a', '#b0f0c0']], NAMES = ['YOU', 'BLUE', 'GOLD', 'GREEN'];

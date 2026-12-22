@@ -1,6 +1,6 @@
 /* Sheep Herder - an original Pixel Pocket game */
 const W = 320, H = 200, NL = 24, TOP = 16;
-PP.screen(W, H, '#4a8a3a');
+PP.screen(W, H, '#4a8a3a'); PP.wide = 'free';
 const g = PP.x, K = '#1a2a12';
 let S = PP.load('sheep-herder', { open: 1, stars: {} });
 const save = () => PP.save('sheep-herder', S);
@@ -58,7 +58,7 @@ function update(dt) { PP.playSong(MUS_G);
   let ax = 0, ay = 0; const bb = { x: 274, y: 176, w: 42, h: 20 };
   if (PP.hit(' ', 'b')) bark();
   let barked = false; for (const tp of PP.taps) if (tp.x >= bb.x && tp.x < bb.x + bb.w && tp.y >= bb.y && tp.y < bb.y + bb.h) { bark(); barked = true; }
-  const ps = !PP.ptr.down ? [] : PP.pointers().filter(p => !(p.x >= bb.x && p.x < bb.x + bb.w && p.y >= bb.y && p.y < bb.y + bb.h) && p.y > TOP);
+  const ps = !PP.ptr.down ? [] : PP.pointers().filter(p => !(p.x >= bb.x && p.x < bb.x + bb.w && p.y >= bb.y && p.y < bb.y + bb.h) && (p.y > TOP || p.out));
   if (PP.left()) ax -= 1; if (PP.right()) ax += 1; if (PP.up()) ay -= 1; if (PP.dn()) ay += 1;
   let sp = 0; if (ax || ay) { const m = Math.hypot(ax, ay); ax /= m; ay /= m; sp = 92; } else if (ps.length) { const p = ps[ps.length - 1], dx = p.x - dog.x, dy = p.y - dog.y, d = Math.hypot(dx, dy); if (d > 2) { ax = dx / d; ay = dy / d; sp = Math.min(92, d * 6); } }
   dog.vx += (ax * sp - dog.vx) * Math.min(1, dt * 12); dog.vy += (ay * sp - dog.vy) * Math.min(1, dt * 12); dog.x += dog.vx * dt; dog.y += dog.vy * dt; collide(dog, 4); { const p = F.pen; if (dog.x > p.x - 4 && dog.x < p.x + p.w + 4 && dog.y > p.y - 4 && dog.y < p.y + p.h + 4) { const l = dog.x - (p.x - 4), r = p.x + p.w + 4 - dog.x, t = dog.y - (p.y - 4), b = p.y + p.h + 4 - dog.y, m = Math.min(l, r, t, b); if (m === l) dog.x = p.x - 4; else if (m === r) dog.x = p.x + p.w + 4; else if (m === t) dog.y = p.y - 4; else dog.y = p.y + p.h + 4; } } if (Math.abs(dog.vx) > 4) dog.face = Math.sign(dog.vx); dog.ph += Math.hypot(dog.vx, dog.vy) * dt * .25;

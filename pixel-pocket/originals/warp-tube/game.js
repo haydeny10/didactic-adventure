@@ -1,6 +1,6 @@
 /* Warp Tube - an original Pixel Pocket 3D tunnel racer */
 const W = 320, H = 200;
-PP.screen(W, H, '#070314');
+PP.screen(W, H, '#070314'); PP.wide = 'in';
 const g = PP.x; g.imageSmoothingEnabled = false;
 const N = 16, TAU = Math.PI * 2, F = 150, PZ = 1.25, FAR = 34;
 const pal = { k: '#0b0b14', w: '#fff', c: '#7fe3ff', C: '#2a8fbf', p: '#ff4fd8', P: '#a02a8a', y: '#ffd23f', g: '#9e9e9e', G: '#555' };

@@ -1,6 +1,6 @@
 /* Treetop Zipline - an original Pixel Pocket game */
 const W = 320, H = 180, GR = 430, JV = 185;
-PP.screen(W, H, '#7ac8e8');
+PP.screen(W, H, '#7ac8e8'); PP.wide = 'in';
 const g = PP.x, K = '#000';
 let S = PP.load('treetop-zipline', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('treetop-zipline', S);

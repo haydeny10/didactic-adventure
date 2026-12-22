@@ -1,6 +1,6 @@
 /* Fruit Slice - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2a1a');
+PP.screen(W, H, '#3a2a1a'); PP.wide = 'free';
 const g = PP.x, K = '#1a0f08', GR = 210;
 const FR = [ // name, radius, skin, flesh, seed
   ['APPLE', 11, '#e83a3a', '#fff4d0', '#5a3a1a'], ['ORANGE', 11, '#ff9a2a', '#ffc85a', '#fff'], ['MELON', 16, '#3aa84a', '#ff5a6a', '#1a1a1a'],

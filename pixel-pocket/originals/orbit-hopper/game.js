@@ -1,6 +1,6 @@
 /* Orbit Hopper - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#0a0a1e');
+PP.screen(W, H, '#0a0a1e'); PP.wide = 'in';
 const g = PP.x, K = '#0c0c18', NL = 30, SPD = 165, LIN = 78;
 let S = PP.load('orbit-hopper', { open: 1, stars: {}, best: 0 });
 const save = () => PP.save('orbit-hopper', S);

@@ -1,6 +1,6 @@
 /* Blob Blaster - an original Pixel Pocket arena shooter */
 const W = 320, H = 200, AX = 12, AY = 22, AW = 296, AH = 172;
-PP.screen(W, H, '#2a2a3a');
+PP.screen(W, H, '#2a2a3a'); PP.wide = 'in';
 const g = PP.x, K = '#14141e';
 const PILLARS = [[70, 60, 16, 16], [234, 60, 16, 16], [70, 140, 16, 16], [234, 140, 16, 16], [150, 98, 20, 12]];
 const TYPES = {

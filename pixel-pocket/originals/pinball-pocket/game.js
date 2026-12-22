@@ -1,6 +1,6 @@
 /* Pinball Pocket - an original Pixel Pocket pinball game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1a3a');
+PP.screen(W, H, '#1a1a3a'); PP.wide = 'in';
 const g = PP.x;
 const TX = 90, TY = 4, BR = 3;
 const TABLES = [

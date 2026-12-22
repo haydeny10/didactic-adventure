@@ -1,6 +1,6 @@
 /* Sky Pirates - an original Pixel Pocket airship shooter */
 const W = 320, H = 200;
-PP.screen(W, H, '#5a9ae0');
+PP.screen(W, H, '#5a9ae0'); PP.wide = 'in';
 const g = PP.x;
 const K = '#1e1e2e';
 const SP = (r, p) => PP.sprite(r, p, 2);

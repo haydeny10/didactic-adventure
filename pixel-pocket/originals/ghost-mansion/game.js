@@ -1,6 +1,6 @@
 /* Ghost Mansion - an original Pixel Pocket puzzle game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a2440');
+PP.screen(W, H, '#2a2440'); PP.wide = 'free';
 const g = PP.x, K = '#1e1e2e', TS = 16;
 const ROOMS = [
   { n: 'THE HALLWAY', gh: 'LITTLE PIP', it: 'teddy', m: [
@@ -120,8 +120,8 @@ function update(dt) { PP.playSong(MUS_G); if (bump > 0) bump -= dt; if (anim.t <
   if (freedT > 0) { freedT += dt; if (freedT > 1.2 && (PP.ptr.hit || PP.hit('Space', 'Enter'))) { if (PP.ptr.hit && PP.inRect(PP.ptr, 96, 160, 60, 16)) { state = 'menu'; return; } if (ri < ROOMS.length - 1) load(ri + 1); else state = 'menu'; } return; }
   if (PP.tapped(4, 4, 40, 13)) { state = 'menu'; return; } if (PP.tapped(W - 92, 4, 42, 13) || PP.hit('KeyZ', 'Backspace')) undo(); if (PP.tapped(W - 46, 4, 42, 13) || PP.hit('KeyR')) load(ri);
   if (PP.hit('ArrowLeft', 'KeyA')) move(-1, 0); else if (PP.hit('ArrowRight', 'KeyD')) move(1, 0); else if (PP.hit('ArrowUp', 'KeyW')) move(0, -1); else if (PP.hit('ArrowDown', 'KeyS')) move(0, 1);
-  else if (PP.ptr.hit && PP.ptr.y > 20) { const Z = TS * SC(), dx = PP.ptr.x - (ox() + R.px * Z + Z / 2), dy = PP.ptr.y - (oy() + R.py * Z + Z / 2); if (Math.abs(dx) > 6 || Math.abs(dy) > 6) { if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); } }
-  if (PP.ptr.down && !PP.ptr.hit && anim.t >= 1 && PP.ptr.y > 20 && state === 'play' && !R.freed) { holdT = (holdT || 0) + dt; if (holdT > .28) { holdT = .2; const Z = TS * SC(), dx = PP.ptr.x - (ox() + R.px * Z + Z / 2), dy = PP.ptr.y - (oy() + R.py * Z + Z / 2); if (Math.abs(dx) > 10 || Math.abs(dy) > 10) { if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); } } } else if (!PP.ptr.down) holdT = 0; }
+  else if (PP.ptr.hit && (PP.ptr.y > 20 || PP.ptr.out)) { const Z = TS * SC(), dx = PP.ptr.x - (ox() + R.px * Z + Z / 2), dy = PP.ptr.y - (oy() + R.py * Z + Z / 2); if (Math.abs(dx) > 6 || Math.abs(dy) > 6) { if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); } }
+  if (PP.ptr.down && !PP.ptr.hit && anim.t >= 1 && (PP.ptr.y > 20 || PP.ptr.out) && state === 'play' && !R.freed) { holdT = (holdT || 0) + dt; if (holdT > .28) { holdT = .2; const Z = TS * SC(), dx = PP.ptr.x - (ox() + R.px * Z + Z / 2), dy = PP.ptr.y - (oy() + R.py * Z + Z / 2); if (Math.abs(dx) > 10 || Math.abs(dy) > 10) { if (Math.abs(dx) > Math.abs(dy)) move(Math.sign(dx), 0); else move(0, Math.sign(dy)); } } } else if (!PP.ptr.down) holdT = 0; }
 let holdT = 0;
 /* ---------- drawing ---------- */
 function drawItem(type, x, y, s = 1) { g.save(); g.translate(x, y); g.scale(s, s); const R2 = (a, b, c, d, col) => { g.fillStyle = col; g.fillRect(a, b, c, d); };

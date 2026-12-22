@@ -1,6 +1,6 @@
 /* Tank Treads - an original Pixel Pocket game */
 const W = 320, H = 200, CS = 16, COLS = 20, ROWS = 11, OY = 20, NL = 36;
-PP.screen(W, H, '#3a2a1a');
+PP.screen(W, H, '#3a2a1a'); PP.wide = 'free';
 const g = PP.x, K = '#1a1208';
 let S = PP.load('tank-treads', { open: 1, stars: {} });
 const save = () => PP.save('tank-treads', S);
@@ -90,7 +90,7 @@ function update(dt) { PP.playSong(MUS_G);
   me.inv = Math.max(0, me.inv - dt); me.cd = (me.cd || 0) - dt; me.flash = Math.max(0, me.flash - dt); if (power.t > 0) { power.t -= dt; if (power.t <= 0) power.k = ''; }
   if (!me.dead && !won) {
     let mx = (PP.right() ? 1 : 0) - (PP.left() ? 1 : 0), my = (PP.dn() ? 1 : 0) - (PP.up() ? 1 : 0); let fireAt = null;
-    if (PP.isTouch) { for (const t of PP.taps) { if (t.y < 18) continue; if (t.x < 150) joy = { ax: t.x, ay: t.y, x: t.x, y: t.y }; else fireAt = t; } if (joy) { const ps = PP.pointers().filter(p => p.x < 190); if (!ps.length) joy = null; else { let p = ps[0]; for (const q of ps) if (Math.hypot(q.x - joy.x, q.y - joy.y) < Math.hypot(p.x - joy.x, p.y - joy.y)) p = q; joy.x = p.x; joy.y = p.y; const dx = joy.x - joy.ax, dy = joy.y - joy.ay, d = Math.hypot(dx, dy); if (d > 3) { mx = dx / Math.max(d, 18); my = dy / Math.max(d, 18); } } } }
+    if (PP.isTouch) { for (const t of PP.taps) { if (t.y < 18 && t.y >= 0) continue; if (t.x < 150) joy = { ax: t.x, ay: t.y, x: t.x, y: t.y }; else fireAt = t; } if (joy) { const ps = PP.pointers().filter(p => p.x < 190); if (!ps.length) joy = null; else { let p = ps[0]; for (const q of ps) if (Math.hypot(q.x - joy.x, q.y - joy.y) < Math.hypot(p.x - joy.x, p.y - joy.y)) p = q; joy.x = p.x; joy.y = p.y; const dx = joy.x - joy.ax, dy = joy.y - joy.ay, d = Math.hypot(dx, dy); if (d > 3) { mx = dx / Math.max(d, 18); my = dy / Math.max(d, 18); } } } }
     else if (PP.ptr.hit && PP.ptr.y > 18) fireAt = { x: PP.ptr.x, y: PP.ptr.y };
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; } moveTank(me, mx * 55, my * 55, dt); if ((mx || my) && Math.random() < dt * 14) PP.burst(me.x - Math.cos(me.a) * 7, me.y - Math.sin(me.a) * 7, 1, WD.dust, 8, .45, -6);
     let want = me.ta; if (fireAt) want = Math.atan2(fireAt.y - me.y, fireAt.x - me.x); else if (mouseMode && !PP.isTouch) want = Math.atan2(PP.ptr.y - me.y, PP.ptr.x - me.x); else if (!PP.isTouch) { const nt = nearestTarget(); if (nt !== null) want = nt; else if (ml > 0) want = Math.atan2(my, mx); }

@@ -1,6 +1,6 @@
 /* Penguin Slide - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#a8d8ff');
+PP.screen(W, H, '#a8d8ff'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e', SEG = 8, GR = 520;
 const HATS = [{ n: 'NONE', cost: 0 }, { n: 'BEANIE', cost: 40, c: '#ff5a5a' }, { n: 'TOP HAT', cost: 120, c: '#2a2a3a' }, { n: 'PARTY', cost: 220, c: '#c84ab0' }, { n: 'CROWN', cost: 500, c: '#ffd23f' }];
 const SCARF = ['#ff5a5a', '#3a8ae0', '#5ad06a', '#ffd23f', '#c84ab0'];

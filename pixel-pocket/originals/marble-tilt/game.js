@@ -1,6 +1,6 @@
 /* Marble Tilt - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2418');
+PP.screen(W, H, '#3a2418'); PP.wide = 'in';
 const g = PP.x, K = '#1a0e08', NL = 30, MR = 4;
 let S = PP.load('marble-tilt', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('marble-tilt', S);

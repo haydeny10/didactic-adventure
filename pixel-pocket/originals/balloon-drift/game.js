@@ -1,6 +1,6 @@
 /* Balloon Drift - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#8ad0ff');
+PP.screen(W, H, '#8ad0ff'); PP.wide = 'in';
 const g = PP.x, K = '#1e1e2e', NL = 24;
 const SKINS = [{ n: 'CLASSIC', a: '#ff5a5a', b: '#ffd23f', need: 0 }, { n: 'OCEAN', a: '#3a8ae0', b: '#ffffff', need: 10 }, { n: 'MINT', a: '#5ad0a0', b: '#fff0c0', need: 22 }, { n: 'BERRY', a: '#c84ab0', b: '#ff9ad0', need: 36 }, { n: 'RAINBOW', a: 'r', b: '#fff', need: 54 }];
 const THEMES = [{ sky: ['#6ab8ff', '#d8f0ff'], gr: '#5ac04a', gr2: '#3a8a3a', mt: '#7a8aa8' }, { sky: ['#ff8a6a', '#ffd8a0'], gr: '#c8a04a', gr2: '#8a6a3a', mt: '#8a5a6a' }, { sky: ['#1a2a5a', '#5a4a8a'], gr: '#2a5a4a', gr2: '#1a3a3a', mt: '#3a3a6a' }];

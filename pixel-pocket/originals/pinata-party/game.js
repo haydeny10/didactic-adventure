@@ -1,6 +1,6 @@
 /* Pinata Party - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#ffd8a8');
+PP.screen(W, H, '#ffd8a8'); PP.wide = 'in';
 const g = PP.x, K = '#2a1a1a', GY = 172, KX = 150, HZ = { x: 176, y: 112 };
 const PARTIES = [
   { n: 'STAR', hp: 6, A: .5, w: 1.6, bob: 0, drift: 0, yank: 0, swings: 12, c: ['#ffd23f', '#ff8a3a'] },
