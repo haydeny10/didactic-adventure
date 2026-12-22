@@ -45,6 +45,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - `'in'` for hold, swipe or drag-from-anywhere games; `'free'` for aiming or walking towards the finger; leave it out for board, card and tap-a-thing games.
   - `PP.tapped` never fires for those touches. A HUD check like `ptr.y > 18` needs `|| PP.ptr.out` in `'free'` games.
   - `PP.vbuttons` + `PP.drawV()` buttons move under the game by themselves and get bigger when there is room.
+  - `PP.guide('LEFT LABEL', 'RIGHT LABEL')` each frame while playing draws two sticks in the space below (see Tank Treads). Other `PP.wide` games show a "touch here too" note until it's used.
 - Text boxes on the site need 16px text on phones, or iPhones zoom the page in.
 - Music:
   - `PP.playSong(song)` plays a looping 16-step tune.
