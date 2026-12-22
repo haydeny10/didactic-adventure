@@ -409,7 +409,7 @@ function play() {{
   if (stage.querySelector('iframe')) return;
   const f = document.createElement('iframe');
   f.src = '{path(g)}index.html?v=2'; f.title = {json.dumps(g['name'] + ' game')};
-  f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
   [...stage.children].forEach(x => {{ if (x.className !== 'fsbar') x.remove(); }}); stage.appendChild(f); f.focus();
 }}
 document.getElementById('go').addEventListener('click', play);
