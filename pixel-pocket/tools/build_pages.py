@@ -398,7 +398,7 @@ def page(g):
 {foot()}<script>
 document.getElementById('go').addEventListener('click', () => {{
   const f = document.createElement('iframe');
-  f.src = '{path(g)}index.html'; f.title = {json.dumps(g['name'] + ' game')};
+  f.src = '{path(g)}index.html?v=2'; f.title = {json.dumps(g['name'] + ' game')};
   f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
   const s = document.getElementById('stage'); s.innerHTML = ''; s.appendChild(f); f.focus();
 }});
