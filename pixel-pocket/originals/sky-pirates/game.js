@@ -28,7 +28,9 @@ function aim(x, y) { return Math.atan2(pl.y - y, pl.x - x); }
 function dropGold(x, y, n) { for (let i = 0; i < n; i++) coins.push({ x, y, vx: PP.rnd(-40, 20), vy: PP.rnd(-40, 40), t: 0 }); }
 function hurtPlayer() { if (pl.inv > 0) return; pl.hp--; pl.inv = 1.8; PP.sfx('hit'); PP.shake(5); PP.burst(pl.x, pl.y, 12, ['#ff9a3a', '#ffd23f', '#5a5a6a'], 80, .5, 0); if (pl.hp <= 0) { state = 'lost'; save.gold += gold; PP.save('sky-pirates', save); PP.sfx('lose'); } }
 function useBomb() { if (bombs <= 0) return; bombs--; flash = .3; PP.sfx('boom'); PP.shake(8); ebul = []; for (const e of ens) { e.hp -= 30; } if (boss) boss.hp -= 40; }
-function update(dt) {
+const MUS_P = { sc: [62,64,66,67,69,71,73,74,76,78], m: ['4..4.5.4..2.0...','1..1.2.3..4.....','4..4.5.7..6.4...','3..2.1.0........'], b: [38,43,45,38], st: .13 }, MUS_C = { sc: [62,64,66,67,69,71,73,74,76,78], m: ['4..4.5.4..2.0...','1..1.2.3..4.....','4..4.5.7..6.4...','3..2.1.0........'], b: [38,43,45,38], st: .13 , st: .19, w: 'triangle', drums: 0, v: .8 };
+const MUS_B = Object.assign({}, MUS_P, { tr: -2, st: .115 });
+function update(dt) { PP.playSong((state === 'play') ? ((typeof boss !== 'undefined' && boss) ? MUS_B : MUS_P) : MUS_C);
   if (flash > 0) flash -= dt;
   if (state === 'title') { if (PP.tapped(100, 150, 120, 20) || PP.hit('Space', 'Enter')) state = 'port'; return; }
   if (state === 'port') { UPS.forEach((u, i) => { const y = 44 + i * 24, l = save.up[u.k]; if (PP.tapped(214, y + 1, 70, 20) && l < u.max && save.gold >= u.cost(l)) { save.gold -= u.cost(l); save.up[u.k]++; PP.sfx('power'); PP.save('sky-pirates', save); } }); if (PP.tapped(110, 172, 100, 20) || PP.hit('Enter')) startStage(save.stage); return; }

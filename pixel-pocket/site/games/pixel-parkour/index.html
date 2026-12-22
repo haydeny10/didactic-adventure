@@ -175,11 +175,19 @@ const PP = (() => {
   let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
   /* ---------- loop ---------- */
   P.time = 0;
+  /* ---------- music: P.playSong({sc:[midi scale], m:['16-step bars, digits index sc, . rest'], b:[bass root per bar], w, st, tr, v, drums}) ---------- */
+  let song = null, mT = 0, mS = 0; const NF = n => 440 * Math.pow(2, (n - 69) / 12);
+  P.playSong = (s) => { if (s !== song) { song = s; mT = 0; mS = 0; } };
+  const musTick = (dt) => { if (!song) return; const s = song, st = s.st || .13, v = s.v || 1, tr = s.tr || 0; mT += dt; while (mT >= st) { mT -= st; const k = mS % 16, bar = Math.floor(mS / 16) % s.m.length, ch = s.m[bar][k];
+      if (ch && ch !== '.') { const f = NF(s.sc[parseInt(ch, 36)] + tr); P.tone({ f, d: st * .85, w: s.w || 'square', v: .035 * v }); if ((s.w || '') === 'triangle') P.tone({ f: f * 2, d: st * .6, w: 'sine', v: .014 * v, at: st * 2 }); }
+      if (k % 4 === 0 || k % 8 === 6) P.tone({ f: NF(s.b[bar % s.b.length] + tr + (k % 8 === 6 ? 7 : 0)), d: st * 1.6, w: 'triangle', v: .085 * v });
+      if (s.drums !== 0) { if (k % 8 === 0) P.tone({ f: 90, e: 40, d: .09, w: 'sine', v: .11 * v }); if (k % 4 === 2) P.tone({ n: 1, f: 6000, d: .03, v: .022 * v }); }
+      mS++; } };
   P.loop = (update, draw) => {
     let last = performance.now();
     const f = (now) => {
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
-      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      updV(); update(dt); musTick(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
       draw(); g.restore();
       for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
@@ -251,7 +259,8 @@ function collide(axis) { const x0 = pl.x, y0 = pl.y, x1 = pl.x + pl.w - .01, y1 
     if (isSolid(c)) { if (axis === 'x') { if (pl.vx > 0) pl.x = tx * T - pl.w; else if (pl.vx < 0) pl.x = (tx + 1) * T; pl.hitWall = pl.vx > 0 ? 1 : -1; pl.vx = 0; } else { if (pl.vy > 0) { pl.y = ty * T - pl.h; pl.on = true; if (c === 'X' && !crumbles[tx + ',' + ty]) crumbles[tx + ',' + ty] = .45; } else if (pl.vy < 0) pl.y = (ty + 1) * T; pl.vy = 0; } return true; }
     if (c === '-' && axis === 'y' && pl.vy > 0 && y0 + pl.h - pl.vy / 60 <= ty * T + 1 && !(PP.dn() && PP.down('ArrowDown', 'KeyS'))) { pl.y = ty * T - pl.h; pl.vy = 0; pl.on = true; return true; } }
   return false; }
-function update(dt) {
+const MUS_P = { sc: [64,66,67,69,71,72,74,76,78,79], m: ['0.0.2.0.3.0.4.3.','2.2.4.2.5.4.2...','0.0.2.0.3.0.4.6.','7.6.4.3.4.2.0...'], b: [40,36,38,35], st: .115 }, MUS_C = { sc: [64,66,67,69,71,72,74,76,78,79], m: ['0.0.2.0.3.0.4.3.','2.2.4.2.5.4.2...','0.0.2.0.3.0.4.6.','7.6.4.3.4.2.0...'], b: [40,36,38,35], st: .115 , st: .19, w: 'triangle', drums: 0, v: .8 };
+function update(dt) { PP.playSong((state === 'play') ? MUS_P : MUS_C);
   if (state === 'menu') { for (let i = 0; i < LEVELS; i++) { const x = 34 + (i % 6) * 44, y = 74 + Math.floor(i / 6) * 50; if (i < save.unlocked && PP.tapped(x - 16, y - 16, 32, 32)) start(i); } return; }
   if (state === 'done') { if (PP.tapped(100, 140, 56, 16)) state = 'menu'; if (PP.tapped(164, 140, 56, 16) || PP.hit('Enter', 'Space')) start(Math.min(LEVELS - 1, level + (fin ? 1 : 0))); return; }
   if (PP.tapped(W - 34, 2, 32, 12)) { state = 'menu'; return; }

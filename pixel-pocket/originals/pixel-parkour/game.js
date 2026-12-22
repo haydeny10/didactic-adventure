@@ -45,7 +45,8 @@ function collide(axis) { const x0 = pl.x, y0 = pl.y, x1 = pl.x + pl.w - .01, y1 
     if (isSolid(c)) { if (axis === 'x') { if (pl.vx > 0) pl.x = tx * T - pl.w; else if (pl.vx < 0) pl.x = (tx + 1) * T; pl.hitWall = pl.vx > 0 ? 1 : -1; pl.vx = 0; } else { if (pl.vy > 0) { pl.y = ty * T - pl.h; pl.on = true; if (c === 'X' && !crumbles[tx + ',' + ty]) crumbles[tx + ',' + ty] = .45; } else if (pl.vy < 0) pl.y = (ty + 1) * T; pl.vy = 0; } return true; }
     if (c === '-' && axis === 'y' && pl.vy > 0 && y0 + pl.h - pl.vy / 60 <= ty * T + 1 && !(PP.dn() && PP.down('ArrowDown', 'KeyS'))) { pl.y = ty * T - pl.h; pl.vy = 0; pl.on = true; return true; } }
   return false; }
-function update(dt) {
+const MUS_P = { sc: [64,66,67,69,71,72,74,76,78,79], m: ['0.0.2.0.3.0.4.3.','2.2.4.2.5.4.2...','0.0.2.0.3.0.4.6.','7.6.4.3.4.2.0...'], b: [40,36,38,35], st: .115 }, MUS_C = { sc: [64,66,67,69,71,72,74,76,78,79], m: ['0.0.2.0.3.0.4.3.','2.2.4.2.5.4.2...','0.0.2.0.3.0.4.6.','7.6.4.3.4.2.0...'], b: [40,36,38,35], st: .115 , st: .19, w: 'triangle', drums: 0, v: .8 };
+function update(dt) { PP.playSong((state === 'play') ? MUS_P : MUS_C);
   if (state === 'menu') { for (let i = 0; i < LEVELS; i++) { const x = 34 + (i % 6) * 44, y = 74 + Math.floor(i / 6) * 50; if (i < save.unlocked && PP.tapped(x - 16, y - 16, 32, 32)) start(i); } return; }
   if (state === 'done') { if (PP.tapped(100, 140, 56, 16)) state = 'menu'; if (PP.tapped(164, 140, 56, 16) || PP.hit('Enter', 'Space')) start(Math.min(LEVELS - 1, level + (fin ? 1 : 0))); return; }
   if (PP.tapped(W - 34, 2, 32, 12)) { state = 'menu'; return; }

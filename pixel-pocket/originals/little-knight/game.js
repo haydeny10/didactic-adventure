@@ -62,8 +62,12 @@ function die() { deaths++; PP.sfx('lose'); pl.hp = pl.max; pl.x = cp0[0]; pl.y =
 function fallOut() { deaths++; pl.hp--; hurtsTaken++; PP.sfx('hit'); if (pl.hp <= 0) { pl.hp = pl.max; msg = 'TRY AGAIN!'; msgT = 1.2; } pl.x = cp0[0]; pl.y = cp0[1]; pl.vx = pl.vy = 0; pl.inv = 1.2; }
 const over = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 function input() { if (ctl) return ctl(); return { l: PP.down('ArrowLeft', 'KeyA', 'lt'), r: PP.down('ArrowRight', 'KeyD', 'rt'), j: PP.down('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'jmp'), jh: PP.hit('Space', 'ArrowUp', 'KeyW', 'KeyZ', 'jmp'), a: PP.hit('KeyX', 'KeyJ', 'atk'), d: PP.hit('KeyC', 'KeyK', 'ShiftLeft', 'ShiftRight', 'dsh') }; }
+const SONGS = { menu: { sc: [57, 59, 60, 62, 64, 65, 67, 69, 71, 72], m: ['4...3...2...1...', '2...3...4.......', '4...5...7...5...', '4...3...1.......'], b: [45, 41, 43, 40], w: 'triangle', st: .18, drums: 0 },
+  play: { sc: [57, 59, 60, 62, 64, 65, 67, 69, 71, 72], m: ['0.2.4.0.2.4.5.4.', '3.2.1.2.3...0...', '4.5.7.5.4.2.4.5.', '6.5.4.3.2.1.0...'], b: [45, 41, 43, 40], w: 'square', st: .14 },
+  late: { sc: [57, 59, 60, 62, 64, 65, 67, 69, 71, 72], m: ['0.0.4.0.5.0.4.2.', '0.0.4.0.6.5.4...', '7.6.5.4.5.4.3.2.', '3.4.5.6.7...4...'], b: [45, 45, 41, 40], w: 'square', st: .125 } };
+const motes = Array.from({ length: 26 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, s: 4 + Math.random() * 8, p: Math.random() * 7 }));
 function update(dt) {
-  clock += dt; if (msgT > 0) msgT -= dt; if (state !== 'play') return; t += dt;
+  clock += dt; PP.playSong(state === 'menu' ? SONGS.menu : lv >= 5 ? SONGS.late : SONGS.play); for (const m of motes) { m.y -= m.s * dt; m.x += Math.sin(clock + m.p) * 4 * dt; if (m.y < 0) { m.y = H; m.x = Math.random() * W; } } if (msgT > 0) msgT -= dt; if (state !== 'play') return; t += dt;
   const I = input(), p = pl;
   // horizontal
   const want = (I.r ? 1 : 0) - (I.l ? 1 : 0); if (want) p.face = want;
@@ -105,7 +109,9 @@ function bg() { g.fillStyle = '#1e1a2e'; g.fillRect(0, 0, W, H); const off = cam
   for (let y = 0; y < H; y += 8) for (let x = -((off) % 16) - 16; x < W; x += 16) PP.rect(x + ((y / 8) % 2) * 8, y, 15, 7, '#242038');
   for (let i = -1; i < 5; i++) { const wx = i * 110 - (off % 110) + 40; PP.rect(wx, 40, 22, 40, '#14101e'); g.fillStyle = '#14101e'; g.beginPath(); g.arc(wx + 11, 40, 11, Math.PI, 0); g.fill(); PP.rect(wx + 3, 42, 16, 36, '#2a3a6a'); g.fillStyle = '#2a3a6a'; g.beginPath(); g.arc(wx + 11, 42, 8, Math.PI, 0); g.fill(); PP.rect(wx + 10, 34, 2, 44, '#14101e'); PP.rect(wx + 3, 58, 16, 2, '#14101e'); g.fillStyle = '#e8e8c8'; g.beginPath(); g.arc(wx + 15, 47, 3, 0, 7); g.fill();
     PP.rect(wx + 50, 30, 14, 34, '#6a2a3a'); PP.rect(wx + 50, 30, 14, 3, '#ffd23f'); PP.rect(wx + 54, 40, 6, 8, '#ffd23f'); g.fillStyle = '#6a2a3a'; g.beginPath(); g.moveTo(wx + 50, 64); g.lineTo(wx + 57, 58); g.lineTo(wx + 64, 64); g.fill(); g.fillStyle = '#1e1a2e'; g.beginPath(); g.moveTo(wx + 50, 64); g.lineTo(wx + 57, 59); g.lineTo(wx + 64, 64); g.fill(); } }
-function pillarsZ() { const off = cam * .75; const cx = cam; for (let i = -1; i < 6; i++) { const px = Math.round(i * 70 - (off % 70)) + cx; PP.rect(px, 70, 12, 110, '#1a1628'); PP.rect(px + 2, 70, 8, 110, '#2a2540'); PP.rect(px + 2, 70, 2, 110, '#342e4e'); PP.rect(px - 2, 70, 16, 5, '#342e4e'); } }
+function pillarsZ() { const off = cam * .75; const cx = cam; for (let i = -1; i < 6; i++) { const px = Math.round(i * 70 - (off % 70)) + cx; PP.rect(px, 70, 12, 110, '#1a1628'); PP.rect(px + 2, 70, 8, 110, '#2a2540'); PP.rect(px + 2, 70, 2, 110, '#342e4e'); PP.rect(px - 2, 70, 16, 5, '#342e4e');
+    const tx = px + 6, ty = 98, fl = Math.sin(clock * 13 + i * 3) * .5 + Math.sin(clock * 7.3 + i) * .5, r = 22 + fl * 3; const gr = g.createRadialGradient(tx, ty - 4, 1, tx, ty - 4, r); gr.addColorStop(0, 'rgba(255,170,80,.26)'); gr.addColorStop(.5, 'rgba(255,140,60,.08)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(tx - r, ty - 4 - r, r * 2, r * 2);
+    PP.rect(tx - 2, ty, 4, 2, '#5a4a3a'); PP.rect(tx - 1, ty + 2, 2, 5, '#3a2e24'); PP.rect(tx - 2, ty - 4 - fl, 4, 4 + fl, '#ff8a2a'); PP.rect(tx - 1, ty - 6 - fl * 1.5, 2, 4, '#ffd23f'); PP.rect(tx - .5, ty - 3, 1, 2, '#fff8d0'); } }
 function tiles() { const c0 = Math.floor(cam / T), c1 = Math.min(cols - 1, c0 + 17);
   for (let r = 7; r < ROWS; r++) for (let c = c0; c <= c1; c++) { const tt = map[r][c], x = Math.round(c * T - cam), y = r * T + 0;
     if (tt === '#') { PP.rect(x, y, T, T, '#4a4260'); const top = r > 0 && map[r - 1][c] !== '#'; PP.rect(x, y + (r % 2 ? 4 : 0), T, 1, '#3a3450'); PP.rect(x + (r % 2 ? 2 : 7), y, 1, T, '#3a3450'); if (top) { PP.rect(x, y, T, 2, '#7a7098'); PP.rect(x, y + 2, T, 1, '#5a5278'); if ((c * 7) % 5 === 0) PP.rect(x + 3, y - 1, 3, 1, '#4a8a4a'); } }
@@ -130,8 +136,9 @@ function foe(f) { const x = Math.round(f.x - cam), y = Math.round(f.y), wh = f.h
   else if (f.k === 'b') { const fl = Math.floor(clock * 10) % 2; PP.rect(x + 3, y + 1, 4, 4, wh ? '#fff' : '#6a4a8a'); PP.rect(x + (fl ? 0 : -1), y + (fl ? 0 : 3), 3, 2, '#4a2a6a'); PP.rect(x + (fl ? 7 : 8), y + (fl ? 0 : 3), 3, 2, '#4a2a6a'); PP.rect(x + 4, y + 2, 1, 1, '#ff5a5a'); PP.rect(x + 6, y + 2, 1, 1, '#ff5a5a'); }
   else if (f.k === 'a') { const c = wh ? '#fff' : '#e8e0d0'; PP.rect(x + 1, y, 6, 5, c); PP.rect(x + 2, y + 2, 1, 1, K); PP.rect(x + 5, y + 2, 1, 1, K); PP.rect(x + 3, y + 5, 2, 5, c); PP.rect(x + 1, y + 6, 6, 1, c); PP.rect(x + 2, y + 10, 1, 2, c); PP.rect(x + 5, y + 10, 1, 2, c); g.strokeStyle = '#8a5a32'; g.beginPath(); g.arc(x + 4 + f.face * 3, y + 6, 4, f.face > 0 ? -1.3 : 1.8, f.face > 0 ? 1.3 : 4.4); g.stroke(); }
   else { const c = wh ? '#fff' : '#8a8aa0'; PP.rect(x, y, 10, 13, K); PP.rect(x + 1, y + 1, 8, 5, c); PP.rect(x + 2, y + 3, 6, 1, K); PP.rect(x + 1, y + 6, 8, 5, '#6a2a3a'); PP.rect(x + 1, y + 11, 3, 2, c); PP.rect(x + 6, y + 11, 3, 2, c); PP.rect(x + (f.vx > 0 ? 9 : -3), y + 3, 4, 8, '#5a5a78'); PP.rect(x + 4, y - 2, 2, 2, '#e83a3a'); } }
+let VIG = null;
 function render() {
-  bg(); if (state === 'menu') return menu();
+  bg(); for (const m of motes) { g.globalAlpha = .25 + Math.sin(clock * 2 + m.p) * .15; PP.rect(m.x, m.y, 1, 1, '#e8d8ff'); } g.globalAlpha = 1; if (state === 'menu') return menu();
   g.save(); g.translate(0, 14 - CAMY * Z); g.scale(Z, Z);
   g.save(); g.translate(-cam, 0); pillarsZ(); g.restore();
   tiles();
@@ -141,6 +148,7 @@ function render() {
   arrows.forEach(a => { g.strokeStyle = '#e8e0d0'; g.beginPath(); g.moveTo(a.x - cam, a.y); g.lineTo(a.x - cam - a.vx * .05, a.y - a.vy * .05); g.stroke(); });
   g.save(); g.translate(-cam, 0); PP.drawParts(); g.restore();
   g.restore();
+  if (!VIG) { VIG = document.createElement('canvas'); VIG.width = W; VIG.height = H; const v = VIG.getContext('2d'), gr = v.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, W * .62); gr.addColorStop(0, 'rgba(8,4,16,0)'); gr.addColorStop(1, 'rgba(8,4,16,.55)'); v.fillStyle = gr; v.fillRect(0, 0, W, H); } g.drawImage(VIG, 0, 0);
   PP.rect(0, 0, W, 14, 'rgba(14,10,22,.85)');
   for (let i = 0; i < pl.max; i++) PP.text('♥', 4 + i * 8, 4, { c: i < pl.hp ? '#ff5a6a' : '#4a4060' });
   PP.text(LEVELS[lv].n, W / 2, 4, { a: 'c', c: '#c8b8f0' }); PP.rect(W - 44, 4, 5, 7, '#ffd23f'); PP.rect(W - 43, 5, 2, 5, '#fff3a0'); PP.text(got + '/' + coinTot, W - 36, 4, { c: '#ffd23f' }); if (keyHave) { PP.rect(W - 58, 5, 4, 4, '#ffd23f'); PP.rect(W - 54, 6, 4, 2, '#ffd23f'); }

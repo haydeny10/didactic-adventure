@@ -159,11 +159,19 @@ const PP = (() => {
   let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
   /* ---------- loop ---------- */
   P.time = 0;
+  /* ---------- music: P.playSong({sc:[midi scale], m:['16-step bars, digits index sc, . rest'], b:[bass root per bar], w, st, tr, v, drums}) ---------- */
+  let song = null, mT = 0, mS = 0; const NF = n => 440 * Math.pow(2, (n - 69) / 12);
+  P.playSong = (s) => { if (s !== song) { song = s; mT = 0; mS = 0; } };
+  const musTick = (dt) => { if (!song) return; const s = song, st = s.st || .13, v = s.v || 1, tr = s.tr || 0; mT += dt; while (mT >= st) { mT -= st; const k = mS % 16, bar = Math.floor(mS / 16) % s.m.length, ch = s.m[bar][k];
+      if (ch && ch !== '.') { const f = NF(s.sc[parseInt(ch, 36)] + tr); P.tone({ f, d: st * .85, w: s.w || 'square', v: .035 * v }); if ((s.w || '') === 'triangle') P.tone({ f: f * 2, d: st * .6, w: 'sine', v: .014 * v, at: st * 2 }); }
+      if (k % 4 === 0 || k % 8 === 6) P.tone({ f: NF(s.b[bar % s.b.length] + tr + (k % 8 === 6 ? 7 : 0)), d: st * 1.6, w: 'triangle', v: .085 * v });
+      if (s.drums !== 0) { if (k % 8 === 0) P.tone({ f: 90, e: 40, d: .09, w: 'sine', v: .11 * v }); if (k % 4 === 2) P.tone({ n: 1, f: 6000, d: .03, v: .022 * v }); }
+      mS++; } };
   P.loop = (update, draw) => {
     let last = performance.now();
     const f = (now) => {
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
-      updV(); update(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
+      updV(); update(dt); musTick(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(Math.round((Math.random() - .5) * shk), Math.round((Math.random() - .5) * shk));
       draw(); g.restore();
       for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;

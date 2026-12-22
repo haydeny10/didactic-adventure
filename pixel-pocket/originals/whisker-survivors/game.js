@@ -101,7 +101,8 @@ function levelUp() {
 }
 function choose(c) { if (c.kind === 'w') P.w[c.k] = (P.w[c.k] || 0) + 1; else { P.p[c.k] = (P.p[c.k] || 0) + 1; if (c.k === 'hp') { P.max += 25; P.hp = Math.min(P.max, P.hp + 40); } } state = 'play'; PP.sfx('coin'); }
 function over(win) { state = 'over'; endWin = win; if (t > best.time) best.time = t; if (kills > best.kills) best.kills = kills; if (win) best.wins++; PP.save('whisker-survivors', best); PP.sfx(win ? 'win' : 'lose'); }
-function update(dt) {
+const MUS_P = { sc: [60,62,64,65,67,69,71,72,74,76], m: ['0.4.7.4.5.4.2.0.','1.3.5.3.4...2...','0.4.7.9.8.7.5.4.','3.2.1.2.0.......'], b: [48,45,41,43], st: .12 }, MUS_C = { sc: [60,62,64,65,67,69,71,72,74,76], m: ['0.4.7.4.5.4.2.0.','1.3.5.3.4...2...','0.4.7.9.8.7.5.4.','3.2.1.2.0.......'], b: [48,45,41,43], st: .12 , st: .19, w: 'triangle', drums: 0, v: .8 };
+function update(dt) { PP.playSong((state === 'play' || state === 'level') ? MUS_P : MUS_C);
   if (state === 'title') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); return; }
   if (state === 'over') { if (PP.ptr.hit || PP.hit('Space', 'Enter')) reset(); return; }
   if (state === 'level') { for (let i = 0; i < choices.length; i++) if (PP.tapped(W / 2 - 117 + i * 79, 40, 75, 88) || PP.hit('Digit' + (i + 1))) choose(choices[i]); return; }
