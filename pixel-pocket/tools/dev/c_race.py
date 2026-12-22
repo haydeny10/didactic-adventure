@@ -14,7 +14,7 @@ for s,(t,glow) in C.items():
     if sys.argv[1:] and s not in sys.argv[1:]: continue
     im=Image.open(B+s+'-0.png').convert('RGBA'); w,h=im.size
     if w/h>4/3:
-        nw=int(h*4/3); ox=(w-nw) if s in ('star-hop',) else (w-nw)//2; im=im.crop((ox,0,ox+nw,h))
+        nw=int(h*4/3); ox=(w-nw) if s in ('star-hop',) else 0 if s in ('broom-post','treetop-zipline') else (w-nw)//2; im=im.crop((ox,0,ox+nw,h))
     else:
         # tall: blurred background + centered
         bg=im.resize((W,H)).filter(ImageFilter.GaussianBlur(24)); bg=ImageEnhance.Brightness(bg).enhance(.55)

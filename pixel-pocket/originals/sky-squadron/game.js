@@ -1,7 +1,6 @@
 /* Sky Squadron - an original Pixel Pocket game */
 const W = 320, H = 180;
-PP.screen(W, H, '#7ac8f0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#7ac8f0'), K = '#1a1a2a';
 let S = PP.load('sky-squadron', { best: 0, stage: 1 });
 const save = () => PP.save('sky-squadron', S);
 const ST = [
@@ -86,72 +85,62 @@ function update(dt) { PP.playSong(MUS_G);
   for (const f of foes) if (f.flash) f.flash -= dt; if (boss && boss.flash) boss.flash -= dt;
 }
 // ---------- drawing ----------
-function skyDraw() {
-  const s = ST[si || 0]; for (let i = 0; i < 3; i++) PP.rect(0, i * 60, W, 60, s.sky[i]);
-  if (s.stars) for (let i = 0; i < 40; i++) PP.rect((i * 71 - clock * 3) % W + (i * 71 - clock * 3 < 0 ? W : 0), (i * 37) % 100, 1, 1, '#fff');
-  if (!s.stars && !s.rain) { PP.rect(260, 26, 16, 16, '#fff2a0'); PP.rect(258, 28, 20, 12, '#fff2a0'); }
-  for (const c of clouds) if (c.s < .7) cloud(c, s);
-  for (const h of hills) { PP.rect(h.x, H - h.h, 36, h.h, s.hill); PP.rect(h.x + 6, H - h.h - 6, 22, 6, s.hill); }
-}
-function cloud(c, s) { const col = s.rain ? '#8a96a4' : s.stars ? '#3a4a6a' : '#fff'; PP.rect(c.x, c.y, c.w, 7, col); PP.rect(c.x + 5, c.y - 4, c.w * .5, 5, col); PP.rect(c.x + c.w * .4, c.y - 2, c.w * .4, 3, col); }
-function plane(x, y, roll, inv) {
-  if (inv > 0 && Math.floor(inv * 12) % 2) return; x = Math.round(x); y = Math.round(y); const r = Math.round(roll * 2);
-  PP.rect(x - 10, y - 2, 18, 6, '#e83a3a'); PP.rect(x + 8, y - 1, 3, 4, '#5a5a62'); PP.rect(x + 11, y - 5 + (Math.floor(clock * 30) % 2) * 6, 1, 4, '#ddd');
-  PP.rect(x - 6, y - 6 + r, 10, 2, '#c82a2a'); PP.rect(x - 6, y + 4 - r, 10, 2, '#c82a2a'); PP.rect(x - 4, y - 4, 1, 8, '#7a4a2a'); PP.rect(x + 2, y - 4, 1, 8, '#7a4a2a');
-  PP.rect(x - 12, y - 5, 3, 5, '#e83a3a'); PP.rect(x - 2, y - 4, 4, 2, '#5a3a22'); PP.rect(x - 1, y - 5, 2, 1, '#f0c8a0'); PP.rect(x - 9, y, 12, 1, '#fff');
-}
-function foeDraw(f) {
-  const x = Math.round(f.x), y = Math.round(f.y), fl = f.flash > 0;
-  if (f.k === 'gyro') { PP.rect(x - 5, y - 3, 10, 7, fl ? '#fff' : '#8a6a4a'); PP.rect(x - 7, y - 1, 3, 3, '#5a5a62'); PP.rect(x - 8 + (Math.floor(clock * 20) % 2) * 2, y - 6, 14, 1, '#ccc'); PP.rect(x, y - 5, 1, 2, '#5a5a62'); PP.rect(x - 3, y - 1, 2, 2, '#ffe066'); }
-  else if (f.k === 'balloon') { PP.rect(x - 7, y - 12, 14, 14, fl ? '#fff' : '#a85ac8'); PP.rect(x - 5, y - 14, 10, 2, '#a85ac8'); PP.rect(x - 4, y - 10, 3, 6, '#c88ae8'); PP.rect(x - 4, y + 2, 1, 5, '#5a3a22'); PP.rect(x + 3, y + 2, 1, 5, '#5a3a22'); PP.rect(x - 4, y + 7, 8, 4, '#8a6a4a'); }
-  else if (f.k === 'bird') { const w = Math.floor(clock * 10) % 2; PP.rect(x - 4, y - 2, 9, 5, fl ? '#fff' : '#b8a070'); PP.rect(x - 7, y - 1, 3, 2, '#e0a030'); PP.rect(x - 3, y - 1, 1, 1, '#e83a3a'); PP.rect(x - 1, y - 5 + w * 3, 6, 3, '#8a7a5a'); PP.rect(x + 4, y - 1, 3, 2, '#8a7a5a'); }
-  else if (f.k === 'gunship') { PP.rect(x - 16, y - 7, 32, 12, fl ? '#fff' : '#5a6a7a'); PP.rect(x - 12, y - 10, 22, 4, '#7a8a9a'); PP.rect(x - 20, y - 2, 5, 3, '#2a2a32'); PP.rect(x + 14, y - 12, 2, 6, '#3a3a42'); PP.rect(x + 10 + (Math.floor(clock * 20) % 2) * 2, y - 13, 12, 1, '#ccc'); PP.rect(x - 8, y - 4, 4, 3, '#ffe066'); PP.rect(x, y - 4, 4, 3, '#ffe066');
-    PP.rect(x - 10, y + 7, 20, 2, '#3a3a42'); PP.rect(x - 10, y + 7, 20 * f.hp / (8 + si * 2), 2, '#ff6a4a'); }
-}
-function bossDraw(b) {
-  const x = Math.round(b.x), y = Math.round(b.y), fl = b.flash > 0;
-  PP.rect(x - 34, y - 14, 68, 24, fl ? '#fff' : '#7a5a8a'); PP.rect(x - 38, y - 8, 4, 12, '#7a5a8a'); PP.rect(x + 34, y - 10, 6, 16, '#6a4a7a'); PP.rect(x + 38, y - 16, 6, 28, '#5a3a6a');
-  PP.rect(x - 30, y - 12, 60, 3, '#9a7aaa'); for (let i = 0; i < 6; i++) PP.rect(x - 28 + i * 10, y - 14, 1, 24, '#6a4a7a');
-  PP.rect(x - 16, y + 10, 32, 8, '#5a3a22'); PP.rect(x - 14, y + 12, 4, 3, '#ffe066'); PP.rect(x - 6, y + 12, 4, 3, '#ffe066'); PP.rect(x + 2, y + 12, 4, 3, '#ffe066');
-  PP.rect(x - 22, y + 4, 6, 4, '#2a2a32'); PP.rect(x + 42, y - 4 + (Math.floor(clock * 20) % 2) * 3, 2, 8, '#ccc');
-}
+const { R, el, oe, tri, line, art } = EDU;
+const SK = [['#3a94e8', '#c8f0ff'], ['#d8587a', '#ffd89a'], ['#e89a5a', '#fff0c4'], ['#38465e', '#8a9cb4'], ['#0e1438', '#3c4a88']], HL = [['#88ccc0', '#5cb46a'], ['#b8688a', '#7a4468'], ['#d88a54', '#a85834'], ['#54687c', '#34485a'], ['#28346c', '#1a2450']];
+function skyDraw() { const n = si || 0, s = ST[n]; ART.bg('sqsky' + n, c => { ART.sky(c, 0, 0, W, H, SK[n][0], SK[n][1], 14); if (n === 3) return; const [x, y, r, a] = [[270, 40, 13, '#fff2a8'], [238, 118, 24, '#ffe88a'], [262, 40, 14, '#fffbe0'], 0, [266, 40, 14, '#f4f0ff']][n]; el(c, x, y, r + 7, r + 7, ART.mix(SK[n][n === 1 ? 1 : 0], a, .35)); el(c, x, y, r, r, a); if (n === 4) { el(c, x - 4, y - 3, 3, 3, '#c8c4e8'); el(c, x + 5, y + 4, 4, 3, '#c8c4e8'); } else el(c, x - 2, y - 2, r - 4, r - 4, '#ffffff'); });
+  if (s.stars) for (let i = 0; i < 50; i++) { const x = ((i * 71 - clock * 3) % W + W) % W, z = i % 6 ? .8 : 1.5; g.globalAlpha = .5 + .5 * Math.sin(clock * 2 + i); PP.rect(x, 14 + (i * 37) % 110, z, z, '#fff'); g.globalAlpha = 1; } if (s.rain && clock % 7 < .16) PP.rect(0, 0, W, H, 'rgba(230,240,255,.45)');
+  for (const c of clouds) if (c.s < .7) cloud(c, s); const o = n === 2 ? { y: 90, peaks: 5, amp: 6 } : n === 1 ? { y: 90, peaks: 3 } : { y: 100, trees: n === 3 || n === 4 ? 'fir' : 'round', size: 6 }; ART.roll(ART.hills('sqa' + n, HL[n][0], o), clock * 12, H - 92); ART.roll(ART.hills('sqb' + n, HL[n][1], n === 4 ? { town: 16, y: 200, min: 14, max: 34, lights: .5 } : { y: 158, amp: 9, trees: n === 2 ? 0 : n === 0 ? 'round' : 'fir', size: 8, n: 22 }), clock * 30, H - 96); }
+function cloud(c, s) { const k = c.w / 50 * 1.1, a = s.rain ? ART.tinted('cloud', '#4a586e', .6) : s.stars ? ART.tinted('cloud', '#2a3670', .75) : s === ST[1] ? ART.tinted('cloud', '#ff9a8a', .4) : ART.deco('cloud'); ART.put(a, c.x + c.w / 2, c.y, k, { a: c.s >= .7 ? .7 : .9 }); }
+/* aircraft at double size; propellers are drawn live */
+const prop = (x, y, h) => { g.globalAlpha = .4; el(g, x, y, 1.1, h, '#ffffff'); g.globalAlpha = 1; const q = Math.abs(Math.sin(clock * 47)) * h; PP.rect(x - .6, y - q, 1.3, q * 2, '#5a4a5a'); };
+const rotor = (x, y, w) => { const q = Math.abs(Math.cos(clock * 40)) * w; g.globalAlpha = .35; el(g, x, y, w, 1.1, '#ffffff'); g.globalAlpha = 1; PP.rect(x - q, y - .6, q * 2, 1.2, '#4a5068'); };
+const heroA = r => art('sqh' + r, 60, 52, c => { const W2 = (y, d) => { R(c, 14, y - 1, 28, 8, K); R(c, 16, y + 1, 24, 4, d ? '#c82a34' : '#f0483e'); R(c, 16, y + 1, 24, 1, d ? '#f0483e' : '#ffa090'); }; W2(34 - r * 2, 1); [20, 34].forEach(x => line(c, x, 12 + r, x + 1, 36 - r, K, 2)); tri(c, [[2, 6], [12, 6], [16, 24], [4, 24]], K); tri(c, [[4, 8], [10, 8], [14, 22], [6, 22]], '#f0483e'); R(c, 5, 12, 6, 4, '#ffffff'); tri(c, [[3, 20], [48, 14], [54, 20], [54, 30], [46, 34], [10, 27]], K); tri(c, [[5, 21], [47, 16], [51, 20], [51, 29], [45, 32], [11, 25]], '#e83a38'); tri(c, [[5, 21], [47, 16], [50, 19], [8, 23]], '#ff8a78'); tri(c, [[9, 24], [50, 23], [50, 27], [12, 26]], '#ffffff'); R(c, 46, 17, 8, 16, K); R(c, 48, 18, 5, 14, '#a4b0d0'); R(c, 48, 18, 5, 4, '#e8f0ff'); oe(c, 27, 14, 5, 5, '#f8d0a8'); R(c, 21, 8, 12, 4, '#7a4a2c'); R(c, 28, 12, 6, 4, K); R(c, 29, 13, 4, 2, '#8ae0ff'); line(c, 22, 18, 12, 16 + r, '#ffd23f', 3); W2(6 + r * 2, 0); oe(c, 28, 40 + r * .4, 3, 3, '#4a5068'); });
+function plane(x, y, roll, inv) { if (inv > 0 && Math.floor(inv * 12) % 2) return; const r = Math.round(roll * 2); ART.put(heroA(r), x - 1, y, .5, { rot: roll * .16 }); prop(x + 13, y + roll, 8); if (Math.random() < .3) PP.parts.push({ x: x - 13, y: y + 1, vx: -50, vy: PP.rnd(-6, 6), t: .4, c: '#ffffffa0', g: 0, sz: 1.5 }); }
+function foeDraw(f) { const x = f.x, y = f.y, fl = f.flash > 0;
+  if (f.k === 'gyro') { ART.put(art('sqgy', 48, 36, c => { line(c, 30, 20, 45, 13, K, 6); line(c, 30, 20, 44, 13, '#8a6a3a', 3); tri(c, [[40, 4], [47, 4], [47, 22], [41, 20]], K); tri(c, [[42, 7], [45, 7], [45, 19], [43, 18]], '#ffc22b'); R(c, 20, 2, 3, 10, K); oe(c, 20, 19, 13, 9, '#c8924a'); el(c, 18, 15, 8, 3, '#ffd090'); el(c, 21, 25, 9, 2, '#8a5a2a'); oe(c, 13, 16, 5, 5, '#8ae0ff'); el(c, 12, 14, 2, 2, '#ffffff'); R(c, 14, 15, 2, 3, K); R(c, 6, 21, 7, 4, K); [14, 27].forEach(q => { R(c, q, 27, 2, 4, K); oe(c, q, 32, 2, 2, '#5a6078'); }); }), x + 2, y, .5, { flash: fl, rot: Math.sin((f.t || 0) * 3) * .12 }); rotor(x + .5, y - 8.5, 12); }
+  else if (f.k === 'balloon') { ART.put(art('sqbl', 44, 72, c => { oe(c, 22, 21, 19, 19, '#a85ae0'); [[22, 6], [10, 14], [34, 14]].forEach(() => 0); el(c, 22, 21, 8, 19, '#c88af8'); el(c, 14, 12, 5, 6, '#f0d0ff'); [8, 30].forEach(q => el(c, q + 3, 20, 3, 4, '#fff')); el(c, 12, 21, 1, 2, K); el(c, 34, 21, 1, 2, K); line(c, 6, 13, 15, 17, K, 3); line(c, 38, 13, 29, 17, K, 3); tri(c, [[14, 30], [30, 30], [26, 34], [18, 34]], K); tri(c, [[16, 38], [28, 38], [25, 43], [19, 43]], K); [14, 30].forEach(q => line(c, q, 38, q + (q < 20 ? 1 : -1), 54, K)); R(c, 12, 53, 20, 14, K); R(c, 14, 56, 16, 9, '#c8844a'); R(c, 14, 54, 16, 3, '#f0b070'); oe(c, 22, 69, 3, 2, '#3a3a5a'); }), x, y + 1, .5, { flash: fl, rot: Math.sin(clock * 2 + x * .02) * .06 }); }
+  else if (f.k === 'bird') ART.put(ART.fowl(3, ART.flap(clock * 9 + (f.t || 0))), x, y, .52, { flash: fl });
+  else if (f.k === 'gunship') { ART.put(art('sqgs', 92, 56, c => { R(c, 62, 2, 5, 14, K); line(c, 60, 26, 86, 18, K, 9); line(c, 60, 26, 86, 18, '#6a7ca0', 5); tri(c, [[78, 4], [90, 4], [90, 26], [80, 24]], K); tri(c, [[80, 6], [88, 6], [88, 23], [82, 22]], '#e8503a'); tri(c, [[6, 26], [20, 12], [62, 10], [74, 24], [66, 42], [18, 42]], K); tri(c, [[9, 26], [21, 14], [61, 12], [71, 24], [64, 39], [19, 39]], '#6a7ca0'); tri(c, [[21, 14], [61, 12], [66, 18], [15, 20]], '#a8bcdc'); tri(c, [[14, 33], [68, 32], [64, 39], [19, 39]], '#465478'); tri(c, [[10, 25], [21, 15], [32, 15], [30, 27]], K); tri(c, [[12, 25], [22, 17], [30, 17], [28, 25]], '#ffd86a'); tri(c, [[12, 25], [22, 17], [24, 17], [16, 25]], '#fff8d0'); [40, 52].forEach(q => { oe(c, q, 22, 4, 4, '#ffd86a'); el(c, q - 1, 21, 1, 1, '#ffffff'); }); R(c, 0, 29, 18, 7, K); R(c, 1, 30, 16, 3, '#8a94b4'); [30, 54].forEach(q => { R(c, q, 41, 3, 7, K); }); R(c, 18, 47, 48, 5, K); R(c, 20, 48, 44, 2, '#8a94b4'); }), x + 3, y - 1, .5, { flash: fl, rot: Math.sin((f.t || 0) * 2) * .04 }); rotor(x + 12, y - 14.5, 20); rotor(x + 24, y - 12, 5); ART.bar(x - 12, y + 14, 24, 4, f.hp / (8 + si * 2), '#ff6a4a'); } }
+const shipA = art('sqboss', 188, 108, c => { /* fins */ [[150, 4, 184, 4, 178, 34, 146, 32], [150, 78, 184, 80, 178, 50, 146, 52]].forEach(p => { tri(c, [[p[0], p[1]], [p[2], p[3]], [p[4], p[5]], [p[6], p[7]]], K); }); tri(c, [[153, 7], [180, 7], [175, 32], [149, 30]], '#e8503a'); tri(c, [[153, 7], [180, 7], [179, 12], [152, 12]], '#ffa088'); tri(c, [[153, 75], [180, 77], [175, 52], [149, 54]], '#a82a3a');
+  /* hull */ el(c, 86, 40, 82, 34, K); for (let y = -31; y <= 31; y++) { const w = 79 * Math.sqrt(1 - (y / 32.5) ** 2), f = y < -20 ? '#d0a8f0' : y < -8 ? '#a878d8' : y < 12 ? '#8456b8' : '#5c3a90'; R(c, 86 - w, 40 + y, w * 2, 1, f); } for (let k = -3; k <= 3; k++) for (let y = -31; y <= 31; y++) { const q = Math.sqrt(1 - (y / 32.5) ** 2); R(c, 86 + k * 24 * q, 40 + y, 2, 1, '#4a2c78'); } R(c, 10, 38, 152, 3, '#ffc22b'); R(c, 10, 41, 152, 1, '#a8741a'); el(c, 52, 20, 20, 3, '#f0dcff');
+  /* angry face */ [30, 58].forEach((x, i) => { oe(c, x, 34, 8, 7, '#fff4c0'); el(c, x - 3, 35, 3, 4, '#e8303a'); R(c, x - 4, 34, 2, 3, K); line(c, x - 9, i ? 28 : 22, x + 9, i ? 22 : 28, K, 5); }); R(c, 24, 50, 42, 10, K); for (let k = 0; k < 6; k++) tri(c, [[26 + k * 7, 51], [32 + k * 7, 51], [29 + k * 7, 58]], '#ffffff');
+  /* gondola */ [62, 112].forEach(x => R(c, x, 70, 3, 14, K)); R(c, 48, 80, 82, 24, K); R(c, 50, 82, 78, 20, '#a8683a'); R(c, 50, 82, 78, 4, '#e0a060'); R(c, 50, 97, 78, 5, '#74421f'); for (let k = 0; k < 5; k++) { oe(c, 62 + k * 14, 91, 4, 4, '#ffe48a'); } R(c, 34, 88, 18, 9, K); R(c, 35, 90, 16, 4, '#8a94b4'); });
+function bossDraw(b) { ART.put(shipA, b.x + 3, b.y + 5, .5, { flash: b.flash > 0, rot: Math.sin(clock * 1.2) * .02 }); prop(b.x + 48, b.y - 2, 9); if (b.hp < b.max * .4 && Math.random() < .5) PP.parts.push({ x: b.x + PP.rnd(-20, 30), y: b.y - 10, vx: 20, vy: -20, t: .8, c: PP.pick(['#5a5468', '#8a849a', '#ff8a3a']), g: -10, sz: 2 }); }
 function render() { PP.pad(state === 'play' && !ended && { move: 'FLY' });
-  if (state !== 'play') return menu();
+  ART.pace(); if (state !== 'play') return menu();
   skyDraw();
-  for (const u of pups) { const c = u.k === 'gun' ? '#ffd23f' : u.k === 'shield' ? '#8ad8ff' : '#ff8ac8'; PP.rect(u.x - 5, u.y - 5, 10, 10, '#1a1a2a'); PP.rect(u.x - 4, u.y - 4, 8, 8, c); PP.text(u.k === 'gun' ? 'P' : u.k === 'shield' ? 'S' : '★', u.x, u.y - 3, { a: 'c', c: '#1a1a2a' }); }
+  for (const u of pups) { const c = u.k === 'gun' ? '#ffb02a' : u.k === 'shield' ? '#4ab0ff' : '#ff6ab0', y = u.y - 2; ART.glow(u.x, y, 15, c, .5); ART.put(art('sqcr' + u.k, 28, 28, q => { R(q, 0, 2, 28, 24, K); R(q, 2, 0, 24, 28, K); R(q, 2, 2, 24, 24, c); R(q, 2, 2, 24, 4, ART.mix(c, '#ffffff', .6)); R(q, 2, 21, 24, 5, ART.mix(c, '#1a1a4a', .35)); if (u.k === 'gun') [7, 13, 19].forEach(x => { tri(q, [[x, 9], [x + 2, 5], [x + 4, 9], [x + 4, 20], [x, 20]], '#ffffff'); R(q, x, 17, 5, 3, '#c8642a'); }); else if (u.k === 'shield') { tri(q, [[14, 5], [22, 8], [21, 16], [14, 23], [7, 16], [6, 8]], '#ffffff'); tri(q, [[14, 8], [19, 10], [18, 15], [14, 20]], '#8ad0ff'); } else tri(q, [...Array(10)].map((_, i) => { const a = -1.571 + i * .6283, d = i % 2 ? 4 : 9; return [14 + Math.cos(a) * d, 14 + Math.sin(a) * d]; }), '#ffffff'); }), u.x, y, .5, { rot: Math.sin(clock * 3) * .12 }); }
   for (const f of foes) foeDraw(f);
   if (boss) bossDraw(boss);
-  for (const b of shots) { PP.rect(b.x - 2, b.y, 5, 1, '#ffe066'); PP.rect(b.x, b.y - 1, 1, 3, '#fff8c0'); }
-  for (const e of eshots) { PP.rect(e.x - 2, e.y - 2, 4, 4, e.bomb ? '#3a3a42' : '#ff5a8a'); PP.rect(e.x - 1, e.y - 1, 2, 2, '#fff'); }
+  for (const b of shots) { PP.rect(b.x - 7, b.y - .7, 8, 1.6, 'rgba(255,150,40,.7)'); PP.rect(b.x - 3, b.y - 1, 7, 2.2, '#ffd23f'); PP.rect(b.x, b.y - .5, 4, 1.1, '#ffffff'); }
+  for (const e of eshots) { if (e.bomb) { el(g, e.x, e.y, 3.4, 3.4, '#ffd0a0'); el(g, e.x, e.y, 2.7, 2.7, K); el(g, e.x - .8, e.y - .9, .8, .8, '#a8a8d0'); if (Math.floor(clock * 12) % 2) el(g, e.x, e.y - 3.6, 1.1, 1.1, '#ff8a2a'); } else { ART.glow(e.x, e.y, 8, '#ff4a8a', .7); const z = 2.5 + Math.sin(clock * 16) * .4; el(g, e.x, e.y, z, z, '#ff4a7a'); el(g, e.x, e.y, 1.2, 1.2, '#fff'); } }
   plane(P.x, P.y, P.roll, ended === 'lose' ? 0 : P.inv);
-  if (P.shield > 0) { g.strokeStyle = 'rgba(138,216,255,' + (.5 + Math.sin(clock * 10) * .2) + ')'; g.beginPath(); g.arc(P.x, P.y, 14, 0, 6.29); g.stroke(); }
+  if (P.shield > 0) { const q = .75 + Math.sin(clock * 10) * .2; g.globalAlpha = P.shield < 2 && Math.floor(clock * 8) % 2 ? .3 : q; g.fillStyle = 'rgba(90,190,255,.2)'; g.beginPath(); g.arc(P.x, P.y, 18, 0, 6.29); g.fill(); g.lineWidth = 2; g.strokeStyle = '#6ad0ff'; g.stroke(); g.lineWidth = .8; g.strokeStyle = '#fff'; g.beginPath(); g.arc(P.x, P.y, 16, 3.4, 4.6); g.stroke(); g.globalAlpha = 1; g.lineWidth = 1; }
   for (const c of clouds) if (c.s >= .7) cloud(c, ST[si]);
   if (ST[si].rain) { g.fillStyle = 'rgba(200,220,255,.45)'; for (let i = 0; i < 50; i++) g.fillRect((i * 53 - clock * 200) % W + W * (((i * 53 - clock * 200) % W) < 0), (i * 31 + clock * 260) % H, 1, 5); }
   PP.drawParts();
-  PP.rect(0, 0, W, 12, 'rgba(10,20,40,.8)');
+  ART.hud(12);
   PP.text('STAGE ' + (si + 1), 3, 3, { c: '#ffe066' }); PP.text('SCORE ' + score, 70, 3, { c: '#fff' });
-  let hs = ''; for (let i = 0; i < 3; i++) hs += i < lives ? '♥' : '-'; PP.text(hs, 170, 3, { c: '#ff6a8a' });
-  if (boss) { PP.rect(200, 3, 92, 6, '#3a2a3a'); PP.rect(201, 4, 90 * boss.hp / boss.max, 4, '#e83a6a'); } else { PP.rect(200, 4, 92, 4, '#2a3a4a'); PP.rect(200, 4, 92 * Math.min(1, t / 50), 4, '#5ad07a'); }
+  for (let i = 0; i < 3; i++) ART.heart(168 + i * 10, 6.2, i < lives, .42);
+  if (boss) { ART.bar(200, 3, 92, 6, boss.hp / boss.max, '#f0407a'); } else { ART.bar(200, 3, 92, 6, t / 50, '#5ad07a'); }
   if (PP.button('II', W - 20, 0, 20, 12, { fill: '#2a4a6a' })) { state = 'menu'; return; }
   if (msgT > 0) PP.text(boss ? 'BOSS AIRSHIP!' : ST[si].n, 160, 60, { a: 'c', s: 2, c: '#fff', sh: K });
   if (msgT > 0 && !boss && si === 0) PP.text('DRAG OR USE ARROWS TO FLY. YOU FIRE BY ITSELF', 160, 82, { a: 'c', c: '#fff', sh: K });
   if (ended && endT > 1) {
-    PP.box(70, 40, 180, 96, 'rgba(10,20,40,.95)', ended === 'win' ? '#7ad05a' : '#ff6a6a');
-    PP.text(ended === 'win' ? 'STAGE CLEAR!' : 'SHOT DOWN', 160, 50, { a: 'c', s: 2, c: '#fff', sh: K });
-    PP.text('SCORE ' + score, 160, 72, { a: 'c', c: '#ffe066' }); PP.text('BEST ' + S.best, 160, 84, { a: 'c', c: '#c8e8ff' });
-    if (ended === 'win') { if (si < ST.length - 1) { if (PP.button('NEXT STAGE', 90, 104, 140, 20, { fill: '#3a9a4a' })) { si++; lives = Math.min(3, lives + 1); startStage(); } } else { PP.text('YOU SAVED THE SKIES!', 160, 96, { a: 'c', c: '#7ad05a' }); if (PP.button('MENU', 120, 108, 80, 18, { fill: '#4a5a7a' })) state = 'menu'; } }
-    else { if (PP.button('TRY STAGE AGAIN', 80, 104, 160, 20, { fill: '#3a9a4a' })) { lives = 3; score = 0; startStage(); } }
+    PP.rect(0, 0, W, H, 'rgba(16,20,60,.45)'); ART.panel(70, 38, 180, 98); PP.rect(72, 40, 176, 24, ended === 'win' ? '#8ae06a' : '#ffb0a0');
+    PP.text(ended === 'win' ? 'STAGE CLEAR!' : 'SHOT DOWN', 160, 45, { a: 'c', s: 2, c: K });
+    PP.text('SCORE ' + score, 160, 72, { a: 'c', c: K }); PP.text('BEST ' + S.best, 160, 84, { a: 'c', c: '#a86a00' });
+    if (ended === 'win') { if (si < ST.length - 1) { if (PP.button('NEXT STAGE', 90, 104, 140, 20, { fill: '#8ae06a' })) { si++; lives = Math.min(3, lives + 1); startStage(); } } else { PP.text('YOU SAVED THE SKIES!', 160, 96, { a: 'c', c: '#1f8a42' }); if (PP.button('MENU', 120, 108, 80, 18, { fill: '#8ad4ff' })) state = 'menu'; } }
+    else { if (PP.button('TRY STAGE AGAIN', 80, 104, 160, 20, { fill: '#8ae06a' })) { lives = 3; score = 0; startStage(); } }
   }
 }
 function menu() {
   si = si || 0; skyDraw(); for (const c of clouds) cloud(c, ST[si]);
   plane(90 + Math.sin(clock) * 20, 100 + Math.sin(clock * 1.3) * 14, Math.cos(clock * 1.3), 0);
   foeDraw({ k: 'gyro', x: 240, y: 70 + Math.sin(clock * 3) * 10, t: 0 }); foeDraw({ k: 'balloon', x: 270, y: 120, t: 0 });
-  PP.box(70, 14, 180, 36, 'rgba(10,20,40,.85)', '#ffe066');
-  PP.text('SKY SQUADRON', 160, 20, { a: 'c', s: 2, c: '#fff', sh: '#e83a3a' });
-  PP.text('BEST ' + S.best, 160, 38, { a: 'c', c: '#ffe066' });
+  ART.title(['SKY SQUADRON'], 12, ['#ffd23f'], clock, 3.4); PP.text('BEST ' + S.best, 160, 44, { a: 'c', c: '#fff', sh: K });
   for (let i = 0; i < ST.length; i++) { const open = i < S.stage, x = 22 + i * 58;
-    if (PP.button(open ? 'STAGE ' + (i + 1) : '-', x, 140, 52, 20, { fill: open ? '#2a6aa8' : '#3a4a5a', disabled: !open }) && open) newGame(i); }
+    if (PP.button(open ? 'STAGE ' + (i + 1) : '-', x, 140, 52, 20, { fill: ['#8ad4ff', '#ffb08a', '#ffd88a', '#a8b8d0', '#a4a8f0'][i], disabled: !open }) && open) newGame(i); }
   PP.text('PICK A STAGE', 160, 128, { a: 'c', c: '#fff', sh: K });
 }
 PP.loop(update, render);

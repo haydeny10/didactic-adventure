@@ -1,7 +1,6 @@
 /* Treetop Zipline - an original Pixel Pocket game */
 const W = 320, H = 180, GR = 430, JV = 185;
-PP.screen(W, H, '#7ac8e8'); PP.wide = 'in';
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#7ac8e8'), K = '#1a1a2a'; PP.wide = 'in';
 let S = PP.load('treetop-zipline', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('treetop-zipline', S);
 const CRS = [
@@ -109,92 +108,73 @@ function update(dt) { PP.playSong(MUS_G);
   cam += (P.x - 100 - cam) * Math.min(1, dt * 6);
 }
 /* ---------- drawing ---------- */
-function disc(x, y, r, c) { g.fillStyle = c; for (let dy = -Math.floor(r); dy <= r; dy++) { const w = Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy))); g.fillRect(Math.round(x) - w, Math.round(y) + dy, w * 2 + 1, 1); } }
-function canopy(x, y, r, c1, c2, c3) { disc(x - r * .55, y + r * .15, r * .7, c1); disc(x + r * .55, y + r * .15, r * .7, c1); disc(x, y - r * .3, r * .75, c1); if (c2 !== c1) { disc(x - r * .25, y - r * .45, r * .35, c2); disc(x + r * .5, y - r * .05, r * .25, c2); } if (c3) g.fillStyle = c3, g.fillRect(Math.round(x - r * .9), Math.round(y + r * .55), Math.round(r * 1.8), 2); }
-function render() {
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* leafy crowns, trunks and platforms at double size; k 0 day, 1 dusk, 2 night, 3 storm */
+const LF = [['#3f9c48', '#80d868', '#1e4a28', '#9a6440', '#c88c5c'], ['#8a9a38', '#e8c84a', '#4a4a20', '#8a5034', '#d08854'], ['#28586a', '#4a8a90', '#122a44', '#4a3a5a', '#6e5a84'], ['#3a7860', '#6aa884', '#1a3c3a', '#6a5a5c', '#948088']];
+const crown = (k, v) => art('tzcr' + k + v, 92, 74, c => { const [f, l, d] = LF[k], P = [[20, 46, 17], [72, 46, 17], [34, 28, 18], [58, 28, 18], [46, 46, 22], [46, 20, 15]]; P.forEach(p => el(c, p[0], p[1], p[2] + 2, p[2] + 1, K)); P.forEach((p, i) => { el(c, p[0], p[1], p[2], p[2] - 1, ART.mix(f, d, i === 4 ? .28 : .1)); el(c, p[0] - 1, p[1] - 3, p[2] - 3, p[2] - 4, f); }); const r = ART.rnd(5 + v * 9); P.forEach(p => { el(c, p[0] - p[2] * .3, p[1] - p[2] * .45, p[2] * .42, p[2] * .28, l); for (let i = 0; i < 9; i++) { const a = r() * 6.3, q = r() * p[2] * .8; Q(c, p[0] + Math.cos(a) * q, p[1] + Math.sin(a) * q, 3, 1, i % 2 ? l : d); } }); });
+const trunk = k => art('tztr' + k, 30, 320, c => { const [, , d, f, l] = LF[k]; Q(c, 2, 0, 26, 320, K); Q(c, 4, 0, 22, 320, f); Q(c, 4, 0, 5, 320, l); Q(c, 20, 0, 6, 320, ART.mix(f, '#1a1030', .3)); for (let y = 8; y < 320; y += 13) { Q(c, 8 + (y * 7) % 9, y, 2, 8, ART.mix(f, '#1a1030', .35)); } for (let y = 60; y < 320; y += 90) { oe(c, 14, y, 4, 5, '#3a2430', ART.mix(f, '#1a1030', .4)); } });
+const deck = art('tzdeck', 48, 20, c => { Q(c, 0, 0, 48, 9, K); Q(c, 1, 1, 46, 6, '#c89058'); Q(c, 1, 1, 46, 2, '#f4c890'); for (let x = 9; x < 46; x += 10) Q(c, x, 1, 1, 6, '#7a4a2a'); [6, 40].forEach((x, i) => { line(c, x, 9, i ? 32 : 14, 19, K, 4); line(c, x, 9, i ? 32 : 14, 18, '#a8703a', 2); }); });
+const SKY = [['#6ac4e8', '#f0fcf0'], ['#48b0e8', '#d8f4f8'], ['#3aa0ec', '#d0f0ff'], ['#4a94d8', '#e0f4f0'], ['#3ab0f0', '#fcfce0'], ['#3a94e0', '#c8ecff'], ['#6ab0e0', '#fff4cc'], ['#e8705a', '#ffe49a'], ['#3e4c6e', '#93a4ba'], ['#101a48', '#4a5a9c']], FA = i => i === 9 ? ['#2e3f7c', '#1e2c5c', 2, '#14204c'] : i === 7 ? ['#d88a68', '#a85c4c', 1, '#b86a48'] : i === 8 ? ['#6a7e96', '#4a6074', 3, '#38505e'] : ['#94d0c4', '#62ae94', 0, '#4a9c84'];
+function zsky(i, cx) { const Z = SKY[i], A = FA(i); ART.bg('tzs' + i, c => { ART.sky(c, 0, 0, W, H, Z[0], Z[1], 14); if (i === 8) return; const a = i === 9 ? '#f0ecd8' : i === 7 ? '#ffe89a' : '#fff4b8', y = i === 7 ? 74 : 40; el(c, 262, y, 20, 20, ART.mix(Z[0], a, .35)); el(c, 262, y, 14, 14, a); el(c, 260, y - 2, 10, 10, i === 9 ? '#fffbe8' : '#ffffff'); });
+  if (i === 9) for (let k = 0; k < 50; k++) { const x = ((k * 97 - cx * .05) % W + W) % W, z = k % 6 ? .8 : 1.5; g.globalAlpha = .5 + .5 * Math.sin(clock * 2 + k); PP.rect(x, (k * 41) % 90 + 14, z, z, '#fff'); g.globalAlpha = 1; }
+  if (i === 4) { g.globalAlpha = .55; ['#ff6a6a', '#ffb04a', '#ffe85a', '#6ae07a', '#5ab4ff', '#a08aff'].forEach((c, k) => { g.strokeStyle = c; g.lineWidth = 4.2; g.beginPath(); g.arc(200 - cx * .03, 160, 124 - k * 4, Math.PI, 0); g.stroke(); }); g.globalAlpha = 1; }
+  for (let k = 0; k < 6; k++) { const x = ((k * 83 - cx * (.06 + k % 3 * .04)) % 440 + 440) % 440 - 60; ART.put(i === 9 ? ART.tinted('cloud', '#2a3878', .72) : i === 8 ? ART.tinted('cloud', '#4a586e', .55) : i === 7 ? ART.tinted('cloud', '#ff9a78', .4) : ART.deco('cloud'), x, 30 + (k * 23) % 50, .55 + k % 3 * .22, { a: .9, flip: k % 2 }); }
+  ART.roll(ART.hills('tza' + i, A[0], { y: 90, amp: 16, trees: 'round', size: 6 }), cx * .15, 80); ART.roll(ART.hills('tzb' + i, A[1], { y: 124, trees: 'round', size: 12, n: 18 }), cx * .28, 80); return A; }
+function treeAt(xx, y, k, v) { PP.rect(xx - 6.5, y - 4, 13, H, LF[k][3]); g.drawImage(trunk(k), xx - 6.5, y - 8, 13, 138.7); ART.put(crown(k, v), xx, y - 21 + 0, .52, { rot: Math.sin(clock * 1.3 + xx) * .015 }); ART.put(deck, xx, y + 6.5, .5); }
+function render() { ART.pace();
   if (state === 'menu') return menu();
-  const night = Lv === 9, dusk = Lv === 7;
-  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, C.sky[0]); sky.addColorStop(1, C.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  if (night) { for (let i = 0; i < 40; i++) PP.rect((i * 97 - cam * .05) % W + (i * 97 - cam * .05 < 0 ? W : 0), (i * 41) % 90 + 14, 1, 1, '#fff'); PP.rect(260, 24, 12, 12, '#f8f0c8'); PP.rect(258, 26, 16, 8, '#f8f0c8'); }
-  else if (Lv !== 8) PP.rect(250, 22, 14, 14, dusk ? '#ffd08a' : '#fff8c8');
-  if (Lv === 4) { const cs = ['#ff5a5a', '#ffa03a', '#ffe03a', '#5ad05a', '#4aa0ff', '#8a6aff']; g.globalAlpha = .35; cs.forEach((c, k) => { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.arc(200 - cam * .03, 150, 110 - k * 3, Math.PI, 0); g.stroke(); }); g.globalAlpha = 1; }
-  // far hills + trees
-  g.fillStyle = night ? '#24345a' : dusk ? '#c88a5a' : '#8ab8a8';
-  for (let x = -((cam * .15) % 40) - 40; x < W + 40; x += 40) { g.fillRect(x, 100, 42, 80); g.fillRect(x + 8, 92, 26, 10); }
-  const far = night ? '#1a2a4a' : dusk ? '#8a5a3a' : '#4a8a5a';
-  for (const t of trees) { const x = Math.round(t.x - cam * .45); if (x < -30 || x > W + 30) continue; g.fillStyle = far; g.fillRect(x - 2, 180 - t.h * .9, 4, t.h); canopy(x, 180 - t.h * .9 - 6, 10 + t.s * 6, far, far); }
-  g.save(); g.translate(-Math.round(cam), 0);
-  // anchor trees
-  const tc = night ? ['#2a4a3a', '#3a5a4a', '#3a2a1a'] : dusk ? ['#4a7a2a', '#7aa03a', '#6a3a1a'] : ['#2a7a2a', '#4aa83a', '#6a4020'];
-  for (let j = 0; j < lines.length; j++) { const l = lines[j]; for (const [x, y, end] of [[l.a, l.ya, 0], [l.b, l.yb, 1]]) { if (x < cam - 40 || x > cam + W + 40) continue; const xx = Math.round(x + (end ? 4 : -4));
-    PP.rect(xx - 5, y - 4, 10, H - y + 4, tc[2]); PP.rect(xx - 5, y - 4, 2, H - y + 4, 'rgba(255,255,255,.12)'); PP.rect(xx + 2, y + 20, 3, 2, 'rgba(0,0,0,.25)');
-    canopy(xx, y - 18, 16, tc[0], tc[1], 'rgba(0,0,0,.18)'); PP.rect(xx - 8, y + 2, 16, 3, '#8a6a4a'); PP.rect(xx - 8, y + 5, 16, 1, '#5a3a20'); } }
-  // treehouse at finish
-  const fl = lines[lines.length - 1]; { const x = Math.round(fl.b + 4), y = Math.round(fl.yb); PP.rect(x - 14, y - 22, 28, 18, '#b07a44'); PP.rect(x - 16, y - 26, 32, 5, '#c84a3a'); PP.rect(x - 12, y - 30, 24, 5, '#c84a3a'); PP.rect(x - 4, y - 16, 8, 12, '#5a3a20'); PP.rect(x + 6, y - 18, 5, 5, '#ffe8a0'); PP.rect(x - 1, y - 44, 1, 16, '#5a3a20'); PP.rect(x, y - 44, 9, 6, '#ffd23f'); }
-  // cables
-  for (const l of lines) { if (l.b < cam - 10 || l.a > cam + W + 10) continue; g.strokeStyle = night ? '#9aa8c8' : '#3a3a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(l.a, l.ya + .5); g.lineTo(l.b, l.yb + .5); g.stroke(); }
+  const night = Lv === 9, A = zsky(Lv, cam), LK = A[2];
+  for (const t of trees) { const x = t.x - cam * .45; if (x < -40 || x > W + 40) continue; ART.base(ART.tinted(t.s > .5 ? 'tree' : 'fir', A[3], .6), x, 184, t.h / 40 + .35, { a: 1 }); }
+  g.save(); g.translate(-Math.round(cam * 3) / 3, 0); g.lineCap = 'round';
+  for (let j = 0; j < lines.length; j++) { const l = lines[j]; for (const [x, y, end] of [[l.a, l.ya, 0], [l.b, l.yb, 1]]) { if (x < cam - 50 || x > cam + W + 50) continue; treeAt(x + (end ? 5 : -5), y, LK, j % 3); } }
+  /* the treehouse at the end */ const fl = lines[lines.length - 1]; if (fl.b < cam + W + 80) { ART.put(art('tzhouse', 88, 112, c => { Q(c, 42, 0, 4, 40, K); tri(c, [[46, 2], [66, 10], [46, 18]], K); tri(c, [[47, 5], [61, 10], [47, 15]], '#ffc22b'); Q(c, 14, 54, 60, 44, K); Q(c, 16, 56, 56, 40, '#d89a5c'); for (let y = 62; y < 96; y += 7) Q(c, 16, y, 56, 1, '#a86c3a'); Q(c, 16, 56, 5, 40, '#f4c08a'); tri(c, [[44, 24], [84, 60], [4, 60]], K); tri(c, [[44, 29], [77, 57], [11, 57]], '#e8503a'); tri(c, [[44, 29], [22, 57], [11, 57]], '#ff9a80'); for (let y = 38; y < 57; y += 7) Q(c, 44 - (y - 29) * 1.15, y, (y - 29) * 2.3, 1, '#a82f34'); Q(c, 36, 70, 18, 28, K); Q(c, 38, 72, 14, 25, '#7a4428'); el(c, 49, 85, 1, 1, '#ffd23f'); [22, 58].forEach(x => { Q(c, x, 68, 11, 12, K); Q(c, x + 1, 69, 9, 10, '#ffe89a'); Q(c, x + 5, 69, 1, 10, K); }); Q(c, 0, 97, 88, 9, K); Q(c, 1, 98, 86, 6, '#c89058'); Q(c, 1, 98, 86, 2, '#f4c890'); }), fl.b + 6, fl.yb - 21, .62); ART.glow(fl.b + 6, fl.yb - 14, 30, '#ffe08a', .3); }
+  for (const l of lines) { if (l.b < cam - 10 || l.a > cam + W + 10) continue; [[2.4, K], [1, night ? '#c8d4ff' : '#e8e0d0']].forEach(([w, c]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(l.a, l.ya + .5); g.lineTo(l.b, l.yb + .5); g.stroke(); }); [[l.a, l.ya], [l.b, l.yb]].forEach(p => { el(g, p[0], p[1] + .5, 2.6, 2.6, K); el(g, p[0], p[1] + .5, 1.7, 1.7, '#ffc22b'); }); }
   // berries
-  for (const b of berries) if (!b.got) { const y = Math.round(b.y + Math.sin(clock * 3 + b.x) * 1.5); PP.rect(b.x - 2, y - 1, 5, 4, '#e83a5a'); PP.rect(b.x - 1, y - 2, 3, 6, '#e83a5a'); PP.rect(b.x - 1, y - 1, 1, 1, '#ffb0c0'); PP.rect(b.x, y - 4, 1, 2, '#3a8a2a'); PP.rect(b.x + 1, y - 4, 2, 1, '#5ab048'); }
-  // nests
-  for (const n of nests) { const x = Math.round(n.x), y = Math.round(n.y); PP.rect(x, y - 9, 1, 3, '#3a2a1a'); PP.rect(x - 5, y - 6, 11, 12, '#c8a060'); PP.rect(x - 4, y - 7, 9, 14, '#c8a060'); for (let k = 0; k < 4; k++) PP.rect(x - 5, y - 4 + k * 3, 11, 1, '#9a7040'); PP.rect(x - 1, y + 3, 3, 2, '#3a2a1a');
-    for (let k = 0; k < 3; k++) { const a = clock * 5 + k * 2.1; PP.rect(Math.round(x + Math.cos(a) * 9), Math.round(y + Math.sin(a * 1.3) * 7), 2, 2, k % 2 ? '#ffd23f' : '#1a1a1a'); } }
-  // birds
-  for (const b of birds) { const q = birdPos(b, P.t), x = Math.round(q.x), y = Math.round(q.y), fl2 = Math.sin(clock * 18) > 0; if (x < cam - 20 || x > cam + W + 20) continue;
-    PP.rect(x - 5, y - 2, 10, 5, '#5a4a6a'); PP.rect(x - 8, y - 1, 4, 3, '#5a4a6a'); PP.rect(x - 10, y, 3, 1, '#ffb03a'); PP.rect(x - 7, y - 1, 1, 1, '#fff'); PP.rect(x + 5, y - 1, 4, 2, '#3a2a4a');
-    if (fl2) PP.rect(x - 2, y - 7, 6, 5, '#7a6a8a'); else PP.rect(x - 2, y + 3, 6, 4, '#7a6a8a'); }
-  // rider
+  for (const b of berries) if (!b.got && b.x > cam - 10 && b.x < cam + W + 10) { const y = b.y + Math.sin(clock * 3 + b.x) * 1.5; ART.glow(b.x, y, 9, '#ff8aa0', .3); ART.put(berryA, b.x + .5, y, .45, { rot: Math.sin(clock * 2 + b.x) * .15 }); }
+  for (const n of nests) { const x = n.x, y = n.y; if (x < cam - 20 || x > cam + W + 20) continue; ART.put(art('tznest', 36, 42, c => { Q(c, 16, 0, 4, 9, K); [[18, 10, 8], [18, 17, 13], [18, 25, 15], [18, 33, 11]].forEach(p => { el(c, p[0], p[1], p[2] + 2, 6, K); }); [[18, 10, 8, '#ffd880'], [18, 17, 13, '#f0b848'], [18, 25, 15, '#ffd880'], [18, 33, 11, '#e0a038']].forEach(p => { el(c, p[0], p[1], p[2], 4, p[3]); Q(c, p[0] - p[2] * .6, p[1] - 3, p[2] * .7, 1, '#fff4c8'); }); oe(c, 18, 26, 4, 4, '#3a2430'); }), x, y - .5, .5, { rot: Math.sin(clock * 2 + x) * .05 });
+    for (let k = 0; k < 3; k++) { const a = clock * 5 + k * 2.1, X = x + Math.cos(a) * 11, Y = y + Math.sin(a * 1.3) * 8; ART.put(art('tzbee' + Math.floor(clock * 20) % 2, 20, 16, c => { el(c, 8, Math.floor(clock * 20) % 2 ? 4 : 6, 4, 3, '#e4f6ff'); oe(c, 11, 10, 6, 4, '#ffd23f'); Q(c, 9, 7, 2, 7, K); Q(c, 13, 7, 2, 7, K); Q(c, 6, 9, 1, 2, K); Q(c, 17, 10, 3, 1, K); }), X, Y, .42, { flip: Math.sin(a) < 0 }); } }
+  for (const b of birds) { const q = birdPos(b, P.t); if (q.x < cam - 20 || q.x > cam + W + 20) continue; ART.put(ART.fowl(Lv === 3 || night ? 0 : 3, ART.flap(clock * 9 + b.j)), q.x, q.y, .52); }
   rider(P);
   PP.drawParts();
   g.restore();
   if (Lv === 0) for (let k = 0; k < 4; k++) { const fx = ((clock * (5 + k * 3) - cam * .3 + k * 120) % 460 + 460) % 460 - 120; g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(Math.round(fx), 110 + k * 16, 150, 10); g.fillRect(Math.round(fx) + 20, 106 + k * 16, 100, 18); }
   if (Lv === 8) { g.fillStyle = 'rgba(200,220,255,.5)'; for (let k = 0; k < 60; k++) { const rx = ((k * 53 - clock * 80) % W + W) % W, ry = (k * 37 + clock * 260) % H; g.fillRect(Math.round(rx), Math.round(ry), 1, 5); } if (Math.sin(clock * .7) > .985) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, H); } }
   // ferns foreground
-  g.fillStyle = night ? '#0e1e2a' : '#1e4a1e';
-  for (let x = -((cam * 1.2) % 24) - 24; x < W + 24; x += 24) { g.fillRect(x, 170, 18, 10); g.fillRect(x + 4, 164, 3, 8); g.fillRect(x + 10, 166, 3, 6); g.fillRect(x + 15, 167, 3, 5); }
+  const fk = night ? ['#0e1a3a', '#1c2e5c'] : Lv === 7 ? ['#5a3a34', '#8a5a40'] : Lv === 8 ? ['#22363e', '#3a545a'] : ['#1e5a38', '#3a8a48']; const fern = art('tzfern' + Lv, 640, 44, c => { const r = ART.rnd(31); for (let x = 0; x < 640; x += 16) { const h = 12 + r() * 16; for (let k = -3; k <= 3; k++) { const X = x + 8 + k * 6; line(c, x + 8, 44, X, 44 - h + Math.abs(k) * 3, fk[0], 4); line(c, x + 8, 43, X, 44 - h + Math.abs(k) * 3, k < 0 ? fk[1] : fk[0], 2); } } Q(c, 0, 36, 640, 10, fk[0]); }); ART.roll(fern, cam * 1.2, 159);
   // HUD
-  PP.rect(0, 0, W, 12, 'rgba(10,30,20,.8)');
+  ART.hud(12);
   PP.text((Lv + 1) + '. ' + C.n, 3, 3, { c: '#ffe066' });
-  PP.rect(176, 4, 5, 4, '#e83a5a'); PP.rect(177, 3, 3, 6, '#e83a5a'); PP.text(got + '/' + berries.length, 184, 3, { c: '#fff' });
+  ART.put(berryA, 178, 6, .36); PP.text(got + '/' + berries.length, 184, 3, { c: '#fff' });
   const prog = Math.max(0, Math.min(1, (P.x - lines[0].a) / (fl.b - lines[0].a)));
-  PP.rect(222, 5, 44, 3, '#2a4a3a'); PP.rect(222, 5, Math.round(44 * prog), 3, '#7ad05a');
-  for (let i = 0; i < 3; i++) { const c = i < lives ? '#ff5a6a' : '#3a4a4a', x = 270 + i * 9; PP.rect(x, 3, 3, 2, c); PP.rect(x + 3, 3, 3, 2, c); PP.rect(x, 5, 6, 2, c); PP.rect(x + 1, 7, 4, 1, c); PP.rect(x + 2, 8, 2, 1, c); }
+  ART.bar(218, 3, 46, 6, prog, '#6ad05a');
+  for (let i = 0; i < 3; i++) { ART.heart(272 + i * 9.4, 6.2, i < lives, .42); }
   if (PP.button('II', W - 20, 0, 20, 12, { fill: '#2a4a3a' })) { state = 'menu'; return; }
   const tip = Lv === 0 ? 'TAP TO JUMP TO THE NEXT LINE!' : Lv === 1 ? 'JUMP OVER THE HORNET NESTS!' : Lv === 3 ? 'WATCH OUT FOR BIRDS!' : '';
-  if (msgT > 0 && tip && !ended) { PP.box(50, 150, 220, 18, 'rgba(10,30,20,.9)', '#ffe066'); PP.text(tip, 160, 156, { a: 'c', c: '#fff' }); }
+  if (msgT > 0 && tip && !ended) { ART.panel(50, 150, 220, 18); PP.text(tip, 160, 156, { a: 'c', c: K }); }
   if (ended && endT > .5) {
-    PP.box(60, 40, 200, 96, 'rgba(10,30,20,.94)', ended === 'win' ? '#7ad05a' : '#ff6a6a');
-    PP.text(ended === 'win' ? 'COURSE COMPLETE!' : 'OUT OF LIVES', 160, 48, { a: 'c', s: ended === 'win' ? 2 : 1, c: '#fff', sh: K });
-    if (ended === 'win') { const f = got / berries.length, st = f >= .8 ? 3 : f >= .5 ? 2 : 1; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 66, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a4a', sh: K }); PP.text('BERRIES ' + got + ' / ' + berries.length, 160, 90, { a: 'c', c: '#c8e8d0' }); }
-    else PP.text('BERRIES ' + got + ' / ' + berries.length, 160, 74, { a: 'c', c: '#c8e8d0' });
-    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#4a6a8a' })) start(Lv);
-    if (PP.button('MAP', 132, 108, 56, 20, { fill: '#4a5a4a' })) state = 'menu';
-    if (ended === 'win' && Lv + 1 < CRS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#3a9a4a' })) start(Lv + 1);
+    PP.rect(0, 0, W, H, 'rgba(16,30,60,.45)'); ART.panel(56, 32, 208, 106); PP.rect(58, 34, 204, 22, ended === 'win' ? '#8ae06a' : '#ffb0a0');
+    PP.text(ended === 'win' ? 'COURSE COMPLETE!' : 'OUT OF LIVES', 160, 38, { a: 'c', s: 2, c: K });
+    if (ended === 'win') { const f = got / berries.length, st = f >= .8 ? 3 : f >= .5 ? 2 : 1; for (let i = 0; i < 3; i++) ART.star(134 + i * 26, 72, i < st, .95); PP.text('BERRIES ' + got + ' / ' + berries.length, 160, 92, { a: 'c', c: K }); }
+    else PP.text('BERRIES ' + got + ' / ' + berries.length, 160, 78, { a: 'c', c: K });
+    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#8ad4ff' })) start(Lv);
+    if (PP.button('MAP', 132, 108, 56, 20, { fill: '#ffc86a' })) state = 'menu';
+    if (ended === 'win' && Lv + 1 < CRS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#8ae06a' })) start(Lv + 1);
   }
 }
-function rider(p) {
-  const x = Math.round(p.x), y = Math.round(p.y), sw = p.air ? Math.round(Math.sin(clock * 12) * 1) : 0;
-  // pulley + bar
-  PP.rect(x - 2, y - 2, 5, 4, '#8a8a92'); PP.rect(x - 1, y - 1, 3, 2, '#c8c8d0'); PP.rect(x, y + 2, 1, 3, '#5a5a62'); PP.rect(x - 4, y + 4, 9, 1, '#ffb03a');
-  // arms
-  PP.rect(x - 4, y + 5, 2, 5, '#f0c090'); PP.rect(x + 3, y + 5, 2, 5, '#f0c090');
-  // head + helmet
-  PP.rect(x - 3, y + 7, 7, 6, '#f0c090'); PP.rect(x - 4, y + 5, 9, 4, '#ff7a2a'); PP.rect(x - 3, y + 4, 7, 1, '#ff9a4a'); PP.rect(x + 2, y + 9, 1, 1, K); PP.rect(x - 1, y + 9, 1, 1, K);
-  // body
-  PP.rect(x - 3, y + 13, 7, 7, '#3a8ad8'); PP.rect(x - 3, y + 15, 7, 2, '#ffd23f');
-  // legs
-  PP.rect(x - 3 + sw, y + 20, 3, 5, '#3a4a6a'); PP.rect(x + 1 - sw, y + 20, 3, 5, '#3a4a6a'); PP.rect(x - 4 + sw, y + 25, 4, 2, '#5a3a20'); PP.rect(x + 1 - sw, y + 25, 4, 2, '#5a3a20');
-  if (!p.air && p.v > 180) for (let k = 0; k < 3; k++) PP.rect(x - 10 - k * 6, y + 8 + k * 4, 4, 1, 'rgba(255,255,255,.6)');
-}
+const berryA = art('tzber', 26, 28, c => { oe(c, 8, 18, 6, 6, '#f03a60'); oe(c, 18, 18, 6, 6, '#e02a54'); oe(c, 13, 20, 6, 6, '#ff5a7a'); el(c, 11, 18, 2, 1, '#ffd0dc'); el(c, 6, 16, 1, 1, '#ffd0dc'); line(c, 13, 13, 13, 4, '#2f7a38', 2); tri(c, [[13, 8], [22, 2], [24, 8], [17, 11]], K); tri(c, [[15, 8], [21, 4], [22, 8], [17, 9]], '#6ad05a'); });
+const zipA = q => art('tzr' + q, 56, 76, c => { const s = q === 1 ? 4 : q === 2 ? -3 : 0; /* pulley */ line(c, 28, 10, 28, 17, K, 4); Q(c, 14, 16, 29, 5, K); Q(c, 15, 17, 27, 3, '#ffc22b'); oe(c, 28, 6, 7, 6, '#8a96c4'); el(c, 28, 6, 3, 3, '#e4ecff');
+  /* legs trail behind */ [[24, 47, 18 - s, 60], [31, 47, 27 - s, 62]].forEach((l, i) => { line(c, ...l, K, 9); line(c, ...l, i ? '#4a62b8' : '#3a4a8a', 6); oe(c, l[2] + 2, l[3] + 3, 5, 3, '#a8683a'); }); /* arms */ line(c, 20, 36, 18, 20, K, 7); line(c, 20, 36, 18, 20, '#f8d0a8', 4); line(c, 36, 36, 38, 20, K, 7); line(c, 36, 36, 38, 20, '#f8d0a8', 4); [18, 38].forEach(x => oe(c, x, 18, 3, 3, '#6a4a9a')); oe(c, 28, 42, 9, 10, '#3a8af0'); el(c, 25, 38, 4, 5, '#8ac0ff'); Q(c, 20, 41, 17, 4, '#ffd23f'); line(c, 22, 34, 34, 50, '#5a3a5a', 2); line(c, 34, 34, 22, 50, '#5a3a5a', 2);
+  oe(c, 29, 28, 9, 8, '#f8d0a8'); Q(c, 31, 28, 2, 4, K); Q(c, 36, 28, 1, 4, K); el(c, 33, 33, 2, 1, q === 1 ? '#a02a34' : '#c8483a'); el(c, 28, 32, 2, 1, '#ff9a8a'); el(c, 28, 24, 11, 7, K); el(c, 28, 23, 10, 5, '#ff7a2a'); el(c, 25, 20, 5, 2, '#ffc08a'); Q(c, 18, 25, 22, 3, K); Q(c, 26, 18, 4, 7, '#ffffff'); });
+function rider(p) { const x = p.x + .5, y = p.y, fast = !p.air && p.v > 180, sw = p.air ? Math.sin(clock * 12) * .12 : fast ? .28 : .12 + Math.sin(clock * 4) * .05; g.save(); g.translate(x, y); g.rotate(sw); ART.put(zipA(p.air ? 1 : fast ? 2 : 0), 0, 15.5, .5); g.restore(); if (!p.air) { if (Math.random() < .5) PP.parts.push({ x: x - 3, y, vx: -40, vy: PP.rnd(-20, 10), t: .25, c: '#ffe08a', g: 80, sz: 1 }); } if (fast) for (let k = 0; k < 4; k++) PP.rect(x - 16 - ((clock * 90 + k * 9) % 22), y + 5 + k * 6, 9, .9, 'rgba(255,255,255,.75)'); }
 function menu() {
   clock += 1 / 60;
-  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#7ac8e8'); sky.addColorStop(1, '#d8f0f8'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 12; i++) { const x = i * 30 + 5; PP.rect(x - 2, 120, 5, 60, '#5a3a20'); canopy(x, 118, 14 + (i % 3) * 3, '#2a7a2a', '#4aa83a', 'rgba(0,0,0,.18)'); }
-  g.strokeStyle = '#3a3a3a'; g.beginPath(); g.moveTo(0, 30); g.lineTo(W, 80); g.stroke();
-  const mx = (clock * 70) % (W + 60) - 30; rider({ x: mx, y: 30 + mx * 50 / W, air: 0, v: 200 });
-  PP.text('TREETOP ZIPLINE', 160, 8, { a: 'c', s: 2, c: '#fff', sh: '#1a4a2a' });
+  zsky(1, clock * 10); for (let i = 0; i < 7; i++) treeAt(i * 54 - 2, 118 + (i % 2) * 8, 0, i % 3);
+  [[2.4, K], [1, '#e8e0d0']].forEach(([w, c]) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 30); g.lineTo(W, 80); g.stroke(); });
+  const mx = (clock * 70) % (W + 60) - 30; rider({ x: mx, y: 30 + mx * 50 / W, air: 0, v: 200 }); PP.drawParts();
+  ART.title(['TREETOP ZIPLINE'], 6, ['#a4f070'], clock, 3);
   for (let i = 0; i < CRS.length; i++) { const c = i % 5, r = Math.floor(i / 5), x = 24 + c * 56, y = 92 + r * 40, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 52, 36, { fill: op ? '#3a7a3a' : '#3a4a4a', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 26, y + 4, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) PP.text('★', x + 16 + j * 10, y + 24, { a: 'c', c: j < st ? '#ffd23f' : '#1e3a1e' }); }
+    if (PP.button('', x, y, 52, 36, { fill: i === 9 ? '#a8b0f0' : i === 7 ? '#ffb88a' : i === 8 ? '#b8c4d8' : '#a4ec8a', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 26, y + 4, { a: 'c', s: 2, c: K }); for (let j = 0; j < 3; j++) ART.star(x + 14 + j * 12, y + 27, j < st, .42); }
     else PP.text('LOCKED', x + 26, y + 15, { a: 'c', c: '#6a7a7a' }); }
 }
 PP.loop(update, render);

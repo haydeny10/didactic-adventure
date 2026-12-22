@@ -1,7 +1,6 @@
 /* Trail Rider - an original Pixel Pocket racing game */
 const W = 320, H = 200;
-PP.screen(W, H, '#8ad0f0');
-const g = PP.x, K = '#1a1a2a';
+const g = ART.start(W, H, '#8ad0f0'), K = '#1a1a2a';
 const G = 440, WR = 6, HALF = 13, KS = 2600, CD = 70, DRIVE = 430, BRAKE = 420, LEAN = 11, STEP = 8;
 const THEMES = [
   { n: 'MEADOW', sky: ['#8ad0f0', '#d8f0ff'], far: '#8ab8a0', dirt: '#8a5a3a', dirt2: '#6a4028', top: '#6ac84a' },
@@ -101,7 +100,7 @@ function update(dt) { PP.playSong(MUS_G);
   const wasAir = !(bike.ground[0] || bike.ground[1]), a0 = bike.a;
   for (let i = 0; i < 6; i++) { step(dt / 6, gas, brake, lean); if (crashT > 0) return; }
   const air = !(bike.ground[0] || bike.ground[1]);
-  if (air) { airT += dt; spin += bike.a - a0; } else { if (wasAir && airT > .5) { const f = Math.floor(Math.abs(spin) / (Math.PI * 2) + .15); if (f > 0) { msg = f > 1 ? f + 'X FLIP!' : 'FLIP!'; msgT = 1.2; PP.sfx('power'); t = Math.max(0, t - f); PP.floatText('-' + f + 'S', bike.x, bike.y - 20, '#ffd23f'); } else if (airT > 1) { msg = 'BIG AIR!'; msgT = .8; } } airT = 0; spin = 0; }
+  if (air) { airT += dt; spin += bike.a - a0; } else { if (wasAir && airT > .5) { const f = Math.floor(Math.abs(spin) / (Math.PI * 2) + .15); if (f > 0) { msg = f > 1 ? f + 'X FLIP!' : 'FLIP!'; msgT = 1.2; PP.sfx('power'); t = Math.max(0, t - f); PP.floatText('-' + f + ' SEC', bike.x, bike.y - 20, '#ffd23f'); } else if (airT > 1) { msg = 'BIG AIR!'; msgT = .8; } } airT = 0; spin = 0; }
   if (!ctl) PP.sfx && gas && Math.random() < .05 && PP.sfx('engine');
   bike.rot[0] += bike.vx * dt / WR; bike.rot[1] += bike.vx * dt / WR;
   if (cp < T.cps.length && bike.x > T.cps[cp]) { cp++; PP.sfx('coin'); msg = 'CHECKPOINT'; msgT = 1; }
@@ -110,80 +109,74 @@ function update(dt) { PP.playSong(MUS_G);
   camX += (bike.x - 110 + bike.vx * .3 - camX) * Math.min(1, dt * 4); camY += (bike.y - 115 - camY) * Math.min(1, dt * 4);
 }
 // ---------- drawing ----------
-function scene() {
-  const th = T ? T.theme : THEMES[0], gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, th.sky[0]); gr.addColorStop(1, th.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 5; i++) { const x = ((i * 113 - camX * .05) % (W + 80) + W + 80) % (W + 80) - 40, y = 18 + (i * 29) % 50; g.fillRect(x, y, 34, 7); g.fillRect(x + 8, y - 4, 18, 4); }
-  g.fillStyle = th.far; for (let x = 0; x < W; x += 2) { const wx = x + camX * .25; g.fillRect(x, 120 - (Math.sin(wx * .012) * 22 + Math.sin(wx * .031) * 9) - camY * .1, 2, 200); }
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, W, H);
-}
-function drawTrack() {
-  const th = T.theme, x0 = Math.floor(camX / STEP) - 1, x1 = x0 + W / STEP + 3;
-  T.pits.forEach(p => { const sx = p.x0 - camX; if (sx > W || sx + p.x1 - p.x0 < 0) return; const y = p.y - camY; g.fillStyle = '#3a8ad8'; g.fillRect(sx, y, p.x1 - p.x0, 200); g.fillStyle = '#7ac8ff'; for (let x = 0; x < p.x1 - p.x0; x += 6) g.fillRect(sx + x, y + Math.round(Math.sin(clock * 3 + x * .3)), 4, 2); });
-  g.fillStyle = th.dirt; g.beginPath(); g.moveTo(x0 * STEP - camX, H + 10); for (let i = x0; i <= x1; i++) g.lineTo(i * STEP - camX, (T.h[Math.max(0, Math.min(T.h.length - 1, i))]) - camY); g.lineTo(x1 * STEP - camX, H + 10); g.fill();
-  g.fillStyle = th.dirt2; for (let i = x0; i <= x1; i++) { const y = T.h[Math.max(0, Math.min(T.h.length - 1, i))] - camY; if ((i * 7) % 5 === 0) g.fillRect(i * STEP - camX + 2, y + 10 + (i * 13) % 20, 3, 2); }
-  g.strokeStyle = th.top; g.lineWidth = 3; g.beginPath(); for (let i = x0; i <= x1; i++) { const y = T.h[Math.max(0, Math.min(T.h.length - 1, i))] - camY + 1; i === x0 ? g.moveTo(i * STEP - camX, y) : g.lineTo(i * STEP - camX, y); } g.stroke();
-  T.decor.forEach(d => { const x = Math.round(d.x - camX), y = Math.round(d.y - camY); if (x < -30 || x > W + 30) return;
-    if (d.k === 'log') { PP.rect(x, y, 46, 3, '#8a5a30'); for (let k = 4; k < 46; k += 10) PP.rect(x + k, y + 1, 1, 1, '#5a3a20'); }
-    if (d.k === 'tree') { if (T.theme.n === 'DUNES') { PP.rect(x, y - 16, 4, 16, '#4a9a4a'); PP.rect(x - 4, y - 11, 4, 2, '#4a9a4a'); PP.rect(x - 4, y - 15, 2, 4, '#4a9a4a'); PP.rect(x + 4, y - 9, 4, 2, '#4a9a4a'); PP.rect(x + 6, y - 13, 2, 4, '#4a9a4a'); } else { PP.rect(x + 1, y - 8, 3, 8, '#6a4a2a'); g.fillStyle = T.theme.n === 'SNOWY' ? '#e8f0ff' : '#3a8a3a'; g.beginPath(); g.moveTo(x + 2.5, y - 26); g.lineTo(x - 6, y - 6); g.lineTo(x + 11, y - 6); g.fill(); } }
-    if (d.k === 'rock') { PP.rect(x, y - 4, 9, 5, '#7a7a8a'); PP.rect(x + 2, y - 6, 5, 2, '#8a8a9a'); PP.rect(x + 1, y - 4, 3, 1, '#a8a8b8'); } });
-  T.cps.forEach((c, i) => { const x = Math.round(c - camX), y = Math.round(hAt(c) - camY); if (x < -10 || x > W + 10) return; PP.rect(x, y - 22, 2, 22, '#e8e8e8'); PP.rect(x + 2, y - 22, 10, 7, i < cp ? '#5ad85a' : '#ffd23f'); });
-  { const x = Math.round(T.finish - camX), y = Math.round(hAt(T.finish) - camY); if (x > -20 && x < W + 20) { PP.rect(x - 1, y - 40, 3, 40, '#e8e8e8'); PP.rect(x + 22, y - 40, 3, 40, '#e8e8e8'); for (let k = 0; k < 8; k++) for (let j = 0; j < 2; j++) PP.rect(x + 2 + k * 2.5, y - 40 + j * 3, 2.5, 3, (k + j) % 2 ? '#fff' : '#1a1a1a'); } }
-}
-function wheel(x, y, rot) { g.fillStyle = '#1a1a1a'; g.beginPath(); g.arc(x, y, WR, 0, 7); g.fill(); g.fillStyle = '#5a5a6a'; g.beginPath(); g.arc(x, y, WR - 2, 0, 7); g.fill(); g.strokeStyle = '#c8c8d0'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { const a = rot + k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 4, y - Math.sin(a) * 4); g.lineTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4); g.stroke(); } g.fillStyle = '#e8e8e8'; g.fillRect(x - 1, y - 1, 2, 2); }
-function drawBike() {
-  if (crashT > 0 && Math.floor(clock * 12) % 2) return;
-  const b = bike, x = b.x - camX, y = b.y - camY;
-  g.save(); g.translate(x, y); g.rotate(b.a);
-  // frame
-  g.fillStyle = '#e03030'; g.fillRect(-10, -3, 18, 4); g.fillRect(-14, -1, 6, 3); g.fillStyle = '#b02020'; g.fillRect(-10, 1, 18, 1);
-  g.fillStyle = '#3a3a4a'; g.fillRect(-6, -6, 10, 3); // seat
-  g.strokeStyle = '#c8c8d0'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, -6); g.lineTo(HALF, 7); g.stroke(); g.beginPath(); g.moveTo(-6, 0); g.lineTo(-HALF, 7); g.stroke();
-  g.fillStyle = '#5a5a6a'; g.fillRect(-4, 0, 8, 4); g.fillStyle = '#8a8a9a'; g.fillRect(-12, 1, 5, 2);
-  g.fillStyle = '#1a1a1a'; g.fillRect(6, -8, 5, 2);
-  // rider
-  g.fillStyle = '#2a4aa8'; g.fillRect(-4, -13, 6, 8); g.fillStyle = '#3a5ac8'; g.fillRect(-3, -13, 4, 3);
-  g.fillStyle = '#2a2a3a'; g.fillRect(-3, -6, 7, 3); g.fillRect(2, -5, 2, 6);
-  g.fillStyle = '#2a4aa8'; g.save(); g.translate(1, -11); g.rotate(.5); g.fillRect(0, 0, 8, 2); g.restore();
-  g.fillStyle = '#ffd23f'; g.fillRect(-4, -20, 7, 7); g.fillStyle = '#1a1a1a'; g.fillRect(1, -18, 3, 3); g.fillStyle = '#e03030'; g.fillRect(-4, -20, 7, 2);
-  g.restore();
-  const ca = Math.cos(b.a), sa = Math.sin(b.a);
-  wheel(x + (-HALF) * ca - 7 * sa, y + (-HALF) * sa + 7 * ca, b.rot[0]); wheel(x + HALF * ca - 7 * sa, y + HALF * sa + 7 * ca, b.rot[1]);
-}
+const { R: Q, el, oe, tri, line, art } = EDU;
+const LOOK = [{ s: ['#4aa8f0', '#d4f2ff'], a: '#84ccb4', b: '#5cb870', t: '#58b848', l: '#a8f070', d: '#2f8038', e: ['#a4683e', '#84502e', '#643a26'] }, { s: ['#4ab0b8', '#dcf8e4'], a: '#5aa890', b: '#38845c', t: '#3f9c48', l: '#8ade70', d: '#1f6a3a', e: ['#86583c', '#6a422e', '#4e3024'] }, { s: ['#f0844a', '#ffe8b8'], a: '#d88a60', b: '#b05c40', t: '#f0a848', l: '#ffe08a', d: '#b86a30', e: ['#c86a40', '#a65034', '#823c2c'] }, { s: ['#f0a848', '#fff4c8'], a: '#e8c078', b: '#d0a058', t: '#f4d480', l: '#fff4c0', d: '#c89848', e: ['#e0b060', '#c8944c', '#a8783c'] }, { s: ['#5a8cd0', '#e8f6ff'], a: '#a8c0e0', b: '#c8daee', t: '#ffffff', l: '#ffffff', d: '#b0ccec', e: ['#8494b8', '#6a7aa0', '#546288'] }];
+const ti = () => T ? THEMES.indexOf(T.theme) : 0;
+function scene() { const n = ti(), Z = LOOK[n]; ART.bg('trs' + n, c => { ART.sky(c, 0, 0, W, H, Z.s[0], Z.s[1], 14); const a = n === 4 ? '#fffbe8' : '#fff2a8'; el(c, 262, 44, 20, 20, ART.mix(Z.s[0], a, .35)); el(c, 262, 44, 14, 14, a); el(c, 260, 42, 10, 10, '#ffffff'); });
+  for (let i = 0; i < 6; i++) { const x = ((i * 83 - camX * (.04 + (i % 3) * .03)) % 440 + 440) % 440 - 60; ART.put(n === 2 ? ART.tinted('cloud', '#ffa078', .35) : ART.deco('cloud'), x, 32 + (i * 29) % 54, .5 + (i % 3) * .22, { a: .9, flip: i % 2 }); }
+  const o = [{ trees: 'round', size: 6 }, { trees: 'fir', size: 7, n: 34 }, { peaks: 5, amp: 6 }, { amp: 16 }, { peaks: 3, snow: 1 }][n], p = [{ trees: 'round', size: 10, n: 16 }, { trees: 'fir', size: 11, n: 30 }, { peaks: 3, amp: 9 }, { amp: 12 }, { trees: 'fir', size: 9, n: 24 }][n]; const y = PP.clamp(-camY * .12, -16, 24); PP.rect(0, 150 + y, W, 60, Z.b); ART.roll(ART.hills('tra' + n, Z.a, { y: 96, ...o }), camX * .15, 68 + y); ART.roll(ART.hills('trb' + n, Z.b, { y: 140, ...p }), camX * .32, 76 + y); }
+/* the track is painted once in 320 px pieces at double size */
+let pieces = {}, piecesOf = null;
+function piece(k) { if (piecesOf !== T) { pieces = {}; piecesOf = T; } if (pieces[k]) return pieces[k]; const m = pieces[k] = document.createElement('canvas'); m.width = 640; m.height = 720; const c = m.getContext('2d'), Z = LOOK[ti()], r = ART.rnd((k + 2) * 71 + li * 13 + 5), pit = x => T.pits.some(p => x > p.x0 && x < p.x1), n = ti(), Y = X => Math.round(hAt(k * 320 + X / 2) * 2);
+  for (let X = 0; X < 640; X++) { const x = k * 320 + X / 2, y = Y(X), w = Math.round(Math.sin(x * .11) * 2 + Math.sin(x * .37) * 2), pt = pit(x); Q(c, X, y, 1, 760, Z.e[0]); Q(c, X, y + 44 + w * 2, 1, 760, Z.e[1]); Q(c, X, y + 100 + w * 3, 1, 760, Z.e[2]); if (pt) { Q(c, X, y, 1, 3, K); continue; } Q(c, X, y - 2, 1, 2, K); Q(c, X, y, 1, 4, Z.l); Q(c, X, y + 4, 1, 9 + w, Z.t); Q(c, X, y + 13 + w, 1, 3, Z.d); if (n === 2 || n === 3) { Q(c, X, y + 32 + w, 1, 2, Z.e[1]); Q(c, X, y + 64 - w, 1, 2, Z.e[2]); } }
+  for (let j = 0; j < 90; j++) { const X = r() * 640, y = Y(X) + 24 + r() * 200, z = 2 + r() * 5; if (j % 3) Q(c, X, y, z, 2, ART.mix(Z.e[1], j % 2 ? '#ffffff' : '#100818', .2)); else { oe(c, X, y, z, z * .7, ART.mix(Z.e[1], '#c8c8dc', .55), ART.mix(Z.e[2], '#100818', .4)); Q(c, X - z * .4, y - z * .4, z * .6, 1, '#e8e4f0'); } }
+  if (n < 2) for (let j = 0; j < 60; j++) { const X = r() * 640, y = Y(X); if (pit(k * 320 + X / 2)) continue; line(c, X, y, X - 2, y - 5, Z.t); line(c, X, y, X + 1, y - 7, Z.l); line(c, X, y, X + 3, y - 4, Z.d); if (j % 6 === 0) { Q(c, X, y - 9, 1, 8, Z.d); el(c, X, y - 10, 2, 2, ['#ff7a9a', '#ffd23f', '#ffffff'][j / 6 % 3]); } } return m; }
+const cactus = art('trcac', 40, 52, c => { const V = (x, y, w, h) => { el(c, x, y, w + 1, w + 1, K); Q(c, x - w - 1, y, w * 2 + 3, h, K); }, U = (x, y, w, h) => { el(c, x, y, w, w, '#4ab06a'); Q(c, x - w, y, w * 2 + 1, h, '#4ab06a'); Q(c, x - w + 1, y, 1, h, '#a0ec9a'); }; V(20, 9, 5, 43); V(8, 20, 3, 13); V(32, 15, 3, 14); Q(c, 7, 29, 26, 8, K); U(20, 9, 5, 43); U(8, 20, 3, 12); U(32, 15, 3, 13); Q(c, 6, 30, 27, 5, '#4ab06a'); for (let y = 10; y < 50; y += 6) Q(c, 20, y, 1, 2, '#ffffff'); el(c, 20, 3, 3, 2, '#ff6a9a'); });
+function drawTrack() { const Z = LOOK[ti()], th = T.theme, k0 = Math.floor(camX / 320);
+  T.pits.forEach(p => { const sx = p.x0 - camX, w = p.x1 - p.x0; if (sx > W || sx + w < 0) return; const y = p.y - camY, a = ti() === 2 ? ['#d8502a', '#ff9a3a', '#ffe08a'] : ['#2f7ad8', '#5ab4f4', '#ffffff']; PP.rect(sx, y, w, 200, a[0]); PP.rect(sx, y, w, 6, a[1]); });
+  for (let k = k0; k <= k0 + 1; k++) { g.drawImage(piece(k), Math.round((k * 320 - camX) * 3) / 3, Math.round(-camY * 3) / 3, 320, 360); } PP.rect(0, 360 - camY, W, 200, Z.e[2]);
+  T.pits.forEach(p => { const sx = p.x0 - camX, w = p.x1 - p.x0; if (sx > W || sx + w < 0) return; const y = p.y - camY, a = ti() === 2 ? '#ffe08a' : '#ffffff'; for (let x = 1; x < w - 3; x += 7) PP.rect(sx + x, y + Math.sin(clock * 3 + x * .3) * 1, 5, 1.2, a); });
+  T.decor.forEach(d => { const x = d.x - camX, y = d.y - camY; if (x < -60 || x > W + 60) return;
+    if (d.k === 'log') { ART.put(art('trlog', 96, 14, c => { Q(c, 2, 0, 92, 13, K); Q(c, 3, 2, 90, 9, '#a8683a'); Q(c, 3, 2, 90, 3, '#dca064'); Q(c, 3, 9, 90, 2, '#6a3c22'); for (let q = 14; q < 86; q += 17) line(c, q, 6, q + 9, 6, '#6a3c22'); oe(c, 5, 6, 4, 5, '#f0c890'); el(c, 5, 6, 2, 3, '#c08a50'); }), x + 23, y + 2.4, .5); }
+    if (d.k === 'tree') { const n = ti(); if (n === 3 || n === 2) ART.base(cactus, x + 3, y + 1, .62); else ART.stand(n === 0 ? 'tree' : n === 4 ? 'pine' : 'fir', x + 3, y + 1, .85 + (d.x % 5) * .05, { rot: Math.sin(clock * 1.5 + d.x) * .012 }); } if (d.k === 'rock') ART.stand('rock', x + 5, y + 1.5, .7); });
+  const flag = (x, y, h, c, l) => { PP.rect(x - 1, y - h, 2.8, h + 1, K); PP.rect(x - .3, y - h + .7, 1.4, h, '#f4f6ff'); for (let k = 0; k < 14; k++) { const w = Math.sin(clock * 7 - k * .5) * k * .09; PP.rect(x + 2 + k, y - h + w, 1.4, 10.4 - k * .15, K); PP.rect(x + 2 + k, y - h + .8 + w, 1.4, 8.8 - k * .15, k % 7 < 5 ? c : l); } };
+  T.cps.forEach((c, i) => { const x = c - camX, y = hAt(c) - camY; if (x < -20 || x > W + 10) return; if (i < cp) ART.glow(x + 8, y - 22, 14, '#5aff8a', .35); flag(x, y, 27, i < cp ? '#4ac85a' : '#ffc22b', '#fff'); });
+  { const x = T.finish - camX, y = hAt(T.finish) - camY; if (x > -40 && x < W + 20) { [x, x + 32].forEach(X => { PP.rect(X - 2, y - 52, 5, 54, K); PP.rect(X - 1, y - 51, 3, 52, '#e8503a'); PP.rect(X - 1, y - 51, 1, 52, '#ffa088'); }); PP.rect(x - 4, y - 58, 43, 15, K); for (let k = 0; k < 10; k++) for (let j = 0; j < 3; j++) PP.rect(x - 2 + k * 4, y - 56 + j * 4, 3.7, 3.7, (k + j) % 2 ? '#fff' : '#2a2a44'); } } }
+const wheelA = art('trwh', 28, 28, c => { el(c, 14, 14, 13, 13, K); el(c, 14, 14, 11, 11, '#3a3a50'); for (let k = 0; k < 12; k++) { const a = k * .5236; Q(c, 14 + Math.cos(a) * 12 - 1, 14 + Math.sin(a) * 12 - 1, 3, 3, '#5a5a78'); } el(c, 14, 14, 8, 8, '#d8e0f4'); el(c, 14, 14, 6, 6, '#4a5478'); for (let k = 0; k < 3; k++) { const a = k * 1.047; line(c, 14 - Math.cos(a) * 7, 14 - Math.sin(a) * 7, 14 + Math.cos(a) * 7, 14 + Math.sin(a) * 7, '#d8e0f4'); } oe(c, 14, 14, 2, 2, '#ffc22b'); });
+const wheel = (x, y, rot) => ART.put(wheelA, x, y, .5, { rot });
+/* bike and rider at double size, middle of the picture = middle of the bike; lean 0 sits, 1 forward, 2 back */
+const bikeA = q => art('trbike' + q, 88, 104, c => { const X = x => 44 + x * 2, Y = y => 52 + y * 2, L = (a, b, d, e, f, w) => { line(c, X(a), Y(b), X(d), Y(e), K, w + 3); line(c, X(a), Y(b), X(d), Y(e), f, w); };
+  L(-3, 1, -13, 7, '#8a94b8', 3); L(8, -6, 13, 7, '#d8e0f4', 3); L(9, -8, 11, -1, '#ffc22b', 3); /* exhaust */ L(-2, 3, -15, 0, '#b8c0d8', 3); /* engine */ oe(c, X(0), Y(2), 9, 7, '#6a7498'); for (let k = 0; k < 3; k++) Q(c, X(-3), Y(0) + k * 4, 12, 1, '#c4d0ec'); oe(c, X(1), Y(3), 3, 3, '#ffc22b');
+  tri(c, [[X(-18), Y(-7)], [X(-6), Y(-6)], [X(10), Y(-9)], [X(9), Y(-1)], [X(-4), Y(1)], [X(-10), Y(-2)]], K); tri(c, [[X(-16), Y(-6)], [X(-6), Y(-5)], [X(9), Y(-7.5)], [X(8), Y(-2)], [X(-4), Y(0)], [X(-9), Y(-3)]], '#f0403a'); tri(c, [[X(-16), Y(-6)], [X(-6), Y(-5)], [X(9), Y(-7.5)], [X(8.5), Y(-5.5)], [X(-6), Y(-3.4)]], '#ff9484'); Q(c, X(1), Y(-5), 9, 7, '#ffffff'); Q(c, X(2.2), Y(-4.4), 3, 5, K); Q(c, X(-9), Y(-8), 22, 5, K); Q(c, X(-8.5), Y(-7.4), 20, 3, '#4a4a6a'); tri(c, [[X(9), Y(0)], [X(20), Y(1)], [X(18), Y(-2)], [X(11), Y(-4)]], K); tri(c, [[X(10.5), Y(-1)], [X(17.5), Y(-.3)], [X(16.5), Y(-1.4)], [X(11), Y(-2.8)]], '#ffffff'); L(8, -9, 5, -12, '#5a6078', 2);
+  /* rider */ const d = q === 1 ? 3 : q === 2 ? -4 : 0; L(-2, -7, 4, -3, '#2c56c8', 5); L(4, -3, 1, 3, '#2c56c8', 4); oe(c, X(2), Y(4), 6, 3, '#e8ecf8'); L(-2, -8, -1 + d, -15, '#3a7af0', 9); Q(c, X(-4 + d * .7), Y(-13), 13, 3, '#ffffff'); L(0 + d, -15, 4 + d * .4, -11, '#6aa4ff', 4); L(4 + d * .4, -11, 6, -11.4, '#6aa4ff', 4); oe(c, X(6), Y(-11.4), 3, 3, '#ffc22b');
+  const hx = X(-.5 + d * 1.2), hy = Y(-20 + Math.abs(d) * .3); oe(c, hx, hy, 10, 10, '#ffc22b'); el(c, hx - 3, hy - 5, 5, 3, '#fff0a8'); Q(c, hx - 9, hy - 2, 12, 3, '#f0403a'); oe(c, hx + 6, hy + 1, 5, 4, '#3a3a5a'); Q(c, hx + 4, hy - 1, 6, 2, '#a4dcff'); tri(c, [[hx + 2, hy - 8], [hx + 15, hy - 7], [hx + 5, hy - 3]], K); tri(c, [[hx + 4, hy - 7], [hx + 12, hy - 6.4], [hx + 5, hy - 5]], '#f0403a'); });
+function drawBike() { if (crashT > 0 && Math.floor(clock * 12) % 2) return; const b = bike, x = b.x - camX, y = b.y - camY, ca = Math.cos(b.a), sa = Math.sin(b.a), gy = hAt(b.x) - camY; ART.shade(x, gy + 1, Math.max(5, 17 - (gy - y) * .08), 2.4, Math.max(.08, .3 - (gy - y) * .002));
+  wheel(x - HALF * ca - 7 * sa, y - HALF * sa + 7 * ca, b.rot[0]); wheel(x + HALF * ca - 7 * sa, y + HALF * sa + 7 * ca, b.rot[1]); ART.put(bikeA(b.w > 1.2 ? 1 : b.w < -1.2 ? 2 : 0), x, y, .5, { rot: b.a });
+  const gas = state === 'play' && !ended && PP.down('ArrowUp', 'KeyW', 'Space', 'VG'); if (gas && Math.random() < .5) { PP.parts.push({ x: b.x - 16 * ca, y: b.y - 16 * sa, vx: b.vx * .5 - 30 * ca, vy: -12, t: .45, c: '#e8e8f4a0', g: -20, sz: 2 }); if (b.ground[0]) PP.parts.push({ x: b.x - HALF * ca - 7 * sa, y: b.y + 11, vx: b.vx * .3 - 50, vy: -40 - Math.random() * 40, t: .4, c: LOOK[ti()].e[0], g: 240, sz: 2 }); } }
 function render() {
-  if (state !== 'play') return menu();
+  ART.pace(); if (state !== 'play') return menu();
   scene(); drawTrack(); drawBike(); g.save(); g.translate(-camX, -camY); PP.drawParts(); g.restore();
-  PP.rect(0, 0, W, 12, 'rgba(20,20,40,.7)');
-  PP.text((li + 1) + '. ' + TR[li], 3, 3, { c: '#ffd23f' }); PP.text(t.toFixed(1) + 'S', 168, 3, { c: '#fff' });
-  const m = MEDAL[li]; PP.text('GOLD ' + m[0].toFixed(0) + 'S', 206, 3, { c: '#ffd23f' });
+  ART.hud(12);
+  PP.text((li + 1) + '. ' + TR[li], 3, 3, { c: '#ffd23f' }); PP.text(t.toFixed(1), 168, 3, { c: '#fff' });
+  const m = MEDAL[li]; PP.text('GOLD ' + m[0].toFixed(0), 206, 3, { c: '#ffd23f' });
   if (PP.button('R', W - 42, 0, 20, 12, { fill: '#3a3a5a' })) { load(li); return; }
   if (PP.button('II', W - 20, 0, 20, 12, { fill: '#3a3a5a' })) { state = 'levels'; return; }
-  const pr = Math.min(1, bike.x / T.finish); PP.rect(60, 15, 200, 3, 'rgba(0,0,0,.35)'); PP.rect(60, 15, 200 * pr, 3, '#ffd23f'); T.cps.forEach(c => PP.rect(60 + 200 * c / T.finish, 14, 1, 5, '#fff'));
+  const pr = Math.min(1, bike.x / T.finish); ART.bar(60, 15, 200, 5, pr, '#ffc22b'); T.cps.forEach((c, i) => { el(g, 60 + 200 * c / T.finish, 17.4, 2.4, 2.4, K); el(g, 60 + 200 * c / T.finish, 17.4, 1.6, 1.6, i < cp ? '#6aea7a' : '#fff'); });
   if (msgT > 0) PP.text(msg, W / 2, 28, { a: 'c', c: '#fff', sh: K });
   PP.drawV();
   if (ended && endT > .8) {
-    PP.box(70, 40, 180, 100, 'rgba(20,20,40,.95)', '#ffd23f');
-    PP.text('FINISH!', 160, 50, { a: 'c', s: 2, c: '#fff', sh: '#a05a20' });
-    const st = t <= m[0] ? 3 : t <= m[1] ? 2 : 1; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 70, { a: 'c', s: 2, c: i < st ? ['#e0a060', '#d8d8e8', '#ffd23f'][st - 1] : '#4a4a6a' });
-    PP.text('TIME ' + t.toFixed(2) + 'S   CRASHES ' + crashes, 160, 90, { a: 'c', c: '#c8d8ff' });
-    PP.text(st === 3 ? 'GOLD!' : st === 2 ? 'SILVER - GOLD IS ' + m[0] + 'S' : 'BRONZE - SILVER IS ' + m[1] + 'S', 160, 100, { a: 'c', c: '#ffd23f' });
+    PP.rect(0, 0, W, H, 'rgba(20,20,60,.45)'); ART.panel(60, 34, 200, 108); PP.rect(62, 36, 196, 22, '#8ae06a');
+    PP.text('FINISH!', 160, 40, { a: 'c', s: 2, c: K });
+    const st = t <= m[0] ? 3 : t <= m[1] ? 2 : 1; for (let i = 0; i < 3; i++) ART.star(134 + i * 26, 74, i < st, .95);
+    PP.text('TIME ' + t.toFixed(2) + '   CRASHES ' + crashes, 160, 92, { a: 'c', c: K });
+    PP.text(st === 3 ? 'GOLD!' : st === 2 ? 'SILVER - GOLD IS ' + m[0] : 'BRONZE - SILVER IS ' + m[1], 160, 103, { a: 'c', c: '#a86a00' });
     const nx = li < LV.length - 1;
-    if (PP.button(nx ? 'NEXT' : 'TRAILS', 84, 116, 70, 18, { fill: '#3a9a4a' }) || PP.hit('Enter')) nx ? load(li + 1) : (state = 'levels');
-    if (PP.button('RETRY', 166, 116, 70, 18, { fill: '#4a5a7a' })) load(li);
+    if (PP.button(nx ? 'NEXT' : 'TRAILS', 84, 118, 70, 18, { fill: '#8ae06a' }) || PP.hit('Enter')) nx ? load(li + 1) : (state = 'levels');
+    if (PP.button('RETRY', 166, 118, 70, 18, { fill: '#8ad4ff' })) load(li);
   }
 }
 function menu() {
   if (!T) { T = LV[0]; spawn(60); }
   camX += 20 / 60; bike.x = camX + 110; bike.y = hAt(bike.x) - 13; bike.a = Math.atan(slope(bike.x)); bike.rot[0] += .1; bike.rot[1] += .1; camY = bike.y - 120;
   scene(); drawTrack(); drawBike();
-  PP.box(80, 10, 160, 38, 'rgba(20,20,40,.88)', '#ffd23f');
-  PP.text('TRAIL RIDER', 160, 16, { a: 'c', s: 2, c: '#fff', sh: '#e03030' });
-  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); PP.text('★ ' + tot + '/' + LV.length * 3, 160, 35, { a: 'c', c: '#ffd23f' });
-  if (state === 'menu') { if (PP.button('PLAY', 124, 62, 72, 22, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
-  g.fillStyle = 'rgba(20,20,40,.92)'; g.fillRect(0, 54, W, 140);
+  ART.title(['TRAIL RIDER'], 9, ['#ffc22b'], clock, 3.4);
+  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); PP.text('★ ' + tot + '/' + LV.length * 3, 160, 42, { a: 'c', c: '#fff', sh: K });
+  if (state === 'menu') { if (PP.button('PLAY', 120, 58, 80, 24, { fill: '#8ae06a', s: 1.5 }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
+  PP.rect(0, 54, W, 140, 'rgba(24,28,70,.88)'); PP.rect(0, 54, W, 1, '#8a9af0'); PP.rect(0, 193, W, 1, '#8a9af0');
   LV.forEach((l, i) => { const x = 8 + (i % 5) * 62, y = 60 + Math.floor(i / 5) * 66, open = i === 0 || S.stars[i - 1];
-    if (PP.button(open ? String(i + 1) : '-', x, y, 56, 26, { fill: open ? (S.stars[i] ? '#3a8a5a' : '#2a6aa8') : '#3a4a5a', disabled: !open }) && open) load(i);
+    if (PP.button(open ? String(i + 1) : '-', x, y, 56, 26, { fill: ['#a4ec8a', '#8ae0b8', '#ffb08a', '#ffe08a', '#c8e4ff'][Math.floor(i / 2)], disabled: !open, s: 1.5 }) && open) load(i);
     PP.wrap(TR[i], 56).forEach((ln, k) => PP.text(ln, x + 28, y + 29 + k * 8, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' }));
-    for (let k = 0; k < 3; k++) PP.text('★', x + 16 + k * 12, y + 48, { a: 'c', c: k < (S.stars[i] || 0) ? '#ffd23f' : '#3a4a5a' }); });
+    for (let k = 0; k < 3; k++) ART.star(x + 15 + k * 13, y + 51, k < (S.stars[i] || 0), .45); });
 }
 PP.vbuttons([{ k: 'VK', x: 4, y: 156, w: 36, h: 36, label: '←' }, { k: 'VF', x: 44, y: 156, w: 36, h: 36, label: '→' }, { k: 'VB', x: W - 82, y: 156, w: 36, h: 36, label: 'BRK' }, { k: 'VG', x: W - 42, y: 156, w: 38, h: 36, label: 'GAS' }]);
 PP.loop(update, render);
