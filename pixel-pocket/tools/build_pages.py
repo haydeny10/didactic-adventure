@@ -11,7 +11,7 @@ Writes:
   site/sitemap.xml
 These pages are for the website only; they are not part of the Claude artifact.
 """
-import html, json, pathlib, re, subprocess, datetime
+import html, json, pathlib, re, subprocess, datetime, urllib.parse
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -80,7 +80,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin-top:4px}.facts dt{color:var(--soft);font-weight:800}.facts dd{margin:0}
 .embed textarea{width:100%;height:84px;font:13px/1.4 monospace;border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;resize:none;background:#FFFBF4}
 .btn{display:inline-block;border:0;cursor:pointer;background:var(--acc);color:var(--ink);font:700 15px Nunito,sans-serif;padding:8px 18px;border-radius:999px;margin-top:8px;box-shadow:0 3px 0 #D9A21E}
-.share{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.share span{color:var(--soft);font-weight:700;font-size:14px}
+.share{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}.share .sl{font-weight:800;font-size:14px;text-decoration:none;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:999px;color:var(--ink)}.share span{color:var(--soft);font-weight:700;font-size:14px}
 .faq h3{font-size:16px;margin-top:12px;font-family:Nunito,sans-serif;font-weight:800}.faq p{margin-top:2px}
 .intro{max-width:760px;color:var(--soft);font-size:17px;margin:6px 0 18px}
 .hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
@@ -89,9 +89,11 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .hub b{display:block;padding:8px 12px 0;font-size:16px}.hub small{display:block;padding:2px 12px 12px;color:var(--soft);font-size:13px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}
 .chips a{background:#fff;border:1px solid var(--line);font-weight:800;font-size:14px;padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--ink)}
+.next{margin-top:18px}.next h2{font-size:21px;margin-bottom:8px}.nextrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.nextrow a{display:block;text-decoration:none;color:var(--ink);font-weight:800;font-size:14px}.nextrow img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:4px;box-shadow:0 3px 0 var(--line)}
 .az h2{font-size:22px;margin:22px 0 6px}.az ul{columns:3 220px;padding-left:18px}.az li{margin:2px 0}
 @media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.grid{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:480px){.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
+@media (max-width:480px){.nextrow{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
 
 
 
@@ -133,7 +135,7 @@ KW = {
     'galactic-backfire': 'Space Shooter', 'star-crasher': '3D Space Adventure', 'elematter': 'Tower Defense', 'vier': 'Wizard Shooter',
     'enmeshed': 'Network Puzzle', 'last-bastion': 'Tower Survival Shooter', 'andromeda-invaders': 'Retro Space Shooter',
     'klondike': 'Klondike Solitaire', 'sudoku': 'Sudoku', 'star-quarry': 'Idle Space Mining', 'space-junk-co': 'Idle Space Clicker',
-    'isle-of-ember': 'Island Survival Strategy', 'nugget-gully': 'Gold Rush Clicker', 'calculation': 'Calculation solitaire card game online free', 'accordion-solitaire': 'accordion solitaire card game online free', 'bingo-night': 'bingo game online free family bingo night', 'fruit-slice': 'fruit slicing swipe game online free', 'word-guess': 'word guess game five letters online free', 'pinata-party': 'pinata party game online timing candy', 'valet-parking': 'car parking game online free top down', 'scorpion-solitaire': 'Scorpion solitaire card game online free', 'type-rocket': 'typing game for kids online type rocket', 'dodgeball-dash': 'dodgeball game online team throw catch', 'prize-alley': 'arcade ball rolling alley game tickets prizes', 'scoop-drop': 'ice cream catching game online scoop drop', 'forty-thieves': 'Forty Thieves solitaire card game online free', 'bumper-boats': 'bumper boats game online splash arena', 'trampoline-tricks': 'trampoline tricks game flips online', 'surf-champ': 'surfing game online surf champ', 'home-run-hero': 'home run batting baseball game online', 'whist': 'Whist card game online with computer partners', 'sushi-train': 'Sushi Train conveyor belt sushi cooking game', 'kayak-rapids': 'Kayak Rapids river kayak slalom racing game', 'moo-beam': 'Moo Beam flying saucer farm animal arcade game', 'tractor-pull': 'Tractor Pull farm pulling contest game', 'euchre': 'Euchre card game online with computer partners', 'carrom': 'Carrom board game online flick the striker', 'jet-pup': 'Jet Pup jetpack dog platformer game', 'slot-racers': 'Slot car racing game one button', 'canfield': 'Canfield solitaire card game online', 'senet': 'Senet ancient Egyptian board game', 'cribbage': 'Cribbage card game', 'meteor-storm': 'space rock shooter game', 'speedboat-splash': 'speedboat racing game', 'lava-leap': 'lava climbing platform game', 'seahaven-towers': 'Seahaven Towers solitaire', 'spades': 'Spades card game', 'yacht-dice': 'Yacht dice game', 'royal-game-of-ur': 'Royal Game of Ur', 'little-knight': 'Little Knight castle platformer', 'mahjong-garden': 'Mahjong solitaire', 'fleet-strike': 'Fleet Strike naval battle game', 'planet-putt': 'Space mini golf gravity game', 'blob-blaster': 'Blob Blaster arena shooter', 'dirt-kings': 'Top-down rally racing game', 'beleaguered-castle': 'Beleaguered Castle solitaire', 'snakes-and-ladders': 'Snakes and Ladders', 'pogo-peak': 'pogo stick game', 'trail-rider': 'dirt bike game', 'carnival-corks': 'carnival shooting gallery game', 'yukon-solitaire': 'Yukon Solitaire', 'viking-tafl': 'Hnefatafl Game', 'bubble-hop': 'Bubble Platformer', 'sled-dogs': 'Dog Sled Race', 'sky-squadron': 'Plane Shooting Game', 'gnome-guard': 'Garden Defence Game', 'cannon-cove': 'Pirate Cannon Game', 'curling-cup': 'Curling Game', 'field-day': 'Track and Field Game', 'tug-boat': 'Tugboat Game', 'plank-bridge': 'Bridge Building Game', 'frog-pond': 'Frog Hopping Game', 'squirrel-stash': 'Memory Game', 'treetop-zipline': 'Zipline Game', 'snow-plough': 'Route Puzzle Game', 'river-raft': 'River Rafting Game', 'dog-agility': 'Dog Agility Game', 'little-bot': 'Coding Puzzle Game', 'mountain-goat': 'Mountain Climbing Game', 'firework-show': 'Fireworks Game', 'space-miner': 'Space Miner Game', 'rock-climber': 'Rock Climbing Game', 'kite-flyer': 'Kite Flying Game', 'hedgehog-roll': 'Hedgehog Platformer Game', 'weather-wizard': 'Weather Logic Puzzle', 'dominoes': 'Dominoes Game', 'paper-plane': 'Paper Plane Flying Game', 'lighthouse-keeper': 'Lighthouse Keeper Game', 'ant-colony': 'Ant Colony Game', 'beach-cricket': 'Beach Cricket Game', 'lunar-rover': 'Lunar Rover Driving Game', 'soapbox-racer': 'Soapbox Racer', 'mower-mayhem': 'Mower Mayhem Lawn Mowing Game', 'treasure-map': 'Treasure Map Digging Puzzle', 'rescue-copter': 'Rescue Copter Helicopter Game', 'bonsai-garden': 'Bonsai Garden Game', 'sand-castle': 'Sand Castle Game', 'lantern-lost': 'Lantern Lost Maze Game', 'bounce-bunny': 'Bounce Bunny Platformer', 'shadow-shapes': 'Shadow Shapes Puzzle', 'fox-and-geese': 'Fox and Geese Board Game', 'halma': 'Halma Board Game', 'peg-solitaire': 'Peg Solitaire', 'gin-rummy': 'Gin Rummy', 'dungeon-deck': 'Card Dungeon Crawler', 'magnet-boots': 'Gravity Platformer', 'nebula-rally': 'Space Racing', 'moon-shield': 'Missile Defense', 'star-trader': 'Space Trading', 'stargazer': 'Constellation Game', 'ski-jump': 'Ski Jumping', 'skate-park': 'Skateboarding', 'bug-catcher': 'Bug Catching', 'fire-rescue': 'Firefighting', 'sheep-herder': 'Sheep Herding', 'orbit-hopper': 'Planet Hopping', 'tank-treads': 'Tank Battle', 'broom-post': 'Mail Delivery', 'pottery-pals': 'Pottery', 'cave-flyer': 'One Button Flying', 'gear-works': 'Gear Puzzle', 'frozen-path': 'Ice Sliding Puzzle', 'gem-heist': 'Stealth Puzzle', 'marble-tilt': 'Tilt Maze', 'mirror-twins': 'Mirror Puzzle', 'mini-golf-quest': 'Mini Golf', 'bowling-bash': 'Bowling', 'neon-hockey': 'Neon Air Hockey', 'tennis-rally': 'Tennis', 'penalty-shootout': 'Penalty Shootout', 'rocket-builder': 'Rocket Building', 'deep-sea-explorer': 'Submarine Exploration', 'darts-pro': 'Darts', 'detective-case': 'Detective Mystery Puzzle', 'pixel-paint': 'Colour by Number', 'spell-duel': 'Spell Card Duel', 'tiny-town': 'Town Building', 'balloon-drift': 'Hot Air Balloon', 'penguin-slide': 'Penguin Sliding', 'sumo-slam': '2 Player Sumo', 'laser-lab': 'Laser Mirror Puzzle', 'volley-birds': '2 Player Volleyball', 'rhythm-drums': 'Rhythm Drum', 'dragon-hatchery': 'Dragon Raising', 'mine-cart-madness': 'Mine Cart Runner', 'dino-dig': 'Dinosaur Fossil Digging', 'ninja-rope': 'Ninja Rope Swing', 'pizza-rush': 'Pizza Delivery', 'aquarium-life': 'Fish Tank Aquarium', 'word-crafter': 'Word Puzzle', 'monster-tamer': 'Monster Taming RPG', 'hoop-shot': 'Basketball Shooting', 'ghost-mansion': 'Haunted House Adventure', 'tiny-farm-valley': 'Pixel Farming', 'robot-rumble': '2 Player Robot Fighting', 'pet-hotel': 'Pet Care Management', 'sky-pirates': 'Airship Shooter', 'block-builder': 'Block Building', 'stickman-archer': 'Stickman Archery', 'train-tracks': 'Train Track Puzzle', 'stack-kitchen': 'Burger Stacking Cooking', 'pixel-parkour': 'Parkour Platformer', 'fishing-frenzy': 'Fishing', 'dungeon-dice': 'Dice Roguelike', 'pinball-pocket': 'Pinball', 'merge-garden': 'Merge Garden Puzzle', 'jelly-jam': 'Match 3', 'bubble-pop-blast': 'Bubble Shooter', 'tower-keep': 'Tower Defense', 'paint-wars': '2 Player Paint Battle', 'whisker-survivors': 'Cat Horde Survival', 'rising-tide': 'Rising Water Platformer', 'slime-siege': '3D Slime Shooter', 'comet-run': '3D Space Dodge', 'cube-four': '3D Four in a Row', 'star-hop': 'Chinese Checkers', 'backgammon': 'Backgammon', 'ludo-party': 'Ludo Board Game', 'pyramid-solitaire': 'Pyramid Solitaire', 'golf-solitaire': 'Golf Solitaire', 'hearts': 'Hearts Card Game', 'wild-eights': 'Crazy Eights Card Game', 'kitty-go-fish': 'Go Fish Card Game', 'snap-dash': 'Snap Card Game', 'neon-highway': 'Retro 3D Racing', 'kart-kittens': 'Cat Kart Racing', 'slalom-peak': 'Ski Slalom Racing', 'rapids-rush': 'Kayak Racing Game', 'warp-tube': '3D Tunnel Racing', 'rooftop-cats': 'Cat Platform Race', 'pony-derby': 'Horse Racing Game', 'drag-strip': 'Drag Racing Game', 'pedal-peaks': 'BMX Bike Racing', 'duel-drift': '2 Player Drift Racing', 'derby-smash': 'Demolition Derby', 'cat-cafe': 'Cat Cafe Idle', 'bakery-bliss': 'Bakery Idle Game', 'honey-hollow': 'Bee Idle Game', 'deep-dig': 'Mining Idle Game', 'potion-lab': 'Potion Idle Game', 'orbit-colony': 'Space Colony Idle', 'dungeon-delvers': 'Dungeon Idle RPG', 'whisker-wharf': 'Cat Fishing Idle', 'last-light': 'Campfire Survival Idle', 'frost-camp': 'Winter Survival Idle', 'garden-grove': 'Garden Idle Game', 'lemon-stand': 'Lemonade Stand Idle', 'speedway-tycoon': 'Racing Manager Idle', 'factory-line': 'Factory Idle Game', 'lucky-charm': 'Card Battler', 'coup-ahoo': 'Pirate Dice',
+    'isle-of-ember': 'Island Survival Strategy', 'nugget-gully': 'Gold Rush Clicker', 'calculation': 'Solitaire Card', 'accordion-solitaire': 'Solitaire Card', 'bingo-night': 'Bingo', 'fruit-slice': 'Fruit Slicing', 'word-guess': 'Five Letter Word', 'pinata-party': 'Party Timing', 'valet-parking': 'Car Parking', 'scorpion-solitaire': 'Solitaire Card', 'type-rocket': 'Typing', 'dodgeball-dash': 'Dodgeball', 'prize-alley': 'Arcade Ball Rolling', 'scoop-drop': 'Ice Cream Catching', 'forty-thieves': 'Solitaire Card', 'bumper-boats': 'Bumper Boat', 'trampoline-tricks': 'Trampoline', 'surf-champ': 'Surfing', 'home-run-hero': 'Baseball Batting', 'whist': 'Whist Card', 'sushi-train': 'Sushi Cooking', 'kayak-rapids': 'Kayak Racing', 'moo-beam': 'UFO Farm Arcade', 'tractor-pull': 'Tractor Pulling', 'euchre': 'Euchre Card', 'carrom': 'Carrom Board', 'jet-pup': 'Jetpack Dog Platformer', 'slot-racers': 'Slot Car Racing', 'canfield': 'Solitaire Card', 'senet': 'Ancient Egyptian Board', 'cribbage': 'Cribbage Card', 'meteor-storm': 'Space Rock Shooter', 'speedboat-splash': 'Speedboat Racing', 'lava-leap': 'Lava Climbing', 'seahaven-towers': 'Solitaire Card', 'spades': 'Spades Card', 'yacht-dice': 'Dice', 'royal-game-of-ur': 'Ancient Board', 'little-knight': 'Castle Platformer', 'mahjong-garden': 'Mahjong Solitaire', 'fleet-strike': 'Naval Battle', 'planet-putt': 'Space Mini Golf', 'blob-blaster': 'Arena Shooter', 'dirt-kings': 'Top-Down Rally Racing', 'beleaguered-castle': 'Solitaire Card', 'snakes-and-ladders': 'Snakes and Ladders Board', 'pogo-peak': 'Pogo Stick', 'trail-rider': 'Dirt Bike', 'carnival-corks': 'Carnival Shooting Gallery', 'yukon-solitaire': 'Solitaire Card', 'viking-tafl': 'Hnefatafl Game', 'bubble-hop': 'Bubble Platformer', 'sled-dogs': 'Dog Sled Race', 'sky-squadron': 'Plane Shooting Game', 'gnome-guard': 'Garden Defence Game', 'cannon-cove': 'Pirate Cannon Game', 'curling-cup': 'Curling Game', 'field-day': 'Track and Field Game', 'tug-boat': 'Tugboat Game', 'plank-bridge': 'Bridge Building Game', 'frog-pond': 'Frog Hopping Game', 'squirrel-stash': 'Memory Game', 'treetop-zipline': 'Zipline Game', 'snow-plough': 'Route Puzzle Game', 'river-raft': 'River Rafting Game', 'dog-agility': 'Dog Agility Game', 'little-bot': 'Coding Puzzle Game', 'mountain-goat': 'Mountain Climbing Game', 'firework-show': 'Fireworks Game', 'space-miner': 'Space Miner Game', 'rock-climber': 'Rock Climbing Game', 'kite-flyer': 'Kite Flying Game', 'hedgehog-roll': 'Hedgehog Platformer Game', 'weather-wizard': 'Weather Logic Puzzle', 'dominoes': 'Dominoes Game', 'paper-plane': 'Paper Plane Flying Game', 'lighthouse-keeper': 'Lighthouse Keeper Game', 'ant-colony': 'Ant Colony Game', 'beach-cricket': 'Beach Cricket Game', 'lunar-rover': 'Lunar Rover Driving Game', 'soapbox-racer': 'Soapbox Racer', 'mower-mayhem': 'Mower Mayhem Lawn Mowing Game', 'treasure-map': 'Treasure Map Digging Puzzle', 'rescue-copter': 'Rescue Copter Helicopter Game', 'bonsai-garden': 'Bonsai Garden Game', 'sand-castle': 'Sand Castle Game', 'lantern-lost': 'Lantern Lost Maze Game', 'bounce-bunny': 'Bounce Bunny Platformer', 'shadow-shapes': 'Shadow Shapes Puzzle', 'fox-and-geese': 'Board', 'halma': 'Halma Board Game', 'peg-solitaire': 'Peg Solitaire', 'gin-rummy': 'Gin Rummy', 'dungeon-deck': 'Card Dungeon Crawler', 'magnet-boots': 'Gravity Platformer', 'nebula-rally': 'Space Racing', 'moon-shield': 'Missile Defense', 'star-trader': 'Space Trading', 'stargazer': 'Constellation Game', 'ski-jump': 'Ski Jumping', 'skate-park': 'Skateboarding', 'bug-catcher': 'Bug Catching', 'fire-rescue': 'Firefighting', 'sheep-herder': 'Sheep Herding', 'orbit-hopper': 'Planet Hopping', 'tank-treads': 'Tank Battle', 'broom-post': 'Mail Delivery', 'pottery-pals': 'Pottery', 'cave-flyer': 'One Button Flying', 'gear-works': 'Gear Puzzle', 'frozen-path': 'Ice Sliding Puzzle', 'gem-heist': 'Stealth Puzzle', 'marble-tilt': 'Tilt Maze', 'mirror-twins': 'Mirror Puzzle', 'mini-golf-quest': 'Mini Golf', 'bowling-bash': 'Bowling', 'neon-hockey': 'Neon Air Hockey', 'tennis-rally': 'Tennis', 'penalty-shootout': 'Penalty Shootout', 'rocket-builder': 'Rocket Building', 'deep-sea-explorer': 'Submarine Exploration', 'darts-pro': 'Darts', 'detective-case': 'Detective Mystery Puzzle', 'pixel-paint': 'Colour by Number', 'spell-duel': 'Spell Card Duel', 'tiny-town': 'Town Building', 'balloon-drift': 'Hot Air Balloon', 'penguin-slide': 'Penguin Sliding', 'sumo-slam': '2 Player Sumo', 'laser-lab': 'Laser Mirror Puzzle', 'volley-birds': '2 Player Volleyball', 'rhythm-drums': 'Rhythm Drum', 'dragon-hatchery': 'Dragon Raising', 'mine-cart-madness': 'Mine Cart Runner', 'dino-dig': 'Dinosaur Fossil Digging', 'ninja-rope': 'Ninja Rope Swing', 'pizza-rush': 'Pizza Delivery', 'aquarium-life': 'Fish Tank Aquarium', 'word-crafter': 'Word Puzzle', 'monster-tamer': 'Monster Taming RPG', 'hoop-shot': 'Basketball Shooting', 'ghost-mansion': 'Haunted House Adventure', 'tiny-farm-valley': 'Pixel Farming', 'robot-rumble': '2 Player Robot Fighting', 'pet-hotel': 'Pet Care Management', 'sky-pirates': 'Airship Shooter', 'block-builder': 'Block Building', 'stickman-archer': 'Stickman Archery', 'train-tracks': 'Train Track Puzzle', 'stack-kitchen': 'Burger Stacking Cooking', 'pixel-parkour': 'Parkour Platformer', 'fishing-frenzy': 'Fishing', 'dungeon-dice': 'Dice Roguelike', 'pinball-pocket': 'Pinball', 'merge-garden': 'Merge Garden Puzzle', 'jelly-jam': 'Match 3', 'bubble-pop-blast': 'Bubble Shooter', 'tower-keep': 'Tower Defense', 'paint-wars': '2 Player Paint Battle', 'whisker-survivors': 'Cat Horde Survival', 'rising-tide': 'Rising Water Platformer', 'slime-siege': '3D Slime Shooter', 'comet-run': '3D Space Dodge', 'cube-four': '3D Four in a Row', 'star-hop': 'Chinese Checkers', 'backgammon': 'Backgammon', 'ludo-party': 'Ludo Board Game', 'pyramid-solitaire': 'Pyramid Solitaire', 'golf-solitaire': 'Golf Solitaire', 'hearts': 'Hearts Card Game', 'wild-eights': 'Crazy Eights Card Game', 'kitty-go-fish': 'Go Fish Card Game', 'snap-dash': 'Snap Card Game', 'neon-highway': 'Retro 3D Racing', 'kart-kittens': 'Cat Kart Racing', 'slalom-peak': 'Ski Slalom Racing', 'rapids-rush': 'Kayak Racing Game', 'warp-tube': '3D Tunnel Racing', 'rooftop-cats': 'Cat Platform Race', 'pony-derby': 'Horse Racing Game', 'drag-strip': 'Drag Racing Game', 'pedal-peaks': 'BMX Bike Racing', 'duel-drift': '2 Player Drift Racing', 'derby-smash': 'Demolition Derby', 'cat-cafe': 'Cat Cafe Idle', 'bakery-bliss': 'Bakery Idle Game', 'honey-hollow': 'Bee Idle Game', 'deep-dig': 'Mining Idle Game', 'potion-lab': 'Potion Idle Game', 'orbit-colony': 'Space Colony Idle', 'dungeon-delvers': 'Dungeon Idle RPG', 'whisker-wharf': 'Cat Fishing Idle', 'last-light': 'Campfire Survival Idle', 'frost-camp': 'Winter Survival Idle', 'garden-grove': 'Garden Idle Game', 'lemon-stand': 'Lemonade Stand Idle', 'speedway-tycoon': 'Racing Manager Idle', 'factory-line': 'Factory Idle Game', 'lucky-charm': 'Card Battler', 'coup-ahoo': 'Pirate Dice',
     'casual-crusade': 'Tile Deck Building', 'retrohaunt': 'Puzzle Adventure', 'choch': 'Neon Tunnel', 'the-neatness': 'Line Puzzle',
     'brewing-disaster': 'Deck Building Duel', 'catculus': 'Cat Maths Puzzle', 'infernal-throne': 'Metroidvania Platformer',
     'dwarfs-there-and-back-again': 'Idle Adventure', 'first-contact': 'Idle Space Defense', 'number-knight': 'Number Tower Puzzle',
@@ -148,7 +150,7 @@ BASE = [('Racing', 'Racing'), ('Cards', 'Card'), ('Board', 'Board'), ('Platforme
 
 
 def kind(g):
-    if g['id'] in KW: return KW[g['id']]
+    if g['id'] in KW: return re.sub(r'\s+[Gg]ames?$', '', KW[g['id']])
     return next((b for t, b in BASE if t in g['tags']), 'Browser')
 
 
@@ -179,6 +181,7 @@ def seo_desc(g):
 # slug, label, test, intro. A page is only made when it has at least 5 games.
 def T(tag): return lambda g: tag in g['tags']
 def L(*tags): return lambda g: any(t in g['tl'] for t in tags)
+def I(ids): ids = set(ids.split()); return lambda g: g['id'] in ids
 HUBS = [
     ('puzzle-games', 'Puzzle', T('Puzzle'), 'Free puzzle games to play in your browser: logic grids, sliding blocks, word puzzles, maths puzzles and clever little brain teasers from game jams. No download, no sign-up and no ads.'),
     ('logic-puzzles', 'Logic', T('Logic'), 'Sudoku, nonograms, Kakuro, Star Battle, Slitherlink and dozens more pure logic puzzles, plus prize-winning puzzle games that teach their own rules. Every puzzle can be solved by thinking, never guessing.'),
@@ -213,6 +216,17 @@ HUBS = [
     ('management-games', 'Management', L('Management', 'Business'), 'Run your own shop, farm, hotel, airline or racing team in free management and tycoon games. Earn money, upgrade and grow your business.'),
     ('casual-games', 'Casual', L('Casual'), 'Easy, relaxed casual games for a quick break: simple controls, short rounds and lots of fun. Free in your browser, on phone or computer.'),
     ('pixel-pocket-originals', 'Pixel Pocket original', lambda g: bool(g.get('own')), 'Games made by Pixel Pocket, found nowhere else: rocket building, deep sea diving, darts, detective mysteries, colour by number, idle games, racing games and much more. All free, with no ads.'),
+    ('solitaire-games', 'Solitaire', I('spider-solitaire tripeaks freecell klondike pyramid-solitaire golf-solitaire peg-solitaire yukon-solitaire beleaguered-castle mahjong-garden seahaven-towers canfield forty-thieves scorpion-solitaire calculation accordion-solitaire'), 'Free solitaire games online: Klondike, Spider, FreeCell, TriPeaks, Pyramid, Golf, Yukon, Forty Thieves, Scorpion and more patience card games, plus Mahjong and Peg Solitaire. Undo, hints and no ads.'),
+    ('word-games', 'Word', I('wordsearch word-crafter type-rocket word-guess magna-carta'), 'Free word games to play in your browser: guess the hidden word, find words in a grid, spell words from falling letters and type words to save your moon base. Great for spelling and vocabulary.'),
+    ('math-games', 'Maths', I('2048 mini-sudoku calcudoku jigsaw-sudoku kakuro sudoku calculation catculus number-knight zip do-not-make-13'), 'Free maths and number games: Sudoku, Kakuro, Calcudoku, 2048, number paths and clever counting puzzles. Fun practice for adding, multiplying and thinking ahead, for kids and grown-ups.'),
+    ('cooking-games', 'Cooking', I('cooking-for-skully black-cat-potions cat-cafe bakery-bliss lemon-stand stack-kitchen pizza-rush sushi-train scoop-drop'), 'Free cooking games: stack burgers, deliver pizzas, serve sushi, scoop ice cream, run a bakery and brew potions. Quick, colourful kitchen games with no ads.'),
+    ('farm-games', 'Farm', I('dewdrop-farm honey-hollow garden-grove merge-garden tiny-farm-valley sheep-herder bonsai-garden mower-mayhem gnome-guard moo-beam tractor-pull bug-catcher'), 'Free farm and garden games: grow crops, keep bees, herd sheep, mow lawns, pull tractors and look after your own little farm. Cosy, colourful and free in your browser.'),
+    ('water-games', 'Water and boat', I('whisker-wharf rapids-rush fishing-frenzy aquarium-life deep-sea-explorer sand-castle lighthouse-keeper beach-cricket river-raft cannon-cove tug-boat speedboat-splash kayak-rapids bumper-boats surf-champ sea-battle fleet-strike frog-pond stari-most'), 'Free water games: race speedboats and kayaks, surf big waves, go fishing, explore the deep sea, build sand castles and battle on the high seas. Splash in right from your browser.'),
+    ('winter-games', 'Winter', I('snowball-fight frost-camp slalom-peak penguin-slide frozen-path ski-jump snow-plough curling-cup sled-dogs'), 'Free winter games: ski jump, slalom race, slide with penguins, race sled dogs, clear snow, play curling and have a snowball fight. Cosy snowy fun with no download.'),
+    ('one-button-games', 'One-button', I('tower-blocks flap quickdraw stolen-sword reversed 13-hours ninja-rope dragon-hatchery penguin-slide orbit-hopper cave-flyer ski-jump treetop-zipline slot-racers black-cat-on-a-hot-tin-roof'), 'Free one-button games: tap, click or press one key to play. Simple to learn, perfect on a phone and surprisingly hard to put down.'),
+    ('dice-games', 'Dice', I('dungeon-dice snakes-and-ladders yacht-dice royal-game-of-ur senet coup-ahoo ludo-party backgammon'), 'Free dice games online: Yacht dice, Backgammon, Ludo, Snakes and Ladders, the ancient Royal Game of Ur and Senet, and dice-rolling adventures. Roll against the computer or a friend.'),
+    ('tower-defense-games', 'Tower defense', I('elematter tower-keep the-mongol-horde witches-cauldron gnome-guard last-bastion'), 'Free tower defense games: build towers, place defenders and stop wave after wave of enemies. Plan your defences and play right in your browser.'),
+    ('pirate-games', 'Pirate', I('sky-pirates treasure-map cannon-cove coup-ahoo plunder-survivors'), 'Free pirate games: fire cannons, dig for buried treasure, sail airships, bluff at pirate dice and survive a pirate horde. Ahoy, no download needed.'),
     ('phone-games', 'Phone', lambda g: not g['needs'], 'Free games that work on your phone or tablet with touch controls. No app to install: open the page and play.'),
 ]
 
@@ -275,9 +289,14 @@ def crumbs_ld(items):
         {'@type': 'ListItem', 'position': i + 1, 'name': n, 'item': SITE + u} for i, (n, u) in enumerate(items)]}
 
 
+BROAD = {'phone-games', 'pixel-games', 'pixel-pocket-originals', 'casual-games', 'kids-games', 'puzzle-games', 'arcade-games', 'skill-games', 'strategy-games'}
+def hubs_of(g): return {s for s, l, t, i in LIVE_HUBS if s not in BROAD and t(g)}
+
+
 def similar(g, n=8):
     mine = set(g['tags']) | (set(g['tl']) - BASIC)
-    score = lambda x: -(3 * len(set(x['tags']) & set(g['tags'])) + len((set(x['tl']) - BASIC) & mine))
+    mh = hubs_of(g)
+    score = lambda x: -(3 * len(set(x['tags']) & set(g['tags'])) + len((set(x['tl']) - BASIC) & mine) + 4 * len(hubs_of(x) & mh))
     return sorted([x for x in GAMES if x is not g], key=lambda x: (score(x), rank(x)))[:n]
 
 
@@ -302,8 +321,16 @@ def controls(g):
     return ', '.join(out) or ('Mouse or touch' if not g['needs'] else 'Keyboard')
 
 
+def share_links(g, url):
+    q = lambda t: urllib.parse.quote(t, safe='')
+    msg = f"Play {g['name']} free on Pixel Pocket"
+    links = [('Facebook', f"https://www.facebook.com/sharer/sharer.php?u={q(url)}"), ('WhatsApp', f"https://wa.me/?text={q(msg + ' ' + url)}"),
+             ('X', f"https://twitter.com/intent/tweet?text={q(msg)}&url={q(url)}")]
+    return ''.join(f'<a class="sl" href="{e(h)}" target="_blank" rel="noopener">{n}</a>' for n, h in links)
+
+
 def page(g):
-    others = similar(g)
+    others = similar(g, 12)
     hub = hub_of(g)
     url = f"{SITE}/{g['id']}/"
     tags = g['tags'] + [t for t in g['tl'] if t not in BASIC and t not in g['tags']]
@@ -342,7 +369,7 @@ def page(g):
                   f'<textarea id="emb" readonly aria-label="Embed code">{e(embed_code)}</textarea>'
                   f'<button class="btn" id="embcopy" type="button">Copy code</button></section>') if g.get('own') else ''
     crumb_html = ' › '.join(f'<a href="{u}">{e(n)}</a>' for n, u in trail[:-1]) + f' › {e(g["name"])}'
-    return head(seo_title(g), seo_desc(g), url, f"{SITE}{path(g)}cover.png", [game_ld, crumbs_ld(trail), faq_ld], g['alt']) + f"""<main>
+    return head(seo_title(g), seo_desc(g), url, f"{SITE}/thumbs/c/{g['id']}.jpg", [game_ld, crumbs_ld(trail), faq_ld], g['alt']) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb">{crumb_html}</nav>
   <h1>{e(g['name'])}</h1>
   <p class="by">A free {e(kind(g).lower())} game by {e(g['by'])} · play in your browser</p>
@@ -351,7 +378,8 @@ def page(g):
     <button class="go" id="go" type="button" aria-label="Play {e(g['name'])}">▶ Play</button>
   </div>
   {f'<p class="need">{NEED[g["needs"]][0]} {NEED[g["needs"]][1]}</p>' if g['needs'] else ''}
-  <div class="share"><button class="btn" id="share" type="button">🔗 Share this game</button><span id="shared" aria-live="polite"></span></div>
+  <div class="share"><button class="btn" id="share" type="button">🔗 Share this game</button>{share_links(g, url)}<span id="shared" aria-live="polite"></span></div>
+  <section class="next"><h2>Play next</h2><div class="nextrow">{''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}<b>{e(x["name"])}</b></a>' for x in others[:4])}</div></section>
   <div class="cols">
     <div>
       <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p></section>
@@ -363,7 +391,7 @@ def page(g):
       <section class="card"><h2>Credits</h2><p class="credit">{credit} This game belongs to its creator and is shown with its licence. Made it? <a href="mailto:hello@pixelpocketgames.com?subject={e('Pixel Pocket: ' + g['name'])}">Email us</a> for a credit fix or takedown.</p></section>
     </div>
     <aside class="more"><h2>More games like {e(g['name'])}</h2><div class="grid">
-      {''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}{e(x["name"])}</a>' for x in others)}
+      {''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}{e(x["name"])}</a>' for x in others[4:])}
     </div><p style="margin-top:14px">{f'<a href="/{hub[0]}/">More {e(hub[1].lower())} games →</a><br>' if hub else ''}<a href="/all-games/">All {len(GAMES)} games →</a></p></aside>
   </div>
 </main>
@@ -395,9 +423,10 @@ def blurb(g):
 
 def hub_page(slug, label, games, intro):
     url = f"{SITE}/{slug}/"
-    title = f"{len(games)} Free {label} Games Online – No Download | Pixel Pocket"
-    if len(title) > 70: title = f"{len(games)} Free {label} Games Online | Pixel Pocket"
-    if len(title) > 70: title = f"Free {label} Games Online | Pixel Pocket"
+    lab = ' '.join(w[:1].upper() + w[1:] for w in label.split())
+    title = f"{len(games)} Free {lab} Games Online – No Download | Pixel Pocket"
+    if len(title) > 70: title = f"{len(games)} Free {lab} Games Online | Pixel Pocket"
+    if len(title) > 70: title = f"Free {lab} Games Online | Pixel Pocket"
     desc = sentences(intro, 158)
     item_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Free {label.lower()} games', 'url': url,
                'description': intro, 'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(games), 'itemListElement': [
@@ -413,7 +442,7 @@ def hub_page(slug, label, games, intro):
     cards = ''.join(f'<a href="/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(blurb(g))}</small></a>'
                     for i, g in enumerate(games))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS if s != slug)
-    return head(title, desc, url, f"{SITE}{path(games[0])}cover.png", [item_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
+    return head(title, desc, url, f"{SITE}/thumbs/c/{games[0]['id']}.jpg", [item_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(label)} games</nav>
   <h1>Free {e(label.lower())} games</h1>
   <p class="intro">{e(intro)}</p>
@@ -471,6 +500,7 @@ def main():
         img(cov, STORE / 'thumbs' / 'g' / f"{g['id']}.jpg", (320, 240), 82)
         img(cov, STORE / 'thumbs' / 'g' / f"{g['id']}.webp", (320, 240), 80)
         img(cov, STORE / 'thumbs' / 'c' / f"{g['id']}.webp", (960, 720), 80)
+        img(cov, STORE / 'thumbs' / 'c' / f"{g['id']}.jpg", (960, 720), 82)
     for slug, label, test, intro in LIVE_HUBS:
         games = sorted([g for g in GAMES if test(g)], key=rank)
         (STORE / slug).mkdir(exist_ok=True)

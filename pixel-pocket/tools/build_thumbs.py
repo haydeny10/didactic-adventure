@@ -1,4 +1,4 @@
-"""Rebuild the thumbnail sheets (site/thumbs/s0.jpg, s1.jpg ...) from every game's cover.png.
+"""Rebuild the thumbnail sheets (site/thumbs/s0.webp, s1.webp ..., plus .jpg copies) from every game's cover.png.
 
 Run after adding or changing games:  python3 pixel-pocket/tools/build_thumbs.py
 Needs node and Pillow. 16 covers per sheet, in the order of the GAMES list in site/index.html.
@@ -19,4 +19,5 @@ for p in range(n):
         im = Image.open(SITE / 'games' / d / 'cover.png').convert('RGB').resize((480, 360), Image.LANCZOS)
         sh.paste(im, ((k % 4) * 480, (k // 4) * 360))
     sh.save(SITE / 'thumbs' / f's{p}.jpg', quality=80, optimize=True)
+    sh.resize((1600, 1200), Image.LANCZOS).save(SITE / 'thumbs' / f's{p}.webp', 'WEBP', quality=76, method=6)
 print(len(dirs), 'games,', n, 'sheets')
