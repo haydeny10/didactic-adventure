@@ -118,7 +118,7 @@ function finish() {
   save(); PP.sfx(st ? 'win' : 'lose');
 }
 // ---------- render ----------
-function render() {
+function render() { PP.pad(state === 'play' && !ended && { move: 'FLY' });
   if (state === 'menu') return menu();
   if (state === 'shop') return shop();
   const lv = LV[L], ox = cam.x, oy = cam.y;

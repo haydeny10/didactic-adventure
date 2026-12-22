@@ -98,7 +98,7 @@ function hero() { if (me.inv > 0 && Math.floor(clock * 14) % 2) return; const x 
   PP.rect(x - 4, y - 5, 8, 9, K); PP.rect(x - 3, y - 4, 6, 7, '#e8e8f0'); PP.rect(x - 3, y - 4, 6, 3, '#5af0ff'); PP.rect(x - 2, y - 3, 1, 1, '#fff'); PP.rect(x - 3, y + 3, 2, 2, '#5a5a7a'); PP.rect(x + 1, y + 3, 2, 2, '#5a5a7a');
   g.save(); g.translate(x, y); g.rotate(me.aim); PP.rect(2, -1, 7, 3, K); PP.rect(3, 0, 6, 1, '#ffd23f'); g.restore();
   for (let i = 0; i < me.orbs; i++) { const a = clock * 3 + i * Math.PI * 2 / me.orbs; PP.rect(me.x + Math.cos(a) * 18 - 2, me.y + Math.sin(a) * 18 - 2, 4, 4, '#8af07a'); PP.rect(me.x + Math.cos(a) * 18 - 1, me.y + Math.sin(a) * 18 - 1, 2, 2, '#fff'); } }
-function render() {
+function render() { PP.pad(state === 'play' && {});
   floor(state === 'menu');
   if (state === 'menu') return menu();
   splats.forEach(s => { if (s.heart) { PP.text('♥', s.x - 2, s.y - 3 + Math.sin(clock * 5) * 1, { c: '#ff8aa8' }); return; } g.globalAlpha = Math.min(.5, s.t / 4); g.fillStyle = s.c; g.beginPath(); g.ellipse(s.x, s.y + 3, s.r, s.r * .5, 0, 0, 7); g.fill(); g.globalAlpha = 1; });

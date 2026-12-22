@@ -121,7 +121,7 @@ function update(dt) { PP.playSong(MUS_G);
   if (state === 'pause') { if (PP.hit('KeyP', 'Escape') || PP.ptr.hit) state = 'play'; return; } if (PP.hit('KeyP', 'Escape')) { state = 'pause'; return; }
   step(dt);
 }
-function draw() {
+function draw() { PP.pad(state === 'play' && { b: [['ZAP', 'Space']] });
   if (state === 'title' && px === undefined) { px = 2.5; py = 7.5; pa = 0; slimes = []; bolts = []; pots = []; wave = 1; for (let i = 0; i < 6; i++) { slimes.push({ type: ['small', 'blue', 'purple'][i % 3], x: 6 + i * 1.2, y: 7 + (i % 2) * 1.2 - .6, T: TYPES[['small', 'blue', 'purple'][i % 3]], hop: i, hitT: 0 }); } }
   if (state === 'title') for (const m of slimes) m.hop += 1 / 60 * 5;
   render(); if (state !== 'title') drawWand();

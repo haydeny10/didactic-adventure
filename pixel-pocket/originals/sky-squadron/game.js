@@ -115,7 +115,7 @@ function bossDraw(b) {
   PP.rect(x - 16, y + 10, 32, 8, '#5a3a22'); PP.rect(x - 14, y + 12, 4, 3, '#ffe066'); PP.rect(x - 6, y + 12, 4, 3, '#ffe066'); PP.rect(x + 2, y + 12, 4, 3, '#ffe066');
   PP.rect(x - 22, y + 4, 6, 4, '#2a2a32'); PP.rect(x + 42, y - 4 + (Math.floor(clock * 20) % 2) * 3, 2, 8, '#ccc');
 }
-function render() {
+function render() { PP.pad(state === 'play' && !ended && { move: 'FLY' });
   if (state !== 'play') return menu();
   skyDraw();
   for (const u of pups) { const c = u.k === 'gun' ? '#ffd23f' : u.k === 'shield' ? '#8ad8ff' : '#ff8ac8'; PP.rect(u.x - 5, u.y - 5, 10, 10, '#1a1a2a'); PP.rect(u.x - 4, u.y - 4, 8, 8, c); PP.text(u.k === 'gun' ? 'P' : u.k === 'shield' ? 'S' : '★', u.x, u.y - 3, { a: 'c', c: '#1a1a2a' }); }

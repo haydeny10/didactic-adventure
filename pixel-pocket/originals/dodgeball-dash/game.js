@@ -84,7 +84,7 @@ function court() { PP.rect(0, 0, W, H, '#5a4a6a'); for (let i = 0; i < 40; i++) 
   PP.rect(CL - 3, CT - 3, CR - CL + 6, CB - CT + 6, '#f4f4f4'); PP.rect(CL, CT, CR - CL, CB - CT, '#d89a5a'); for (let x = CL; x < CR; x += 14) PP.rect(x, CT, 1, CB - CT, '#c88a4a');
   PP.rect(MID - 1, CT, 2, CB - CT, '#f4f4f4'); g.strokeStyle = '#f4f4f4'; g.lineWidth = 1.5; g.beginPath(); g.arc(MID, (CT + CB) / 2, 16, 0, 7); g.stroke();
   PP.rect(CL, CT, (MID - CL), 2, MY[0] + '88'); PP.rect(MID, CT, CR - MID, 2, T.c[0] + '88'); }
-function render() { if (!T) T = TEAMS[0]; court();
+function render() { PP.pad((state === 'play' || state === 'count') && { b: [[pl[cur] && pl[cur].ball ? 'THROW' : 'CATCH', 'Space']] }); if (!T) T = TEAMS[0]; court();
   if (state === 'menu') return menu();
   const ds = [...pl.map((p, i) => ({ y: p.y, f: () => !p.out && kid(p, i) })), ...balls.map(b => ({ y: b.y, f: () => { if (b.st === 'held') return; g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(b.x, b.y + 3, 3, 1.5, 0, 0, 7); g.fill(); PP.rect(b.x - 4, b.y - 4 - b.z, 8, 8, b.st === 'fly' ? '#ff4a3a' : '#e8503a'); PP.rect(b.x - 3, b.y - 3 - b.z, 3, 3, '#ff9a8a'); } }))].sort((a, b) => a.y - b.y);
   ds.forEach(d => d.f()); pl.forEach(p => { if (!p.out && p.ball) { const b = p.ball; PP.rect(b.x - 4, b.y - 4, 8, 8, '#e8503a'); PP.rect(b.x - 2, b.y - 2, 2, 2, '#ff9a8a'); } });

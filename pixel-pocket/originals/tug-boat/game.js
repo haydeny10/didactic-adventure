@@ -65,7 +65,7 @@ function physics(dt) {
   else {
     if (PP.down('ArrowUp', 'KeyW')) thr = 1; if (PP.down('ArrowDown', 'KeyS')) thr = -.6;
     if (PP.down('ArrowLeft', 'KeyA')) turn = -1; if (PP.down('ArrowRight', 'KeyD')) turn = 1;
-    const p = PP.ptr; if (p.down && p.y > OY && !ended) tgt = { x: p.x, y: p.y }; else if (!p.down) tgt = null;
+    const p = PP.ptr; if (p.down && p.y > OY && !ended) tgt = { x: p.x, y: p.y }; else if (!p.down) tgt = null; if (PP.axis.on) { tgt = { x: tug.x + PP.axis.x * 40, y: tug.y + PP.axis.y * 40 }; }
     if (tgt) { const da = Math.atan2(tgt.y - tug.y, tgt.x - tug.x) - tug.a, w = Math.atan2(Math.sin(da), Math.cos(da)); turn = Math.max(-1, Math.min(1, w * 3)); const d = Math.hypot(tgt.x - tug.x, tgt.y - tug.y); thr = d < 6 ? 0 : Math.abs(w) > 1.6 ? -.3 : Math.min(1, d / 30) * (1 - Math.abs(w) / 2.2); }
   }
   tug.a += turn * 3.2 * dt;
@@ -160,7 +160,7 @@ function tugDraw(x, y, a) {
   PP.rect(-6, -2, 2, 4, '#2a2a2a'); PP.rect(8, -3, 1, 6, '#2a2a2a');
   g.restore();
 }
-function render() {
+function render() { PP.pad(state === 'play' && !ended && { move: 'STEER' });
   if (state === 'menu' || state === 'levels') return menu();
   water();
   for (const w of wake) { g.globalAlpha = 1 - w.t; PP.rect(w.x - 1, w.y - 1, 3, 3, '#dff4ff'); } g.globalAlpha = 1;

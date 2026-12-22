@@ -158,7 +158,7 @@ function aimGuide() {
   const v = 90 + pow * 150, b = { x: CX + Math.cos(ang) * 12, y: CY + Math.sin(ang) * 12, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v };
   for (let i = 0; i < 9; i++) { for (let k = 0; k < 4; k++) stepBall(b, 1 / 60, 0); if (i > 1) PP.rect(b.x - 1, b.y - 1, 2, 2, 'rgba(255,255,255,' + (0.8 - i * .08) + ')'); }
 }
-function render() {
+function render() { PP.pad(state === 'play' && !ended && { move: 'AIM', b: [['FIRE', 'Space']] });
   if (state === 'menu' || state === 'levels') return menu();
   sky(); sea(); cliff();
   for (const b of barrels) barrelDraw(b);

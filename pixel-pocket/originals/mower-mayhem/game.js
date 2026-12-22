@@ -133,7 +133,7 @@ function tile(x, y, t) {
     case 'g': grass(); PP.rect(X + 5, Y + 1, 6, 6, '#e84a3a'); PP.rect(X + 7, Y - 1, 2, 2, '#e84a3a'); PP.rect(X + 5, Y + 7, 6, 3, '#f2c7a1'); PP.rect(X + 5, Y + 9, 6, 3, '#ffffff'); PP.rect(X + 4, Y + 11, 8, 4, '#3a6ad8'); PP.rect(X + 5, Y + 15, 2, 1, '#222'); PP.rect(X + 9, Y + 15, 2, 1, '#222'); break;
   }
 }
-function render() {
+function render() { PP.pad(state === 'play' && !ended && { grid: 1, move: 'MOW' });
   if (state === 'menu') return renderMenu();
   PP.rect(0, 0, W, H, '#2e5a2a');
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) tile(x, y, map[y][x]);

@@ -134,10 +134,10 @@ const PP = (() => {
   const pts = {}; let own = null; /* own: the finger that drives P.ptr */
   const toGame = (e) => { const r = P.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * P.W, y: (e.clientY - r.top) / r.height * P.H }; };
   function bindPointer(c) {
-    const at = (e, q) => { const p = toGame(e); p.id = e.pointerId; if (q) { p.cx = e.clientX; p.cy = e.clientY; p.dk = q.dk; p.out = q.out; p.ox = q.ox; p.oy = q.oy; p.x += p.ox || 0; p.y += p.oy || 0; } return p; };
+    const at = (e, q) => { const p = toGame(e); p.id = e.pointerId; if (q) { p.cx = e.clientX; p.cy = e.clientY; p.dk = q.dk; p.pd = q.pd; p.ax = q.ax; p.ay = q.ay; p.out = q.out; p.ox = q.ox; p.oy = q.oy; p.x += p.ox || 0; p.y += p.oy || 0; } return p; };
     addEventListener('pointerdown', e => {
       const touch = e.pointerType !== 'mouse', on = e.target === c; if (!on && !touch) return; audio(); try { window.focus(); } catch (_) {} if (touch) P.isTouch = true;
-      const q = { ox: 0, oy: 0 }; if (!on) { e.preventDefault(); q.dk = !!deckHit(e.clientX, e.clientY, 14); if (!q.dk) { if (!P.wide) return; q.out = true; if (P.wide === 'in') { const r = toGame(e); if (r.y < 0 || r.y > P.H) q.oy = P.H * .65 - r.y; if (r.x < 0) q.ox = P.W * .12 - r.x; if (r.x > P.W) q.ox = P.W * .88 - r.x; } } }
+      const q = { ox: 0, oy: 0 }; if (!on) { e.preventDefault(); if (padOn) { padPress(q, e.clientX, e.clientY); q.dk = true; hinted = true; } else q.dk = !!deckHit(e.clientX, e.clientY, 14); if (!q.dk) { if (!P.wide) return; q.out = true; if (P.wide === 'in') { const r = toGame(e); if (r.y < 0 || r.y > P.H) q.oy = P.H * .65 - r.y; if (r.x < 0) q.ox = P.W * .12 - r.x; if (r.x > P.W) q.ox = P.W * .88 - r.x; } } }
       const p = pts[e.pointerId] = at(e, q); if (q.dk) return; if (q.out) { ring(e, true); hinted = true; }
       if (own === null || !pts[own]) own = e.pointerId; P.taps.push(p); if (own === e.pointerId) { Object.assign(P.ptr, { x: p.x, y: p.y, touch, out: !!q.out, down: true, hit: true }); }
       try { c.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); }, { passive: false });
@@ -148,11 +148,9 @@ const PP = (() => {
     addEventListener('contextmenu', e => { if (e.target === c || P.isTouch) e.preventDefault(); });
   }
   /* a soft ring under a finger that is outside the game picture */
-  const rings = {}; const ring = (e, start, stop) => { let r = rings[e.pointerId]; const S = P.stick, inPad = start && S && Math.hypot(e.clientX - S.cx, e.clientY - S.cy) < S.r * 1.25; if (stop) { if (r && r.pad && gdKnob) gdKnob.style.opacity = 1; if (r && r.btn) r.btn.style.filter = ''; if (r) { r.a.remove(); r.b.remove(); delete rings[e.pointerId]; } return; }
-    if (start && gdBtn && !inPad) { const q = gdBtn.getBoundingClientRect(); if (e.clientX > q.left - 20 && e.clientX < q.right + 20 && e.clientY > q.top - 20 && e.clientY < q.bottom + 20) { gdBtn.style.filter = 'brightness(1.5)'; rings[e.pointerId] = { a: document.createElement('i'), b: document.createElement('i'), btn: gdBtn }; return; } }
+  const rings = {}; const ring = (e, start, stop) => { let r = rings[e.pointerId]; if (stop) { if (r) { r.a.remove(); r.b.remove(); delete rings[e.pointerId]; } return; }
     if (start) { const mk = (z, css) => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;pointer-events:none;border-radius:50%;width:' + z + 'px;height:' + z + 'px;margin:-' + z / 2 + 'px 0 0 -' + z / 2 + 'px;' + css; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; document.body.appendChild(d); return d; }; r = rings[e.pointerId] = { a: mk(84, 'border:3px solid rgba(255,255,255,.28);box-sizing:border-box'), b: mk(40, 'background:rgba(255,255,255,.3)') }; }
-    if (r && inPad) { r.pad = S; r.a.style.display = 'none'; if (gdKnob) gdKnob.style.opacity = 0; }
-    if (r) { let x = e.clientX, y = e.clientY; if (r.pad) { const dx = x - r.pad.cx, dy = y - r.pad.cy, k = Math.min(1, r.pad.r * .7 / (Math.hypot(dx, dy) || 1)); x = r.pad.cx + dx * k; y = r.pad.cy + dy * k; } r.b.style.left = x + 'px'; r.b.style.top = y + 'px'; } };
+    if (r) { r.b.style.left = e.clientX + 'px'; r.b.style.top = e.clientY + 'px'; } };
   P.taps = []; /* every pointer press this frame (multi-touch) */
   P.pointers = () => Object.values(pts).filter(p => !p.dk);
   P.inRect = (p, x, y, w, h) => p.x >= x && p.x < x + w && p.y >= y && p.y < y + h;
@@ -160,12 +158,16 @@ const PP = (() => {
   /* on-screen buttons for touch: [{k:'ArrowLeft', x, y, w, h, label}] */
   let vbtn = [], vheld = {}, vhits = {};
   P.vbuttons = (list) => { vbtn = list || []; };
+  P.axis = { x: 0, y: 0, on: false }; const repT = {};
   const keysOf = b => Array.isArray(b.k) ? b.k : [b.k];
   const updV = () => {
     const now = {};
     if (!P.isTouch) { vheld = {}; return; }
-    for (const p of Object.values(pts)) { if (p.dk) { const b = deckHit(p.cx, p.cy, 30); if (b && vbtn.some(v => String(v.k) === String(b.k))) keysOf(b).forEach(k => now[k] = 1); } else if (!deck.length) for (const b of vbtn) if (P.inRect(p, b.x, b.y, b.w, b.h)) keysOf(b).forEach(k => now[k] = 1); }
-    for (const k in now) if (!vheld[k]) vhits[k] = 1;
+    P.axis.on = false; P.axis.x = P.axis.y = 0;
+    if (padOn) for (const p of Object.values(pts)) { if (p.pd === 'm') { const dx = p.cx - p.ax, dy = p.cy - p.ay, d = Math.hypot(dx, dy); if (d < 9) continue; const m = Math.max(d, 32), ux = dx / d, uy = dy / d, f = padOn.grid; P.axis.on = true; P.axis.x = dx / m; P.axis.y = dy / m;
+        if (f ? Math.abs(ux) > Math.abs(uy) : Math.abs(ux) > .38) now[ux < 0 ? 'ArrowLeft' : 'ArrowRight'] = 1; if (f ? Math.abs(uy) >= Math.abs(ux) : Math.abs(uy) > .38) now[uy < 0 ? 'ArrowUp' : 'ArrowDown'] = 1; } else if (p.pd >= 0 && padOn.b && padOn.b[p.pd]) now[padOn.b[p.pd][1]] = 1; }
+    for (const p of Object.values(pts)) { if (p.pd !== undefined) continue; if (p.dk) { const b = deckHit(p.cx, p.cy, 30); if (b && vbtn.some(v => String(v.k) === String(b.k))) keysOf(b).forEach(k => now[k] = 1); } else if (!deck.length && !padOn) for (const b of vbtn) if (P.inRect(p, b.x, b.y, b.w, b.h)) keysOf(b).forEach(k => now[k] = 1); }
+    for (const k in now) { const t = performance.now(); if (!vheld[k]) { vhits[k] = 1; repT[k] = t + 300; } else if (padOn && padOn.grid === 2 && /Arrow/.test(k) && t > repT[k]) { vhits[k] = 1; repT[k] = t + 170; } }
     vheld = now;
   };
   /* Button deck: when a phone leaves empty space under the game, the touch buttons move down there and get bigger. */
@@ -182,29 +184,37 @@ const PP = (() => {
   const showDeck = () => {
     if (!deckUsed) deck = []; deckUsed = false; const key = deck.map(b => [b.k, b.label, b.X | 0, b.Y | 0, b.WW | 0, b.HH | 0]).join('|');
     if (key !== deckKey) { deckKey = key; if (!deckEl) { deckEl = document.createElement('div'); deckEl.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.appendChild(deckEl); } deckEl.textContent = '';
-      for (const b of deck) { const d = b.el = document.createElement('div'), gp = Math.min(4, b.WW * .05); d.style.cssText = 'position:absolute;box-sizing:border-box;border-radius:14px;border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;left:' + (b.X + gp / 2) + 'px;top:' + (b.Y + gp / 2) + 'px;width:' + (b.WW - gp) + 'px;height:' + (b.HH - gp) + 'px';
+      const isArw = b => { const l = b.label || ''; return !l || !!ARW[l] || /^[←→↑↓↺↻]$/.test(l); }, half = b => b.X + b.WW / 2 < innerWidth / 2; deck.forEach(b => { b.act = isArw(b) && (half(b) || deck.filter(c => isArw(c) && half(c) === half(b)).length > 1 || /^(Arrow(Left|Right)|lt|rt|VR|right)$/.test(keysOf(b)[0])) ? 0 : 2; }); [true, false].forEach(h => { const l = deck.filter(b => b.act && half(b) === h).sort((a, c) => c.WW * c.HH - a.WW * a.HH || c.X - a.X); if (l.length && (!h || !deck.some(b => b.act && !half(b)) || vbtn.some(b => /2/.test(keysOf(b)[0])))) l[0].act = 1; });
+      for (const b of deck) { const d = b.el = document.createElement('div'), gp = Math.min(4, b.WW * .05); d.style.cssText = 'position:absolute;box-sizing:border-box;border-radius:' + (b.act ? 28 : 16) + 'px;' + (b.act ? 'box-shadow:0 4px 0 rgba(0,0,0,.45);' : '') + 'border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;left:' + (b.X + gp / 2) + 'px;top:' + (b.Y + gp / 2) + 'px;width:' + (b.WW - gp) + 'px;height:' + (b.HH - gp) + 'px';
         const m = /^(?:P?\d?)([UDLR])\d?$/.exec(keysOf(b)[0]), raw = b.label || (m ? KARW[m[1]] : ''), lines = String(raw).split('\n').map(l => ARW[l] || l), cv = document.createElement('canvas'), w = Math.max(5, ...lines.map(l => P.tw(l))); cv.width = w; cv.height = lines.length * 9 - 2; const keep = P.x; P.x = cv.getContext('2d'); lines.forEach((l, i) => P.text(l, w / 2, i * 9, { a: 'c', c: '#fff' })); P.x = keep;
         const z = Math.max(1, Math.min(w < 8 ? 5 : 3, Math.floor((b.WW - gp - 10) / w * 2) / 2)); cv.style.cssText = 'image-rendering:pixelated;width:' + w * z + 'px;height:' + cv.height * z + 'px'; d.appendChild(cv); deckEl.appendChild(d); } deckEl.L = deck; }
-    if (deckEl && deckEl.L) for (const b of deckEl.L) { const on = keysOf(b).some(k => vheld[k]); if (b.el && b.on !== on) { b.on = on; b.el.style.background = on ? 'rgba(255,255,255,.55)' : 'rgba(16,20,36,.5)'; } }
+    if (deckEl && deckEl.L) for (const b of deckEl.L) { const on = keysOf(b).some(k => vheld[k]); if (b.el && b.on !== on) { b.on = on; b.el.style.background = b.act ? (b.act === 1 ? '#d8402e' : '#c9781c') : on ? 'rgba(255,255,255,.55)' : 'rgba(16,20,36,.5)'; b.el.style.filter = on && b.act ? 'brightness(1.4)' : ''; } }
   };
-  /* Guides in the empty space. P.guide(stick, button) each frame while playing: a direction pad and a round button (the game reads P.taps / P.pointers() with .out;
-     P.stick is the pad's centre in game coordinates, so a press on its up arrow means up).
+  /* Direction pad + red button(s) in the empty space on phones. Call every frame while playing: P.pad(state === 'play' && { b: [['FIRE', 'Space']], move: 'DRIVE' })
+     The pad holds down the arrow keys (and fills P.axis with the exact direction), a button holds down its key, so a game with keyboard controls needs nothing else.
+     b: 0, 1 or 2 buttons [label, key]; grid: 1 = one direction at a time, 2 = that plus key repeat for games that only use P.hit. Nothing shows without room below the game.
      Other P.wide games get a short note until the space is used once. */
-  P.stick = null; let gdKnob = null, gdBtn = null, hinted = false, gd = null, gdEl = null, gdKey = ''; P.guide = (l, r) => { gd = [l, r]; };
+  let padOn = null, padEl = null, hinted = false, gd = null, gdEl = null, gdKey = ''; P.pad = (o) => { gd = o || null; };
+  const roomBelow = () => innerHeight - P.c.getBoundingClientRect().bottom >= 96;
+  const padPress = (q, x, y) => { const E = padEl; q.pd = 'm'; if (!E) return; let bi = -1, bd = 1e9; E.b.forEach((b, i) => { const d = Math.hypot(x - b.x, y - b.y) - b.r; if (d < bd) { bd = d; bi = i; } }); const inPad = Math.hypot(x - E.x, y - E.y) < E.r * 1.2;
+    if (bi >= 0 && !inPad && (bd < 16 || x > innerWidth / 2)) q.pd = bi; else { q.ax = inPad ? E.x : x; q.ay = inPad ? E.y : y; } };
   const pxText = (lines, z) => { const cv = document.createElement('canvas'), w = Math.max(...lines.map(l => P.tw(l))); cv.width = w; cv.height = lines.length * 10 - 3; const keep = P.x; P.x = cv.getContext('2d'); lines.forEach((l, i) => P.text(l, w / 2, i * 10, { a: 'c', c: '#fff' })); P.x = keep; cv.style.cssText = 'image-rendering:pixelated;filter:drop-shadow(0 1px 1px #000a);width:' + w * z + 'px;height:' + cv.height * z + 'px'; return cv; };
   const showGuide = () => {
-    const r = P.c.getBoundingClientRect(), up = r.top, dn = innerHeight - r.bottom, g2 = gd; gd = null; const note = !g2 && P.wide && !hinted;
-    const key = !P.isTouch || !(g2 || note) ? '' : [g2, note, deck.length > 0, up | 0, dn | 0, innerWidth].join('|'); if (key === gdKey) return; gdKey = key; P.stick = null; gdKnob = gdBtn = null;
-    if (!gdEl) { gdEl = document.createElement('div'); gdEl.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.appendChild(gdEl); } gdEl.textContent = ''; if (!key) return;
-    const put = (x, y, w, h, css, kid) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:' + (x - w / 2) + 'px;top:' + (y - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' + css; if (kid) d.appendChild(kid); gdEl.appendChild(d); return d; };
-    if (g2 && dn >= 84) { const z = Math.min(140, dn - 20, innerWidth * .42), x = innerWidth * .25, bx = innerWidth * .75, y = r.bottom + dn / 2, bz = Math.min(z, 116), sc = P.W / r.width; P.stick = { cx: x, cy: y, r: z / 2, x: (x - r.left) * sc, y: (y - r.top) * sc, gr: z / 2 * sc };
-      put(x, y, z, z, 'border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,20,36,.5)'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(a => put(x + a[1] * z * .36, y + a[2] * z * .36, 24, 24, '', pxText([a[0]], 2.5))); gdKnob = put(x, y, 40, 40, 'border-radius:50%;background:rgba(255,255,255,.4)');
-      gdBtn = put(bx, y, bz, bz, 'border-radius:50%;border:3px solid rgba(255,255,255,.7);background:#d8402e;box-shadow:0 5px 0 #7a1e14', pxText([g2[1]], 3)); }
-    if (note && dn >= 60 && !deck.length) put(innerWidth / 2, r.bottom + dn / 2, innerWidth, 40, 'opacity:.75', pxText(['WHILE PLAYING', 'TOUCH HERE TOO'], 2));
-    if (up >= 60) put(innerWidth / 2, up / 2, innerWidth, 40, 'opacity:.6', pxText(g2 ? ['LEFT SIDE ' + g2[0] + ' - RIGHT SIDE ' + g2[1], 'WORKS UP HERE TOO'] : ['WHILE PLAYING', 'TOUCH HERE TOO'], g2 ? 1.5 : 2));
+    const r = P.c.getBoundingClientRect(), up = r.top, dn = innerHeight - r.bottom, o = P.isTouch && gd && dn >= 96 ? gd : null; gd = null; padOn = o; const note = !o && P.wide && !hinted, B = o && o.b || [];
+    const key = !P.isTouch || !(o || note) ? '' : [!!o, o && o.move, B.join(), hinted, deck.length > 0, up | 0, dn | 0, innerWidth].join('|');
+    if (key !== gdKey) { gdKey = key; padEl = null;
+      if (!gdEl) { gdEl = document.createElement('div'); gdEl.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.appendChild(gdEl); } gdEl.textContent = '';
+      const put = (x, y, w, h, css, kid) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;left:' + (x - w / 2) + 'px;top:' + (y - h / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' + css; if (kid) d.appendChild(kid); gdEl.appendChild(d); return d; };
+      if (o) { const W = Math.min(innerWidth, 520), L = (innerWidth - W) / 2, n = B.length, z = Math.min(150, dn - 16, W * (n > 1 ? .37 : .42)), x = L + W * (n > 1 ? .22 : n ? .26 : .5), y = r.bottom + dn / 2; padEl = { x, y, r: z / 2, b: [] };
+        put(x, y, z, z, 'border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(16,20,36,.5)'); [['↑', 0, -1], ['↓', 0, 1], ['←', -1, 0], ['→', 1, 0]].forEach(a => put(x + a[1] * z * .36, y + a[2] * z * .36, 24, 24, '', pxText([a[0]], 2.5))); padEl.knob = put(x, y, z * .3, z * .3, 'border-radius:50%;background:rgba(255,255,255,.45)');
+        B.forEach((b, i) => { const m = Math.min(z, n > 1 ? (i ? W * .22 : W * .29) : 122), bx = L + W * (n > 1 ? (i ? .56 : .83) : .75), t = b[0].split('\n'), tw = Math.max(...t.map(l => P.tw(l))), k = Math.min(3, Math.floor((m - 16) / tw * 2) / 2); padEl.b.push({ x: bx, y: y, r: m / 2, el: put(bx, y, m, m, 'border-radius:50%;border:3px solid rgba(255,255,255,.7);' + (i || b[0] === 'UNDO' ? 'background:#c9781c;box-shadow:0 5px 0 #6e3f0c' : 'background:#d8402e;box-shadow:0 5px 0 #7a1e14'), pxText(t, k)) }); });
+        if (up >= 60 && !hinted) put(innerWidth / 2, up / 2, innerWidth, 40, 'opacity:.6', pxText([n ? 'LEFT SIDE ' + (o.move || 'MOVE') + ' - RIGHT SIDE ' + B[0][0].replace('\n', ' ') : 'DRAG TO ' + (o.move || 'MOVE'), 'WORKS UP HERE TOO'], 1.5)); }
+      if (note && dn >= 60 && !deck.length) put(innerWidth / 2, r.bottom + dn / 2, innerWidth, 40, 'opacity:.75', pxText(['WHILE PLAYING', 'TOUCH HERE TOO'], 2));
+      if (note && up >= 60) put(innerWidth / 2, up / 2, innerWidth, 40, 'opacity:.6', pxText(['WHILE PLAYING', 'TOUCH HERE TOO'], 2)); }
+    if (padEl) { const E = padEl; E.knob.style.transform = 'translate(' + P.axis.x * E.r * .62 + 'px,' + P.axis.y * E.r * .62 + 'px)'; E.b.forEach((b, i) => { const on = Object.values(pts).some(p => p.pd === i); if (b.on !== on) { b.on = on; b.el.style.filter = on ? 'brightness(1.4)' : ''; b.el.style.transform = on ? 'translateY(3px)' : ''; } }); }
   };
   P.drawV = () => {
-    if (!P.isTouch) return; const g = P.x; deck = layDeck(); deckUsed = true; if (deck.length) return;
+    if (!P.isTouch || (gd && roomBelow())) return; const g = P.x; deck = layDeck(); deckUsed = true; if (deck.length) return;
     for (const b of vbtn) { const on = keysOf(b).some(k => vheld[k]); g.globalAlpha = on ? .55 : .3; g.fillStyle = '#fff'; P.rrect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; if (b.label) P.text(b.label, b.x + b.w / 2, b.y + b.h / 2 - 3, { a: 'c', c: '#222' }); }
   };
   /* ---------- drawing helpers ---------- */
@@ -352,7 +362,7 @@ function drawFish(x, y) { const X = ox + x * cs + cs / 2, Y = oy + y * cs + cs /
 function yeti(px, py, sq) { const s = cs / 16, X = px, Y = py; g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(X, Y + 7 * s, 5 * s, 1.5 * s, 0, 0, 7); g.fill();
   PP.rect(X - 5 * s, Y - 5 * s + sq, 10 * s, 12 * s - sq, K); PP.rect(X - 4 * s, Y - 6 * s + sq, 8 * s, 13 * s - sq, '#f4f8ff'); PP.rect(X - 3 * s, Y - 3 * s + sq, 6 * s, 4 * s, '#8ac8e8'); PP.rect(X + (face > 0 ? 0 : -2) * s, Y - 2 * s + sq, s, s, K); PP.rect(X + (face > 0 ? 2 : -1) * s, Y - 2 * s + sq, s, s, K); PP.rect(X - 3 * s, Y - 8 * s + sq, 2 * s, 3 * s, '#f4f8ff'); PP.rect(X + 1 * s, Y - 8 * s + sq, 2 * s, 3 * s, '#f4f8ff'); PP.rect(X - 5 * s, Y + 1 * s, 2 * s, 4 * s, '#dce6f8'); PP.rect(X + 3 * s, Y + 1 * s, 2 * s, 4 * s, '#dce6f8'); PP.rect(X - 4 * s, Y + 5 * s, 3 * s, 2 * s, '#ff5a8a'); PP.rect(X + 1 * s, Y + 5 * s, 3 * s, 2 * s, '#ff5a8a'); }
 function bg() { g.fillStyle = '#1e2a4a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { const x = (i * 83 + PP.time * (4 + i % 3 * 3)) % W, y = (i * 47 + PP.time * (10 + i % 4 * 4)) % H; PP.rect(x, y, 1, 1, '#c8d8f0'); } }
-function render() {
+function render() { PP.pad(state === 'play' && !won && { grid: 2, b: [['UNDO', 'KeyZ']] });
   bg();
   if (state === 'menu') { PP.text('FROZEN', W / 2, 24, { a: 'c', s: 3, c: '#b4e4f8', sh: K }); PP.text('PATH', W / 2, 50, { a: 'c', s: 3, c: '#fff', sh: K }); cs = 32; ox = W / 2 - 16; oy = 90; face = 1; const t = PP.time % 3, x = t < 1.5 ? -40 + t * 80 : 80 - (t - 1.5) * 80; yeti(W / 2 + x * .6, 112, 0); PP.rect(40, 130, 240, 3, '#a8dcf4'); PP.text(PP.isTouch ? 'TAP TO PLAY' : 'CLICK OR PRESS SPACE', W / 2, 152, { a: 'c', c: '#fff' }); const tot = Object.values(S.stars).reduce((a, b) => a + b, 0); PP.text('★ ' + tot + ' / ' + NL * 3, W / 2, 170, { a: 'c', c: '#ffd23f' }); return; }
   if (state === 'levels') { PP.text('CHOOSE A LEVEL', W / 2, 10, { a: 'c', s: 1.5, c: '#b4e4f8', sh: K }); for (let i = 0; i < 25; i++) { const n = page * 25 + i + 1, x = 22 + (i % 5) * 56, y = 30 + Math.floor(i / 5) * 28, op = n <= S.open, st = S.stars['l' + n] || 0; PP.box(x, y, 50, 24, op ? '#3a5a8a' : '#1e2a4a', op ? '#b4e4f8' : '#3a4a6a'); PP.text(op ? String(n) : '-', x + 25, y + 4, { a: 'c', c: op ? '#fff' : '#4a5a7a' }); for (let k = 0; k < 3; k++) PP.text('★', x + 10 + k * 11, y + 14, { c: k < st ? '#ffd23f' : '#2a3a5a' }); }

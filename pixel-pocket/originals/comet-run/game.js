@@ -62,7 +62,7 @@ function pushMesh(list, m, px, py, pz, sc, a, b, col, rollZ, glow) {
     const r = col[0] * l * (1 - fog) + 8 * fog, gg = col[1] * l * (1 - fog) + 8 * fog, bb = col[2] * l * (1 - fog) + 26 * fog;
     list.push({ z: cz, p: [A, B, C].map(q => proj(...q)), c: 'rgb(' + (r | 0) + ',' + (gg | 0) + ',' + (bb | 0) + ')' }); }
 }
-function render() {
+function render() { PP.pad(state === 'play' && { move: 'STEER' });
   g.fillStyle = '#08081a'; g.fillRect(0, 0, W, H);
   /* nebula */
   const gr = g.createRadialGradient(W * .7, H * .3, 4, W * .7, H * .3, 120); gr.addColorStop(0, '#3a1a5a'); gr.addColorStop(1, '#08081a00'); g.fillStyle = gr; g.fillRect(0, 0, W, H);

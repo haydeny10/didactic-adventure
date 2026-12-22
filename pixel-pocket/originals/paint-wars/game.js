@@ -58,7 +58,7 @@ function drawItem(it) { const x = AX + it.x, y = AY + it.y + Math.sin(it.t * 5) 
   if (it.k === 'boots') { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = '#1e1e2e'; g.fillRect(x - 2, y - 3, 2, 4); g.fillRect(x - 2, y, 4, 2); }
   if (it.k === 'freeze') { g.fillStyle = '#b0f0ff'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - .5, y - 3, 1, 6); g.fillRect(x - 3, y - .5, 6, 1); }
   if (it.k === 'big') { g.fillStyle = '#9fffb0'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.fillStyle = '#1e1e2e'; g.fillRect(x - 2, y - .5, 4, 1); g.fillRect(x - .5, y - 2, 1, 4); } }
-function draw() {
+function draw() { PP.pad((state === 'play' || state === 'count') && mode === 1 && {});
   g.fillStyle = '#2a2a3a'; g.fillRect(0, 0, W, H);
   if (state === 'menu') { for (let i = 0; i < 80; i++) { g.fillStyle = PC[i % 2].c + '55'; g.beginPath(); g.arc((i * 61) % W, (i * 43) % H, 3 + i % 5, 0, 7); g.fill(); }
     PP.text('PAINT WARS', W / 2, 18, { a: 'c', s: 3, c: '#fff', sh: '#ff5a8a' }); g.drawImage(IMGS[0], 120, 54, 16, 16); g.drawImage(IMGS[1], 184, 54, 16, 16);

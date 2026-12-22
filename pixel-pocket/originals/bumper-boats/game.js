@@ -111,7 +111,7 @@ function pool() {
   // floating rings on the deck for fun
   for (const [x, y, c] of [[6, 8, '#ff5a3a'], [306, 190, '#ffd23f'], [306, 8, '#5ad87a']]) { g.strokeStyle = c; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 4, 0, 7); g.stroke(); }
 }
-function render() {
+function render() { PP.pad((state === 'play' || state === 'count') && { b: [['BOOST', 'Space']] });
   if (!P) P = POOLS[0];
   pool();
   if (state === 'menu') return menu();

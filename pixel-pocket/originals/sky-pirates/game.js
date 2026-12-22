@@ -88,7 +88,7 @@ function drawSky() { const st = stage || 0, s = SKIES[st]; const grd = g.createL
   const far = islands(st, 0), near = islands(st, 1); for (const [img, k] of [[far, .15], [near, .4]]) { const o = -((sc * k) % (W * 2)); g.drawImage(img, Math.round(o), 0); g.drawImage(img, Math.round(o + W * 2), 0); }
   for (const c of clouds || []) puff(c.x, c.y, c.w * 1.4, c.s > .7 ? (st === 2 ? .45 : .8) : (st === 2 ? .2 : .35));
   if (st === 2) { if (rainA.length < 70) for (let i = 0; i < 70; i++) rainA.push([Math.random() * W, Math.random() * H]); g.strokeStyle = 'rgba(200,220,255,.35)'; g.beginPath(); for (const r of rainA) { r[0] -= 3; r[1] += 7; if (r[1] > H) { r[1] = -5; r[0] = Math.random() * (W + 60); } g.moveTo(r[0], r[1]); g.lineTo(r[0] + 3, r[1] - 7); } g.stroke(); if (bolt <= 0 && Math.random() < .004) bolt = .25; if (bolt > 0) { bolt -= 1 / 60; g.fillStyle = `rgba(220,230,255,${bolt * 1.6})`; g.fillRect(0, 0, W, H); } } }
-function draw() {
+function draw() { PP.pad(state === 'play' && { move: 'FLY', b: [['KEG\n' + bombs, 'KeyX']] });
   drawSky();
   if (state === 'title') { PP.text('SKY PIRATES', W / 2, 30, { a: 'c', s: 3, c: '#ffd23f', sh: K }); g.drawImage(SHIP, 136, 72 + Math.sin(PP.time * 2) * 4); PP.text('GOLD $' + save.gold + '   STAGES BEATEN ' + save.best + '/5', W / 2, 124, { a: 'c', c: '#fff', sh: K }); PP.button('SET SAIL', 100, 150, 120, 20); return; }
   if (state === 'port') { g.fillStyle = '#00000066'; g.fillRect(0, 0, W, H); PP.text('SKY PORT', W / 2, 10, { a: 'c', s: 2, c: '#ffd23f', sh: K }); PP.text('GOLD $' + save.gold + '   NEXT: STAGE ' + (save.stage + 1) + ' - ' + BOSSES[save.stage].name, W / 2, 30, { a: 'c', c: '#fff' });

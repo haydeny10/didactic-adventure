@@ -157,7 +157,7 @@ function lawn() {
   // fence posts and flowers around the edge
   for (let x = 4; x < W; x += 24) { PP.rect(x, TOP + 2, 2, 6, '#c8a070'); PP.rect(x + 8, H - 6, 3, 3, ['#ff8ac8', '#ffd23f', '#b88aff'][(x / 24) % 3 | 0]); }
 }
-function render() {
+function render() { PP.pad(state === 'play' && !ended && !cards && {});
   if (state === 'menu') return menu();
   lawn();
   const items = [...veg.map(v => ({ y: v.y + 4, d: () => vegDraw(v) })), ...pests.map(e => ({ y: e.y, d: () => pestDraw(e) })), { y: P.y + 3, d: () => gnomeDraw(P.x, P.y, P.face, P.walk) }, ...sprinklers.map(s => ({ y: s.y, d: () => { PP.rect(s.x - 1, s.y - 6, 2, 8, '#8a8a92'); PP.rect(s.x - 3, s.y - 8, 6, 2, '#5ac8ff'); PP.rect(s.x - 4, s.y + 1, 8, 2, 'rgba(0,0,0,.2)'); } }))];

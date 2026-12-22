@@ -51,7 +51,7 @@ function drawTwin(ox, p, q, warm, bump) { const e = anim, x = ox + (q[0] + (p[0]
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + 6 * s, 4 * s, 1.4 * s, 0, 0, 7); g.fill(); const c1 = warm ? '#ffb43a' : '#8ac8ff', c2 = warm ? '#ff7a3a' : '#5a8ae8';
   PP.rect(x - 4 * s, y - 2 * s, 8 * s, 8 * s, c2); PP.rect(x - 4 * s, y - 7 * s, 8 * s, 6 * s, '#f8e0c8'); PP.rect(x - 2 * s, y - 5 * s, s, s, K); PP.rect(x + 1 * s, y - 5 * s, s, s, K);
   if (warm) { for (let i = 0; i < 6; i++) { const aa = i / 6 * Math.PI - Math.PI, rx = x + Math.cos(aa) * 5 * s, ry = y - 7 * s + Math.sin(aa) * 3 * s; PP.rect(rx - s, ry - s, 2 * s, 2 * s, c1); } } else { PP.rect(x - 5 * s, y - 9 * s, 10 * s, 3 * s, '#c8d8ff'); PP.rect(x + 2 * s, y - 11 * s, 3 * s, 3 * s, '#ffe88a'); } }
-function render() {
+function render() { PP.pad(state === 'play' && !won && { grid: 2, b: [['UNDO', 'KeyZ']] });
   g.fillStyle = '#1a1a2e'; g.fillRect(0, 0, W, H); for (let i = 0; i < 30; i++) PP.rect((i * 71) % W, (i * 37) % H, 1, 1, i % 2 ? '#ffe88a55' : '#8ac8ff55');
   if (state === 'menu') { PP.text('MIRROR', W / 2, 24, { a: 'c', s: 3, c: '#ffb43a', sh: K }); PP.text('TWINS', W / 2, 50, { a: 'c', s: 3, c: '#8ac8ff', sh: K }); cs = 32; oy = 100; anim = 1; const off = Math.sin(PP.time * 2) * 30; PP.rect(W / 2, 90, 1, 50, '#ffffff44'); drawTwin(W / 2 - 60 + off - 16, [0, 0], [0, 0], true, 0); drawTwin(W / 2 + 60 - off - 16, [0, 0], [0, 0], false, 0);
     PP.text(PP.isTouch ? 'TAP TO PLAY' : 'CLICK OR PRESS SPACE', W / 2, 158, { a: 'c', c: '#fff' }); const tot = Object.values(S.stars).reduce((x, y) => x + y, 0); PP.text('★ ' + tot + ' / ' + NL * 3, W / 2, 174, { a: 'c', c: '#ffd23f' }); return; }
