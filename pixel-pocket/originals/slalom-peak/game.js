@@ -1,24 +1,9 @@
 /* Slalom Peak - an original Pixel Pocket ski racer */
 const W = 256, H = 240;
-PP.screen(W, H, '#e9f1f7');
-const g = PP.x; g.imageSmoothingEnabled = false;
+const g = ART.start(W, H, '#e9f1f7'), K = '#1a1a2a';
 const Z = 1.6, WW = W / Z, HH = H / Z;
 let trail = [];
 const pal = { k: '#1a1a2a', w: '#fff', r: '#e0503a', R: '#a02a2a', b: '#3f7ad9', B: '#22488a', y: '#ffd23f', n: '#f2c7a1', g: '#2e6b4a', G: '#1f4a33', t: '#6b4a2e', s: '#9aa8b8', S: '#6f7c8a', c: '#cfe3f3', o: '#ff9a3c' };
-/* skier frames: 0 = hard left ... 4 = straight down ... 8 = hard right (we draw 5 and flip) */
-const SK = [
-  ['....rr....', '...rnnr...', '....nn....', '..rrrrrr..', '.r.rrrr.r.', '...bbbb...', '...b..b...', '..bb..bb..', 'kkkkkkkk..', '..........'],
-  ['....rr....', '...rnnr...', '....nn....', '..rrrrrr..', '.r.rrrr.r.', '...bbbb...', '...b..b...', '...b...b..', '.kkkkkkk..', '..kk......'],
-  ['....rr....', '...rnnr...', '....nn....', '..rrrrrr..', '.r.rrrr.r.', '...bbbb...', '...b..b...', '...b..b...', '..k...k...', '..k...k...'],
-].map(r => PP.sprite(r, pal, 1));
-const TUCK = PP.sprite(['..........', '..........', '....rr....', '...rnnr...', '..rrrrrr..', '.rrrrrrrr.', '..bbbbbb..', '..b....b..', '..k....k..', '..k....k..'], pal, 1);
-const AIR = PP.sprite(['....rr....', '...rnnr...', '.r..nn..r.', '..rrrrrr..', '....rr....', '...bbbb...', '..b....b..', '.b......b.', 'kk......kk', '..........'], pal, 1);
-const FALL = PP.sprite(['..........', '..........', '.k......k.', '..k.rr.k..', '...rnnr...', '.rrrrrrrb.', 'r.rrrrbbb.', '....kk....', '..........', '..........'], pal, 1);
-const TREE = PP.sprite(['.....w.....', '....ggg....', '...gwggg...', '...ggggg...', '..ggggwgg..', '..ggggggg..', '.gwgggggg..', '.ggggggwgg.', 'gggggggggg.', '.....t.....', '.....t.....'], pal, 1);
-const ROCK = PP.sprite(['..ssss..', '.swwsss.', 'ssssssSs', 'sSsssSSS', '.SSSSSS.'], pal, 1);
-const RAMP = PP.sprite(['....wwwwww....', '..wwccccccww..', 'wwccccccccccww', 'cccccccccccccc'], pal, 1);
-const flag = c => PP.sprite(['kccc.', 'kcccc', 'kccc.', 'k....', 'k....', 'k....', 'k....'].map(r => r.replace(/c/g, c)), pal, 1);
-const FR = flag('r'), FB = flag('b');
 const SLOPES = [
   { n: 'BUNNY HILL', gates: 12, trees: .5, rocks: .2, ramps: 2, w: 70, medals: [19, 23, 29] },
   { n: 'PINE RUN', gates: 16, trees: 1, rocks: .4, ramps: 3, w: 64, medals: [25, 30, 38] },
@@ -92,72 +77,45 @@ let finalT = 0, finalM = 3, newBest = false;
 function crash() { sk.fall = 1; PP.sfx('hit'); PP.shake(5); PP.burst(sk.x * Z, (sk.y - camY) * Z, 14, ['#fff', '#cfe3f3'], 50, .6, 60); msg = 'WIPEOUT!'; msgT = 1; }
 const unlocked = i => i === 0 || save.medal[SLOPES[i - 1].n] !== undefined && save.medal[SLOPES[i - 1].n] < 3;
 const MC = ['#ffd23f', '#cfd8dc', '#d9884a'], MN = ['GOLD', 'SILVER', 'BRONZE'];
+const { R, el, oe, tri, line, art } = EDU;
+/* the skier from behind, painted at double size; pose: carve, tuck, air, fall */
+const skier = pose => art('sk-' + pose, 44, 52, c => { const P = (a, b, x, y, w, f) => { line(c, a, b, x, y, K, w + 2); line(c, a, b, x, y, f, w); }; if (pose === 'fall') { P(6, 40, 26, 26, 3, '#ffd23f'); P(38, 42, 20, 30, 3, '#ffd23f'); oe(c, 20, 32, 9, 7, '#3f7ad9'); oe(c, 24, 26, 9, 8, '#e8503a'); P(30, 24, 40, 16, 4, '#e8503a'); P(16, 24, 5, 18, 4, '#e8503a'); oe(c, 29, 18, 7, 7, '#ffd23f'); R(c, 24, 18, 11, 3, K); return; }
+  const up = pose === 'air', tk = pose === 'tuck', y = tk ? 9 : 0; [-1, 1].forEach(d => { const x = 22 + d * (up ? 9 : 5); P(x, 28 + y * .5, x + d * 2, 42, 5, '#3f7ad9'); oe(c, x + d * 2, 44, 3, 3, '#e8ecf8'); }); [-1, 1].forEach(d => { const a = up ? [22 + d * 9, 18, 22 + d * 19, 8] : tk ? [22 + d * 9, 26, 22 + d * 12, 32] : [22 + d * 9, 20, 22 + d * 15, 29]; line(c, a[2], a[3], up ? a[2] - d * 3 : a[2] + d * 4, up ? a[3] + 22 : 48, K, 1); P(a[0], a[1], a[2], a[3], 4, '#e8503a'); oe(c, a[2], a[3], 2, 2, '#ffd23f'); }); oe(c, 22, 23 + y, 10, 10, '#e8503a'); el(c, 18, 19 + y, 4, 4, '#ff8a6a'); R(c, 13, 25 + y, 19, 3, '#ffffff'); R(c, 13, 31 + y, 19, 2, '#a83020'); oe(c, 22, 10 + y, 8, 8, '#ffd23f'); el(c, 19, 6 + y, 3, 2, '#fff4b0'); R(c, 14, 10 + y, 17, 3, K); R(c, 21, 2 + y, 3, 16, '#e8503a'); });
+const flagpole = (x, y, c, t, d) => { ART.shade(x + 3, y + 1, 5, 1, .16); PP.rect(x - 1, y - 17, 2.4, 18, K); PP.rect(x - .4, y - 16.4, 1.2, 17, '#f4f6ff'); for (let i = 0; i < 9; i++) { const w = Math.sin(t * 7 - i * .7) * i * .1, X = d > 0 ? x + 1 + i : x - 2 - i; PP.rect(X, y - 17 + w, 1.4, 8.6 - i * .2, K); PP.rect(X, y - 16.3 + w, 1.4, 7.2 - i * .2, Math.sin(t * 7 - i * .7) > .3 ? c[1] : c[0]); } };
+function piste(c) { c.fillStyle = '#eef6fd'; c.fillRect(0, 0, W, H); const r = ART.rnd(31); for (let x = 0; x < W; x += 4) R(c, x, 0, 1, H, '#e2eef8'); for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * H, w = 14 + r() * 30; [-1, 0, 1].forEach(k => { el(c, x, y + k * H, w, 3, '#dceaf6'); el(c, x - 3, y - 2 + k * H, w * .8, 2, '#ffffff'); }); } for (let i = 0; i < 120; i++) R(c, r() * W, r() * H, 1, 1, '#ffffff'); }
 function drawSlope() {
-  const night = L && L.night;
-  g.fillStyle = night ? '#9fb3c8' : '#e9f1f7'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) { const y = ((i * 53 - camY * 1) % H + H) % H; PP.rect((i * 97) % W, y, 6, 1, night ? '#8aa0b6' : '#d6e4ef'); }
-  if (!L) return;
+  const night = L && L.night, tm = PP.time, off = ((-camY * Z) % H + H) % H; for (const o of [off - H, off]) { g.save(); g.translate(0, o); ART.bg('piste', piste); g.restore(); } if (!L) return;
   g.save(); g.scale(Z, Z);
-  /* course netting */
-  for (let y = -((camY * 1) % 12); y < HH; y += 12) { PP.rect(1, y, 1, 7, '#ff9a3c'); PP.rect(WW - 2, y, 1, 7, '#ff9a3c'); }
-  /* ski tracks */
-  g.fillStyle = '#c9d8e6'; for (const p of trail) { const y = p[1] - camY; if (y > -4 && y < HH) { g.fillRect(Math.round(p[0] - 2), Math.round(y), 1, 1); g.fillRect(Math.round(p[0] + 1), Math.round(y), 1, 1); } }
-  const items = [];
-  for (const o of objs) if (o.y - camY > -30 && o.y - camY < HH + 20) items.push(o);
-  for (const gt of gates) if (gt.y - camY > -30 && gt.y - camY < HH + 20) items.push({ k: 'gate', gt, y: gt.y });
-  items.push({ k: 'me', y: sk.y });
-  items.sort((a, b) => a.y - b.y);
-  /* finish */
-  const fy = finishY - camY; if (fy > -20 && fy < HH + 20) { for (let x = 0; x < WW; x += 6) PP.rect(x, fy, 6, 3, (x / 6) % 2 ? '#e0503a' : '#fff'); PP.rect(8, fy - 24, 2, 24, '#1a1a2a'); PP.rect(WW - 10, fy - 24, 2, 24, '#1a1a2a'); PP.rect(8, fy - 26, WW - 16, 9, '#e0503a'); PP.text('FINISH', WW / 2, fy - 25, { a: 'c', c: '#fff' }); }
-  for (const it of items) {
-    const y = Math.round(it.y - camY);
-    if (it.k === 'tree') g.drawImage(TREE, Math.round(it.x - 5), y - 10);
-    else if (it.k === 'rock') g.drawImage(ROCK, Math.round(it.x - 4), y - 4);
-    else if (it.k === 'ramp') g.drawImage(RAMP, Math.round(it.x - 7), y - 3);
-    else if (it.k === 'gate') { const gt = it.gt, f = gt.red ? FR : FB; g.drawImage(f, Math.round(gt.x - gt.w / 2), y - 7); g.drawImage(f, Math.round(gt.x + gt.w / 2), y - 7); if (gt.ok === false) PP.text('×', gt.x, y - 6, { a: 'c', c: '#e0503a' }); if (gt.ok) PP.rect(gt.x - gt.w / 2 + 2, y, gt.w - 2, 1, '#5fd35f'); if (gt.ok === null) PP.rect(gt.x - gt.w / 2 + 2, y, gt.w - 2, 1, gt.red ? '#e0503a33' : '#3f7ad933'); }
-    else if (it.k === 'me') {
-      const x = Math.round(sk.x - 5), yy = y - 9 - Math.round(sk.z);
-      if (sk.z > 0) PP.rect(sk.x - 4, y, 8, 2, '#00000033');
-      let img = sk.fall > 0 ? FALL : sk.air > 0 ? AIR : sk.tuck ? TUCK : null;
-      if (img) g.drawImage(img, x, yy); else { const f = Math.abs(dirI - 2); const im = SK[f]; if (dirI > 2) { g.save(); g.translate(x + 10, yy); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore(); } else g.drawImage(im, x, yy); }
-      if (sk.v > 75 && Math.random() < .5) PP.rect(sk.x + PP.rnd(-4, 4), y + 2, 1, 1, '#fff');
-    }
-  }
-  g.restore();
-  if (night) { g.fillStyle = '#0a1430aa'; g.fillRect(0, 0, W, H); const gr = g.createRadialGradient(sk.x * Z, (sk.y - camY) * Z + 40, 10, sk.x * Z, (sk.y - camY) * Z + 40, 120); gr.addColorStop(0, '#fff6c0aa'); gr.addColorStop(1, '#fff6c000'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  g.fillStyle = '#b8cfe2'; for (let i = 1; i < trail.length; i++) { const p = trail[i], y = p[1] - camY; if (y > -4 && y < HH) { g.fillRect(p[0] - 2.4, y - .6, 1, 1.6); g.fillRect(p[0] + 1.4, y - .6, 1, 1.6); } }
+  for (let y = -(camY % 24); y < HH + 24; y += 24) [3, WW - 3].forEach((x, i) => { PP.rect(x - 1, y - 9, 2.4, 11, K); PP.rect(x - .4, y - 8.4, 1.2, 10, '#ff8a3a'); for (let k = 0; k < 3; k++) PP.rect(x - .3, y + k * 7 - 6, .6, 6, '#ff8a3a90'); });
+  const items = []; for (const o of objs) if (o.y - camY > -30 && o.y - camY < HH + 40) items.push(o); for (const gt of gates) if (gt.y - camY > -30 && gt.y - camY < HH + 20) items.push({ k: 'gate', gt, y: gt.y }); items.push({ k: 'me', y: sk.y }); items.sort((a, b) => a.y - b.y);
+  const fy = finishY - camY; if (fy > -30 && fy < HH + 40) { for (let x = 0; x < WW; x += 5) for (let k = 0; k < 2; k++) PP.rect(x, fy + k * 3, 5, 3, (x / 5 + k) % 2 ? K : '#fff'); [10, WW - 10].forEach(x => { PP.rect(x - 2, fy - 30, 5, 33, K); PP.rect(x - 1, fy - 29, 3, 31, '#e8503a'); PP.rect(x - 1, fy - 29, 1, 31, '#ff9a7a'); }); PP.box(6, fy - 34, WW - 12, 15, '#e8503a', K, '#ff9a7a'); PP.text('FINISH', WW / 2, fy - 30, { a: 'c', c: '#fff', sh: '#7a1a14' }); for (let x = 14; x < WW - 12; x += 9) { const b = ['#ffd23f', '#3f9af0', '#6ad05a'][(x / 9 | 0) % 3]; tri(g, [[x, fy - 19], [x + 7, fy - 19], [x + 3.5, fy - 13 + Math.sin(tm * 5 + x)]], b); } }
+  for (const it of items) { const y = it.y - camY;
+    if (it.k === 'tree') { ART.shade(it.x + 5, y, 9, 2.4, .16); ART.stand('pine', it.x, y + 1.5, .62 + (Math.floor(it.x * 7) % 3) * .05); }
+    else if (it.k === 'rock') { ART.shade(it.x + 1, y + 1, 8, 2, .18); ART.stand('rock', it.x, y + 2.5, .7); el(g, it.x - 2, y - 7.5, 3.4, 1, '#ffffff'); }
+    else if (it.k === 'ramp') { ART.shade(it.x, y + 3, 11, 2, .2); tri(g, [[it.x - 7, y - 6], [it.x + 7, y - 6], [it.x + 10.5, y + 4], [it.x - 10.5, y + 4]], K); tri(g, [[it.x - 6.2, y - 5], [it.x + 6.2, y - 5], [it.x + 9.2, y + 1], [it.x - 9.2, y + 1]], '#bfe4ff'); PP.rect(it.x - 9.4, y + 1, 18.8, 2.4, '#7ab8e8'); [0, 1].forEach(k => { g.strokeStyle = k ? '#3f8ad8' : '#ffffff'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(it.x - 3, y - 2.6 + k * 2.6); g.lineTo(it.x, y - .4 + k * 2.6 - .6); g.lineTo(it.x + 3, y - 2.6 + k * 2.6); g.stroke(); }); }
+    else if (it.k === 'gate') { const gt = it.gt, c = gt.red ? ['#e8402c', '#ff8a6a'] : ['#2f6ae0', '#7ab0ff'], a = gt.x - gt.w / 2, b = gt.x + gt.w / 2, l = gt.ok ? '#4ac85a' : gt.ok === false ? '#b0b8c8' : c[0]; g.save(); g.strokeStyle = l; g.globalAlpha = gt.ok === null ? .45 : .8; g.lineWidth = 1.2; g.setLineDash([3, 3]); g.lineDashOffset = -tm * 5; g.beginPath(); g.moveTo(a, y); g.lineTo(b, y); g.stroke(); g.restore(); flagpole(a, y, c, tm, -1); flagpole(b, y, c, tm, 1); if (gt.ok !== null) PP.text(gt.ok ? '★' : '×', gt.x, y - 10, { a: 'c', c: gt.ok ? '#ffc22b' : '#e8402c', sh: K }); }
+    else { const f = dirI - 2, air = sk.air > 0, fall = sk.fall > 0, lean = fall ? sk.fall * 14 : f * .16; ART.shade(sk.x + sk.z * .4, y + 1.4, 7 - sk.z * .12, 2, .28 - sk.z * .008); if (!fall) { g.save(); g.translate(sk.x, y - sk.z); g.rotate(-DIRS[dirI] * (air ? .3 : 1)); [-1, 1].forEach(d => { PP.rect(d * 2.8 - 1.2, -8, 2.4, 14, K); PP.rect(d * 2.8 - .7, -7.5, 1.4, 13, '#ffd23f'); PP.rect(d * 2.8 - .7, 3.8, 1.4, 1.7, '#e8503a'); }); g.restore(); } ART.put(skier(fall ? 'fall' : air ? 'air' : sk.tuck ? 'tuck' : 'carve'), sk.x + f * .8, y - sk.z - 10 + Math.sin(tm * 18) * (sk.v > 40 ? .25 : 0), .5, { rot: lean }); if (sk.v > 75 && !air) for (let k = 0; k < 2; k++) PP.rect(sk.x + PP.rnd(-6, 6), y + PP.rnd(1, 5), 1, 1, '#fff'); } }
+  g.restore(); if (night) { PP.rect(0, 0, W, H, 'rgba(12,18,64,.62)'); g.save(); g.globalCompositeOperation = 'lighter'; ART.glow(sk.x * Z, (sk.y - camY) * Z + 30, 110, '#ffe9a0', .5); g.restore(); }
+  if (sk && sk.v > 82) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1; for (let i = 0; i < 9; i++) { const x = (i * 61 + 13) % W, y = H - (tm * 420 + i * 77) % (H + 40); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 16); g.stroke(); } }
 }
-function draw() {
+function draw() { ART.pace();
   drawSlope();
-  for (const s of snow) PP.rect(s.x, s.y, 1, 1, '#fff');
+  for (const s of snow) { const z = 1 + s.s / 22; el(g, s.x, s.y, z * .6, z * .6, L && L.night || state === 'menu' ? '#ffffff' : '#c4dcf0'); }
   if (state === 'menu') return drawMenu();
   const passed = gates.filter(x => x.ok !== null).length;
-  PP.box(4, 4, 76, 22, '#1a1a2acc', '#000'); PP.text((t + pen).toFixed(2) + 'S', 76, 8, { a: 'r', c: '#fff', s: 1 }); PP.text('GATES ' + passed + '/' + gates.length, 8, 16, { c: '#7fe3ff' });
-  PP.box(W - 70, 4, 66, 22, '#1a1a2acc', '#000'); PP.text(Math.round(sk.v) + ' KM/H', W - 8, 8, { a: 'r', c: '#ffd23f' }); PP.text(L.n, W - 8, 16, { a: 'r', c: '#cfe3f3' });
-  if (msgT > 0) PP.text(msg, W / 2, 40, { a: 'c', c: msg[0] === 'B' ? '#3f7ad9' : '#e0503a', sh: '#fff', s: 1 });
-  if (state === 'count') { PP.text(endT > .8 ? 'READY...' : 'GO!', W / 2, 90, { a: 'c', c: '#e0503a', s: 3, sh: '#fff' }); if (!PP.isTouch) PP.text('←→ CARVE   ↓ TUCK', W / 2, 124, { a: 'c', c: '#1a1a2a' }); PP.text('GO BETWEEN THE FLAGS!', W / 2, 136, { a: 'c', c: '#1a1a2a' }); }
+  PP.box(4, 4, 76, 22, '#22306a', K, '#7a94e0'); PP.text((t + pen).toFixed(2), 76, 8, { a: 'r', c: '#fff', s: 1 }); PP.text('GATES ' + passed + '/' + gates.length, 8, 16, { c: '#7fe3ff' });
+  PP.box(W - 70, 4, 66, 22, '#22306a', K, '#7a94e0'); PP.text(Math.round(sk.v) + ' KM/H', W - 8, 8, { a: 'r', c: '#ffd23f' }); PP.text(L.n, W - 8, 16, { a: 'r', c: '#cfe3f3' });
+  if (msgT > 0) PP.text(msg, W / 2, 40, { a: 'c', c: msg[0] === 'B' ? '#3f7ad9' : '#e0503a', sh: '#fff', s: 1.5 });
+  if (state === 'count') { PP.text(endT > .8 ? 'READY...' : 'GO!', W / 2, 90, { a: 'c', c: endT > .8 ? '#ffc22b' : '#6ae06a', s: 4, sh: K }); if (!PP.isTouch) PP.text('←→ CARVE   ↓ TUCK', W / 2, 124, { a: 'c', c: '#1a1a2a' }); PP.text('GO BETWEEN THE FLAGS!', W / 2, 136, { a: 'c', c: '#1a1a2a' }); }
   PP.drawParts();
-  if (state === 'done') {
-    g.fillStyle = '#1a1a2acc'; g.fillRect(0, 0, W, H);
-    PP.text('FINISH!', W / 2, 40, { a: 'c', c: '#fff', s: 3 });
-    PP.text(finalT.toFixed(2) + ' SECONDS', W / 2, 80, { a: 'c', c: '#ffd23f', s: 2 });
-    if (pen) PP.text('(INCLUDES ' + (pen > 0 ? '+' : '') + pen.toFixed(1) + 'S PENALTIES AND BONUSES)', W / 2, 100, { a: 'c', c: '#cfe3f3' });
-    if (finalM < 3) { g.fillStyle = MC[finalM]; g.beginPath(); g.arc(W / 2, 134, 14, 0, 7); g.fill(); PP.text(MN[finalM] + ' MEDAL!', W / 2, 154, { a: 'c', c: MC[finalM] }); }
-    else PP.text('NO MEDAL - BRONZE IS ' + L.medals[2] + 'S', W / 2, 134, { a: 'c', c: '#fff' });
-    if (newBest) PP.text('NEW BEST TIME!', W / 2, 170, { a: 'c', c: '#5fd35f' });
-    if (endT < 0 && Math.sin(PP.time * 5) > -.3) PP.text(PP.isTouch ? 'TAP TO CONTINUE' : 'PRESS SPACE', W / 2, 200, { a: 'c', c: '#fff' });
-  }
+  if (state === 'done') { PP.rect(0, 0, W, H, 'rgba(20,28,70,.6)'); ART.panel(18, 26, W - 36, 176); PP.rect(20, 28, W - 40, 24, '#8ad4ff'); PP.text('FINISH!', W / 2, 33, { a: 'c', c: K, s: 2 }); PP.text(finalT.toFixed(2) + ' SECONDS', W / 2, 62, { a: 'c', c: '#e8503a', s: 2 }); if (pen) PP.text('PENALTIES AND BONUSES ' + (pen > 0 ? '+' : '') + pen.toFixed(1), W / 2, 82, { a: 'c', c: '#5a6a8a' });
+    if (finalM < 3) { medal(W / 2, 122 + Math.sin(PP.time * 3) * 2, finalM, 1.6); PP.text(MN[finalM] + ' MEDAL!', W / 2, 154, { a: 'c', c: ['#b07800', '#5a6a80', '#a0522a'][finalM], s: 1.5 }); } else PP.text('BRONZE IS ' + L.medals[2] + ' SECONDS', W / 2, 122, { a: 'c', c: K }); if (newBest) PP.text('NEW BEST TIME!', W / 2, 172, { a: 'c', c: '#1f8a42' }); if (endT < 0 && Math.sin(PP.time * 5) > -.3) PP.text(PP.isTouch ? 'TAP TO CONTINUE' : 'PRESS SPACE', W / 2, 187, { a: 'c', c: '#5a6a8a' }); }
   PP.drawV();
 }
-function drawMenu() {
-  /* mountain backdrop */
-  g.fillStyle = '#3f7ad9'; g.fillRect(0, 0, W, 70); g.fillStyle = '#6f7c8a'; g.beginPath(); g.moveTo(0, 70); g.lineTo(60, 20); g.lineTo(100, 45); g.lineTo(150, 8); g.lineTo(210, 50); g.lineTo(256, 30); g.lineTo(256, 70); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(138, 18); g.lineTo(150, 8); g.lineTo(162, 18); g.lineTo(155, 22); g.lineTo(150, 18); g.lineTo(144, 22); g.fill();
-  PP.text('SLALOM PEAK', W / 2, 74, { a: 'c', c: '#e0503a', s: 2, sh: '#fff' });
-  SLOPES.forEach((s, i) => { const y = 98 + i * 24, on = sel === i, un = unlocked(i), m = save.medal[s.n];
-    PP.box(28, y, 200, 20, on ? '#ffd23f' : un ? '#fff' : '#cfd8dc', '#1a1a2a'); PP.text(un ? s.n : 'LOCKED', 36, y + 7, { c: un ? '#1a1a2a' : '#6f7c8a' });
-    if (m !== undefined && m < 3) { g.fillStyle = MC[m]; g.beginPath(); g.arc(214, y + 10, 5, 0, 7); g.fill(); }
-    if (save.best[s.n]) PP.text(save.best[s.n].toFixed(1) + 'S', 204, y + 7, { a: 'r', c: '#3f7ad9' });
-    if (PP.tapped(28, y, 200, 20)) { if (sel === i || PP.isTouch) { if (un) start(i); else PP.sfx('lose'); } else { sel = i; PP.sfx('click'); } } });
-  PP.text(PP.isTouch ? 'TAP A SLOPE' : '↑↓ PICK  SPACE: GO', W / 2, 224, { a: 'c', c: '#1a1a2a' });
-  PP.text('WIN A MEDAL TO UNLOCK THE NEXT', W / 2, 232, { a: 'c', c: '#6f7c8a' });
-}
+const medal = (x, y, m, z = 1) => { tri(g, [[x - 7 * z, y - 15 * z], [x - 1 * z, y - 15 * z], [x + 3 * z, y - 3 * z], [x - 3 * z, y - 3 * z]], '#e8503a'); tri(g, [[x + 7 * z, y - 15 * z], [x + 1 * z, y - 15 * z], [x - 3 * z, y - 3 * z], [x + 3 * z, y - 3 * z]], '#3f7ad9'); oe(g, x, y + 2 * z, 7 * z, 7 * z, MC[m]); el(g, x, y + 2 * z, 5 * z, 5 * z, ART.mix(MC[m], '#ffffff', .4)); PP.text(m + 1, x + .5, y - 1.5 * z, { a: 'c', s: z, c: K }); };
+function peaks(c) { ART.sky(c, 0, 0, W, 130, '#3a86e8', '#d4efff'); el(c, 212, 26, 14, 14, '#fff2a8'); [[18, 96, 62], [74, 82, 74], [140, 94, 86], [206, 88, 70], [250, 92, 60]].forEach(([x, h, w], i) => { tri(c, [[x, 132 - h], [x - w, 140], [x + w, 140]], i % 2 ? '#8aa4cc' : '#7a94c0'); tri(c, [[x, 132 - h], [x + 6, 140], [x + w, 140]], i % 2 ? '#7690ba' : '#6a84b0'); const e = 132 - h; tri(c, [[x, e], [x - 22, e + 30], [x - 11, e + 25], [x - 4, e + 34], [x + 5, e + 26], [x + 13, e + 35], [x + 22, e + 30]], '#ffffff'); }); for (let x = 0; x < W; x++) { const y = 96 + Math.sin(x * .03) * 8; R(c, x, y, 1, H, '#e8f3fc'); R(c, x, y, 1, 2, '#ffffff'); } const r = ART.rnd(9); [[12, 116], [30, 108], [232, 112], [246, 122], [216, 104], [8, 214], [246, 212]].forEach(([x, y]) => { const a = ART.deco('pine'); c.drawImage(a, x - 16, y - 44); }); for (let i = 0; i < 40; i++) el(c, r() * W, 120 + r() * 120, 10 + r() * 14, 1, '#d8e8f6'); }
+function drawMenu() { ART.bg('peaks', peaks); for (const s of snow) el(g, s.x, s.y, s.s / 30 + .4, s.s / 30 + .4, '#ffffff'); ART.title(['SLALOM PEAK'], 18, ['#ff6a4a'], PP.time, 3.5); const t = PP.time * .5 % 3, sx = 24 + t * 90; if (t < 2.4) ART.put(skier('carve'), sx, 62 + Math.sin(sx * .03) * 8 + t * 10, .5, { rot: -.3 });
+  SLOPES.forEach((s, i) => { const y = 98 + i * 24, on = sel === i, un = unlocked(i), m = save.medal[s.n]; PP.rect(29, y + 3, 200, 20, 'rgba(20,40,90,.25)'); PP.box(28, y, 200, 20, on && un ? '#ffd23f' : un ? '#ffffff' : '#a8b8d0', K, '#ffffffa0'); PP.text(un ? s.n : 'LOCKED', un ? 38 : 128, y + 7, { c: K, a: un ? 'l' : 'c' }); if (m !== undefined && m < 3) medal(212, y + 10, m, .7); if (save.best[s.n]) PP.text(save.best[s.n].toFixed(1), 198, y + 7, { a: 'r', c: '#2f6ae0' }); if (PP.tapped(28, y, 200, 20)) { if (sel === i || PP.isTouch) { if (un) start(i); else PP.sfx('lose'); } else { sel = i; PP.sfx('click'); } } });
+  PP.text(PP.isTouch ? 'TAP A SLOPE' : '↑↓ PICK  SPACE TO GO', W / 2, 221, { a: 'c', c: K }); PP.text('WIN A MEDAL TO UNLOCK THE NEXT', W / 2, 231, { a: 'c', c: '#5a6a8a' }); }
 PP.loop(update, draw);

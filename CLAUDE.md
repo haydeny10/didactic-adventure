@@ -83,6 +83,10 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Art upgrades
 - To make an older game look nicer without changing how it plays, use `originals/art.js` (`"uses": ["learn.js","art.js"]`): `ART.start` gives a 3x finer picture, `EDU.art` + `ART.put` draw sprites, `ART.bg` caches a background. Leave the update and physics code alone and only replace the drawing.
 
+- Since Dec 2026 the shared kit itself draws at 3x detail (outlined titles, bevelled buttons, padlocks, nicer particles) and `cards.js` has redrawn cards, so all 247 originals got a lift. Hand-redrawn on top of that: Gnome Guard, Mini Golf Quest, Hoop Shot, Slalom Peak, Fruit Slice, Stickman Archer, Kite Flyer, Valet Parking. Next in line: Moon Shield, Paper Plane, Broom Post, Jet Pup, Sky Squadron, Trail Rider, Pogo Peak, Treetop Zipline, Type Rocket, Penalty Shootout, Paint Wars.
+- `ART.stand('tree'|'pine'|'palm'|'bush'|'rock'|'cloud', x, y, k)` draws ready-made scenery.
+- After a redraw, run old and new `update()` with the same seeded dice and keys and check the results match.
+
 ## Testing helpers (`pixel-pocket/tools/dev/`)
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).

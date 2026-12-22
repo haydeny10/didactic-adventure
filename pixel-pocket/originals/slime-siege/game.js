@@ -34,7 +34,7 @@ const STEX = {}; for (const k in TYPES) STEX[k] = slimeTex(k);
 const POT = ['..kk..', '..kk..', '.kppk.', 'kppwpk', 'kppppk', '.kkkk.'].map(r => [...r].map(ch => ch === 'k' ? hex('#1e1e2e') : ch === 'p' ? hex('#ff5a8a') : ch === 'w' ? hex('#fff') : null));
 let px, py, pa, hp, state = 'title', slimes, bolts, pots, wave, waveT, score, cd, hurt, kills, msg = '', msgT = 0, bob = 0, flash = 0, toSpawn;
 let best = PP.load('slime-siege', { wave: 0, score: 0 });
-const img = g.createImageData(W, H), buf = img.data, zbuf = new Float32Array(W);
+const view = document.createElement('canvas'); view.width = W; view.height = H; const vx = view.getContext('2d'), img = vx.createImageData(W, H), buf = img.data, zbuf = new Float32Array(W);
 function reset() { px = 7.5; py = 7.5; pa = 0; hp = 100; slimes = []; bolts = []; pots = []; wave = 0; score = 0; cd = 0; hurt = 0; kills = 0; nextWave(); state = 'play'; PP.sfx('click'); }
 function nextWave() { wave++; toSpawn = []; const n = 4 + wave * 2; for (let i = 0; i < n; i++) toSpawn.push(wave > 3 && i % 4 === 0 ? 'purple' : wave > 1 && i % 2 === 0 ? 'blue' : 'small'); if (wave % 5 === 0) toSpawn.push('king'); waveT = 2; msg = 'WAVE ' + wave; msgT = 2; PP.sfx('power'); }
 const GATES = [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.5, 1.5], [10.5, 14.5]];
@@ -106,7 +106,7 @@ function render() {
       for (let y = Math.max(0, fy | 0); y < Math.min(H, fy + size); y++) { let col; if (o.bolt) { const u = (x - x0) / sw - .5, v = (y - fy) / size - .5; if (u * u + v * v > .25) continue; col = u * u + v * v < .08 ? [255, 255, 255] : [127, 227, 255]; } else { const tx = (((x - x0) / sw) * o.w) | 0, ty = (((y - fy) / size) * o.h) | 0; col = o.tex[ty] && o.tex[ty][tx]; if (!col) continue; if (o.hit) col = [255, 255, 255]; }
         const i = (y * W + x) * 4, sh = o.bolt ? 1 : shade; buf[i] = col[0] * sh; buf[i + 1] = col[1] * sh; buf[i + 2] = col[2] * sh; } }
   }
-  g.putImageData(img, 0, 0);
+  vx.putImageData(img, 0, 0); g.drawImage(view, 0, 0, W, H);
 }
 function drawWand() {
   const bx = W / 2 + 34 + Math.sin(bob) * 3, by = H - 34 + Math.abs(Math.cos(bob)) * 3 + (cd > .18 ? 4 : 0);
