@@ -1,7 +1,7 @@
 /* Planet Putt - an original Pixel Pocket space golf game */
 const W = 320, H = 200, G = 150, BR = 2.5, MAXP = 230;
-PP.screen(W, H, '#0a0a24');
-const g = PP.x, K = '#0a0a1a';
+const g = ART.start(W, H, '#0e0c2c'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
 const PCOL = [['#5ab0ff', '#2a6ad0', '#c8e8ff'], ['#e07a4a', '#a04a2a', '#ffc8a0'], ['#7ad85a', '#3a8a3a', '#d8ffc0'], ['#c88ae8', '#7a4aa8', '#f0d8ff'], ['#e8c860', '#a88a30', '#fff0b0'], ['#a8a8b8', '#6a6a7a', '#e8e8f0']];
 // holes: planets {x,y,r,c, orbit:{i,d,w,a}} ; tee/cup {p:planet index, a:angle}; holes(black) {x,y,r}
 const HOLES = [
@@ -63,52 +63,47 @@ function update(dt) { PP.playSong(MUS_G);
   if (aiming && !p.down) { const dx = aiming.x - p.x, dy = aiming.y - p.y, pw = Math.min(MAXP, Math.hypot(dx, dy) * 3.2); if (pw > 12) { const a = Math.atan2(dy, dx); shoot(Math.cos(a) * pw, Math.sin(a) * pw); } aiming = null; }
 }
 // ---------- drawing ----------
-function planetDraw(p, i) {
-  const c = PCOL[p.c]; g.fillStyle = K; g.beginPath(); g.arc(p.x, p.y, p.r + 1, 0, 7); g.fill(); g.fillStyle = c[1]; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
-  g.fillStyle = c[0]; g.beginPath(); g.arc(p.x - p.r * .18, p.y - p.r * .18, p.r * .8, 0, 7); g.fill();
-  g.fillStyle = c[2]; g.beginPath(); g.arc(p.x - p.r * .4, p.y - p.r * .4, p.r * .22, 0, 7); g.fill();
-  g.fillStyle = c[1]; for (let k = 0; k < Math.floor(p.r / 6); k++) { const a = i * 2.1 + k * 2.4, d = p.r * (.3 + (k % 3) * .2); g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, Math.max(1.5, p.r * .12), 0, 7); g.fill(); }
-}
-function render() {
-  g.fillStyle = '#0a0a24'; g.fillRect(0, 0, W, H); stars.forEach(s => PP.rect(s.x, s.y, 1, 1, s.b > .7 && Math.sin(clock * 3 + s.x) > .5 ? '#ffffff' : s.b > .4 ? '#8a8ab8' : '#4a4a78'));
+const PSD = [2, 4, 6, 3, 1, 8], PF = ['#4aa8f4', '#e8784a', '#68c850', '#b878e4', '#f0c050', '#a8aec8'];
+function planetDraw(p) { ART.glow(p.x, p.y, p.r * 1.45 + 4, PF[p.c], .4); ART.put(ART.planet(p.r, PF[p.c], PSD[p.c]), p.x, p.y, 1 / 3); if (p.r > 9) { const r = ART.rnd(p.r * 7 + p.c + 3); for (let k = 0; k < p.r / 3; k++) { const a = r() * 6.283; g.save(); g.translate(p.x + Math.cos(a) * p.r, p.y + Math.sin(a) * p.r); g.rotate(a + 1.571); PP.rect(-1.6, -1.4, 3.2, 2, K); PP.rect(-1, -1.8, .8, 1.8, ART.mix(PF[p.c], '#ffffff', .4)); PP.rect(.3, -1.4, .8, 1.4, ART.mix(PF[p.c], '#ffffff', .2)); g.restore(); } } }
+const flagS = art('ppflag', 48, 69, c => { el(c, 15, 65, 11, 4, K); el(c, 15, 65, 9, 3, '#2a2448'); Q(c, 13, 4, 5, 61, K); Q(c, 14, 5, 3, 60, '#ffffff'); tri(c, [[17, 4], [46, 14], [17, 27]], K); tri(c, [[17, 7], [41, 14], [17, 24]], '#f0483e'); tri(c, [[17, 7], [41, 14], [17, 13]], '#ff9a88'); el(c, 15, 4, 3, 3, K); el(c, 15, 4, 2, 2, '#ffd23f'); });
+function golf(x, y, k = 1) { ART.glow(x, y, 8 * k, '#ffffff', .5); el(g, x, y, 4 * k, 4 * k, K); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 3.1 * k, 0, 7); g.fill(); g.fillStyle = '#c0cce8'; g.beginPath(); g.arc(x + .8 * k, y + 1 * k, 2 * k, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x - .4 * k, y - .4 * k, 2 * k, 0, 7); g.fill(); }
+function render() { ART.pace(); const N = [['#3a4a9a', '#5a9ad8'], ['#8a3a6a', '#e87a8a'], ['#2a6a8a', '#6ae0c8'], ['#5a2a9a', '#b07aff']][state === 'play' ? hi % 4 : 3]; ART.space('pp' + N[0], ...N); stars.forEach(s => ART.twinkle(s.x, s.y, s.b, clock));
   if (state === 'menu') return menu();
   if (state === 'card') return scorecard();
   const pl = planets(T);
-  (hole.bh || []).forEach(h => { for (let k = 3; k > 0; k--) { g.strokeStyle = ['', '#ff9a3a', '#c85ad8', '#5a3aa8'][k]; g.lineWidth = 1; g.beginPath(); g.ellipse(h.x, h.y, h.r + k * 3 + Math.sin(clock * 4 + k) , (h.r + k * 3) * .55, clock * (k % 2 ? 1 : -1) * .6, 0, 7); g.stroke(); } g.fillStyle = '#000'; g.beginPath(); g.arc(h.x, h.y, h.r, 0, 7); g.fill(); });
-  hole.pl.forEach((p0, i) => { if (p0.orbit) { const c = hole.pl[p0.orbit.i]; g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(c.x, c.y, p0.orbit.d, 0, 7); g.stroke(); } });
-  pl.forEach(planetDraw);
+  (hole.bh || []).forEach(h => { ART.glow(h.x, h.y, h.r * 4, '#a05aff', .6); for (let k = 0; k < 5; k++) { g.save(); g.translate(h.x, h.y); g.rotate(clock * (2.2 - k * .3) + k * 1.3); g.lineWidth = 1.8 - k * .2; g.strokeStyle = ['#fff0c0', '#ffb0e8', '#d08aff', '#9a6aff', '#6a5ae0'][k]; g.globalAlpha = .95 - k * .15; for (let q = 0; q < 2; q++) { g.beginPath(); g.arc(0, 0, h.r + 1.6 + k * 2.6, q * 3.14, q * 3.14 + 2.1); g.stroke(); } g.restore(); } el(g, h.x, h.y, h.r, h.r, '#05030f'); });
+  hole.pl.forEach((p0, i) => { if (p0.orbit) { const c = hole.pl[p0.orbit.i]; g.strokeStyle = 'rgba(200,220,255,.4)'; g.lineWidth = 1; g.setLineDash([3, 5]); g.beginPath(); g.arc(c.x, c.y, p0.orbit.d, 0, 7); g.stroke(); g.setLineDash([]); } });
+  pl.forEach(p => planetDraw(p));
   // tee and cup
-  const tp = surf(pl, hole.tee, 0); PP.rect(tp.x - 2, tp.y - 1, 4, 2, '#e8e8e8');
-  const cp = cupPos(pl), cp2 = surf(pl, hole.cup, 16), ca = hole.cup.a; g.fillStyle = K; g.beginPath(); g.arc(cp.x, cp.y, 4, 0, 7); g.fill();
-  g.strokeStyle = '#e8e8e8'; g.lineWidth = 1; g.beginPath(); g.moveTo(cp.x, cp.y); g.lineTo(cp2.x, cp2.y); g.stroke();
-  g.fillStyle = '#ff4a5a'; g.beginPath(); g.moveTo(cp2.x, cp2.y); g.lineTo(cp2.x + Math.cos(ca + 1.57) * 7 - Math.cos(ca) * 2, cp2.y + Math.sin(ca + 1.57) * 7 - Math.sin(ca) * 2 + Math.sin(clock * 5)); g.lineTo(cp2.x - Math.cos(ca) * 5, cp2.y - Math.sin(ca) * 5); g.fill();
-  trail.forEach((p, i) => PP.rect(p.x, p.y, 1, 1, 'rgba(255,255,255,' + (i / trail.length * .6) + ')'));
-  if (sunk <= 0) { g.fillStyle = K; g.beginPath(); g.arc(ball.x, ball.y, BR + 1, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ball.x, ball.y, BR, 0, 7); g.fill(); }
+  const tp = surf(pl, hole.tee, 0), ta = hole.tee.a; g.save(); g.translate(tp.x, tp.y); g.rotate(ta + 1.571); PP.rect(-6, -1, 12, 3, K); PP.rect(-5, -.4, 10, 1.6, '#8ae06a'); g.restore();
+  const cp = cupPos(pl), ca = hole.cup.a; ART.glow(cp.x, cp.y, 13, '#ffe27a', .45 + Math.sin(clock * 4) * .2); g.save(); g.translate(cp.x, cp.y); g.rotate(ca + 1.571); g.imageSmoothingEnabled = false; g.scale(1, 1 + Math.sin(clock * 5) * .02); g.drawImage(flagS, -5, -21.6, 16, 23); g.restore();
+  trail.forEach((p, i) => { g.fillStyle = 'rgba(190,220,255,' + (i / trail.length * .7) + ')'; g.beginPath(); g.arc(p.x, p.y, .5 + i / trail.length, 0, 7); g.fill(); });
+  if (sunk <= 0) { golf(ball.x, ball.y); if (!ball.moving && !aiming) { g.strokeStyle = `rgba(255,226,122,${.5 + Math.sin(clock * 5) * .3})`; g.lineWidth = 1.2; g.beginPath(); g.arc(ball.x, ball.y, 8 + Math.sin(clock * 5) * 1.4, 0, 7); g.stroke(); } }
   // aim preview: the first stretch of the path
   if (aiming) { const p = PP.ptr, dx = aiming.x - p.x, dy = aiming.y - p.y, pw = Math.min(MAXP, Math.hypot(dx, dy) * 3.2), a = Math.atan2(dy, dx);
-    const b = { x: ball.x, y: ball.y, vx: Math.cos(a) * pw, vy: Math.sin(a) * pw }; for (let k = 0; k < 40; k++) { for (let j = 0; j < 3; j++) stepBall(b, 1 / 120, T + (k * 3 + j) / 120); if (k % 3 === 0) PP.rect(b.x, b.y, 1, 1, 'rgba(255,230,120,' + (1 - k / 40) + ')'); }
-    PP.rect(8, H - 14, 60, 6, '#2a2a4a'); PP.rect(8, H - 14, 60 * pw / MAXP, 6, pw / MAXP > .8 ? '#ff6a4a' : '#ffd23f'); PP.text('POWER', 72, H - 14, { c: '#c8c8e8' }); }
+    const b = { x: ball.x, y: ball.y, vx: Math.cos(a) * pw, vy: Math.sin(a) * pw }; for (let k = 0; k < 40; k++) { for (let j = 0; j < 3; j++) stepBall(b, 1 / 120, T + (k * 3 + j) / 120); if (k % 3 === 0) { g.fillStyle = 'rgba(255,230,120,' + (1 - k / 44) + ')'; g.beginPath(); g.arc(b.x, b.y, 1.7 - k / 40, 0, 7); g.fill(); } }
+    ART.bar(8, H - 16, 64, 10, pw / MAXP, pw / MAXP > .8 ? '#ff6a4a' : '#ffd23f'); PP.text('POWER', 76, H - 14, { c: '#fff', sh: K }); }
   PP.drawParts();
-  PP.text('HOLE ' + (hi + 1) + '/9', 4, 4, { c: '#ffd23f' }); PP.text('PAR ' + hole.par, 70, 4, { c: '#c8c8e8' }); PP.text('STROKES ' + strokes, 120, 4, { c: '#fff' });
+  ART.hud(15); PP.text('HOLE ' + (hi + 1) + '/9', 4, 4, { c: '#ffd23f' }); PP.text('PAR ' + hole.par, 70, 4, { c: '#c8c8e8' }); PP.text('STROKES ' + strokes, 120, 4, { c: '#fff' });
   const tot = card.reduce((a, b) => a + b, 0) - card.reduce((a, b, i) => a + HOLES[i].par, 0); PP.text('TOTAL ' + (tot > 0 ? '+' : '') + tot, 230, 4, { c: '#8af0b0' });
-  if (!ball.moving && !aiming && sunk <= 0 && strokes === 0 && hi === 0) PP.text('DRAG BACK FROM THE BALL, LET GO TO PUTT', W / 2, H - 12, { a: 'c', c: '#c8c8e8' });
-  if (PP.button('R', W - 18, 2, 16, 12, { fill: '#3a3a6a' })) { if (!ball.moving && sunk <= 0) { strokes++; ball.x = last.x; ball.y = last.y; ball.on = last.on; msg = 'RESET +1'; msgT = 1; } }
+  if (!ball.moving && !aiming && sunk <= 0 && strokes === 0 && hi === 0) PP.text('DRAG BACK FROM THE BALL, LET GO TO PUTT', W / 2, H - 12, { a: 'c', c: '#fff', sh: K });
+  if (PP.button('R', W - 18, 2, 16, 12, { fill: '#8ad4ff' })) { if (!ball.moving && sunk <= 0) { strokes++; ball.x = last.x; ball.y = last.y; ball.on = last.on; msg = 'RESET +1'; msgT = 1; } }
   if (msgT > 0) PP.text(msg, W / 2, 24, { a: 'c', s: msg.length < 12 ? 2 : 1, c: '#ffd23f', sh: K });
 }
 function scorecard() {
-  PP.box(30, 20, 260, 160, 'rgba(20,20,50,.95)', '#ffd23f'); PP.text('SCORECARD', 160, 28, { a: 'c', s: 2, c: '#ffd23f' });
-  HOLES.forEach((h, i) => { const x = 46 + i * 26; PP.text(String(i + 1), x + 6, 56, { a: 'c', c: '#c8c8e8' }); PP.text(String(h.par), x + 6, 70, { a: 'c', c: '#8a8ab8' }); const s = card[i]; PP.text(String(s), x + 6, 84, { a: 'c', c: s < h.par ? '#8af0b0' : s === h.par ? '#fff' : '#ff9a7a' }); });
-  PP.text('HOLE', 40, 56, { a: 'r', c: '#c8c8e8' }); PP.text('PAR', 40, 70, { a: 'r', c: '#8a8ab8' }); PP.text('YOU', 40, 84, { a: 'r', c: '#fff' });
+  ART.panel(12, 16, 296, 160); PP.rect(14, 18, 292, 24, '#8ae06a'); PP.text('SCORECARD', 160, 23, { a: 'c', s: 2, c: K }); PP.rect(20, 50, 280, 1, '#d8ccb0');
+  HOLES.forEach((h, i) => { const x = 56 + i * 26; PP.rect(x - 5, 52, 22, 42, i % 2 ? '#f4e8cc' : '#fffdf4'); PP.text(String(i + 1), x + 6, 56, { a: 'c', c: K }); PP.text(String(h.par), x + 6, 70, { a: 'c', c: '#6a6a9a' }); const s = card[i]; PP.text(String(s), x + 6, 84, { a: 'c', c: s < h.par ? '#1f8a42' : s === h.par ? K : '#c8402a' }); });
+  PP.text('HOLE', 46, 56, { a: 'r', c: K }); PP.text('PAR', 46, 70, { a: 'r', c: '#6a6a9a' }); PP.text('YOU', 46, 84, { a: 'r', c: K });
   const tot = card.reduce((a, b) => a + b, 0), par = HOLES.reduce((a, h) => a + h.par, 0), d = tot - par;
-  PP.text('TOTAL ' + tot + '  (' + (d > 0 ? '+' : '') + d + ')', 160, 104, { a: 'c', s: 1, c: '#ffd23f' }); PP.text('BEST ' + S.best, 160, 116, { a: 'c', c: '#c8c8e8' });
-  if (PP.button('PLAY AGAIN', 80, 140, 76, 20, { fill: '#5ad87a' })) startCourse(); if (PP.button('MENU', 164, 140, 76, 20)) state = 'menu';
+  PP.text('TOTAL ' + tot + '  (' + (d > 0 ? '+' : '') + d + ')', 160, 103, { a: 'c', s: 1.5, c: '#c8501a' }); PP.text('BEST ' + S.best, 160, 122, { a: 'c', c: '#2f5ad0' });
+  if (PP.button('PLAY AGAIN', 80, 140, 76, 20, { fill: '#8ae06a' })) startCourse(); if (PP.button('MENU', 164, 140, 76, 20)) state = 'menu';
 }
 function menu() {
-  const t = clock; planetDraw({ x: 80, y: 120, r: 30, c: 2 }, 0); planetDraw({ x: 250, y: 70, r: 18, c: 3 }, 1); planetDraw({ x: 250 + Math.cos(t) * 32, y: 70 + Math.sin(t) * 32, r: 5, c: 5 }, 2);
-  const a = t * 1.3, bx = 80 + Math.cos(a) * 44, by = 120 + Math.sin(a) * 44; g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 2.5, 0, 7); g.fill();
-  PP.text('PLANET PUTT', W / 2, 20, { a: 'c', s: 3, c: '#ffd23f', sh: '#5a3aa8' });
-  PP.text('SPACE MINI GOLF - 9 HOLES', W / 2, 48, { a: 'c', c: '#c8c8e8' });
-  if (PP.button('TEE OFF', 120, 130, 80, 24, { fill: '#5ad87a' }) || PP.hit('Enter', 'Space')) startCourse();
-  PP.text(S.best != null ? 'BEST ROUND ' + S.best + ' (PAR ' + HOLES.reduce((a, h) => a + h.par, 0) + ')' : 'GRAVITY BENDS EVERY SHOT', W / 2, 166, { a: 'c', c: '#8af0b0' });
+  const t = clock, m = { x: 64, y: 136, r: 34, c: 2 }; planetDraw(m); planetDraw({ x: 264, y: 92, r: 22, c: 0 }); planetDraw({ x: 264 + Math.cos(t) * 36, y: 92 + Math.sin(t) * 36, r: 6, c: 5 }); planetDraw({ x: 286, y: 178, r: 14, c: 3 });
+  g.save(); g.translate(64 + Math.cos(-.9) * 34, 136 + Math.sin(-.9) * 34); g.rotate(-.9 + 1.571); g.imageSmoothingEnabled = false; g.drawImage(flagS, -7, -30, 22, 32); g.restore(); const a = t * 1.3; for (let k = 6; k > 0; k--) { g.fillStyle = `rgba(200,224,255,${.5 - k * .07})`; g.beginPath(); g.arc(64 + Math.cos(a - k * .09) * 50, 136 + Math.sin(a - k * .09) * 50, 3 - k * .3, 0, 7); g.fill(); } golf(64 + Math.cos(a) * 50, 136 + Math.sin(a) * 50, 1.3);
+  ART.title(['PLANET PUTT'], 14, ['#ffd23f'], t, 4);
+  PP.text('SPACE MINI GOLF - 9 HOLES', W / 2, 54, { a: 'c', c: '#fff', sh: K });
+  if (PP.button('TEE OFF', 120, 130, 80, 24, { fill: '#8ae06a', s: 1.5 }) || PP.hit('Enter', 'Space')) startCourse();
+  PP.text(S.best != null ? 'BEST ROUND ' + S.best + ' (PAR ' + HOLES.reduce((a, h) => a + h.par, 0) + ')' : 'GRAVITY BENDS EVERY SHOT', W / 2, 166, { a: 'c', c: '#8af0b0', sh: K });
 }
 PP.loop(update, render);

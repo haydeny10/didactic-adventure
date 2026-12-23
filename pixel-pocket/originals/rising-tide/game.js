@@ -1,18 +1,12 @@
 /* Rising Tide - an original Pixel Pocket survival platformer */
 const W = 192, H = 128;
-PP.screen(W, H, '#1a3050');
-const g = PP.x;
-const FP = { k: '#1e1e2e', g: '#5ad06a', d: '#2a8a3a', w: '#fffdf6', y: '#ffd23f', p: '#ff8fb1' };
-const FROG = {
-  idle: PP.sprite(['..kkk..kkk..', '.kwwkkkwwk..', '.kwkgggkwk..', 'kgggggggggk.', 'kgggggggggk.', 'kgkpppppkgk.', 'kgggkkkgggk.', '.kddgggddk..', 'kdgkkkkkgdk.', 'kkk.....kkk.'], FP),
-  jump: PP.sprite(['..kkk..kkk..', '.kwwkkkwwk..', '.kwkgggkwk..', 'kgggggggggk.', 'kggkkkkkggk.', 'kgggggggggk.', '.kddgggddk..', 'kdgk...kgdk.', 'kgk.....kgk.', 'kk.......kk.'], FP),
-  wall: PP.sprite(['.kkk.kkk....', 'kwwkkwwk....', 'kwkgggwk....', 'kgggggggk...', 'kggkkkggk...', 'kgggggggk...', 'kddgggddk...', 'kgk...kgk...', 'kgk...kgk...', 'kk.....kk...'], FP),
-};
-const FL = {}; for (const k in FROG) FL[k] = PP.flip(FROG[k]);
-const URCHIN = PP.sprite(['k.k.k.k', '.kpppk.', 'kpppppk', '.kpppk.', 'k.k.k.k'], { k: '#1e1e2e', p: '#8a4ac0' });
-const GULL = [PP.sprite(['k.......k', 'kk.....kk', '.kkwwwkk.', '...kwwyy.', '....kk...'], { k: '#4a4a5a', w: '#fffdf6', y: '#ffb03f' }), PP.sprite(['.........', '...www...', 'kkkwwwkkk', '...kwwyy.', '....kk...'], { k: '#4a4a5a', w: '#fffdf6', y: '#ffb03f' })];
-const PEARL = PP.sprite(['.kk.', 'kwwk', 'kwbk', '.kk.'], { k: '#1e1e2e', w: '#fffdf6', b: '#c8d8ff' });
-const POW = { bubble: PP.sprite(['.kkkk.', 'kb..bk', 'k.w..k', 'k....k', 'kb..bk', '.kkkk.'], { k: '#7fd0ff', b: '#7fd0ff', w: '#fff' }), feather: PP.sprite(['....kk', '...kwk', '..kwwk', '.kwwk.', 'kwwk..', 'kk....'], { k: '#1e1e2e', w: '#ffd23f' }) };
+const g = ART.start(W, H, '#1c3a6a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* the frog, facing right: idle, jump and wall; feet at y 45 of 54x51 */
+const frogA = p => art('rtfr' + p, 54, 51, c => { const G2 = '#5cd860', l = '#b0f88a', d = '#2f9a4a', w = p === 'wall', j = p === 'jump', oy = j ? -4 : 0, leg = (P, q, z) => { for (const [e, t] of [[K, z + 4], [q, z]]) for (let k = 0; k + 1 < P.length; k++) line(c, ...P[k], ...P[k + 1], e, t); }; if (j) { leg([[17, 32], [9, 38], [6, 46]], d, 5); leg([[37, 32], [45, 38], [48, 46]], d, 5); leg([[16, 26], [6, 20]], G2, 4); leg([[38, 26], [48, 18]], G2, 4); } else if (w) { leg([[18, 34], [26, 41], [44, 44]], d, 5); leg([[34, 24], [48, 18]], G2, 4); leg([[34, 32], [48, 32]], G2, 4); } else { [[12, 37], [42, 37]].forEach(([x, y]) => { oe(c, x, y, 8, 6, d); }); [[9, 44], [45, 44], [20, 45], [34, 45]].forEach(([x, y]) => { oe(c, x, y, 5, 2, l); }); }
+  el(c, 27, 31 + oy, 17, 14, K); el(c, 27, 31 + oy, 15, 12, G2); el(c, 27, 37 + oy, 11, 6, '#f4ffd8'); el(c, 27, 22 + oy, 20, 12, K); el(c, 27, 22 + oy, 18, 10, G2); el(c, 22, 16 + oy, 9, 3, l); [15, 39].forEach(x => { el(c, x, 11 + oy, 9, 9, K); el(c, x, 11 + oy, 7, 7, G2); el(c, x + 1, 11 + oy, 5, 5, '#ffffff'); el(c, x + 2, 12 + oy, 3, 3, K); Q(c, x, 9 + oy, 2, 2, '#ffffff'); }); if (j) { el(c, 28, 27 + oy, 6, 4, K); el(c, 28, 28 + oy, 4, 2, '#ff7a94'); } else { line(c, 18, 25, 24, 28, K, 2); line(c, 24, 28, 32, 28, K, 2); line(c, 32, 28, 38, 25, K, 2); } [11, 43].forEach(x => el(c, x, 24 + oy, 3, 2, '#ff9ab0')); });
+const urchinA = art('rturch', 36, 36, c => { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; line(c, 18, 18, 18 + Math.cos(a) * 16, 18 + Math.sin(a) * 16, K, 4); line(c, 18, 18, 18 + Math.cos(a) * 14, 18 + Math.sin(a) * 14, '#b070f0', 2); } oe(c, 18, 18, 9, 9, '#8a4ad0'); el(c, 15, 14, 4, 3, '#d8b0ff'); [14, 22].forEach(x => { el(c, x, 19, 2, 3, '#ffffff'); Q(c, x, 19, 1, 2, K); }); });
+const pearlA = art('rtpearl', 24, 24, c => { oe(c, 12, 12, 9, 9, '#f0ecff'); el(c, 14, 15, 6, 5, '#c0c8f4'); el(c, 11, 11, 7, 6, '#f8f4ff'); el(c, 8, 8, 3, 2, '#ffffff'); }), bubA = art('rtbub', 36, 36, c => { c.globalAlpha = .45; el(c, 18, 18, 14, 14, '#8ae0ff'); c.globalAlpha = 1; c.strokeStyle = K; c.lineWidth = 2; c.beginPath(); c.arc(18, 18, 15.5, 0, 7); c.stroke(); c.strokeStyle = '#c8f4ff'; c.beginPath(); c.arc(18, 18, 13.5, 0, 7); c.stroke(); el(c, 12, 11, 4, 3, '#ffffff'); el(c, 24, 25, 2, 1, '#ffffff'); }), featA = art('rtfeat', 36, 42, c => { tri(c, [[8, 40], [6, 20], [20, 2], [33, 1], [32, 16], [18, 31]], K); tri(c, [[10, 32], [9, 21], [21, 5], [30, 4], [29, 15], [17, 28]], '#ffc22b'); tri(c, [[9, 21], [21, 5], [30, 4], [12, 28]], '#fff0a0'); line(c, 6, 40, 27, 8, '#c8701a', 2); [[15, 18], [20, 12]].forEach(([x, y]) => line(c, x, y + 6, x - 5, y + 4, '#e8961a', 1)); });
 const WALL = 8;
 let pl, plats, items, foes, cam, tide, tideSp, state = 'title', height, pearls, best, msg = '', msgT = 0, bubbleT, featherN, lastRow, t, splash;
 best = PP.load('rising-tide', { m: 0, pearls: 0 });
@@ -94,58 +88,46 @@ function update(dt) { PP.playSong(MUS_G);
   if (PP.hit('KeyP', 'Escape')) { state = 'pause'; return; }
   step(dt);
 }
-function drawBG() {
-  const c = cam || 0; const sky = PP.clamp(-c / 3000, 0, 1);
-  const top = sky < .5 ? '#2a5a8a' : '#1a2048', bot = sky < .5 ? '#6ab0d8' : '#3a3a7a';
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#ffffff22'; for (let i = 0; i < 6; i++) { const y = ((i * 53 - c * .2) % (H + 40) + H + 40) % (H + 40) - 20; g.fillRect((i * 71) % W, y, 26, 6); g.fillRect((i * 71) % W + 6, y - 3, 14, 4); }
-  g.fillStyle = sky < .5 ? '#3a6a9a' : '#2a2a5a'; for (let i = 0; i < 5; i++) { const bx = (i * 47) % W, y0 = ((i * 97 - c * .35) % 240 + 240) % 240 - 60; g.fillRect(bx, y0, 18, 60); g.fillRect(bx + 4, y0 - 6, 10, 6); }
-  if (sky > .3) { g.fillStyle = '#ffffff88'; for (let i = 0; i < 20; i++) g.fillRect((i * 37) % W, ((i * 61 - c * .05) % H + H) % H, 1, 1); }
-  /* tower walls */
-  g.fillStyle = '#4a3a30'; g.fillRect(0, 0, WALL, H); g.fillRect(W - WALL, 0, WALL, H); g.fillStyle = '#6a5a48';
-  for (let y = -((Math.floor(-c)) % 12); y < H; y += 12) { g.fillRect(0, y, WALL - 1, 1); g.fillRect(W - WALL + 1, y, WALL - 1, 1); g.fillRect(3, y + 6, 1, 6); g.fillRect(W - 4, y, 1, 6); }
+const brickA = art('rtwall', 27, 72, c => { Q(c, 0, 0, 27, 72, '#6a5a8c'); for (let y = 0; y < 72; y += 18) { const o = y / 18 % 2 ? 12 : 0; Q(c, 0, y, 27, 2, '#3c3260'); Q(c, 0, y + 2, 27, 3, '#9084b4'); Q(c, (o + 8) % 27, y, 2, 18, '#3c3260'); if (y === 18) { el(c, 14, y + 4, 8, 3, '#4ab85a'); el(c, 12, y + 3, 5, 2, '#94e874'); } } Q(c, 24, 0, 3, 72, K); Q(c, 21, 0, 3, 72, '#4a3e70'); });
+const towerA = k => art('rttow' + k, 96, 240, c => { const f = k ? '#4a4690' : '#5a94c8', l = k ? '#6a64b4' : '#84b8e0', d = k ? '#343070' : '#4078b0'; tri(c, [[4, 60], [48, 4], [92, 60]], d); tri(c, [[4, 60], [48, 4], [48, 14], [16, 60]], l); Q(c, 14, 58, 68, 182, f); Q(c, 14, 58, 8, 182, l); Q(c, 8, 58, 80, 8, d); for (let y = 84; y < 230; y += 42) { Q(c, 40, y, 16, 22, d); el(c, 48, y, 8, 7, d); Q(c, 43, y + 2, 10, 18, k ? '#ffd86a' : '#c8ecff'); } });
+function drawBG() { ART.pace(); const c = cam || 0, sky = PP.clamp(-c / 3000, 0, 1); ART.bg('rts0', q => { ART.sky(q, 0, 0, W, H, '#3a90e8', '#c8f0ff', 14); el(q, 150, 26, 12, 12, '#ffeeb0'); el(q, 150, 26, 9, 9, '#fffbe4'); }); if (sky > .3) { g.globalAlpha = PP.clamp((sky - .3) * 3, 0, 1); ART.bg('rts1', q => { ART.sky(q, 0, 0, W, H, '#16184a', '#7a4a9a', 14); el(q, 150, 26, 11, 11, '#fff4d0'); [[146, 22, 3, 2], [153, 30, 3, 2]].forEach(p => el(q, ...p, '#e4d4a4')); }); g.globalAlpha = 1; for (let i = 0; i < 26; i++) ART.twinkle((i * 37) % W, ((i * 61 - c * .05) % H + H) % H, i % 9 / 9, t); }
+  for (let i = 0; i < 4; i++) { const y = ((i * 97 - c * .3) % 260 + 260) % 260 - 100; ART.put(towerA(sky > .5 ? 1 : 0), 30 + (i * 47) % 140, y + 40, 1 / 3, { a: .75 }); } for (let i = 0; i < 6; i++) { const y = ((i * 53 - c * .2) % (H + 40) + H + 40) % (H + 40) - 20; ART.put(ART.deco('cloud'), ((i * 71 + t * 3) % (W + 60)) - 30, y, .5 + i % 3 * .12, { a: sky > .5 ? .3 : .9 }); }
+  for (let y = -(((c % 24) + 24) % 24); y < H; y += 24) { g.drawImage(brickA, -1, y, 9, 24.2); g.save(); g.translate(W + 1, y); g.scale(-1, 1); g.drawImage(brickA, 0, 0, 9, 24.2); g.restore(); }
 }
+const platA = (k, w) => art('rtp' + k + w, w * 3 + 6, 36, c => { const N = w * 3, C = { stone: ['#8478a8', '#b4a8d4', '#544878'], floor: ['#8478a8', '#b4a8d4', '#544878'], crumble: ['#c89058', '#f0c890', '#8c5a34'], move: ['#4a9ae0', '#a0d8ff', '#2a62a8'], spring: ['#e85a80', '#ffa0b8', '#a03058'] }[k]; Q(c, 0, 8, N + 6, 20, K); Q(c, 3, 11, N, 14, C[0]); Q(c, 3, 11, N, 4, C[1]); Q(c, 3, 22, N, 3, C[2]); for (let x = 18; x < N - 4; x += 21) { Q(c, x, 13, 2, 11, C[2]); Q(c, x + 5, 17, 7, 2, C[1]); }
+  if (k === 'stone' || k === 'floor') { Q(c, 0, 5, N + 6, 8, K); Q(c, 2, 7, N + 2, 5, '#5cc850'); Q(c, 2, 7, N + 2, 2, '#b0f47c'); for (let x = 3; x < N; x += 9) { const h = 3 + x * 7 % 6; Q(c, x, 11, 6, h + 2, K); Q(c, x, 11, 5, h, x % 2 ? '#5cc850' : '#3a9a48'); if (x % 4 === 3) line(c, x, 7, x - 1, 2, '#3a9a48', 2); } } if (k === 'crumble') for (let x = 14; x < N; x += 26) { line(c, x, 10, x + 5, 17, K, 2); line(c, x + 5, 17, x + 1, 25, K, 2); } if (k === 'move') { [10, N - 5].forEach(x => { el(c, x, 28, 6, 6, K); el(c, x, 28, 4, 4, '#ffd23f'); el(c, x, 28, 1, 1, K); }); } });
+const springA = art('rtspr', 42, 24, c => { [6, 12, 18].forEach(y => { Q(c, 11, y, 20, 5, K); Q(c, 12, y + 1, 18, 2, '#c4ccec'); }); Q(c, 2, 0, 38, 9, K); Q(c, 4, 2, 34, 5, '#ffd23f'); Q(c, 4, 2, 34, 2, '#fff4b0'); });
 function drawWorld() {
-  const c = Math.round(cam);
-  for (const p of plats) { if (p.gone) continue; const x = Math.round(p.x), y = p.y - c + (p.boing > 0 ? 2 : 0); if (y < -10 || y > H + 10) continue;
-    const col = p.type === 'floor' ? ['#6a5a48', '#8a7a60'] : p.type === 'crumble' ? ['#8a6a48', '#b08a60'] : p.type === 'move' ? ['#3a6a8a', '#6aa0c0'] : p.type === 'spring' ? ['#b04a6a', '#ff7a9a'] : ['#5a6a5a', '#8a9a80'];
-    const sh = p.crumbleT >= 0 ? Math.round(Math.sin(t * 60)) : 0;
-    PP.rect(x + sh, y, Math.round(p.w), 5, '#1e1e2e'); PP.rect(x + 1 + sh, y + 1, Math.round(p.w) - 2, 3, col[0]); PP.rect(x + 1 + sh, y + 1, Math.round(p.w) - 2, 1, col[1]);
-    if (p.type === 'stone' || p.type === 'floor') { g.fillStyle = '#3fbf5a'; for (let i = 2; i < p.w - 2; i += 5) g.fillRect(x + i, y - 1, 2, 1); }
-    if (p.type === 'spring') { PP.rect(x + p.w / 2 - 4, y - 3, 8, 3, '#ffd23f'); }
-    if (p.type === 'crumble') { g.fillStyle = '#4a3a28'; for (let i = 6; i < p.w; i += 9) g.fillRect(x + i + sh, y + 1, 1, 3); }
-  }
-  for (const it of items) { if (it.got) continue; const y = Math.round(it.y - c + Math.sin(t * 4 + it.x) * 1.5); if (it.k === 'pearl') g.drawImage(PEARL, Math.round(it.x) - 2, y - 2); else g.drawImage(POW[it.k], Math.round(it.x) - 3, y - 3); }
-  for (const f of foes) { if (f.k === 'urchin') g.drawImage(URCHIN, Math.round(f.x) - 3, Math.round(f.y - c) - 3); else { const im = GULL[Math.floor(t * 8) % 2]; g.drawImage(f.vx < 0 ? PP.flip(im) : im, Math.round(f.x) - 4, Math.round(f.y - c) - 3); } }
+  const c = Math.round(cam * 3) / 3;
+  for (const p of plats) { if (p.gone) continue; const y = p.y - c; if (y < -14 || y > H + 10) continue; const w = Math.round(p.w), sh = p.crumbleT >= 0 ? Math.sin(t * 60) : 0, a = platA(p.type, w); g.drawImage(a, p.x - 1 + sh, y - 2.4, w + 2, 12); if (p.type === 'spring') g.drawImage(springA, p.x + p.w / 2 - 7, y - 5.4 + (p.boing > 0 ? 2.4 : 0), 14, 8); }
+  for (const it of items) { if (it.got) continue; const y = it.y - c + Math.sin(t * 4 + it.x) * 1.5; ART.glow(it.x, y, 11, it.k === 'pearl' ? '#e0d8ff' : it.k === 'bubble' ? '#5ae0ff' : '#ffd23f', .6); ART.put(it.k === 'pearl' ? pearlA : it.k === 'bubble' ? bubA : featA, it.x, y, .33); }
+  for (const f of foes) { if (f.x === undefined) continue; if (f.k === 'urchin') ART.put(urchinA, f.x, f.y - c - 1, .33, { rot: Math.sin(t * 2 + f.x) * .15 }); else ART.put(ART.fowl(1, ART.flap(t * 11)), f.x, f.y - c, .42, { flip: f.vx > 0 }); }
   /* frog */
-  if (state !== 'title') { const k = pl.wall ? 'wall' : pl.on ? 'idle' : 'jump'; const im = (pl.face > 0 ? FROG : FL)[k]; g.drawImage(im, Math.round(pl.x) - 6, Math.round(pl.y - c) - 10);
-    if (featherN > 0) { g.fillStyle = '#ffd23f'; g.fillRect(Math.round(pl.x) - 1, Math.round(pl.y - c) - 10, 2, 2); }
-    if (bubbleT > 0) { g.strokeStyle = '#7fd0ff88'; g.lineWidth = 1; g.beginPath(); g.arc(pl.x, pl.y - c - 4, 9, 0, 7); g.stroke(); } }
+  if (state !== 'title') { const k = pl.wall ? 'wall' : pl.on ? 'idle' : 'jump', x = pl.x, y = pl.y - c; if (pl.on) ART.shade(x, y - .4, 7, 1.4, .3); if (featherN > 0) ART.glow(x, y - 6, 14, '#ffd23f', .6); ART.put(frogA(k), x, y - 6.4, .32, { flip: pl.wall ? pl.wall < 0 : pl.face < 0, sy: pl.on ? 1 + Math.sin(t * 6) * .03 : 1 }); if (bubbleT > 0) { ART.glow(x, y - 6, 17, '#5ae0ff', .4); ART.put(bubA, x, y - 6, .62, { a: bubbleT < 1.5 && Math.sin(t * 14) > 0 ? .35 : .8 }); } }
   /* water */
   const wy = Math.round(tideLevel() - c);
-  if (wy < H) { g.fillStyle = '#1a6ab0cc'; g.fillRect(0, wy, W, H - wy); g.fillStyle = '#3a9ae0'; for (let x = 0; x < W; x += 2) g.fillRect(x, wy + Math.round(Math.sin(x * .12 + t * 4) * 1.5), 2, 2); g.fillStyle = '#ffffff88'; for (let x = 0; x < W; x += 16) g.fillRect((x + t * 20) % W, wy + 5 + (x % 3), 6, 1); }
-  else { const d = Math.floor((tideLevel() - pl.y) / 10); PP.text('TIDE ' + d + 'M BELOW', W / 2, H - 9, { a: 'c', c: d < 6 ? '#ff8f8f' : '#9fd0ff', sh: '#000' }); }
+  if (wy < H + 6) { const wv = (o, a, sp, q) => { g.fillStyle = q; g.beginPath(); g.moveTo(0, H + 4); for (let x = 0; x <= W; x += 3) g.lineTo(x, wy + o + Math.sin(x * .07 + t * sp) * a + Math.sin(x * .19 - t * sp * 1.4) * a * .4); g.lineTo(W, H + 4); g.fill(); }; wv(-3, 2, 2.4, 'rgba(120,214,255,.55)'); wv(-1.4, 1.8, 3.4, '#e8fbff'); wv(.4, 1.8, 3.4, 'rgba(42,140,224,.88)'); wv(7, 1.6, 2.2, 'rgba(26,104,196,.75)'); wv(18, 1.4, 1.6, 'rgba(18,72,160,.7)'); for (let i = 0; i < 9; i++) { const q = (t * .5 + i * .23) % 1, y = H - q * (H - wy); if (y > wy + 5) { g.strokeStyle = `rgba(220,246,255,${.8 - q * .5})`; g.lineWidth = .8; g.beginPath(); g.arc((i * 47 + Math.sin(t * 2 + i) * 4) % W, y, 1 + i % 3 * .6, 0, 7); g.stroke(); } } }
+  else { const d = Math.floor((tideLevel() - pl.y) / 10); PP.text('TIDE ' + d + 'M BELOW', W / 2, H - 9, { a: 'c', c: d < 6 ? '#ffb0a0' : '#ffffff', sh: K }); }
 }
 function draw() {
   if (state === 'title' && !pl) { cam = -H + 40; tide = 30; plats = [{ x: WALL, y: 0, w: W - WALL * 2, type: 'floor' }]; items = []; foes = []; t = 0; pl = { x: W / 2, y: 0 }; lastRow = 0; while (lastRow > cam - 60) addRow(); }
   t += 1 / 60; drawBG(); drawWorld();
   if (state === 'title') {
-    g.fillStyle = '#00000055'; g.fillRect(0, 0, W, H);
-    PP.text('RISING TIDE', W / 2, 14, { a: 'c', s: 2, c: '#7fe3ff', sh: '#1e1e2e' });
-    g.drawImage(FROG.idle, W / 2 - 6, 40);
-    PP.text('CLIMB BEFORE THE SEA GETS YOU', W / 2, 60, { a: 'c', c: '#fff' });
-    PP.text('ARROWS MOVE, SPACE JUMPS', W / 2, 72, { a: 'c', c: '#ffffffaa' }); PP.text('DOUBLE JUMP AND WALL JUMP', W / 2, 81, { a: 'c', c: '#ffffffaa' });
-    PP.text(PP.isTouch ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 98, { a: 'c', c: Math.sin(PP.time * 5) > 0 ? '#fff' : '#ffd23f' });
-    if (best.m) PP.text('BEST ' + best.m + 'M', W / 2, 112, { a: 'c', c: '#9fe0b0' });
+    ART.title(['RISING TIDE'], 8, ['#5ae0ff'], PP.time, 2.4);
+    { const h = Math.abs(Math.sin(PP.time * 3)); ART.shade(W / 2, 57, 9 - h * 3, 1.8, .3); ART.put(frogA(h > .25 ? 'jump' : 'idle'), W / 2, 49 - h * 9, .42); } PP.rect(12, 60, W - 24, 34, 'rgba(26,32,90,.72)');
+    PP.text('CLIMB BEFORE THE SEA RISES', W / 2, 64, { a: 'c', c: '#ffe27a' });
+    PP.text('ARROWS MOVE, SPACE JUMPS', W / 2, 74, { a: 'c', c: '#ffffff' }); PP.text('DOUBLE JUMP AND WALL JUMP', W / 2, 83, { a: 'c', c: '#ffffff' });
+    PP.text(PP.isTouch ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 100, { a: 'c', c: Math.sin(PP.time * 5) > 0 ? '#fff' : '#ffd23f', sh: K });
+    if (best.m) PP.text('BEST ' + best.m + 'M', W / 2, 112, { a: 'c', c: '#fff', sh: K });
     return;
   }
   PP.drawParts();
-  PP.box(4, 4, 58, 22, '#00000066', '#000'); PP.text(height + 'M', 10, 8, { c: '#fff' }); g.drawImage(PEARL, 10, 17); PP.text('' + pearls, 18, 17, { c: '#fff' });
-  if (featherN) PP.text('x' + featherN, 40, 17, { c: '#ffd23f' });
-  PP.text('BEST ' + best.m + 'M', W - 12, 8, { a: 'r', c: '#ffffffaa', sh: '#000' });
-  if (msgT > 0 && state === 'play') PP.text(msg, W / 2, 30, { a: 'c', c: '#ffd23f', sh: '#000' });
+  PP.box(10, 4, 48, 24, '#24285c', K, '#7a8ad8'); PP.text(height + 'M', 14, 7, { c: '#ffd23f' }); ART.put(pearlA, 17, 20, .3); PP.text('' + pearls, 23, 17, { c: '#fff' });
+  if (featherN) { ART.put(featA, 41, 20, .22); PP.text('' + featherN, 47, 17, { c: '#ffd23f' }); }
+  PP.text('BEST ' + best.m + 'M', W - 12, 8, { a: 'r', c: '#ffffff', sh: K });
+  if (msgT > 0 && state === 'play') PP.text(msg, W / 2, 30, { a: 'c', c: '#ffd23f', sh: K });
   PP.drawV();
-  if (state === 'pause') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text('PAUSED', W / 2, 44, { a: 'c', s: 2, c: '#fff' }); PP.text('TAP TO KEEP CLIMBING', W / 2, 70, { a: 'c', c: '#ffffffaa' }); }
-  if (state === 'over') { g.fillStyle = '#000000aa'; g.fillRect(0, 0, W, H); PP.text(msg, W / 2, 24, { a: 'c', s: 2, c: '#7fe3ff', sh: '#000' }); PP.text('YOU CLIMBED ' + height + 'M', W / 2, 52, { a: 'c', c: '#fff' }); PP.text(pearls + ' PEARLS', W / 2, 62, { a: 'c', c: '#fff' }); PP.text('BEST ' + best.m + 'M', W / 2, 76, { a: 'c', c: '#9fe0b0' }); PP.text('TAP TO TRY AGAIN', W / 2, 98, { a: 'c', c: '#fff' }); }
+  if (state === 'pause') { PP.rect(0, 0, W, H, 'rgba(20,26,80,.4)'); ART.panel(24, 34, W - 48, 54); PP.text('PAUSED', W / 2, 44, { a: 'c', s: 2, c: K }); PP.text('TAP TO KEEP CLIMBING', W / 2, 70, { a: 'c', c: '#2f5ad0' }); }
+  if (state === 'over') { PP.rect(0, 0, W, H, 'rgba(20,26,80,.4)'); ART.panel(24, 14, W - 48, 100); PP.rect(26, 16, W - 52, 22, '#8ad4ff'); PP.text(msg, W / 2, 20, { a: 'c', s: 2, c: K }); PP.text('YOU CLIMBED ' + height + 'M', W / 2, 48, { a: 'c', c: K }); PP.text(pearls + ' PEARLS', W / 2, 60, { a: 'c', c: '#6a4ab0' }); PP.text('BEST ' + best.m + 'M', W / 2, 74, { a: 'c', c: '#1f8a42' }); PP.text('TAP TO TRY AGAIN', W / 2, 96, { a: 'c', c: '#6a5a7a' }); }
 }
 PP.loop(update, draw);
