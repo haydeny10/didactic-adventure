@@ -1,12 +1,16 @@
 /* Dirt Kings - an original Pixel Pocket top-down rally game */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2a1a');
-const g = PP.x, K = '#14100c';
+const g = ART.start(W, H, '#d8904a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
+
 const THEMES = {
-  desert: { n: 'DESERT', bg: '#d8a85a', bg2: '#c8984a', road: '#a8784a', edge: '#8a5a32', grip: 1, off: .55, dust: ['#e8c88a', '#c8a06a'], deco: ['cactus', 'rock', 'bush'] },
-  forest: { n: 'FOREST', bg: '#4a8a3a', bg2: '#3e7a32', road: '#8a7a6a', edge: '#6a5a4a', grip: .95, off: .5, dust: ['#a89a8a', '#8a7a6a'], deco: ['tree', 'tree', 'rock', 'bush'] },
-  canyon: { n: 'CANYON', bg: '#b85a3a', bg2: '#a84e32', road: '#d89a6a', edge: '#9a5a3a', grip: .9, off: .5, dust: ['#f0b88a', '#d8986a'], deco: ['rock', 'rock', 'cactus'] },
-  snow: { n: 'SNOW', bg: '#e8f0f8', bg2: '#d8e4f0', road: '#a8b8c8', edge: '#7a8a9a', grip: .62, off: .5, dust: ['#ffffff', '#d8e8f8'], deco: ['pine', 'pine', 'rock'] }
+  desert: { n: 'DESERT', bg: '#ffd07a', bg2: '#f0b45c', road: '#d08a50', edge: '#a8602c', grip: 1, off: .55, dust: ['#e8c88a', '#c8a06a'], deco: ['cactus', 'rock', 'bush'] },
+  forest: { n: 'FOREST', bg: '#6ad05a', bg2: '#4ab84a', road: '#d0a070', edge: '#9a6a44', grip: .95, off: .5, dust: ['#a89a8a', '#8a7a6a'], deco: ['tree', 'tree', 'rock', 'bush'] },
+  canyon: { n: 'CANYON', bg: '#f0804a', bg2: '#d8643a', road: '#ffc890', edge: '#b0503a', grip: .9, off: .5, dust: ['#f0b88a', '#d8986a'], deco: ['rock', 'rock', 'cactus'] },
+  snow: { n: 'SNOW', bg: '#f4faff', bg2: '#d4e6fa', road: '#b0c4ec', edge: '#7a90c8', grip: .62, off: .5, dust: ['#ffffff', '#d8e8f8'], deco: ['pine', 'pine', 'rock'] }
 };
 // stage tracks: closed loops of control points (world units)
 const STAGES = [
@@ -84,63 +88,55 @@ function update(dt) { PP.playSong(MUS_G);
   cam.x += (car.x + car.vx * .35 - cam.x) * Math.min(1, dt * 5); cam.y += (car.y + car.vy * .35 - cam.y) * Math.min(1, dt * 5);
 }
 // ---------- drawing ----------
-function carSprite(x, y, a, body, ghostA) {
-  g.save(); g.translate(x, y); g.rotate(a); if (ghostA) g.globalAlpha = ghostA;
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-7, -3, 15, 9);
-  g.fillStyle = K; g.fillRect(-8, -5, 16, 10); g.fillStyle = '#222'; g.fillRect(-6, -6, 4, 12); g.fillRect(3, -6, 4, 12);
-  g.fillStyle = body; g.fillRect(-7, -4, 14, 8); g.fillStyle = '#fff'; g.fillRect(-7, -1, 14, 2);
-  g.fillStyle = '#2a3a5a'; g.fillRect(1, -3, 3, 6); g.fillStyle = '#5a8ac8'; g.fillRect(2, -3, 1, 6); g.fillStyle = body; g.fillRect(-4, -3, 4, 6);
-  g.fillStyle = '#ffe88a'; g.fillRect(6, -4, 1, 2); g.fillRect(6, 2, 1, 2); g.fillStyle = '#ff5a3a'; g.fillRect(-7, -4, 1, 2); g.fillRect(-7, 2, 1, 2);
-  g.restore(); g.globalAlpha = 1; }
-function decoDraw(o, sx, sy) { const x = Math.round(sx), y = Math.round(sy);
-  if (o.k === 'tree') { PP.rect(x - 1, y, 3, 5, '#5a3a1a'); g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(x + 3, y + 3, 7, 0, 7); g.fill(); g.fillStyle = '#1e4a1e'; g.beginPath(); g.arc(x, y - 3, 8, 0, 7); g.fill(); g.fillStyle = '#2e6a2a'; g.beginPath(); g.arc(x - 1, y - 4, 6, 0, 7); g.fill(); PP.rect(x - 4, y - 8, 2, 2, '#4a8a3a'); }
-  else if (o.k === 'pine') { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x - 3, y + 2, 10, 4); PP.rect(x - 1, y + 2, 2, 3, '#5a3a1a'); for (let i = 0; i < 3; i++) { PP.rect(x - 7 + i * 2, y - i * 4, 14 - i * 4, 4, '#1e4a3a'); PP.rect(x - 6 + i * 2, y - i * 4, 6 - i, 2, '#fff'); } PP.rect(x - 1, y - 13, 2, 2, '#fff'); }
-  else if (o.k === 'cactus') { PP.rect(x - 2, y - 9, 5, 13, K); PP.rect(x - 1, y - 8, 3, 12, '#3a8a3a'); PP.rect(x - 5, y - 5, 3, 2, '#3a8a3a'); PP.rect(x - 5, y - 8, 2, 4, '#3a8a3a'); PP.rect(x + 3, y - 3, 3, 2, '#3a8a3a'); PP.rect(x + 4, y - 6, 2, 4, '#3a8a3a'); PP.rect(x, y - 7, 1, 9, '#5aaa4a'); }
-  else if (o.k === 'rock') { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 5, y + 1, 12, 4); PP.rect(x - 6, y - 4, 12, 8, K); PP.rect(x - 5, y - 3, 10, 6, '#8a7a6a'); PP.rect(x - 4, y - 3, 6, 2, '#aa9a8a'); if (STAGES[st].t === 'snow') PP.rect(x - 5, y - 4, 10, 2, '#fff'); }
-  else { PP.rect(x - 4, y - 2, 8, 4, '#5a7a2a'); PP.rect(x - 3, y - 3, 4, 2, '#7a9a3a'); } }
-function world() {
+/* the rally car from above, facing right, 8 to a unit */
+const cspA = q => art('csp' + q, 162, 114, c => { const l = ART.mix(q, '#ffffff', .5), d = ART.mix(q, '#301050', .35); for (const x of [38, 112]) for (const y of [12, 86]) { Q(c, x - 3, y - 2, 34, 20, K); Q(c, x, y + 1, 28, 14, '#4a4a6a'); for (let k = 0; k < 4; k++) Q(c, x + 2 + k * 7, y + 1, 3, 14, '#6a6a90'); } const P = [[10, 30], [20, 20], [128, 20], [150, 34], [156, 57], [150, 80], [128, 94], [20, 94], [10, 84]], S9 = k => P.map(([x, y]) => [83 + (x - 83) * k, 57 + (y - 57) * (k * 1.02 - .03)]); tri(c, P, K); tri(c, S9(.93), q); tri(c, [[24, 25], [126, 25], [142, 35], [30, 33]], l); tri(c, [[24, 89], [126, 89], [142, 79], [30, 81]], d); Q(c, 18, 47, 130, 7, '#ffffff'); Q(c, 18, 60, 130, 7, '#ffffff'); tri(c, [[96, 30], [120, 38], [120, 76], [96, 84]], K); tri(c, [[99, 36], [115, 41], [115, 73], [99, 78]], '#5ac8ff'); tri(c, [[99, 36], [106, 38], [106, 58], [99, 62]], '#d8f6ff'); Q(c, 52, 29, 46, 56, K); Q(c, 56, 33, 38, 48, q); Q(c, 56, 33, 38, 5, l); el(c, 75, 57, 15, 15, '#ffffff'); el(c, 75, 57, 11, 11, K); Q(c, 72, 49, 6, 16, '#ffd23f'); Q(c, 36, 34, 15, 46, K); Q(c, 40, 38, 8, 38, '#5ac8ff'); Q(c, 2, 20, 14, 74, K); Q(c, 5, 24, 8, 66, d); for (const y of [28, 78]) { Q(c, 140, y, 11, 9, '#fff4a0'); Q(c, 14, y, 7, 9, '#ff4a4a'); } });
+function carSprite(x, y, a, body, ghostA) { if (!ghostA) { g.save(); g.translate(x + 1.6, y + 2.4); g.rotate(a); PP.rect(-8.6, -5, 17.6, 10, 'rgba(30,10,50,.3)'); g.restore(); } ART.put(cspA(body), x, y, .118, { rot: a, a: ghostA || 1 }); }
+const dcA = (k, sn) => art('dk' + k + sn, 78, 84, c => { if (k === 'tree') { Q(c, 33, 56, 13, 24, K); Q(c, 36, 56, 7, 20, '#a8602c'); for (const [o, q] of [[4, K], [0, '#2f9a4a']]) for (const [x, y, r] of [[22, 44, 17], [56, 44, 17], [39, 26, 22], [39, 50, 18]]) el(c, x, y, r + o, r + o, q); for (const [x, y, r] of [[18, 37, 8], [35, 17, 11], [54, 37, 7], [40, 45, 6]]) el(c, x, y, r, r * .8, '#7ae06a'); } if (k === 'pine') { Q(c, 34, 62, 11, 18, K); Q(c, 37, 62, 5, 15, '#a8602c'); for (const [y, w] of [[64, 32], [46, 26], [28, 19]]) { tri(c, [[39 - w, y + 5], [39, y - 25], [39 + w, y + 5]], K); tri(c, [[39 - w + 6, y], [39, y - 18], [39 + w - 6, y]], '#3a9a88'); tri(c, [[39 - w * .6, y - 8], [39, y - 18], [39 + w * .6, y - 8], [39 + w * .2, y - 3], [39, y - 8], [39 - w * .25, y - 2]], '#ffffff'); } } if (k === 'cactus') { const f9 = (q, w) => { c.lineCap = 'round'; line(c, 39, 74, 39, 18, q, 17 + w); line(c, 39, 52, 17, 48, q, 9 + w); line(c, 17, 48, 17, 32, q, 9 + w); line(c, 39, 44, 61, 40, q, 9 + w); line(c, 61, 40, 61, 24, q, 9 + w); c.lineCap = 'butt'; }; f9(K, 8); f9('#4ac05a', 0); line(c, 34, 70, 34, 18, '#a8f07a', 4); el(c, 39, 10, 7, 6, K); el(c, 39, 10, 5, 4, '#ff7ab8'); } if (k === 'rock') { tri(c, [[6, 66], [12, 38], [30, 22], [54, 26], [70, 48], [72, 68], [58, 78], [16, 76]], K); const q = sn ? '#9aa8d8' : '#b08a90'; tri(c, [[11, 64], [16, 41], [32, 27], [52, 31], [66, 50], [67, 66], [56, 73], [18, 71]], q); tri(c, [[11, 64], [16, 41], [32, 27], [52, 31], [38, 44], [24, 62]], ART.mix(q, '#ffffff', .5)); tri(c, [[66, 50], [67, 66], [56, 73], [28, 71], [50, 58]], ART.mix(q, '#301050', .35)); if (sn) tri(c, [[13, 48], [16, 40], [32, 26], [52, 30], [64, 47], [50, 40], [40, 46], [28, 40]], '#ffffff'); } if (k === 'bush') { for (const [o, q] of [[4, K], [0, '#8ab83a']]) for (const [x, y, r] of [[22, 60, 13], [56, 60, 13], [39, 52, 17]]) el(c, x, y, r + o, r + o * .9, q); for (const [x, y] of [[20, 54], [37, 43], [56, 55]]) el(c, x, y, 6, 4, '#d8f07a'); } });
+function decoDraw(o, sx, sy) { const k = o.k === 'tree' || o.k === 'pine' ? .27 : o.k === 'rock' ? .19 : o.k === 'cactus' ? .22 : .16; ART.shade(sx + 2, sy + 3, 78 * k * .4, 78 * k * .15, .28); ART.put(dcA(o.k, STAGES[st].t === 'snow' ? 1 : 0), sx, sy + 4 - 40 * k, k, {}); }
+const gtA = k => art('gt' + k, 288, 288, c => { const T = THEMES[k], Z = ART.rnd(k.length * 7 + 3), l = ART.mix(T.bg, '#ffffff', .4); Q(c, 0, 0, 288, 288, T.bg); for (let i = 0; i < 9; i++) { const x = 30 + Z() * 228, y = 26 + Z() * 236, r = 14 + Z() * 14; el(c, x, y, r, r * .5, ART.mix(T.bg, T.bg2, .5)); } for (let i = 0; i < 26; i++) { const x = 8 + Z() * 270, y = 12 + Z() * 268; if (k === 'forest') { line(c, x, y, x - 4, y - 9, T.bg2, 3); line(c, x + 4, y, x + 7, y - 8, l, 3); if (i % 6 === 0) { for (const [a, b] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) el(c, x + a, y + b - 14, 3, 3, i % 12 ? '#ffffff' : '#ffb0d8'); el(c, x, y - 14, 3, 3, '#ffd23f'); } } else { Q(c, x, y, 16, 4, T.bg2); Q(c, x, y - 3, 16, 3, l); } } });
+function world() { ART.pace();
   const T = THEMES[STAGES[st].t], ox = Math.round(cam.x - W / 2), oy = Math.round(cam.y - H / 2 - 6);
-  g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-  for (let y = -((oy % 16) + 16) % 16; y < H; y += 16) for (let x = -((ox % 16) + 16) % 16; x < W; x += 16) if (((Math.floor((x + ox) / 16) * 7 + Math.floor((y + oy) / 16) * 13) % 5) === 0) PP.rect(x + 3, y + 5, 2, 1, T.bg2);
+  for (let y = -((oy % 96) + 96) % 96; y < H; y += 96) for (let x = -((ox % 96) + 96) % 96; x < W; x += 96) g.drawImage(gtA(STAGES[st].t), x, y, 96, 96);
   const P = () => { g.beginPath(); path.forEach(([x, y], i) => i ? g.lineTo(x - ox, y - oy) : g.moveTo(x - ox, y - oy)); g.closePath(); };
   g.lineJoin = 'round'; g.lineCap = 'round';
-  P(); g.strokeStyle = T.edge; g.lineWidth = HW * 2 + 6; g.stroke(); P(); g.strokeStyle = T.road; g.lineWidth = HW * 2; g.stroke();
-  P(); g.strokeStyle = 'rgba(0,0,0,.07)'; g.lineWidth = HW; g.stroke();
+  P(); g.strokeStyle = K; g.lineWidth = HW * 2 + 9; g.stroke(); P(); g.strokeStyle = T.edge; g.lineWidth = HW * 2 + 7; g.stroke(); g.setLineDash([7, 7]); g.lineCap = 'butt'; P(); g.strokeStyle = ART.mix(T.edge, '#ffffff', .35); g.lineWidth = HW * 2 + 7; g.stroke(); g.setLineDash([]); P(); g.strokeStyle = T.road; g.lineWidth = HW * 2; g.stroke();
+  P(); g.strokeStyle = ART.mix(T.road, '#ffffff', .18); g.lineWidth = HW * 1.7; g.stroke(); P(); g.strokeStyle = T.road; g.lineWidth = HW * .9; g.stroke(); g.setLineDash([3, 11]); P(); g.strokeStyle = ART.mix(T.road, T.edge, .5); g.lineWidth = HW * 1.3; g.stroke(); P(); g.strokeStyle = ART.mix(T.road, '#ffffff', .1); g.lineWidth = HW * 1.16; g.stroke(); g.setLineDash([]);
   // ruts
-  g.setLineDash([2, 6]); P(); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.stroke(); g.setLineDash([]);
+  g.setLineDash([2, 6]); P(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.2; g.stroke(); g.setLineDash([]);
   // start line
-  const a = Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]); g.save(); g.translate(path[0][0] - ox, path[0][1] - oy); g.rotate(a); for (let i = -HW; i < HW; i += 3) for (let j = 0; j < 2; j++) { g.fillStyle = ((i / 3 + j) & 1) ? '#fff' : K; g.fillRect(j * 3 - 3, i, 3, 3); } g.restore();
-  tracks.forEach(([x, y]) => { g.fillStyle = 'rgba(40,25,10,.28)'; g.fillRect(x - ox - 1, y - oy - 1, 2, 2); });
+  const a = Math.atan2(path[1][1] - path[0][1], path[1][0] - path[0][0]); g.save(); g.translate(path[0][0] - ox, path[0][1] - oy); g.rotate(a); for (let i = -HW; i < HW; i += 3) for (let j = 0; j < 2; j++) { g.fillStyle = ((i / 3 + j) & 1) ? '#fff' : '#34344a'; g.fillRect(j * 3 - 3, i, 3, 3); } g.restore();
+  tracks.forEach(([x, y]) => { ART.puff(x - ox, y - oy, 1.3, 'rgba(70,30,40,.32)'); });
   // marker posts on corners
-  for (let i = 0; i < path.length; i += 6) { const p = path[i], q = path[(i + 1) % path.length], nx = -(q[1] - p[1]), ny = q[0] - p[0], l = Math.hypot(nx, ny) || 1; for (const s of [-1, 1]) { const x = p[0] + nx / l * (HW + 5) * s - ox, y = p[1] + ny / l * (HW + 5) * s - oy; if (x > -4 && x < W + 4 && y > -4 && y < H + 4 && i % 12 === 0) { PP.rect(x - 1, y - 4, 3, 6, K); PP.rect(x, y - 3, 1, 4, s > 0 ? '#ff5a3a' : '#fff'); } } }
+  for (let i = 0; i < path.length; i += 6) { const p = path[i], q = path[(i + 1) % path.length], nx = -(q[1] - p[1]), ny = q[0] - p[0], l = Math.hypot(nx, ny) || 1; for (const s of [-1, 1]) { const x = p[0] + nx / l * (HW + 5) * s - ox, y = p[1] + ny / l * (HW + 5) * s - oy; if (x > -4 && x < W + 4 && y > -4 && y < H + 4 && i % 12 === 0) { ART.shade(x, y + 3, 3, 1, .3); PP.rect(x - 2, y - 7, 4.4, 10, K); PP.rect(x - 1.2, y - 6.2, 2.8, 8.4, s > 0 ? '#ff4a4a' : '#ffffff'); PP.rect(x - 1.2, y - 3.6, 2.8, 2.6, s > 0 ? '#ffffff' : '#ff4a4a'); } } }
   const items = deco.filter(o => o.x - ox > -12 && o.x - ox < W + 12 && o.y - oy > -16 && o.y - oy < H + 12);
   if (ghost && state === 'race' && countdown <= 0) { const gi = Math.min(ghost.length - 1, Math.floor(t / .05)); const gp = ghost[gi]; if (gp) carSprite(gp[0] - ox, gp[1] - oy, gp[2], '#c8d8ff', .45); }
   items.filter(o => o.y < car.y).forEach(o => decoDraw(o, o.x - ox, o.y - oy));
   dust.forEach(d => { g.globalAlpha = Math.min(.7, d.l); g.fillStyle = d.c; g.beginPath(); g.arc(d.x - ox, d.y - oy, d.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
-  carSprite(car.x - ox, car.y - oy, car.a, '#e83a3a');
+  carSprite(car.x - ox, car.y - oy, car.a, '#ff4a4a');
   items.filter(o => o.y >= car.y).forEach(o => decoDraw(o, o.x - ox, o.y - oy));
 }
 function fmt(s) { if (s == null) return '--'; const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(2); }
 function minimap(x0, y0, w, h) { let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9; path.forEach(([x, y]) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); });
   const sc = Math.min(w / (maxX - minX), h / (maxY - minY)); const m = ([x, y]) => [x0 + (x - minX) * sc + (w - (maxX - minX) * sc) / 2, y0 + (y - minY) * sc + (h - (maxY - minY) * sc) / 2];
-  g.beginPath(); path.forEach((p, i) => { const [a, b] = m(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.strokeStyle = 'rgba(20,16,12,.7)'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#f0e0c0'; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); path.forEach((p, i) => { const [a, b] = m(p); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.lineJoin = 'round'; g.strokeStyle = K; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.stroke();
   return m; }
+const mdA = i => art('md' + i, 48, 60, c => { tri(c, [[8, 0], [22, 0], [30, 24], [18, 28]], K); tri(c, [[40, 0], [26, 0], [18, 24], [30, 28]], K); tri(c, [[12, 2], [20, 2], [27, 22], [20, 25]], '#ff4a5a'); tri(c, [[36, 2], [28, 2], [21, 22], [28, 25]], '#4a8aff'); el(c, 24, 39, 20, 20, K); el(c, 24, 39, 16, 16, MC[i]); el(c, 24, 39, 12, 12, ART.mix(MC[i], '#ffffff', .45)); tri(c, [...Array(10)].map((_, k) => { const a = -1.571 + k * .628, r = k % 2 ? 4 : 9; return [24 + Math.cos(a) * r, 39 + Math.sin(a) * r]; }), MC[i]); el(c, 17, 31, 4, 3, '#ffffff'); });
 const MC = ['#ffd23f', '#d8d8e8', '#d8905a'], MN = ['GOLD', 'SILVER', 'BRONZE'];
 function render() {
   if (state === 'menu') return menu();
   world();
-  PP.rect(0, 0, W, 13, 'rgba(20,16,12,.75)');
+  PP.rect(0, 0, W, 14, K); PP.rect(0, 0, W, 13, '#24285c'); PP.rect(0, 0, W, 1.2, '#7a8ad8');
   PP.text(STAGES[st].n, 4, 3, { c: '#ffd23f' }); PP.text('LAP ' + Math.min(lap, laps) + '/' + laps, 150, 3, { a: 'c', c: '#fff' }); PP.text(fmt(t), W - 4, 3, { a: 'r', c: '#fff' });
   if (S.best[st]) PP.text('BEST ' + fmt(S.best[st]), W - 4, 16, { a: 'r', c: '#c8d8ff', sh: K });
-  const m = minimap(W - 62, 26, 56, 40); const [cx, cy] = m([car.x, car.y]); PP.rect(cx - 1.5, cy - 1.5, 3, 3, '#ff3a3a');
+  const m = minimap(W - 62, 26, 56, 40); const [cx, cy] = m([car.x, car.y]); ART.puff(cx, cy, 3.2, K); ART.puff(cx, cy, 2.2, '#ff4a4a');
   const sp = Math.round(Math.hypot(car.vx, car.vy) * .6); PP.text(sp + ' KMH', 4, 16, { c: '#fff', sh: K });
   if (state === 'race' && countdown > 0) { const c = Math.ceil(countdown); PP.text(c > 1 ? 'READY' : 'SET', W / 2, 70, { a: 'c', s: 3, c: '#ffd23f', sh: K }); } else if (state === 'race' && t < .7) PP.text('GO!', W / 2, 70, { a: 'c', s: 3, c: '#5af07a', sh: K });
   if (msgT > 0) PP.text(msg, W / 2, 50, { a: 'c', s: 2, c: '#fff', sh: K });
   if (state === 'race') { PP.drawV(); if (PP.button('II', 4, 26, 18, 14)) state = 'pause'; }
-  if (state === 'pause') { g.fillStyle = 'rgba(20,16,12,.75)'; g.fillRect(0, 0, W, H); PP.text('PAUSED', W / 2, 60, { a: 'c', s: 2, c: '#fff' }); if (PP.button('RESUME', 110, 84, 100, 18, { fill: '#5af07a' })) state = 'race'; if (PP.button('RESTART', 110, 106, 100, 18)) start(st); if (PP.button('STAGES', 110, 128, 100, 18)) state = 'menu'; }
-  if (state === 'done') { g.fillStyle = 'rgba(20,16,12,.8)'; g.fillRect(40, 30, 240, 146); g.strokeStyle = '#ffd23f'; g.strokeRect(40.5, 30.5, 239, 145);
-    PP.text('STAGE COMPLETE', W / 2, 38, { a: 'c', s: 2, c: '#fff' }); PP.text(fmt(fin.time), W / 2, 58, { a: 'c', s: 2, c: '#ffd23f' });
-    if (fin.medal >= 0) { g.fillStyle = MC[fin.medal]; g.beginPath(); g.arc(W / 2, 90, 9, 0, 7); g.fill(); PP.text('★', W / 2 - 2, 87, { c: K }); PP.text(MN[fin.medal] + ' MEDAL', W / 2, 104, { a: 'c', c: MC[fin.medal] }); }
+  if (state === 'pause') { PP.rect(0, 0, W, H, 'rgba(22,24,72,.45)'); ART.panel(94, 48, 132, 108, '#24285c'); PP.text('PAUSED', W / 2, 58, { a: 'c', s: 2, c: '#fff' }); if (PP.button('RESUME', 110, 84, 100, 18, { fill: '#5af07a' })) state = 'race'; if (PP.button('RESTART', 110, 106, 100, 18)) start(st); if (PP.button('STAGES', 110, 128, 100, 18)) state = 'menu'; }
+  if (state === 'done') { PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(40, 28, 240, 148, '#24285c'); PP.rect(41, 29, 238, 22, '#8ae06a');
+    PP.text('STAGE COMPLETE', W / 2, 33, { a: 'c', s: 2, c: K }); PP.text(fmt(fin.time), W / 2, 58, { a: 'c', s: 2, c: '#ffd23f' });
+    if (fin.medal >= 0) { ART.put(mdA(fin.medal), W / 2, 88, .5, { rot: Math.sin(clock * 3) * .08 }); PP.text(MN[fin.medal] + ' MEDAL', W / 2, 104, { a: 'c', c: MC[fin.medal] }); }
     else PP.text('NO MEDAL - BRONZE IS ' + fmt(MEDAL[st][2]), W / 2, 90, { a: 'c', c: '#ff8a6a' });
     PP.text(fin.pb ? 'NEW PERSONAL BEST!' : 'BEST ' + fmt(S.best[st]), W / 2, 116, { a: 'c', c: fin.pb ? '#5af07a' : '#c8c8c8' });
     PP.text('LAPS ' + lapTimes.map(fmt).join('  '), W / 2, 128, { a: 'c', c: '#a89a8a' });
@@ -148,14 +144,14 @@ function render() {
     const can = st + 1 < STAGES.length && S.open > st + 1; if (PP.button('NEXT', 204, 146, 64, 20, { fill: '#5af07a', disabled: !can }) && can) start(st + 1); }
 }
 function menu() {
-  g.fillStyle = '#3a2a1a'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) { const x = (i * 53 + clock * 20) % (W + 20) - 10, y = (i * 37) % H; PP.rect(x, y, 2, 1, '#4a3a28'); }
-  PP.text('DIRT KINGS', W / 2, 8, { a: 'c', s: 3, c: '#ffb84a', sh: K });
-  PP.text(PP.isTouch ? 'GAS AND BRAKE ON THE RIGHT - STEER ON THE LEFT' : 'ARROWS OR WASD - BRAKE INTO BENDS TO SLIDE', W / 2, 34, { a: 'c', c: '#c8b89a' });
+  ART.pace(); still('dkm', c => { ART.sky(c, 0, 0, 960, 300, '#ff8a5a', '#ffe0a0', 12); el(c, 480, 220, 110, 110, 'rgba(255,250,200,.6)'); for (const [x, w, h] of [[-20, 200, 110], [150, 150, 70], [640, 160, 80], [770, 220, 130]]) { tri(c, [[x, 262], [x + 24, 262 - h], [x + w - 24, 262 - h], [x + w, 262]], '#e8704a'); tri(c, [[x, 262], [x + 24, 262 - h], [x + 60, 262 - h], [x + 50, 262]], '#ffa078'); Q(c, x + 14, 262 - h * .5, w - 28, 6, '#c8543a'); } ART.sky(c, 0, 258, 960, 342, '#f0b068', '#c87a44', 7); for (let k = 0; k < 40; k++) { const x = (k * 197) % 960, y = 280 + (k * 61) % 310; Q(c, x, y, 26, 4, '#b86a3a'); Q(c, x, y - 4, 26, 4, '#ffd098'); } });
+  for (const s of [-1, 1]) { const x = W / 2 + s * 130, y = 19; for (let k = 0; k < 4; k++) { const u = (clock * 1.5 + k * .25) % 1; ART.puff(x - s * (12 + u * 18), y + 3 - u * 5, 2 + u * 4, 'rgba(255,232,190,' + (.8 - u * .8) + ')'); } ART.put(cspA(s < 0 ? '#ff4a4a' : '#4a9aff'), x + Math.sin(clock * 9) * .6, y, .17, {}); }
+  ART.title(['DIRT KINGS'], 7, ['#ffe04a'], clock, 3);
+  PP.text(PP.isTouch ? 'GAS AND BRAKE ON THE RIGHT - STEER ON THE LEFT' : 'ARROWS OR WASD - BRAKE INTO BENDS TO SLIDE', W / 2, 35, { a: 'c', c: '#ffffff', sh: K });
   STAGES.forEach((s, i) => { const x = 12 + (i % 4) * 76, y = 48 + Math.floor(i / 4) * 72, T = THEMES[s.t], open = i < S.open;
-    PP.box(x, y, 70, 66, open ? T.bg : '#2a2018', open ? '#ffd23f' : '#4a3a28');
-    if (open) { const sv = path; path = build(i); g.save(); g.beginPath(); g.rect(x + 2, y + 2, 66, 62); g.clip(); const m = minimap(x + 8, y + 14, 54, 30); g.restore(); path = sv; PP.text(s.n, x + 35, y + 4, { a: 'c', c: K });
-      const b = S.best[i], md = b ? MEDAL[i].findIndex(v => b <= v) : -1; PP.text(b ? fmt(b) : T.n, x + 35, y + 50, { a: 'c', c: K }); if (md >= 0) { g.fillStyle = MC[md]; g.beginPath(); g.arc(x + 62, y + 58, 4, 0, 7); g.fill(); }
+    if (!open) { PP.button('LOCKED', x, y, 70, 66, { disabled: true }); PP.text('GET A MEDAL', x + 35, y + 53, { a: 'c', c: '#c8d0ff' }); return; } PP.box(x, y, 70, 66, T.bg, K, '#ffffff'); PP.rect(x + 1, y + 1, 68, 12, '#24285c'); PP.rect(x + 1, y + 47, 68, 18, 'rgba(255,255,255,.55)');
+    if (open) { const sv = path; path = build(i); g.save(); g.beginPath(); g.rect(x + 2, y + 2, 66, 62); g.clip(); const m = minimap(x + 9, y + 17, 52, 26); g.restore(); path = sv; PP.text(s.n, x + 35, y + 3.6, { a: 'c', c: '#ffffff' });
+      const b = S.best[i], md = b ? MEDAL[i].findIndex(v => b <= v) : -1; PP.text(b ? fmt(b) : T.n, x + (md >= 0 ? 28 : 35), y + 52, { a: 'c', c: K }); if (md >= 0) ART.put(mdA(md), x + 59, y + 53, .36, {});
       if (PP.ptr.hit && PP.inRect(PP.ptr, x, y, 70, 66)) start(i); }
     else { PP.text('LOCKED', x + 35, y + 26, { a: 'c', c: '#6a5a48' }); PP.text('GET A MEDAL', x + 35, y + 38, { a: 'c', c: '#6a5a48' }); } });
 }
