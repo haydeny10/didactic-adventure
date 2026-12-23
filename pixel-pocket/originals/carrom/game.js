@@ -1,7 +1,11 @@
 /* Carrom - an original Pixel Pocket version of the classic flicking board game */
 const W = 320, H = 200;
-PP.screen(W, H, '#3a2418');
-const g = PP.x, K = '#1a0e08';
+const g = ART.start(W, H, '#5a3a6a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
+
 const X0 = 76, Y0 = 16, SZ = 168, X1 = X0 + SZ, Y1 = Y0 + SZ, CX = X0 + SZ / 2, CY = Y0 + SZ / 2;
 const RC = 4.5, RS = 6, PR = 7.5, MAXV = 560, FR = 150;
 const POCKETS = [[X0 + 6, Y0 + 6], [X1 - 6, Y0 + 6], [X0 + 6, Y1 - 6], [X1 - 6, Y1 - 6]];
@@ -90,27 +94,18 @@ function update(dt) { PP.playSong(MUS_G);
   if (PP.down('ArrowLeft')) striker.x = Math.max(BMIN, striker.x - 60 * dt); if (PP.down('ArrowRight')) striker.x = Math.min(BMAX, striker.x + 60 * dt);
   prevDown = down; }
 // ---------- drawing ----------
-function coin(c, x, y) { const r = c.r; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(x + 1, y + 1.5, r, 0, 7); g.fill();
-  const col = { w: ['#f4ecd8', '#c8b898', '#fff'], b: ['#4a2e22', '#2a1810', '#7a5040'], q: ['#e83a3a', '#9a1a1a', '#ff8a8a'], s: ['#e8e0f0', '#8a80a8', '#fff'] }[c.k];
-  g.fillStyle = col[1]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = col[0]; g.beginPath(); g.arc(x - .3, y - .3, r - 1, 0, 7); g.fill();
-  g.strokeStyle = col[1]; g.lineWidth = 1; g.beginPath(); g.arc(x - .3, y - .3, r * .55, 0, 7); g.stroke(); g.fillStyle = col[2]; g.fillRect(Math.round(x - r * .5), Math.round(y - r * .6), 2, 1);
-  if (c.k === 's') { g.strokeStyle = '#3f7ad9'; g.beginPath(); g.arc(x, y, r - 2.2, 0, 7); g.stroke(); } }
-function board() {
-  PP.rect(X0 - 10, Y0 - 10, SZ + 20, SZ + 20, '#5a3020'); PP.rect(X0 - 9, Y0 - 9, SZ + 18, 1, '#7a4a30'); PP.rect(X0 - 4, Y0 - 4, SZ + 8, SZ + 8, '#2a160c');
-  PP.rect(X0, Y0, SZ, SZ, '#e8c890'); for (let i = 0; i < SZ; i += 6) PP.rect(X0, Y0 + i, SZ, 1, i % 12 ? '#e2c088' : '#ecd09a');
-  g.strokeStyle = '#7a3a20'; g.lineWidth = 1;
-  // baselines on all four sides
-  for (let s = 0; s < 4; s++) { g.save(); g.translate(CX, CY); g.rotate(s * Math.PI / 2); const o = SZ / 2 - 24;
-    g.strokeRect(-SZ / 2 + 30 - .5, o - 4.5, SZ - 60, 9); g.strokeRect(-SZ / 2 + 30 - .5, o - 4.5, SZ - 60, 1);
-    for (const ex of [-SZ / 2 + 30, SZ / 2 - 30]) { g.fillStyle = '#c83a2a'; g.beginPath(); g.arc(ex, o, 4.5, 0, 7); g.fill(); g.strokeStyle = '#7a3a20'; g.stroke(); }
-    g.beginPath(); g.moveTo(SZ / 2 - 16, SZ / 2 - 16); g.lineTo(SZ / 2 - 44, SZ / 2 - 44); g.stroke(); g.restore(); }
-  g.strokeStyle = '#7a3a20'; g.beginPath(); g.arc(CX, CY, 24, 0, 7); g.stroke(); g.beginPath(); g.arc(CX, CY, 22, 0, 7); g.stroke();
-  g.fillStyle = '#c83a2a'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? 6 : 15; g.lineTo(CX + Math.cos(a) * r, CY + Math.sin(a) * r); } g.fill();
-  g.fillStyle = '#e8c890'; g.beginPath(); g.arc(CX, CY, 5, 0, 7); g.fill(); g.strokeStyle = '#7a3a20'; g.stroke();
-  for (const p of POCKETS) { g.fillStyle = '#7a4a30'; g.beginPath(); g.arc(p[0], p[1], PR + 1.5, 0, 7); g.fill(); g.fillStyle = '#100804'; g.beginPath(); g.arc(p[0], p[1], PR, 0, 7); g.fill(); } }
+const COIN = { w: ['#fff4dc', '#e0c090', '#c89a5a'], b: ['#6a4a5a', '#4a2e40', '#a07a88'], q: ['#ff5a6a', '#c82a4a', '#ffc0c0'], s: ['#f0f4ff', '#a8b4e0', '#4a8aff'] };
+const coinA = k => art('cc' + k, 72, 72, c => { const [f, d, r] = COIN[k]; el(c, 36, 37, 34, 34, K); el(c, 36, 37, 30, 30, d); el(c, 36, 35, 30, 29, f); el(c, 36, 35, 22, 21, d); el(c, 36, 35, 19, 18, f); if (k === 's') { el(c, 36, 35, 15, 14, r); el(c, 36, 35, 10, 9, f); tri(c, [...Array(10)].map((_, i) => { const a = -1.57 + i * .628, q = i % 2 ? 4 : 9; return [36 + Math.cos(a) * q, 35 + Math.sin(a) * q]; }), '#ffc92a'); } else { for (let i = 0; i < 6; i++) el(c, 36 + Math.cos(i * 1.047) * 11, 35 + Math.sin(i * 1.047) * 10, 3, 3, r); el(c, 36, 35, 4, 4, r); } el(c, 24, 18, 9, 5, 'rgba(255,255,255,.75)'); });
+function coin(c, x, y) { ART.shade(x + .8, y + 1.8, c.r, c.r * .95, .32); ART.put(coinA(c.k), x, y, c.r / 33); }
+function board() { still('cm', c => { ART.sky(c, 0, 0, 960, 600, '#7a4ab8', '#4a2e88', 12); for (let y = 0; y < 640; y += 60) for (let x = (y / 60 % 2) * 40; x < 980; x += 80) { tri(c, [[x - 14, y], [x, y - 18], [x + 14, y], [x, y + 18]], 'rgba(255,200,120,.16)'); el(c, x, y, 4, 4, 'rgba(255,220,140,.4)'); }
+    const x0 = X0 * 3, y0 = Y0 * 3, z = SZ * 3, cx = CX * 3, cy = CY * 3; Q(c, x0 - 30, y0 - 24, z + 60, z + 60, 'rgba(20,8,50,.4)'); Q(c, x0 - 32, y0 - 32, z + 64, z + 64, K); Q(c, x0 - 29, y0 - 29, z + 58, z + 58, '#b8683a'); Q(c, x0 - 29, y0 - 29, z + 58, 6, '#ffb880'); Q(c, x0 - 29, y0 - 29, 6, z + 58, '#e09058'); Q(c, x0 - 29, y0 + z + 20, z + 58, 9, '#7a3e28'); for (let k = 0; k < 26; k++) { Q(c, x0 - 20 + (k * 97) % (z + 20), y0 - 18 + (k % 3) * 4, 30, 2, '#8a4e30'); Q(c, x0 - 20 + (k * 71) % (z + 20), y0 + z + 8 + (k % 3) * 4, 30, 2, '#8a4e30'); } Q(c, x0 - 9, y0 - 9, z + 18, z + 18, K); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const X = cx + a * (z / 2 + 18), Y = cy + b * (z / 2 + 18); el(c, X, Y, 9, 9, K); el(c, X, Y, 7, 7, '#ffd23f'); el(c, X - 2, Y - 2, 2, 2, '#ffffff'); }
+    ART.sky(c, x0, y0, z, z, '#ffe0a8', '#f0c078', 10); for (let k = 0; k < 60; k++) Q(c, x0 + (k * 137) % (z - 70), y0 + (k * 89) % z, 40 + (k * 13) % 40, 2, 'rgba(180,110,50,.22)'); Q(c, x0, y0, z, 9, 'rgba(90,40,30,.25)');
+    c.lineWidth = 4; const R9 = '#a83a3a'; for (let s = 0; s < 4; s++) { c.save(); c.translate(cx, cy); c.rotate(s * Math.PI / 2); const o = z / 2 - 72; c.strokeStyle = '#7a3a2a'; c.strokeRect(-z / 2 + 90, o - 14, z - 180, 28); line(c, -z / 2 + 90, o - 8, z / 2 - 90, o - 8, '#7a3a2a', 2); for (const ex of [-z / 2 + 90, z / 2 - 90]) { el(c, ex, o, 16, 16, K); el(c, ex, o, 13, 13, '#ff5a4a'); el(c, ex - 3, o - 4, 5, 3, '#ffb0a0'); el(c, ex, o, 4, 4, '#ffe0a8'); } line(c, z / 2 - 52, z / 2 - 52, z / 2 - 138, z / 2 - 138, '#7a3a2a', 4); c.beginPath(); c.strokeStyle = '#7a3a2a'; c.arc(z / 2 - 146, z / 2 - 146, 14, -2.2, 3.7); c.stroke(); c.restore(); }
+    el(c, cx, cy, 75, 75, '#7a3a2a'); el(c, cx, cy, 71, 71, '#ffd898'); el(c, cx, cy, 66, 66, '#7a3a2a'); el(c, cx, cy, 63, 63, '#ffe8c0'); const st = (n, a9, r1, r2, q) => tri(c, [...Array(n * 2)].map((_, i) => { const a = i / n * Math.PI + a9, r = i % 2 ? r2 : r1; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }), q); st(8, .39, 62, 24, '#ffb02a'); st(8, 0, 58, 22, '#e8483a'); el(c, cx, cy, 20, 20, '#7a3a2a'); el(c, cx, cy, 17, 17, '#ffe8c0');
+    for (const p of POCKETS) { const X = p[0] * 3, Y = p[1] * 3, r = PR * 3; el(c, X, Y, r + 8, r + 8, K); el(c, X, Y, r + 5, r + 5, '#c87a48'); el(c, X, Y - 1, r + 4, r + 2, '#ffb880'); el(c, X, Y, r, r, '#1a1030'); el(c, X, Y + 5, r - 5, r - 7, '#3a2458'); } }); }
 function side(p) { const x = p ? 260 : 4, w = 56, c = p ? '#ffb86a' : '#9fe0ff', act = turn === p && state !== 'over';
-  PP.box(x, 16, w, 168, act ? '#4a2e1e' : '#2a1810', act ? '#ffd23f' : '#1a0e08');
-  PP.text(p ? 'CPU' : 'YOU', x + w / 2, 22, { a: 'c', c }); g.fillStyle = '#e8c890'; g.beginPath(); g.arc(x + w / 2, 38, 7, 0, 7); g.fill(); PP.rect(x + 4, 58, w - 8, 26, '#e8c890'); PP.rect(x + 4, 58, w - 8, 1, '#c8a070'); coin({ k: mine(p), r: 4.5 }, x + w / 2, 38);
+  ART.panel(x, 16, w, 168, act ? '#3a3a90' : '#24285c', act ? '#ffd23f' : K);
+  PP.text(p ? 'CPU' : 'YOU', x + w / 2, 22, { a: 'c', c }); ART.puff(x + w / 2, 38, 8, K); ART.puff(x + w / 2, 38, 7, '#8a94e0'); PP.rect(x + 3, 57, w - 6, 28, K); PP.rect(x + 4, 58, w - 8, 26, '#ffdca0'); PP.rect(x + 4, 58, w - 8, 2, '#d8a060'); coin({ k: mine(p), r: 4.5 }, x + w / 2, 38);
   const left = coins ? coins.filter(c2 => c2.k === mine(p)).length : 9; PP.text(left + ' LEFT', x + w / 2, 48, { a: 'c', c: '#fff' });
   PP.text('POCKETED', x + w / 2, 87, { a: 'c', c: '#c8a878' }); if (got) got[p].forEach((c2, i) => coin({ k: c2.k, r: 3.5 }, x + 10 + (i % 5) * 9, 64 + Math.floor(i / 5) * 9));
   if (queenOwner === p) { coin({ k: 'q', r: 4 }, x + w / 2, 104); PP.text('QUEEN', x + w / 2, 112, { a: 'c', c: '#ff8a8a' }); }
@@ -120,24 +115,23 @@ function render() {
   board(); side(0); side(1);
   if (state === 'menu') return menu();
   coins.forEach(c => !c.gone && coin(c, c.x, c.y));
-  if (!striker.gone && state !== 'over') { const bad = state === 'aim' && overlaps(striker, coins); coin(striker, striker.x, striker.y); if (bad) { g.strokeStyle = '#ff3a3a'; g.beginPath(); g.arc(striker.x, striker.y, RS + 2, 0, 7); g.stroke(); } }
+  if (!striker.gone && state !== 'over') { const bad = state === 'aim' && overlaps(striker, coins); coin(striker, striker.x, striker.y); if (bad) { g.strokeStyle = '#ff3a3a'; g.lineWidth = 1.6; g.beginPath(); g.arc(striker.x, striker.y, RS + 2, 0, 7); g.stroke(); } }
   if (aim && (state === 'aim' || state === 'cpu')) { const sp = Math.hypot(aim.vx, aim.vy), ux = aim.vx / sp, uy = aim.vy / sp, L = 20 + sp / MAXV * 90;
-    for (let d = RS + 4; d < L; d += 5) PP.rect(Math.round(striker.x + ux * d) - 1, Math.round(striker.y + uy * d) - 1, 2, 2, d % 10 < 5 ? '#fff' : '#3f7ad9');
-    if (state === 'aim') { PP.rect(X0, Y1 + 6, SZ * sp / MAXV, 3, sp > MAXV * .8 ? '#ff6a3a' : '#5ad87a'); } }
+    for (let d = RS + 4; d < L; d += 5) { const e = d + (clock * 14) % 5, X = striker.x + ux * e, Y = striker.y + uy * e, r = 1.9 - d / L * .8; ART.puff(X, Y, r + .7, K); ART.puff(X, Y, r, '#ffffff'); } { const X = striker.x + ux * (L + 5), Y = striker.y + uy * (L + 5); for (const [q, z] of [[K, 1], ['#ffe95a', .62]]) { g.fillStyle = q; g.beginPath(); g.moveTo(X + ux * (1 + 8 * z), Y + uy * (1 + 8 * z)); g.lineTo(X - uy * 7 * z - ux * 2 * z, Y + ux * 7 * z - uy * 2 * z); g.lineTo(X + uy * 7 * z - ux * 2 * z, Y - ux * 7 * z - uy * 2 * z); g.fill(); } }
+    if (state === 'aim') { ART.bar(X0, Y1 + 5, SZ, 6, sp / MAXV, sp > MAXV * .8 ? '#ff6a3a' : '#5ad87a'); } }
   if (state === 'aim' && !aim && shots < 2 && msgT <= 0) { PP.text('DRAG ALONG THE LINE TO MOVE', CX, Y1 - 12, { a: 'c', c: '#7a3a20' }); }
   if (state === 'aim' && !aim && shots < 2 && msgT <= 0) PP.text('PULL BACK FROM THE STRIKER', CX, Y1 - 46, { a: 'c', c: '#7a3a20' });
-  if (msgT > 0) PP.text(msg, CX, CY + 36, { a: 'c', c: '#fff', sh: K });
+  if (msgT > 0) { const w = PP.tw(msg) + 14; ART.panel(CX - w / 2, CY + 32, w, 14, '#24285c', '#ffd23f'); PP.text(msg, CX, CY + 36, { a: 'c', c: '#ffe95a' }); }
   PP.drawParts();
-  if (state === 'over') { const won = !coins.some(c => c.k === 'w'); g.fillStyle = 'rgba(26,14,8,.7)'; g.fillRect(0, 0, W, H);
-    PP.text(won ? 'YOU WIN!' : 'CPU WINS', W / 2, 60, { a: 'c', s: 3, c: won ? '#ffd23f' : '#ffb86a', sh: K }); PP.text('WINS ' + S.wins + ' OF ' + S.games, W / 2, 96, { a: 'c', c: '#fff' }); PP.text('TAP TO CONTINUE', W / 2, 120, { a: 'c', c: '#c8a878' }); }
+  if (state === 'over') { const won = !coins.some(c => c.k === 'w'); PP.rect(0, 0, W, H, 'rgba(40,20,90,.45)'); ART.panel(60, 48, 200, 90, '#24285c'); PP.rect(61, 49, 198, 30, won ? '#8ae06a' : '#ffb0a0');
+    PP.text(won ? 'YOU WIN!' : 'CPU WINS', W / 2, 54, { a: 'c', s: 3, c: K }); PP.text('WINS ' + S.wins + ' OF ' + S.games, W / 2, 96, { a: 'c', c: '#fff' }); PP.text('TAP TO CONTINUE', W / 2, 120, { a: 'c', c: '#c8a878' }); }
 }
 function menu() {
-  g.fillStyle = 'rgba(26,14,8,.55)'; g.fillRect(X0, Y0, SZ, SZ);
-  PP.text('CARROM', CX, 30, { a: 'c', s: 3, c: '#ffd23f', sh: K });
+  PP.rect(X0, Y0, SZ, SZ, 'rgba(50,24,90,.4)'); ART.title(['CARROM'], 28, ['#ffe95a'], clock, 3); ART.panel(X0 + 1, 56, SZ - 2, 25, '#24285c');
   PP.text('POCKET YOUR WHITE COINS', CX, 60, { a: 'c', c: '#fff' }); PP.text('THEN THE QUEEN AND COVER IT', CX, 70, { a: 'c', c: '#fff' });
-  if (PP.button(hard ? 'CPU  HARD' : 'CPU  EASY', CX - 44, 90, 88, 20)) { hard = 1 - hard; S.hard = hard; PP.save('carrom', S); }
+  if (PP.button(hard ? 'CPU  HARD' : 'CPU  EASY', CX - 44, 90, 88, 20, { fill: hard ? '#ff9a7a' : '#8ad4ff' })) { hard = 1 - hard; S.hard = hard; PP.save('carrom', S); }
   if (PP.button('PLAY', CX - 36, 118, 72, 22, { fill: '#5ad87a' }) || PP.hit('Enter')) newGame();
-  PP.text('WINS ' + S.wins + ' OF ' + S.games, CX, 152, { a: 'c', c: '#c8a878' });
+  PP.text('WINS ' + S.wins + ' OF ' + S.games, CX, 150, { a: 'c', c: '#ffffff', sh: K });
 }
 coins = null;
 PP.loop(update, render);

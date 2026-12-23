@@ -1,7 +1,11 @@
 /* Fleet Strike - an original Pixel Pocket naval strategy game */
 const W = 320, H = 200, N = 10;
-PP.screen(W, H, '#1a3a6a');
-const g = PP.x, K = '#0a1a2a';
+const g = ART.start(W, H, '#2a6ac8'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
+
 const SHIPS = [{ n: 'FLAGSHIP', l: 5 }, { n: 'CRUISER', l: 4 }, { n: 'DESTROYER', l: 3 }, { n: 'SUBMARINE', l: 3 }, { n: 'PATROL BOAT', l: 2 }];
 const LV = ['ROOKIE', 'CAPTAIN', 'COMMODORE'];
 let S = PP.load('fleet-strike', { w: [0, 0, 0], p: [0, 0, 0], lv: 1 });
@@ -88,62 +92,64 @@ function update(dt) { PP.playSong(MUS_G);
   if (PP.ptr.hit) { const p = PP.ptr, x = Math.floor((p.x - EN.x) / EN.cs), y = Math.floor((p.y - EN.y) / EN.cs); if (x >= 0 && y >= 0 && x < N && y < N) { if (mode === 'radar' || !foe.c[y][x].shot) playerFire(x, y); else { msg = 'ALREADY FIRED THERE'; msgT = .8; } } }
 }
 // ---------- drawing ----------
-function sea(x0, y0, cs, w) { PP.rect(x0 - 2, y0 - 2, cs * N + 4, cs * N + 4, '#0a2a4a'); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { PP.rect(x0 + x * cs, y0 + y * cs, cs - 1, cs - 1, (x + y) % 2 ? '#2a6ab0' : '#2a64a8'); const wv = Math.floor(clock * 2 + x * .7 + y * 1.3) % 4; if (wv === 0) PP.rect(x0 + x * cs + 2, y0 + y * cs + cs / 2, Math.min(4, cs - 5), 1, '#5a9ae0'); } }
-function shipDraw(b, s, x0, y0, cs, show) { if (!show && !s.sunk) return; const [sx, sy] = s.cells[0], l = s.cells.length, w = s.h ? l * cs - 3 : cs - 5, h = s.h ? cs - 5 : l * cs - 3, X = x0 + sx * cs + (s.h ? 1 : 2), Y = y0 + sy * cs + (s.h ? 2 : 1);
-  const hull = s.sunk ? '#4a4a52' : '#8a96a8', deck = s.sunk ? '#3a3a40' : '#b8c4d4';
-  PP.rect(X + 1, Y, w - 2, h, K); PP.rect(X, Y + 1, w, h - 2, K); PP.rect(X + 1, Y + 1, w - 2, h - 2, hull); PP.rect(X + 2, Y + 2, w - 4, h - 4, deck);
-  for (let i = 0; i < l; i++) { const cx = s.h ? X + i * cs + cs / 2 - 2 : X + w / 2 - 2, cy = s.h ? Y + h / 2 - 2 : Y + i * cs + cs / 2 - 2; if (i % 2 === 0) PP.rect(cx, cy, 3, 3, s.sunk ? '#2a2a2a' : '#5a6678'); } }
+function sea(x0, y0, cs, w) { const z = cs * N; g.drawImage(art('sea' + cs, z * 3 + 24, z * 3 + 27, c => { const w9 = z * 3; Q(c, 6, 9, w9 + 18, w9 + 18, 'rgba(10,20,70,.4)'); Q(c, 0, 0, w9 + 24, w9 + 24, K); Q(c, 3, 3, w9 + 18, w9 + 18, '#c8d4f0'); Q(c, 3, 3, w9 + 18, 3, '#ffffff'); Q(c, 9, 9, w9 + 6, w9 + 6, K); ART.sky(c, 12, 12, w9, w9, '#4ab8f0', '#2a6ad8', 10); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) % 2) Q(c, 12 + x * cs * 3, 12 + y * cs * 3, cs * 3, cs * 3, 'rgba(255,255,255,.08)'); for (let k = 1; k < N; k++) { Q(c, 12 + k * cs * 3, 12, 1, w9, 'rgba(255,255,255,.28)'); Q(c, 12, 12 + k * cs * 3, w9, 1, 'rgba(255,255,255,.28)'); } }), x0 - 4, y0 - 4, z + 8, z + 9); for (let k = 0; k < 16; k++) { const x = (k * 37 + clock * (3 + k % 3)) % (z - 8), y = (k * 23 + 5) % (z - 4), a = .5 + Math.sin(clock * 2 + k) * .4; PP.rect(x0 + x, y0 + y, 5, .8, 'rgba(255,255,255,' + a * .6 + ')'); PP.rect(x0 + x + 3, y0 + y + 1.4, 4, .8, 'rgba(255,255,255,' + a * .35 + ')'); } }
+/* ships from above, painted 42 to a square, bow to the right */
+const shipA = (si, bad) => { const l = SHIPS[si].l, w = l * 42; return art('sh' + si + (bad ? 1 : 0), w, 42, c => { const F = bad ? '#6a5a6a' : ['#a8b8d8', '#8ab0e0', '#9ac0c8', '#5a6a98', '#ffb06a'][si], l9 = ART.mix(F, '#ffffff', .45), d = ART.mix(F, '#201050', .35), hull = (o, q) => { const b = si === 3 ? 13 : 16, y = 21; c.fillStyle = q; c.beginPath(); c.moveTo(3 + o, y - b + 5 + o); c.lineTo(8 + o, y - b + o); c.lineTo(w - 30, y - b + o); c.quadraticCurveTo(w - 10, y - b + 2 + o, w - 2 - o * 1.4, y); c.quadraticCurveTo(w - 10, y + b - 2 - o, w - 30, y + b - o); c.lineTo(8 + o, y + b - o); c.lineTo(3 + o, y + b - 5 - o); c.closePath(); c.fill(); }; hull(0, K); hull(3, d); c.save(); c.translate(0, -1.5); hull(5, F); c.restore(); Q(c, 12, 10, w - 46, 2, l9);
+    const gun = (x, a = 1) => { Q(c, x, 19 - 3, a * 16, 3, K); Q(c, x, 19 + 3, a * 16, 3, K); el(c, x, 21, 8, 8, K); el(c, x, 21, 6, 6, bad ? '#4a4050' : '#7a88b8'); el(c, x - 2, 19, 2, 2, '#ffffff'); }, tow = (x, w9) => { Q(c, x, 11, w9, 20, K); Q(c, x + 2, 13, w9 - 4, 16, bad ? '#584a58' : '#e8f0ff'); Q(c, x + 2, 13, w9 - 4, 4, bad ? '#8a7a88' : '#ffffff'); Q(c, x + w9 - 8, 15, 4, 12, bad ? '#2a2030' : '#4a9aff'); };
+    if (si === 0) { gun(26, 1); gun(58, 1); tow(80, 34); el(c, 97, 21, 6, 6, K); el(c, 97, 21, 4, 4, '#ff5a5a'); gun(136, 1); gun(164, 1); } else if (si === 1) { gun(24, 1); tow(52, 34); gun(108, 1); Q(c, 94, 17, 6, 8, '#ffd23f'); } else if (si === 2) { el(c, 24, 21, 11, 11, K); el(c, 24, 21, 9, 9, '#ffe95a'); Q(c, 20, 16, 3, 10, K); Q(c, 26, 16, 3, 10, K); Q(c, 20, 20, 9, 3, K); tow(46, 24); gun(86, 1); } else if (si === 3) { el(c, 58, 21, 18, 9, K); el(c, 58, 21, 15, 6, bad ? '#584a58' : '#8a9ad0'); el(c, 52, 19, 5, 2, '#ffffff'); Q(c, 12, 5, 6, 32, K); Q(c, 14, 7, 2, 28, d); } else { tow(24, 18); gun(56, 1); } if (bad) { for (const x of [18, w * .5, w - 40]) { el(c, x, 16, 7, 5, '#2a1a2a'); el(c, x + 6, 26, 5, 4, '#2a1a2a'); } } }); };
+function shipDraw(b, s, x0, y0, cs, show) { if (!show && !s.sunk) return; const [sx, sy] = s.cells[0], l = s.cells.length, cx = x0 + (sx + (s.h ? l / 2 : .5)) * cs, cy = y0 + (sy + (s.h ? .5 : l / 2)) * cs; if (!s.sunk) { const u = Math.sin(clock * 2 + s.si) * .3; g.save(); g.translate(cx, cy + 1.6); if (!s.h) g.rotate(Math.PI / 2); g.fillStyle = 'rgba(10,30,90,.35)'; g.beginPath(); g.ellipse(0, 0, l * cs * .47, cs * .42, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(-l * cs * .5 - 2 + u, -cs * .2, 3, .9); g.fillRect(-l * cs * .5 - 2 - u, cs * .16, 3, .9); g.restore(); } ART.put(shipA(s.si, s.sunk), cx, cy, cs / 42, { rot: s.h ? 0 : Math.PI / 2, a: s.sunk ? .85 : 1 }); }
 function marks(b, x0, y0, cs, own) {
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = b.c[y][x], X = x0 + x * cs, Y = y0 + y * cs;
-    if (c.ping && !c.shot) { const p = Math.floor(clock * 4) % 2; PP.rect(X + 2, Y + 2, cs - 5, cs - 5, p ? 'rgba(255,210,63,.6)' : 'rgba(255,210,63,.3)'); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = b.c[y][x], X = x0 + (x + .5) * cs, Y = y0 + (y + .5) * cs, z = cs / 14;
+    if (c.ping && !c.shot) { const p = .5 + Math.sin(clock * 6) * .3; PP.rect(X - cs * .42, Y - cs * .42, cs * .84, cs * .84, 'rgba(255,230,90,' + p + ')'); ART.puff(X, Y, 2 * z, '#ffffff'); }
     if (!c.shot) continue;
-    if (c.ship < 0) { PP.rect(X + cs / 2 - 2, Y + cs / 2 - 2, 3, 3, '#e8f4ff'); PP.rect(X + cs / 2 - 1, Y + cs / 2 - 1, 1, 1, '#5a9ae0'); }
-    else { const f = Math.floor(clock * 8 + x + y) % 3; PP.rect(X + 2, Y + 2, cs - 5, cs - 5, b.ships[c.ship].sunk ? '#6a2a1a' : '#e03a1a'); PP.rect(X + cs / 2 - 2, Y + 2 - f, 3, 4, '#ffd23f'); PP.rect(X + cs / 2 - 1, Y + 1 - f, 1, 2, '#fff'); } }
+    if (c.ship < 0) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .9; g.beginPath(); g.arc(X, Y, 4.4 * z + Math.sin(clock * 3 + x + y) * .5, 0, 7); g.stroke(); ART.puff(X, Y, 2.8 * z, '#2a5ab8'); ART.puff(X, Y - .3, 2.2 * z, '#ffffff'); }
+    else if (b.ships[c.ship].sunk) { const u = (clock * .4 + (x * 3 + y) * .17) % 1; ART.puff(X + u * 3, Y - u * 9 * z, (1.6 + u * 3) * z, 'rgba(60,50,80,' + (.6 - u * .6) + ')'); ART.puff(X, Y, 2 * z, '#1a1a2a'); ART.puff(X, Y, 1.2 * z, '#ff7a3a'); }
+    else { ART.puff(X, Y + 1.4 * z, 4 * z, 'rgba(30,16,40,.7)'); ART.flame(X, Y + 3.4 * z, .55 * z, clock * .7 + x + y); } }
 }
-function fxDraw() { fx.forEach(f => { if (f.k === 'splash' && f.t < .5) { g.strokeStyle = 'rgba(232,244,255,' + (1 - f.t * 2) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(f.x, f.y, 2 + f.t * 14, 0, 7); g.stroke(); }
-  if (f.k === 'radar' && f.t < .8) { g.strokeStyle = 'rgba(120,255,140,' + (1 - f.t / .8) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y, f.t * 40, 0, 7); g.stroke(); } }); }
-function bg() { g.fillStyle = '#1a3a6a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 18; i++) { const x = (i * 71 + clock * 8) % (W + 20) - 10, y = (i * 47) % H; PP.rect(x, y, 6, 1, '#24487a'); } }
+function fxDraw() { fx.forEach(f => { if (f.k === 'splash' && f.t < .6) { const u = f.t / .6; g.globalAlpha = 1 - u; for (const r of [1, .6]) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.ellipse(f.x, f.y, (2 + u * 11) * r, (1.4 + u * 8) * r, 0, 0, 7); g.stroke(); } for (let k = 0; k < 7; k++) { const a = -2.9 + k * .43; ART.puff(f.x + Math.cos(a) * u * 10, f.y + Math.sin(a) * u * 16 + u * u * 12, 1.8 * (1 - u) + .4, k % 2 ? '#ffffff' : '#a8e8ff'); } g.globalAlpha = 1; }
+  if (f.k === 'boom' && f.t < .5) { const u = f.t * 2; ART.glow(f.x, f.y, 26 * (1 - u * .5), '#ffa03a', 1 - u); for (let k = 0; k < 7; k++) { const a = k * .9; ART.puff(f.x + Math.cos(a) * u * 9, f.y + Math.sin(a) * u * 9, (1 - u) * 4.6 + .5, k % 3 ? (k % 2 ? '#ff7a2a' : '#ffd23f') : '#ffffff'); } }
+  if (f.k === 'radar' && f.t < .8) { const u = f.t / .8; g.globalAlpha = 1 - u; ART.puff(f.x, f.y, u * 40, 'rgba(90,255,140,.25)'); g.strokeStyle = '#8affa0'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y, u * 40, 0, 7); g.stroke(); line(g, f.x, f.y, f.x + Math.cos(f.t * 9) * u * 40, f.y + Math.sin(f.t * 9) * u * 40, '#d0ffd8', 1.4); g.globalAlpha = 1; } }); }
+function bg() { still('fb' + (state === 'menu' ? 1 : 0), c => { if (state === 'menu') { ART.sky(c, 0, 0, 960, 250, '#5ab8ff', '#ffe8c0', 14); el(c, 780, 110, 46, 46, '#fff4a8'); for (let x = 0; x < 960; x += 3) { const h = 210 + Math.sin(x * .012) * 14 + Math.max(0, Math.sin(x * .007 + 1)) * -34; Q(c, x, h, 3, 50, '#7ab8a8'); Q(c, x, h, 3, 4, '#b8e8c0'); } ART.sky(c, 0, 246, 960, 354, '#3aa0e8', '#1c4cb0', 12); Q(c, 0, 244, 960, 4, '#ffffff'); } else ART.sky(c, 0, 0, 960, 600, '#3f8ae0', '#24489a', 14); }); for (let i = 0; i < 26; i++) { const x = (i * 71 + clock * 8) % (W + 20) - 10, y = (state === 'menu' ? 90 : 0) + (i * 47) % (state === 'menu' ? 110 : H); PP.rect(x, y, 8, 1, 'rgba(255,255,255,.28)'); PP.rect(x + 4, y + 2, 7, 1, 'rgba(255,255,255,.16)'); } }
 function render() {
-  bg();
+  ART.pace(); bg();
   if (state === 'menu') return menu();
   if (state === 'place') {
-    PP.text('PLACE YOUR FLEET', W / 2, 6, { a: 'c', s: 2, c: '#ffd23f', sh: K });
+    PP.text('PLACE YOUR FLEET', W / 2, 8, { a: 'c', s: 2, c: '#ffe95a', sh: K }); ART.panel(3, 34, 60, 76, '#24285c'); ART.panel(219, 34, 98, 88 + 22, '#24285c');
     sea(PL.x, PL.y, PL.cs); me.ships.forEach(s => shipDraw(me, s, PL.x, PL.y, PL.cs, true));
-    if (pv && placeI < SHIPS.length) { const ok = canPlace(me, SHIPS[placeI].l, pv.x, pv.y, horiz); for (let i = 0; i < SHIPS[placeI].l; i++) PP.rect(PL.x + (pv.x + (horiz ? i : 0)) * PL.cs + 1, PL.y + (pv.y + (horiz ? 0 : i)) * PL.cs + 1, PL.cs - 3, PL.cs - 3, ok ? 'rgba(255,255,255,.5)' : 'rgba(255,80,80,.5)'); }
-    SHIPS.forEach((s, i) => { const y = 40 + i * 14; PP.text(s.n, 8, y, { c: i < placeI ? '#5a7a9a' : i === placeI ? '#ffd23f' : '#c8d8f0' }); for (let k = 0; k < s.l; k++) PP.rect(8 + k * 6, y + 8, 5, 3, i < placeI ? '#3a5a7a' : '#8a96a8'); });
+    if (pv && placeI < SHIPS.length) { const ok = canPlace(me, SHIPS[placeI].l, pv.x, pv.y, horiz); for (let i = 0; i < SHIPS[placeI].l; i++) PP.rect(PL.x + (pv.x + (horiz ? i : 0)) * PL.cs + 1, PL.y + (pv.y + (horiz ? 0 : i)) * PL.cs + 1, PL.cs - 3, PL.cs - 3, ok ? 'rgba(140,255,150,.55)' : 'rgba(255,80,80,.6)'); if (ok) { const l9 = SHIPS[placeI].l; ART.put(shipA(placeI, 0), PL.x + (pv.x + (horiz ? l9 / 2 : .5)) * PL.cs, PL.y + (pv.y + (horiz ? .5 : l9 / 2)) * PL.cs, PL.cs / 42, { rot: horiz ? 0 : Math.PI / 2, a: .75 }); } }
+    SHIPS.forEach((s, i) => { const y = 40 + i * 14; PP.text(s.n.replace('PATROL BOAT', 'PATROL'), 6, y - 2, { c: i < placeI ? '#7a88c8' : i === placeI ? '#ffd23f' : '#ffffff' }); g.drawImage(shipA(i, 0), 6, y + 5, s.l * 7, 7); if (i < placeI) PP.rect(6, y + 5, s.l * 7, 7, 'rgba(36,40,92,.6)'); });
     if (placeI < SHIPS.length) { if (PP.button(horiz ? 'TURN: ACROSS' : 'TURN: DOWN', 222, 40, 92, 18)) horiz = !horiz; PP.text('TAP THE SEA TO', 268, 66, { a: 'c', c: '#c8d8f0' }); PP.text('PLACE ' + SHIPS[placeI].n, 268, 76, { a: 'c', c: '#ffd23f' }); }
     if (PP.button('RANDOM', 222, 100, 92, 18)) { randomFleet(me); placeI = SHIPS.length; PP.sfx('click'); }
     if (PP.button('CLEAR', 222, 122, 92, 18)) { me = board(); placeI = 0; }
     if (PP.button('BATTLE!', 222, 160, 92, 24, { fill: '#5ad87a', disabled: placeI < SHIPS.length }) && placeI >= SHIPS.length) { state = 'play'; turn = 'me'; msg = 'YOUR TURN - FIRE!'; msgT = 2; PP.sfx('power'); }
     return;
   }
-  PP.text('YOUR FLEET', MY.x + 55, 33, { a: 'c', c: '#c8d8f0' }); PP.text('ENEMY WATERS', EN.x + 70, 20, { a: 'c', c: '#ffd23f' });
+  PP.text('YOUR FLEET', MY.x + 55, 31, { a: 'c', c: '#fff', sh: K }); PP.text('ENEMY WATERS', EN.x + 70, 17, { a: 'c', c: '#ffe95a', sh: K });
   sea(MY.x, MY.y, MY.cs); me.ships.forEach(s => shipDraw(me, s, MY.x, MY.y, MY.cs, true)); marks(me, MY.x, MY.y, MY.cs, true);
   sea(EN.x, EN.y, EN.cs); foe.ships.forEach(s => shipDraw(foe, s, EN.x, EN.y, EN.cs, state === 'over')); marks(foe, EN.x, EN.y, EN.cs, false);
-  if (turn === 'me' && state === 'play') { const p = PP.ptr, x = Math.floor((p.x - EN.x) / EN.cs), y = Math.floor((p.y - EN.y) / EN.cs); if (x >= 0 && y >= 0 && x < N && y < N) { g.strokeStyle = mode ? '#5af07a' : '#ffd23f'; g.lineWidth = 1; const r = mode === 'radar' || mode === 'barrage' ? 1 : 0; g.strokeRect(EN.x + (x - r) * EN.cs + .5, EN.y + (y - r) * EN.cs + .5, EN.cs * (1 + 2 * r) - 1, EN.cs * (1 + 2 * r) - 1); } }
+  if (turn === 'me' && state === 'play') { const p = PP.ptr, x = Math.floor((p.x - EN.x) / EN.cs), y = Math.floor((p.y - EN.y) / EN.cs); if (x >= 0 && y >= 0 && x < N && y < N) { g.strokeStyle = mode ? '#5af07a' : '#ffd23f'; g.lineWidth = 1.8; const r = mode === 'radar' || mode === 'barrage' ? 1 : 0; g.strokeRect(EN.x + (x - r) * EN.cs + .5, EN.y + (y - r) * EN.cs + .5, EN.cs * (1 + 2 * r) - 1, EN.cs * (1 + 2 * r) - 1); } }
   fxDraw(); PP.drawParts();
   // fleet status
-  PP.text(LV[S.lv], 8, 6, { c: '#ff9a7a' }); PP.text('ENEMY SHIPS LEFT ' + foe.ships.filter(s => !s.sunk).length, 8, 16, { c: '#c8d8f0' });
-  me.ships.forEach((s, i) => { for (let k = 0; k < SHIPS[s.si].l; k++) PP.rect(8 + k * 5, 170 + i * 5, 4, 3, s.sunk ? '#6a2a1a' : '#8a96a8'); });
-  foe.ships.forEach((s, i) => { for (let k = 0; k < SHIPS[s.si].l; k++) PP.rect(60 + k * 5, 170 + i * 5, 4, 3, s.sunk ? '#6a2a1a' : '#e8c060'); });
+  ART.panel(3, 2, 122, 25, '#24285c'); PP.text(LV[S.lv], 8, 6, { c: '#ffb09a' }); PP.text('ENEMY SHIPS LEFT ' + foe.ships.filter(s => !s.sunk).length, 8, 16, { c: '#fff' }); ART.panel(3, 166, 122, 31, '#24285c');
+  me.ships.forEach((s, i) => { for (let k = 0; k < SHIPS[s.si].l; k++) PP.rect(9 + k * 6, 169.6 + i * 5.2, 5, 3.6, s.sunk ? '#ff5a4a' : '#8ad4ff'); });
+  foe.ships.forEach((s, i) => { for (let k = 0; k < SHIPS[s.si].l; k++) PP.rect(74 + k * 6, 169.6 + i * 5.2, 5, 3.6, s.sunk ? '#ff5a4a' : '#ffd23f'); });
   if (state === 'play') {
     if (PP.button('RADAR', 168, 176, 64, 18, { fill: mode === 'radar' ? '#5af07a' : '#ffd23f', disabled: !foe.pw.radar || turn !== 'me' }) && foe.pw.radar && turn === 'me') mode = mode === 'radar' ? null : 'radar';
     if (PP.button('BARRAGE', 240, 176, 72, 18, { fill: mode === 'barrage' ? '#5af07a' : '#ff8a5a', disabled: !foe.pw.barrage || turn !== 'me' }) && foe.pw.barrage && turn === 'me') mode = mode === 'barrage' ? null : 'barrage';
-    PP.text(turn === 'me' ? (mode === 'radar' ? 'TAP TO SCAN 3X3' : mode === 'barrage' ? 'TAP TO FIRE 5 SHOTS' : 'YOUR TURN') : 'ENEMY TURN...', MY.x + 55, 159, { a: 'c', c: turn === 'me' ? '#5af07a' : '#ff9a7a' });
+    PP.text(turn === 'me' ? (mode === 'radar' ? 'TAP TO SCAN 3X3' : mode === 'barrage' ? 'TAP TO FIRE 5 SHOTS' : 'YOUR TURN') : 'ENEMY TURN...', MY.x + 55, 158.6, { a: 'c', c: turn === 'me' ? '#a0ffb0' : '#ffc0a8', sh: K });
   }
-  if (msgT > 0) { const w = PP.tw(msg) + 12; PP.box(160 - w / 2, 2, w, 13, 'rgba(10,20,40,.95)', '#ffd23f'); PP.text(msg, 160, 5, { a: 'c', c: '#fff' }); }
-  if (state === 'over') { PP.box(60, 70, 200, 66, 'rgba(10,20,40,.95)', over === 1 ? '#5af07a' : '#ff6a5a'); PP.text(over === 1 ? 'VICTORY!' : 'FLEET LOST', 160, 80, { a: 'c', s: 2, c: over === 1 ? '#5af07a' : '#ff6a5a', sh: K });
+  if (msgT > 0) { const w = PP.tw(msg) + 12; ART.panel(160 - w / 2, 2, w, 13, '#24285c', '#ffd23f'); PP.text(msg, 160, 5, { a: 'c', c: '#fff' }); }
+  if (state === 'over') { PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(60, 68, 200, 68, '#24285c'); PP.rect(61, 69, 198, 20, over === 1 ? '#8ae06a' : '#ffb0a0'); PP.text(over === 1 ? 'VICTORY!' : 'FLEET LOST', 160, 72, { a: 'c', s: 2, c: K });
     PP.text('WINS VS ' + LV[S.lv] + ': ' + S.w[S.lv] + '/' + S.p[S.lv], 160, 100, { a: 'c', c: '#c8d8f0' });
     if (PP.button('AGAIN', 76, 112, 80, 18, { fill: '#5ad87a' })) newGame(); if (PP.button('MENU', 164, 112, 80, 18)) state = 'menu'; }
 }
+const warA = () => art('war', 330, 138, c => { const L = (x, y, X, Y, w) => { line(c, x, y, X, Y, K, w + 6); line(c, x, y, X, Y, '#8a98c8', w); }; L(166, 60, 166, 8, 4); L(150, 24, 184, 24, 3); tri(c, [[168, 6], [196, 13], [168, 20]], '#ff5a5a'); L(62, 74, 24, 62, 6); L(250, 74, 292, 60, 6); L(96, 62, 62, 48, 6); for (const [x, y, w, h, q] of [[120, 48, 92, 46, '#e8f0ff'], [140, 30, 50, 24, '#ffffff'], [66, 64, 44, 30, '#a8b8e0'], [222, 64, 42, 30, '#a8b8e0'], [122, 26, 16, 34, '#ffb02a']]) { Q(c, x, y, w, h, K); Q(c, x + 3, y + 3, w - 6, h - 3, q); Q(c, x + 3, y + 3, w - 6, 5, '#ffffff'); } for (let k = 0; k < 5; k++) { Q(c, 128 + k * 16, 64, 11, 10, K); Q(c, 130 + k * 16, 66, 7, 6, '#7ff0ff'); } for (let k = 0; k < 3; k++) { Q(c, 146 + k * 14, 38, 9, 9, K); Q(c, 148 + k * 14, 40, 5, 5, '#7ff0ff'); } tri(c, [[4, 86], [326, 80], [292, 136], [28, 136]], K); tri(c, [[11, 90], [317, 85], [288, 132], [32, 132]], '#6a7ac0'); tri(c, [[11, 90], [317, 85], [312, 95], [15, 99]], '#c0ccf8'); tri(c, [[25, 118], [299, 116], [289, 132], [32, 132]], '#e8485a'); for (let k = 0; k < 9; k++) { el(c, 50 + k * 26, 107, 5, 5, K); el(c, 50 + k * 26, 107, 3, 3, '#ffe95a'); } });
 function menu() {
-  PP.text('FLEET STRIKE', W / 2, 16, { a: 'c', s: 3, c: '#ffd23f', sh: K });
-  // a little ship
-  const bx = 120, by = 60 + Math.sin(clock * 2) * 2; PP.rect(bx, by + 8, 80, 8, '#8a96a8'); PP.rect(bx + 4, by + 16, 72, 3, '#5a6678'); PP.rect(bx + 24, by, 30, 8, '#b8c4d4'); PP.rect(bx + 34, by - 8, 6, 8, '#5a6678'); PP.rect(bx + 8, by + 4, 12, 4, '#5a6678'); PP.rect(bx + 60, by + 4, 12, 4, '#5a6678'); PP.rect(bx + 20, by + 6, 2, 2, K);
-  for (let x = 0; x < W; x += 8) PP.rect(x, 82 + Math.round(Math.sin(clock * 3 + x * .1) * 1.5), 6, 2, '#5a9ae0');
-  PP.text('CHOOSE YOUR RIVAL', W / 2, 96, { a: 'c', c: '#c8d8f0' });
-  LV.forEach((l, i) => { if (PP.button(l, 22 + i * 96, 108, 88, 20, { fill: S.lv === i ? '#ffd23f' : '#5a7aa8' })) { S.lv = i; save(); PP.sfx('click'); } PP.text('WINS ' + S.w[i] + '/' + S.p[i], 66 + i * 96, 132, { a: 'c', c: '#a8b8d8' }); });
+  ART.title(['FLEET STRIKE'], 16, ['#ffe95a'], clock, 3);
+  const by = 82 + Math.sin(clock * 2) * 1.6; for (const [x, k, o] of [[62, .55, 1], [262, .5, 2]]) ART.put(warA(), x, 72 + Math.sin(clock * 1.7 + o) * 1.2, k / 3, { rot: Math.sin(clock * 1.4 + o) * .03, flip: o === 2 }); ART.put(warA(), 160, by - 17, .3334, { rot: Math.sin(clock * 1.5) * .025 }); for (let k = 0; k < 9; k++) ART.puff(104 + k * 14 + Math.sin(clock * 3 + k) * 2, 85 + Math.sin(clock * 4 + k) * .8, 4, 'rgba(255,255,255,.85)'); for (let k = 0; k < 3; k++) { const u = (clock * .4 + k / 3) % 1; ART.puff(146 - u * 16, by - 36 - u * 12, 2 + u * 5, 'rgba(120,120,160,' + (.6 - u * .6) + ')'); }
+  PP.text('CHOOSE YOUR RIVAL', W / 2, 97, { a: 'c', c: '#fff', sh: K });
+  LV.forEach((l, i) => { if (PP.button(l, 22 + i * 96, 108, 88, 20, { fill: S.lv === i ? '#ffd23f' : '#a8d0ff' })) { S.lv = i; save(); PP.sfx('click'); } PP.text('WINS ' + S.w[i] + '/' + S.p[i], 66 + i * 96, 132, { a: 'c', c: '#e0ecff', sh: K }); });
   if (PP.button('START', 120, 150, 80, 24, { fill: '#5ad87a' }) || PP.hit('Enter', 'Space')) newGame();
-  PP.text('SINK ALL FIVE ENEMY SHIPS FIRST', W / 2, 184, { a: 'c', c: '#a8b8d8' });
+  PP.text('SINK ALL FIVE ENEMY SHIPS FIRST', W / 2, 184, { a: 'c', c: '#ffe95a', sh: K });
 }
 PP.loop(update, render);
