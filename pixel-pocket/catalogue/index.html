@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Pocket art catalogue</title>
+<meta name="claude:search" content="A browsable catalogue of original pixel art sprites for making games: people, animals, dinosaurs, monsters, food, vehicles, buildings, tiles, buttons and effects. Search by name, filter by category and tap a picture to see every animation frame. A lively pixel scene runs across the top.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1a1a2a);--ink:light-dark(#26324a,#f4ecdc);--soft:light-dark(#5a6478,#b0b8cc);--cell:light-dark(#d9ecf7,#2e3a56);--card:light-dark(#fff,#262a40);--sun:#ffc845}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+canvas{image-rendering:pixelated;display:block}
+button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid #1f6fc4;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#scene{width:100%;height:clamp(230px,38vw,400px);background:#7ac8f0}
+.top{max-width:1240px;margin:auto;padding:26px 16px 14px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,48px)}.top p{margin:8px 0 0;max-width:56ch;color:var(--soft)}
+#q{height:48px;width:min(100%,320px);border:2px solid var(--ink);border-radius:12px;background:var(--card);padding:0 14px}
+</style>
+<canvas id="scene" role="img" aria-label="A pixel art scene with walking animals, people, dinosaurs and vehicles from the catalogue"></canvas>
+<header class="top"><div><h1>Pixel Pocket art catalogue</h1><p id="sum">Original pixel art, all in one matching style, ready for new games. Tap a picture to see it bigger with every frame. Tell Claude the name to use it.</p></div><input id="q" type="search" placeholder="Search, like dragon" aria-label="Search the pictures" autocomplete="off"></header>
+<style>
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--cell)}
+nav div{max-width:1240px;margin:auto;display:flex;gap:8px;overflow-x:auto;padding:10px 16px}
+nav button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--cell);font-weight:800;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--sun);color:#26324a}
+main{max-width:1240px;margin:auto;padding:8px 16px 60px}
+section h2{font-size:26px;margin:26px 0 12px}section h2 small{font:700 15px Nunito,sans-serif;color:var(--soft);margin-left:8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.g button{border:0;padding:0 0 8px;border-radius:12px;background:var(--card);cursor:pointer;overflow:hidden;font-weight:700;font-size:13px;overflow-wrap:anywhere;line-height:1.25}
+.g canvas{width:100%;aspect-ratio:1;background:var(--cell);margin-bottom:8px}
+.g button:hover canvas{background:var(--sun)}
+#none{padding:40px 0;font-weight:700}
+dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(92vw,560px);padding:20px}dialog::backdrop{background:#1a1a2acc}
+dialog h2{font-size:28px}#big{width:min(100%,288px);aspect-ratio:1;background:var(--cell);border-radius:12px;margin:14px auto}
+#fr{display:flex;flex-wrap:wrap;gap:8px}#fr canvas{width:64px;height:64px;background:var(--cell);border-radius:8px}
+#fr p{width:100%;margin:6px 0 0;font-weight:800;font-size:14px}
+#x{margin-top:16px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--sun);color:#26324a;font-weight:800;cursor:pointer}
+</style>
+<nav aria-label="Categories"><div id="cats"></div></nav>
+<main><div id="list"></div><p id="none" hidden>Nothing matches that. Try a shorter word.</p></main>
+<dialog id="d" aria-labelledby="dn"><h2 id="dn" tabindex="-1" style="outline:0"></h2><canvas id="big" width="64" height="64"></canvas><div id="fr"></div><button id="x" type="button">Close</button></dialog>
+<script src="../originals/sprites.js"></script>
+<script>{
+const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const SETS={People:SPR.heroes.map(n=>({n,anim:'walk',f:SPR.POSES,get:(p,i)=>SPR.hero(n,p,i)})),Animals:SPR.beasts.map(n=>({n,anim:'walk',f:{idle:2,walk:4},get:(p,i)=>SPR.beast(n,p,i)}))};
+for(const c of ['Dinosaurs','Monsters','Birds','Sea life','Bugs','Vehicles','Buildings','Nature','Food','Treasure and tools','Music','Sport','Buttons and signs','Effects'])SETS[c]=SPR.cats[c].map(n=>({n,anim:'frames',f:{frames:SPR.frames(n)},get:(p,i)=>SPR.get(n,i)}));
+SETS.Tiles=Object.keys(SPR.T).map(n=>({n,tile:1,anim:'frames',f:{frames:SPR.T[n].n||1},get:(p,i)=>SPR.tile(n,i)}));
+let cat='All',live=[];const all=Object.values(SETS).flat(),frames=all.reduce((a,s)=>a+Object.values(s.f).reduce((x,y)=>x+y,0),0);
+$('sum').textContent=all.length+' original pictures and '+frames+' frames, all in one matching style and ready for new games. Tap a picture to see it bigger with every frame. Tell Claude the name to use it.';
+const paint=(cv,s,p,i)=>{const g=cv.getContext('2d'),m=s.get(p,i);g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);if(s.tile)for(let a=0;a<2;a++)for(let b=0;b<2;b++)g.drawImage(m,a*32,b*32);else{const o=(64-m.width)/2;g.drawImage(m,o,o)}};
+const see=new IntersectionObserver(l=>l.forEach(e=>{const o=e.target._o;o.on=e.isIntersecting;if(o.on&&!o.done){paint(o.cv,o.s,o.s.anim,0);o.done=1}}),{rootMargin:'200px'});
+function show(){const w=$('q').value.trim().toLowerCase().replace(/ /g,'');see.disconnect();live=[];$('list').textContent='';let n=0;for(const c in SETS){if(cat!=='All'&&cat!==c)continue;const l=SETS[c].filter(s=>!w||s.n.includes(w)||c.toLowerCase().replace(/ /g,'').includes(w));if(!l.length)continue;n+=l.length;const sec=document.createElement('section'),h=document.createElement('h2'),sm=document.createElement('small'),g=document.createElement('div');h.textContent=c;sm.textContent=l.length;h.append(sm);g.className='g';l.forEach(s=>{const b=document.createElement('button'),cv=document.createElement('canvas');b.type='button';cv.width=cv.height=64;b.append(cv,s.n);b.onclick=()=>open_(s);const o={cv,s};cv._o=o;live.push(o);see.observe(cv);g.append(b)});sec.append(h,g);$('list').append(sec)}$('none').hidden=n>0}
+['All',...Object.keys(SETS)].forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.setAttribute('aria-pressed',c===cat);b.onclick=()=>{cat=c;document.querySelectorAll('#cats button').forEach(x=>x.setAttribute('aria-pressed',x===b));show();document.querySelector('nav').scrollIntoView()};$('cats').append(b)});
+let cur=null,pose='';function open_(s){cur=s;pose=s.anim;$('dn').textContent=s.n;$('fr').textContent='';for(const p in s.f){if(Object.keys(s.f).length>1){const t=document.createElement('p');t.textContent=p;$('fr').append(t)}for(let i=0;i<s.f[p];i++){const c=document.createElement('canvas');c.width=c.height=64;paint(c,s,p,i);$('fr').append(c)}}paint($('big'),s,pose,0);$('d').showModal();$('dn').focus();$('d').scrollTop=0}
+$('x').onclick=()=>$('d').close();$('d').onclick=e=>{if(e.target===$('d'))$('d').close()};$('q').oninput=show;show();
+const sc=$('scene'),g=sc.getContext('2d');let W=0,H=0;const size=()=>{const r=sc.getBoundingClientRect(),k=r.width>700?2:1.25;W=sc.width=Math.round(r.width/k);H=sc.height=Math.round(r.height/k)};size();addEventListener('resize',()=>{size();if(still)scene(1)});
+const P=SPR.put,walk=(m,x,y)=>g.drawImage(m,Math.round(x-32),Math.round(y-62)),loop=(t,v,o,w=W+160)=>((t*v+o)%w+w)%w-80;
+function scene(t){g.imageSmoothingEnabled=false;const B=H-58;g.fillStyle='#8ad4f8';g.fillRect(0,0,W,H);P(g,'sunny',W-44,34,1);for(let i=0;i<4;i++)P(g,'cloudwhite',loop(t,4+i,i*170),26+i%2*22,.9);P(g,'airballoon',loop(t,7,120),44,1);P(g,'propplane',loop(t,34,20),24,1,{f:t*14});P(g,'dragonred',loop(t,22,W*.6),66,1,{f:t*4});
+for(let x=0;x<W+60;x+=62)P(g,['mountain','oak','snowpine','cherrytree','oak'][x/62%5|0],x+20,B-20,1);P(g,'castle',W*.2,B-28,1.2);P(g,'windmill',W*.52,B-26,1.1);P(g,'cottage',W*.8,B-26,1.1);
+for(let x=0;x<W;x+=32){g.drawImage(SPR.tile('grassflowers'),x,B-2);g.drawImage(SPR.tile('roadline'),x,B+14,32,32);g.drawImage(SPR.tile('grass'),x,B+46)}
+[['trex',20,0],['stegosaurus',16,W*.45],['babydino',24,W*.3]].forEach(([n,v,o])=>{const c=SPR.get(n,t*5);g.drawImage(c,Math.round(loop(t,v,o)-c.width/2),B+2-c.height+4)});
+['catorange','elephantfull','giraffefull','foxred','unicorn'].forEach((n,i)=>walk(SPR.beast(n,'walk',t*7+i),loop(t,17,i*(W+160)/5+40),B+16));
+P(g,'schoolbus',loop(t,46,0),B+16,1);P(g,'firetruck',loop(t,46,W*.55+40),B+16,1);
+['knight','wizard','astronaut','kidpurple','pirate','robotguy','princess'].forEach((n,i)=>walk(SPR.hero(n,'walk',t*7+i),loop(t,24,i*(W+160)/7),H-1))}
+let last=0;scene(1);if(!still)requestAnimationFrame(function run(ms){if(ms-last>90&&!document.hidden){last=ms;const t=ms/1000;if(sc.getBoundingClientRect().bottom>0)scene(t);live.forEach(o=>{const n=o.s.f[o.s.anim];if(o.on&&n>1)paint(o.cv,o.s,o.s.anim,t*(n>3?7:3)%n)});if($('d').open&&cur){const n=cur.f[pose];if(n>1)paint($('big'),cur,pose,t*(n>3?7:3)%n)}}requestAnimationFrame(run)});
+}</script></body></html>

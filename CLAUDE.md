@@ -67,6 +67,14 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - juice: particles, shake, flashes;
   - a title screen.
 
+## Sprite library (use this first for new games)
+- `originals/sprites.js` (`SPR`, add it to `uses`) holds 456 original pictures with 1067 frames in one matching style: people, animals, dinosaurs, monsters, birds, sea life, bugs, vehicles, buildings, nature, food, treasure and tools, music, sport, buttons, effects and 32x32 tiles. Works alone or with the other kits.
+- `SPR.put(g, 'castle', x, y, k, { f, flip, rot })`, `SPR.blit(g, SPR.hero('knight', 'walk', t * 7), x, y, k)`, `SPR.beast('horse', 'walk', f)`, `SPR.tile('grass')`. The full list is at the top of the file. Everything faces right; use whole-number sizes.
+- A new sprite is one short line of shapes; the outline and shading are added by themselves. Look at it on a sheet before using it.
+- Pictures of everything: `catalogue/index.html` (not on the live site). If sprites are added, update the owner's catalogue page too.
+- Don't let new games all look the same: change colours, sizes, backgrounds and mix in game-specific art.
+- Never draw a red cross on white (a protected emblem): medical things use a green cross. Keep characters away from famous ones.
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
