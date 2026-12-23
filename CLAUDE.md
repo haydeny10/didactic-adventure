@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (451 games, about 250 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (460 games, about 260 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -76,8 +76,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - 20 more are trivia games using `originals/trivia.js` on top (`"uses": ["learn.js","trivia.js"]`), each with its own way to play. `TV.start({worlds:[{n,sub,scene,d}], pick, render})`; `d` is one `QUESTION|RIGHT|WRONG|WRONG|WRONG` per line. They carry the `Trivia` tag and have a `/trivia-games/` page.
 
 ## Walk-around tycoon games
-- 10 tycoon games use `originals/tycoon.js` (`"uses": ["learn.js","tycoon.js"]`): 3 places, 9 stars, workers, upgrades, rush hour.
+- 19 tycoon games use `originals/tycoon.js` (`"uses": ["learn.js","tycoon.js"]`): 3 places, 9 stars, workers, upgrades, rush hour.
 - `TY.start({items, nodes, pads, maps, ...})` sets one up; copy a small game such as `ice-pop-island` to begin.
+- The kit also has rides visitors sit in, shows that start for everybody at once, trains people board, breakdowns with a `fix` helper, room service (`ask`) and cars as customers. The options are explained at the top of `tycoon.js`. Give every new tycoon its own twist and map shape: the owner doesn't want them to feel the same.
+- Used so far: harbour, toy factory, pet salon, potion shop, space diner, dinosaur park, ice pops, airport, library, mine, theme park, football ground, train station, cinema, water park, car wash, ski lodge, campground, hotel.
+- `TY.go(map, padsBuilt, cash)` jumps into a place, and `TY.look(x, y)` holds still without buttons for covers.
 - `TY.sim(map, seconds)` lets a bot play and returns what it built. Every place should be fully built in about 15 minutes.
 
 ## Shop (idle) games
