@@ -1,7 +1,11 @@
 /* Bingo Night - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#2a1a5a');
-const g = PP.x, K = '#1a0a2a', LET = 'BINGO', LC = ['#ff5a7a', '#ffd23f', '#5ad87a', '#5ac8ff', '#c87aff'];
+const g = ART.start(W, H, '#3a2a8a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
+const LET = 'BINGO', LC = ['#ff5a7a', '#ffd23f', '#5ad87a', '#5ac8ff', '#c87aff'];
 const HALLS = [
   { n: 'COSY CLUB', cards: 1, pat: 'LINE', call: 3.0, react: [2.5, 5], lag: 10 },
   { n: 'SEASIDE HALL', cards: 1, pat: 'CORNERS', call: 2.8, react: [2.2, 4.4], lag: 9 },
@@ -46,40 +50,44 @@ function update(dt) { PP.playSong(MUS_G); clock += dt; if (msgT > 0) msgT -= dt;
   if (PP.hit('Space', 'Enter', 'KeyB')) bingo(); if (PP.hit('KeyS')) starBtn();
   if (PP.ptr.hit) { const p = PP.ptr; if (PP.inRect(p, 8, 160, 80, 32)) return bingo(); if (lucky > 0 && PP.inRect(p, 96, 160, 40, 32)) return starBtn();
     for (let ci = 0; ci < cards.length; ci++) { const x0 = cardX(ci); if (PP.inRect(p, x0, CY + 14, 100, 95)) { const col = Math.floor((p.x - x0) / 20), r = Math.floor((p.y - CY - 14) / 19); if (col >= 0 && col < 5 && r >= 0 && r < 5) daub(ci, col * 5 + r); } } } }
-function bingoBall(x, y, n, rad) { const col = Math.floor((n - 1) / 15); g.fillStyle = LC[col]; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, rad * .62, 0, 7); g.fill();
-  g.fillStyle = '#ffffff88'; g.beginPath(); g.arc(x - rad * .4, y - rad * .45, rad * .18, 0, 7); g.fill(); if (rad > 12) { PP.text(LET[col], x, y - 8, { a: 'c', c: LC[col] }); PP.text(String(n), x, y, { a: 'c', c: K }); } else PP.text(String(n), x, y - 3, { a: 'c', c: K }); }
-function star(x, y, r, c) { g.fillStyle = c; g.beginPath(); for (let q = 0; q < 10; q++) { const an = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * .45 : r; g.lineTo(x + Math.cos(an) * rr, y + Math.sin(an) * rr); } g.fill(); }
-function hall() { g.fillStyle = '#2a1a5a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 20; i++) PP.rect(i * 16 + 4, 2, 6, 6, (Math.floor(clock * 3) + i) % 4 ? '#ffd23f55' : '#ffd23f');
-  for (let y = 12; y < H; y += 16) for (let x = ((y / 16) % 2) * 8; x < W; x += 16) PP.rect(x, y, 1, 1, '#ffffff18'); }
+const LD = ['#ff5a7a', '#ffc92a', '#4ad86a', '#4ab8ff', '#c07aff'];
+const ballA = q => art('bb' + q, 108, 108, c => { el(c, 54, 54, 52, 52, K); el(c, 54, 54, 48, 48, ART.mix(LD[q], '#201050', .28)); el(c, 53, 50, 46, 45, LD[q]); el(c, 54, 54, 33, 33, K); el(c, 54, 54, 30, 30, '#ffffff'); el(c, 28, 24, 12, 8, 'rgba(255,255,255,.8)'); el(c, 78, 86, 9, 5, 'rgba(255,255,255,.3)'); });
+function bingoBall(x, y, n, rad) { const col = Math.floor((n - 1) / 15); ART.put(ballA(col), x, y, rad / 52); if (rad > 12) { PP.text(LET[col], x, y - 8, { a: 'c', c: ART.mix(LD[col], '#201050', .3) }); PP.text(String(n), x, y, { a: 'c', c: K }); } else PP.text(String(n), x, y - 3, { a: 'c', c: K, s: rad < 10 ? .9 : 1 }); }
+const star = (x, y, r) => ART.star(x, y, 1, r / 9.4);
+const RF = ['bunny', 'dog', 'bear'];
+function hall() { still('bn' + (state === 'menu' ? 1 : 0), c => { ART.sky(c, 0, 0, 960, 600, '#5a3ab0', '#3a2a8a', 12); for (let y = 60; y < 600; y += 72) for (let x = (y / 72 | 0) % 2 * 48; x < 960; x += 96) { tri(c, [[x, y - 20], [x + 14, y], [x, y + 20], [x - 14, y]], 'rgba(255,255,255,.06)'); el(c, x, y, 3, 3, 'rgba(255,230,140,.35)'); }
+    for (const s of [0, 1]) for (let k = 0; k < 3; k++) { const x = s ? 960 - 26 - k * 26 : k * 26; Q(c, x, 0, 26, 600, '#c82a5a'); Q(c, x, 0, 7, 600, '#ff6a90'); Q(c, x + 20, 0, 6, 600, '#8a1a48'); } for (const x of [78, 879]) Q(c, x, 0, 4, 600, K);
+    for (let x = 0; x < 960; x += 120) { el(c, x + 60, 0, 62, 34, K); el(c, x + 60, 0, 58, 30, '#e83a6a'); el(c, x + 60, 0, 40, 20, '#ff7a9a'); } Q(c, 0, 26, 960, 5, K); }); for (let i = 0; i < 20; i++) { const on = (Math.floor(clock * 3) + i) % 4, x = i * 16 + 8; if (!on) ART.glow(x, 10, 9, '#ffe95a', .8); ART.puff(x, 10, 3.2, K); ART.puff(x, 10, 2.4, on ? '#e8a02a' : '#fff4a0'); } }
 function render() { hall(); if (state === 'menu') return menu();
   // caller panel
-  PP.box(6, 12, 84, 68, '#3a2a6a', '#ffd23f55'); PP.text('CALLER', 48, 15, { a: 'c', c: '#ffd23f' }); if (ball) { const k = Math.min(1, ballAnim * 4); bingoBall(48, 46, ball, 16 * (k < 1 ? .6 + k * .4 : 1)); } else PP.text('READY', 48, 42, { a: 'c', c: '#fff' });
-  PP.text('BALL ' + called.length, 48, 68, { a: 'c', c: '#c8b8ff' });
-  called.slice(-5, -1).reverse().forEach((n, k) => bingoBall(16 + k * 21, 92, n, 9));
+  ART.panel(6, 16, 84, 64, '#24285c', '#ffd23f'); PP.text('CALLER', 48, 19, { a: 'c', c: '#ffd23f' }); if (ball) { const k = Math.min(1, ballAnim * 4); ART.glow(48, 47, 32, LD[Math.floor((ball - 1) / 15)], .5); bingoBall(48, 47 - Math.sin(k * 3.14) * 5, ball, 17 * (k < 1 ? .6 + k * .4 : 1)); } else PP.text('READY', 48, 42, { a: 'c', c: '#fff' });
+  PP.text('BALL ' + called.length, 48, 69, { a: 'c', c: '#c8d0ff' });
+  called.slice(-5, -1).reverse().forEach((n, k) => bingoBall(16 + k * 21, 92, n, 9.4));
   // rivals
-  rivals.forEach((rv, k) => { const y = 108 + k * 16; PP.rect(8, y, 10, 10, rv.c); PP.rect(10, y + 3, 2, 2, K); PP.rect(14, y + 3, 2, 2, K); PP.text(rv.n, 22, y + 2, { c: '#fff' });
-    const best = Math.max(...rv.cards.map(c => c.filter(x => x.d).length)); PP.rect(46, y + 3, 40, 4, '#1a0a3a'); PP.rect(46, y + 3, Math.min(40, best * 1.6), 4, rv.t != null ? '#ff5a5a' : rv.c); if (rv.t != null && Math.floor(clock * 6) % 2) PP.text('!', 90, y + 1, { c: '#ff5a5a' }); });
+  rivals.forEach((rv, k) => { const y = 106 + k * 17, hot = rv.t != null; ART.face(RF[k], 14, y + 6 - (hot ? Math.abs(Math.sin(clock * 10)) * 2 : 0), .62); PP.text(rv.n, 25, y + 3, { c: '#fff', sh: K });
+    const best = Math.max(...rv.cards.map(c => c.filter(x => x.d).length)); ART.bar(46, y + 3, 40, 7, Math.min(1, best * 1.6 / 40), hot ? '#ff5a5a' : rv.c); if (hot) PP.text('!', 90, y + 2 + Math.sin(clock * 9), { c: '#ff9a9a', sh: K }); });
   // bingo button
-  const ready = cards.some(c => won(c, Hl.pat)); if (PP.button(lock > 0 ? 'WAIT ' + Math.ceil(lock) : 'BINGO!', 8, 160, 80, 32, { fill: lock > 0 ? '#8a7aa8' : ready ? (Math.floor(clock * 4) % 2 ? '#ffd23f' : '#ff9a3a') : '#ffd23f', disabled: state !== 'play' }) && !ctl) {}
+  const ready = cards.some(c => won(c, Hl.pat)); if (PP.button(lock > 0 ? 'WAIT ' + Math.ceil(lock) : 'BINGO!', 8, 160, 80, 32, { fill: lock > 0 ? '#8a7aa8' : ready ? '#ffe95a' : '#ffc03a', disabled: state !== 'play' }) && !ctl) {}
+  if (ready && lock <= 0) for (let k = 0; k < 4; k++) ART.star(8 + (k * 27 + clock * 30) % 80, 160 + (k % 2) * 32, 1, .45);
   // cards
-  cards.forEach((c, ci) => { const x0 = cardX(ci); PP.box(x0 - 3, CY - 2, 106, 114, '#fff', '#ffd23f'); for (let col = 0; col < 5; col++) { PP.rect(x0 + col * 20, CY, 20, 13, LC[col]); PP.text(LET[col], x0 + col * 20 + 10, CY + 3, { a: 'c', c: K }); }
-    for (let col = 0; col < 5; col++) for (let r = 0; r < 5; r++) { const x = cell(c, col, r), cx = x0 + col * 20, cy = CY + 14 + r * 19; PP.rect(cx, cy, 20, 19, inPat(col, r, Hl.pat) ? '#fff4d0' : '#f4f0ff'); PP.rect(cx, cy, 20, 1, '#d8d0f0'); PP.rect(cx, cy, 1, 19, '#d8d0f0');
-      if (x.free) { star(cx + 10, cy + 9.5, 7, '#ff5a8a'); } else PP.text(String(x.n), cx + 10, cy + 6, { a: 'c', c: K });
-      if (x.d && !x.free) { g.fillStyle = x.star ? '#ffd23fcc' : LC[col] + 'bb'; g.beginPath(); g.arc(cx + 10, cy + 9.5, 8, 0, 7); g.fill(); if (x.star) star(cx + 10, cy + 9.5, 4, '#fff'); }
-      if (aimStar && !x.d && Math.floor(clock * 4) % 2) { g.strokeStyle = '#ffd23f'; g.lineWidth = 1; g.strokeRect(cx + 1.5, cy + 1.5, 17, 16); } } });
-  if (lucky > 0 && state === 'play') { PP.box(96, 160, 40, 32, aimStar ? '#ffd23f' : '#4a3a8a', '#ffd23f'); star(116, 172, 7, aimStar ? '#fff' : '#ffd23f'); PP.text('X' + lucky, 116, 182, { a: 'c', c: aimStar ? K : '#fff' }); }
-  PP.text(Hl.n, 316, 14, { a: 'r', c: '#ffd23f' }); PP.text('PATTERN ' + PATNAME[Hl.pat], 316, 26, { a: 'r', c: '#fff' });
-  if (msgT > 0) { g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(140, 166, 176, 14); PP.text(msg, 228, 170, { a: 'c', c: '#fff' }); }
-  else if (state === 'play') PP.text(called.length < 3 ? 'TAP CALLED NUMBERS TO DAUB THEM' : ready ? 'PRESS BINGO NOW!' : aimStar ? 'TAP A SQUARE FOR YOUR STAR' : '', 228, 170, { a: 'c', c: ready ? '#ffd23f' : '#c8b8ff' });
+  cards.forEach((c, ci) => { const x0 = cardX(ci); ART.panel(x0 - 4, CY - 3, 108, 116, '#ffffff', K); for (let col = 0; col < 5; col++) { PP.rect(x0 + col * 20, CY, 20, 13, LD[col]); PP.rect(x0 + col * 20, CY, 20, 2, 'rgba(255,255,255,.6)'); PP.text(LET[col], x0 + col * 20 + 10, CY + 3.4, { a: 'c', c: '#ffffff', sh: K }); }
+    for (let col = 0; col < 5; col++) for (let r = 0; r < 5; r++) { const x = cell(c, col, r), cx = x0 + col * 20, cy = CY + 14 + r * 19, pt = inPat(col, r, Hl.pat); PP.rect(cx, cy, 20, 19, pt ? '#fff0b0' : (col + r) % 2 ? '#eceaff' : '#f8f6ff'); PP.rect(cx, cy, 20, .8, '#b8b0e0'); PP.rect(cx, cy, .8, 19, '#b8b0e0');
+      if (x.d && !x.free) { const q = x.star ? '#ffd23f' : LD[col]; ART.puff(cx + 10, cy + 9.8, 8.4, ART.mix(q, '#201050', .3)); ART.puff(cx + 10, cy + 9.2, 8, q); ART.puff(cx + 7, cy + 5.6, 1.8, 'rgba(255,255,255,.7)'); if (x.star) star(cx + 10, cy + 9.5, 6); }
+      if (x.free) star(cx + 10, cy + 9.6, 7 + Math.sin(clock * 3) * .5); else if (!x.star) PP.text(String(x.n), cx + 10, cy + 6, { a: 'c', c: x.d ? '#ffffff' : K, sh: x.d ? K : null });
+      if (aimStar && !x.d) { g.strokeStyle = 'rgba(255,176,42,' + (.5 + Math.sin(clock * 6) * .4) + ')'; g.lineWidth = 1.6; g.strokeRect(cx + 1.8, cy + 1.8, 16.4, 15.4); } } });
+  if (lucky > 0 && state === 'play') { ART.panel(96, 160, 40, 32, aimStar ? '#ffd23f' : '#5a4ac0'); star(116, 172, 7); PP.text('X' + lucky, 116, 182, { a: 'c', c: aimStar ? K : '#fff' }); }
+  PP.text(Hl.n, 292, 18, { a: 'r', c: '#ffe95a', sh: K }); PP.text('PATTERN ' + PATNAME[Hl.pat], 292, 29, { a: 'r', c: '#fff', sh: K });
+  if (msgT > 0) { ART.panel(140, 165, 176, 14, '#24285c', '#ffd23f'); PP.text(msg, 228, 170, { a: 'c', c: '#fff' }); }
+  else if (state === 'play' && (called.length < 3 || ready || aimStar)) { ART.panel(136, 165, 182, 14, '#24285c'); PP.text(called.length < 3 ? 'TAP CALLED NUMBERS TO DAUB THEM' : ready ? 'PRESS BINGO NOW!' : aimStar ? 'TAP A SQUARE FOR YOUR STAR' : '', 227, 169, { a: 'c', c: ready ? '#ffd23f' : '#d8e0ff' }); }
   PP.drawParts();
-  if (state === 'done') { g.fillStyle = 'rgba(26,10,42,.82)'; g.fillRect(0, 0, W, H); const r = result;
-    PP.text(r.win ? 'BINGO!' : r.who + ' CALLED BINGO', W / 2, 30, { a: 'c', s: 2, c: r.win ? '#ffd23f' : '#ff8ab8', sh: K });
-    for (let k = 0; k < 3; k++) { const sx = 136 + k * 24; g.fillStyle = k < r.st ? '#ffd23f' : '#4a3a6a'; g.beginPath(); for (let q = 0; q < 10; q++) { const an = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 4 : 9; g.lineTo(sx + Math.cos(an) * rr, 66 + Math.sin(an) * rr); } g.fill(); }
+  if (state === 'done') { const r = result; PP.rect(0, 0, W, H, 'rgba(40,20,90,.5)'); ART.panel(6, 22, 308, 116, '#24285c'); PP.rect(7, 23, 306, 20, r.win ? '#8ae06a' : '#ffb0a0');
+    PP.text(r.win ? 'BINGO!' : r.who + ' CALLED BINGO', W / 2, 26, { a: 'c', s: 2, c: K });
+    for (let k = 0; k < 3; k++) { ART.star(136 + k * 24, 64, k < r.st, .85); }
     PP.text(r.win ? 'STARS FOR A WIN, NO WRONG DAUBS AND A QUICK CALL' : 'DAUB FASTER AND SHOUT FIRST', W / 2, 84, { a: 'c', c: '#c8b8ff' }); const nx = r.win && hi < HALLS.length - 1;
     if (nx && PP.button('NEXT HALL', 40, 108, 76, 22, { fill: '#ffd23f' })) start(hi + 1);
     if (PP.button('AGAIN', nx ? 122 : 82, 108, 76, 22, { fill: r.win ? '#f4f4f4' : '#ffd23f' })) start(hi); if (PP.button('HALLS', nx ? 204 : 164, 108, 76, 22)) state = 'menu'; PP.drawParts(); } }
-function menu() { PP.text('BINGO NIGHT', W / 2, 18, { a: 'c', s: 3, c: '#ffd23f', sh: '#c84a7a' }); [12, 27, 44, 61, 70].forEach((n, k) => bingoBall(96 + k * 32, 58 + Math.sin(clock * 3 + k) * 3, n, 12));
+function menu() { ART.title(['BINGO NIGHT'], 19, ['#ffe95a'], clock, 3); [12, 27, 44, 61, 70].forEach((n, k) => bingoBall(96 + k * 32, 59 + Math.sin(clock * 3 + k) * 2, n, 12));
   HALLS.forEach((h, i) => { const x = 14 + (i % 3) * 100, y = 80 + Math.floor(i / 3) * 54, open = i < S.open;
     if (PP.button(open ? '' : 'LOCKED', x, y, 92, 48, { disabled: !open, fill: '#f4f0ff' })) start(i);
-    if (open) { PP.text(h.n, x + 46, y + 6, { a: 'c', c: '#6a3ab8' }); PP.text(PATNAME[h.pat], x + 46, y + 16, { a: 'c', c: K }); PP.text(h.cards + (h.cards > 1 ? ' CARDS' : ' CARD'), x + 46, y + 26, { a: 'c', c: '#8a7aa8' }); for (let k = 0; k < 3; k++) PP.rect(x + 34 + k * 9, y + 36, 7, 7, k < (S.stars[i] || 0) ? '#ffd23f' : '#00000022'); } }); }
+    if (open) { PP.text(h.n, x + 46, y + 6, { a: 'c', c: '#6a3ab8' }); PP.text(PATNAME[h.pat], x + 46, y + 16, { a: 'c', c: K }); PP.text(h.cards + (h.cards > 1 ? ' CARDS' : ' CARD'), x + 46, y + 26, { a: 'c', c: '#8a7aa8' }); for (let k = 0; k < 3; k++) ART.star(x + 32 + k * 14, y + 39, k < (S.stars[i] || 0), .5); } }); }
 PP.loop(update, render);

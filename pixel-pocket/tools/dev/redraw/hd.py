@@ -11,3 +11,11 @@ def fix(i,L):
 def _done(s):
     s.s=auto(s.s); open(s.p,'w').write(s.s); use(s.i)
 F.done=_done
+import re
+def setup(i,bg,still=True,const=''):
+    """start a redraw: swap PP.screen + 'const g = PP.x, K = ..' for the art kit header; other consts on that line are kept"""
+    f=F(i); s=f.s; m=re.search(r"PP\.screen\(W, H, '#[0-9a-f]+'\);",s); assert m,i
+    wide=''; s=s[:m.start()]+'@@'+s[m.end():]
+    m=re.search(r"const g = PP\.x(, K = '#[0-9a-f]+')?(, )?([^\n]*?);",s); assert m,i
+    rest=m[3]; s=s[:m.start()]+(('const '+rest+';') if rest else '')+s[m.end():]
+    f.s=s.replace('@@',HEAD%bg+(STILL if still else '')+const); return f
