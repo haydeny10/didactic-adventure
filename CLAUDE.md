@@ -151,6 +151,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Bubble Pop Blast: rebuilt tall for phones, 48 levels, 4 worlds, 4 bosses, eggs, special bubbles, coins, bird book, daily board, endless Bubble Storm.
   - Gnome Guard, Mini Golf Quest, Hoop Shot: new art only (same rules and physics), using `originals/art.js`.
 - **Balloon Kaboom** is the owner's premier game: it keeps the big spot at the top of the home page (`STAR` in `site/index.html`).
+- **Front page rows show only our own games** (owner's request, 24 Dec 2026). They are set in `ROWS` in `site/index.html`: title, where "View all" goes, hand-picked first games, and a rule that fills the rest. No game shows in two rows. Third-party games stay in the menu, search and category pages.
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
   - a daily challenge with streaks;

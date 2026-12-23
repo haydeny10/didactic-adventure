@@ -3446,12 +3446,37 @@ dialog label.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px}dial
     hero = [STAR, ...SHOW.map((g, i) => SHOW[(i + day0 * 5) % SHOW.length]).filter(g => g !== STAR)];
   const feat = hero[0];
   $('hero').innerHTML = tile(feat, {sub:feat.tags[0] + ' · by Pixel Pocket', big:true, eager:true}) + hero.slice(1, 5).map(g => tile(g, {eager:true})).join('');
-  const ROWS = [['new','New games'],['originals','Made by Pixel Pocket'],['pixel','Pixel-art games'],['quick','Quick games, under 5 minutes'],['brain','Brain teasers'],['friends','Play with a friend'],['Puzzle','Puzzle games'],['Logic','Logic puzzles'],['Arcade','Arcade games'],['Board','Board games'],['Shooter','Shooter games'],['Sports','Sports games'],['Racing','Racing games'],['Cards','Card games'],['all','All games']];
-  $('rows').innerHTML = ROWS.map(([id, title]) => {
-    const c = CATS.find(x => x.id === id);
-    const list = id === 'new' ? sorted(GAMES.filter(c.test), 'new') : sorted(GAMES.filter(c.test), 'best', c);
-    if (id === 'originals') { const up = hero.slice(5), k = g => up.includes(g) ? up.indexOf(g) : 99; list.sort((x, y) => k(x) - k(y)); }   /* our best games not already in the hero */
-    return strip(title, list, id);
+  /* The rows show only our own games. Each row: [title, "View all" goes to this category (or '#tag'), games to put first, which other games may fill it].
+     A game is only shown in one row, so every row looks different. The other games are still in the menu, the search and the category pages. */
+  const ROWS = [
+    ['✨ New games', 'new', '', g => g.isNew],
+    ['🏅 Best of Pixel Pocket', 'originals', 'tank-treads little-knight whisker-survivors bubble-pop-blast deep-dig dirt-kings blob-blaster robot-rumble planet-putt room-rummage hidden-harbour ant-colony pinball-pocket monster-tamer neon-highway gnome-guard kart-kittens', null],
+    ['🏗️ Tycoon games', '#Management', 'dino-ranger coaster-cove ice-pop-island splash-lagoon suitcase-express cosmic-canteen magic-market popcorn-palace gem-hollow paw-spa toy-town-works kick-off-park whistle-stop suds-and-shine snowdrop-lodge pine-lake-camp grand-seaside-hotel library-lane harbour-haul', null],
+    ['👥 Play with a friend', '#2 Player', 'sumo-slam volley-birds hoop-shot stickman-archer bowling-bash darts-pro drag-strip duel-drift paint-wars star-hop cube-four backgammon halma fox-and-geese ludo-party snakes-and-ladders', null],
+    ['🧩 Puzzle games', 'Puzzle', 'echo-escape jelly-jam train-tracks locked-lighthouse marble-works ghost-mansion laser-lab crate-escape', g => g.tags[0] === 'Puzzle'],
+    ['🗺️ Adventure games', 'Adventure', 'dragon-hatchery deep-sea-explorer photo-safari dino-dig treasure-map dungeon-delvers', g => g.tags[0] === 'Adventure' || g.tags[1] === 'Adventure'],
+    ['🏎️ Racing games', 'Racing', 'nebula-rally trail-rider steam-summit raptor-relay bobsleigh-blitz rapids-rush soapbox-racer sled-dogs', g => g.tags[0] === 'Racing'],
+    ['⚽ Sports games', 'Sports', 'pocket-five crossbar-kings mini-golf-quest beach-cricket table-kick ski-jump tennis-rally fox-fencers', g => g.tags[0] === 'Sports'],
+    ['🕹️ Arcade games', 'Arcade', 'cave-flyer ninja-rope mine-cart-madness twister-town pizza-rush penguin-slide big-top-juggle fire-rescue', g => g.tags[0] === 'Arcade'],
+    ['🎓 Learning games', 'Learning', 'times-table-quest spelling-bee-garden fraction-pizzeria tick-tock-town sound-safari planet-parade body-builders globe-hopper', g => g.tags[0] === 'Learning' && !g.tl.includes('Trivia')],
+    ['❓ Trivia and quizzes', '#Trivia', 'quiz-tower spin-quiz-carnival true-or-moo dino-clues quiz-kicks myth-maze outback-quiz riddle-dragon', g => g.tl.includes('Trivia')],
+    ['🦄 Platform games', 'Platformer', 'pixel-parkour egg-dash rising-tide jet-pup pocket-giant brolly-hop frost-fox', g => g.tags[0] === 'Platformer'],
+    ['🚀 Shooter games', 'Shooter', 'sky-pirates slime-siege sub-hunter moon-shield sky-squadron cannon-cove train-guard', g => g.tags.includes('Shooter')],
+    ['🎯 Skill games', 'Skill', 'claw-corner wrecking-day crane-king drop-zone flapjack-flip tightrope-trot reel-rivals', g => g.tags[0] === 'Skill'],
+    ['♟️ Strategy games', 'Strategy', 'tower-keep sky-control tiny-town factory-line dungeon-dice fleet-strike star-trader orbit-colony', g => g.tags[0] === 'Strategy'],
+    ['🃏 Card games', 'Cards', 'spades spell-duel dungeon-deck gin-rummy cribbage hearts euchre cheeky-cheat', g => g.tags[0] === 'Cards'],
+    ['🎲 Board games', 'Board', 'royal-game-of-ur carrom viking-tafl dominoes yacht-dice senet konane surakarta', g => g.tags[0] === 'Board'],
+    ['🧠 Logic and brain teasers', 'Logic', 'detective-case shadow-shapes peg-solitaire gear-works frozen-path mahjong-garden', g => g.tags.includes('Logic')],
+    ['🌿 Relaxing games', '#Relaxing', 'block-builder tiny-farm-valley aquarium-life fishing-frenzy pottery-pals snip-shop kite-flyer', g => g.tags.includes('Relaxing')]
+  ];
+  const shown = new Set(hero.slice(0, 5)), leads = new Set(ROWS.slice(1).flatMap(r => r[2].split(' ')));
+  $('rows').innerHTML = ROWS.map(([title, to, first, more]) => {
+    const list = [];
+    const add = g => { if (g && g.own && !shown.has(g) && list.length < 18) { shown.add(g); list.push(g); } };
+    first.split(' ').forEach(id => add(byId(id)));
+    if (more) sorted(GAMES.filter(g => g.own && more(g)), to === 'new' ? 'new' : 'best').forEach(g => { if (to === 'new' || !leads.has(g.id)) add(g); });
+    const all = to[0] === '#' ? `data-tag="${esc(to.slice(1))}"` : `data-cat="${to}"`;
+    return `<section class="row"><h2>${title}<button type="button" ${all}>View all</button></h2><div class="strip">${list.map(g => tile(g)).join('')}</div></section>`;
   }).join('');
 
   /* Today's games: a fresh set each day, the same for everyone, picked from the staff picks */
