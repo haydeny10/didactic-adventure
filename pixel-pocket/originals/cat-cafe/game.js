@@ -1,4 +1,7 @@
 /* Cat Café - an original Pixel Pocket idle game */
+const { R: Q, el, oe, tri, line: ln, art } = EDU, K = '#1a1a2a';
+/* a still 240x164 scene picture painted at full detail */
+const still = (key, f) => PP.x.drawImage(art(key, 720, 492, f), 0, 0, 240, 164);
 const pal = { k: '#2b1d14', w: '#fff', o: '#f29b38', O: '#c46a1c', g: '#8a8a8a', G: '#5b5b5b', b: '#3b3030', B: '#1e1818', c: '#f4e4c1', p: '#ff9eb5', y: '#ffd23f', r: '#d9534f', t: '#8b5a2b', T: '#5e3a17', l: '#a7d97a', e: '#4caf50', s: '#9fd3ff', m: '#e8e0d0', n: '#c9b48a', v: '#7e57c2', q: '#cfd8dc' };
 const S8 = (rows) => PP.sprite(rows, pal, 2);
 const CAT_ROWS = (body, dark, eye) => [
@@ -82,7 +85,7 @@ function syncCats(S) { CATS.forEach((c, i) => { if (S.x.cats[i] && !catsActive.f
 const catTab = {
   n: 'CATS', badge: S => CATS.some((c, i) => !S.x.cats[i] && S.c >= c.cost && (i === 0 || S.x.cats[i - 1])),
   f: () => {
-    const S = IDLE.S(); PP.rect(0, IDLE.PANEL_Y, 240, 14, '#3a2a1a'); PP.text('CATS: ' + catsOwned(S) + '/8  (+25% EACH)', 6, IDLE.PANEL_Y + 4, { c: '#ffd23f' });
+    const S = IDLE.S(); PP.rect(0, IDLE.PANEL_Y, 240, 14, '#24285c'); PP.text('CATS: ' + catsOwned(S) + '/8  (+25% EACH)', 6, IDLE.PANEL_Y + 4, { c: '#ffd23f' });
     const rows = CATS.map((c, i) => {
       if (S.x.cats[i]) return { icon: c.icon, title: c.n, sub: 'Lives here. +25% income', sub2: 'Tap them in the café to pet', hi: false };
       if (i > 0 && !S.x.cats[i - 1]) return { title: '???', sub: 'Adopt ' + CATS[i - 1].n + ' first' };
@@ -91,58 +94,49 @@ const catTab = {
     IDLE.list('cats', rows, 15);
   }
 };
+const cl9 = (x, y, k) => ART.stand('cloud', x, y, k);
+const ctA = (q, d, e, p) => art('ct' + q + p, 78, 72, c => { const l = ART.mix(q, '#ffffff', .4), F = d; if (p === 'z') { el(c, 40, 52, 34, 18, K); el(c, 40, 52, 31, 15, q); el(c, 44, 44, 20, 5, l); for (const s of [-1, 1]) { tri(c, [[20 + s * 6, 40], [20 + s * 15, 24], [20 + s * 17, 44]], K); tri(c, [[20 + s * 9, 39], [20 + s * 13, 30], [20 + s * 14, 41]], '#ff9ab0'); } el(c, 20, 50, 19, 15, K); el(c, 20, 50, 16, 12, q); ln(c, 9, 51, 16, 52, K, 2); ln(c, 24, 52, 31, 51, K, 2); el(c, 20, 56, 2, 2, '#ff8aa0'); el(c, 62, 62, 14, 6, K); el(c, 62, 62, 11, 3, F); return; }
+  const w = p === 1 ? 4 : 0; c.lineCap = 'round'; for (const [cl, wd] of [[K, 11], [F, 5]]) { c.strokeStyle = cl; c.lineWidth = wd; c.beginPath(); c.moveTo(12, 46); c.quadraticCurveTo(-1 + w, 34, 9 + w, 18); c.stroke(); } for (const [x, u] of [[17, w], [27, -w], [47, w], [57, -w]]) { Q(c, x - 5, 50, 10, 20 - Math.abs(u) / 2, K); Q(c, x - 2, 50, 5, 17 - Math.abs(u) / 2, F); } el(c, 36, 47, 28, 16, K); el(c, 36, 47, 25, 13, q); el(c, 32, 40, 18, 4, l); for (const x of [24, 34, 44]) Q(c, x, 35, 4, 9, F); for (const s of [-1, 1]) { tri(c, [[54 + s * 6, 14], [54 + s * 18, -1], [54 + s * 19, 22]], K); tri(c, [[54 + s * 9, 13], [54 + s * 16, 5], [54 + s * 16, 19]], '#ff9ab0'); } el(c, 54, 26, 22, 18, K); el(c, 54, 26, 19, 15, q); el(c, 48, 16, 8, 3, l); for (const s of [-1, 1]) { el(c, 55 + s * 9, 25, 5, 6, K); el(c, 55 + s * 9, 25, 4, 5, e); el(c, 55 + s * 9, 25, 2, 4, K); el(c, 54 + s * 9, 23, 1, 1, '#fff'); } el(c, 55, 32, 3, 2, '#ff7a9a'); ln(c, 51, 36, 55, 34, K, 2); ln(c, 55, 34, 59, 36, K, 2); });
+const BAR = { c: '#e8485a', s: '#f8d0a8', h: '#7a4a2c', p: '#5a3a2a', t: 'cap', hc: '#7a3a2a' };
+const hx9 = z => z.length === 4 ? '#' + z[1] + z[1] + z[2] + z[2] + z[3] + z[3] : z;
+CATS.forEach(c => { c.icon = ctA(hx9(pal[c.b]), hx9(pal[c.d]), hx9(pal[c.e]) === hx9(pal.k) ? '#8ae06a' : hx9(pal[c.e]), 0); c.icon.u = .3; });
 function drawCafe(g, W, H, S) {
   dayT += 1 / 60;
   const day = (Math.sin(dayT / 40) + 1) / 2;
-  /* wall */
-  PP.rect(0, 0, W, 104, '#f6c9a8'); for (let x = 0; x < W; x += 12) PP.rect(x, 0, 6, 104, '#f2bd99');
-  PP.rect(0, 96, W, 8, '#b5734a'); PP.rect(0, 96, W, 2, '#d08c5e');
-  /* windows */
+  still('ccw', c => { ART.sky(c, 0, 0, 720, 312, '#ffdcb8', '#ffc098', 8); for (let x = 0; x < 720; x += 48) Q(c, x, 0, 24, 290, 'rgba(255,130,110,.22)'); Q(c, 0, 236, 720, 76, '#d8824e'); Q(c, 0, 234, 720, 8, K); Q(c, 0, 237, 720, 5, '#ffc88e'); for (let x = 10; x < 720; x += 60) { Q(c, x, 252, 46, 44, '#a8562e'); Q(c, x + 3, 255, 40, 38, '#c06c3c'); } Q(c, 0, 304, 720, 10, K); Q(c, 0, 306, 720, 6, '#8a4426');
+    Q(c, 0, 314, 720, 178, '#e8a868'); for (let y = 314, r = 0; y < 492; y += 30, r++) { Q(c, 0, y, 720, 3, '#b8743c'); Q(c, 0, y + 3, 720, 3, '#ffc88a'); for (let x = (r % 2) * 90; x < 720; x += 180) Q(c, x, y, 3, 30, '#b8743c'); } el(c, 380, 420, 250, 56, '#c84a5a'); el(c, 380, 420, 238, 48, '#ff8a80'); el(c, 380, 420, 214, 40, '#ffd8b8'); el(c, 380, 420, 200, 34, '#ff9a90');
+    Q(c, 206, 118, 308, 14, K); Q(c, 209, 120, 302, 8, '#c87a40'); Q(c, 209, 120, 302, 3, '#ffc88a'); });
   [[18, 16], [186, 16]].forEach(([x, y], i) => {
     if (i === 1 && !IDLE.owned('window')) return;
-    PP.rect(x - 2, y - 2, 40, 44, '#6b4226'); const sky = day > .5 ? '#9fd3ff' : '#3a4a8a'; PP.rect(x, y, 36, 40, sky);
-    if (day > .5) { PP.rect(x + 6, y + 8, 10, 4, '#fff'); PP.rect(x + 4, y + 10, 14, 3, '#fff'); } else { PP.rect(x + 24, y + 6, 4, 4, '#fff3b0'); PP.rect(x + 6, y + 20, 1, 1, '#fff'); PP.rect(x + 14, y + 12, 1, 1, '#fff'); }
-    PP.rect(x + 17, y, 2, 40, '#6b4226'); PP.rect(x, y + 19, 36, 2, '#6b4226');
+    PP.rect(x - 4, y - 4, 44, 48, K); PP.rect(x - 3, y - 3, 42, 46, '#c87a40'); PP.rect(x, y, 36, 40, ART.mix('#3a3a9a', '#8ad8ff', day)); if (day > .5) { PP.rect(x, y + 28, 36, 12, '#8ae06a'); cl9(x + 12, y + 18, .55); cl9(x + 27, y + 12, .35); } else { ART.puff(x + 27, y + 9, 4, '#fff3b0'); ART.puff(x + 25, y + 8, 3.4, '#3a3a9a'); for (let k = 0; k < 7; k++) ART.twinkle(x + 3 + (k * 13) % 31, y + 4 + (k * 11) % 30, .3, PP.time + k); PP.rect(x, y + 30, 36, 10, '#2a3a7a'); }
+    PP.rect(x + 17, y, 2, 40, '#c87a40'); PP.rect(x, y + 19, 36, 2, '#c87a40'); PP.rect(x + 2, y, 3, 40, 'rgba(255,255,255,.25)'); for (const X of [x - 3, x + 29]) { PP.rect(X, y - 3, 10, 24, K); PP.rect(X + 1, y - 3, 8, 23, '#ff6a7a'); PP.rect(X + 3, y - 3, 2, 23, '#ffa0a8'); } PP.rect(x - 5, y + 42, 46, 4, K); PP.rect(x - 4, y + 42.6, 44, 2, '#ffc88a');
   });
-  /* sign */
-  PP.box(80, 8, 80, 20, '#5e3a17', '#2b1d14', '#8b5a2b'); PP.text('CAT CAFE', 120, 15, { a: 'c', c: '#ffd23f' });
-  /* shelves */
-  PP.rect(70, 40, 100, 3, '#8b5a2b');
-  if (IDLE.owned('books')) for (let i = 0; i < 12; i++) PP.rect(74 + i * 8, 30, 6, 10, COLORS[i % 7]);
-  else { g.drawImage(ICON.cup, 86, 26); g.drawImage(ICON.cup, 136, 26); }
-  PP.rect(150, 34, 8, 6, '#c46a1c'); PP.rect(151, 26, 6, 8, '#4caf50'); PP.rect(149, 24, 3, 4, '#4caf50'); PP.rect(156, 23, 3, 5, '#4caf50');
-  /* cat tree */
-  if (IDLE.owned('tree')) { PP.rect(214, 44, 6, 60, '#e8e0d0'); PP.rect(204, 44, 26, 5, '#8b5a2b'); PP.rect(206, 70, 22, 5, '#8b5a2b'); }
-  /* patio door */
-  if (IDLE.owned('patio')) { PP.rect(130, 50, 24, 46, '#6b4226'); PP.rect(132, 52, 20, 44, '#a7d97a'); PP.rect(140, 70, 4, 10, '#4caf50'); }
-  /* counter */
-  PP.rect(0, 70, 60, 34, '#8b5a2b'); PP.rect(0, 68, 62, 4, '#5e3a17'); PP.rect(4, 78, 52, 2, '#6b4226');
-  if (IDLE.owned('espresso')) { PP.rect(8, 52, 16, 16, '#9e9e9e'); PP.rect(10, 54, 12, 5, '#d9534f'); PP.rect(14, 62, 3, 4, '#2b1d14'); if (Math.floor(PP.time * 2) % 3 === 0) PP.rect(15, 44 + (PP.time * 10 % 6), 1, 3, '#fff'); }
-  if (IDLE.owned('pastry')) { PP.rect(30, 56, 26, 12, '#cfe9f5'); PP.rect(33, 62, 6, 4, '#f29b38'); PP.rect(41, 62, 6, 4, '#ff9eb5'); PP.rect(49, 62, 5, 4, '#c46a1c'); }
-  /* barista behind counter */
-  if (IDLE.owned('barista')) { const bob = Math.sin(PP.time * 3) > .7 ? 1 : 0; PP.rect(36, 50 + bob, 8, 8, '#f4c7a1'); PP.rect(35, 48 + bob, 10, 3, '#5e3a17'); PP.rect(34, 58 + bob, 12, 10, '#d9534f'); PP.rect(38, 53 + bob, 1, 1, '#2b1d14'); PP.rect(41, 53 + bob, 1, 1, '#2b1d14'); }
-  /* floor */
-  PP.rect(0, 104, W, H - 104, '#c98d5a'); for (let y = 104; y < H; y += 10) PP.rect(0, y, W, 1, '#b07745'); for (let y = 104, r = 0; y < H; y += 10, r++) for (let x = (r % 2) * 30; x < W; x += 60) PP.rect(x, y, 1, 10, '#b07745');
-  /* seats & tables */
-  const n = seatCount(S);
-  for (let i = 0; i < n; i++) { const [x, y] = SEATS[i]; PP.rect(x - 7, y - 4, 14, 3, '#6b4226'); PP.rect(x - 1, y - 1, 2, 8, '#5e3a17'); if (i === 2 && IDLE.owned('sofa')) { PP.rect(x + 8, y - 6, 22, 12, '#ff9eb5'); PP.rect(x + 8, y - 10, 22, 5, '#e57f9b'); } }
-  /* customers */
-  for (const c of custs) {
-    const bob = c.st === 'walk' ? (Math.floor(PP.time * 8) % 2) : 0;
-    PP.rect(c.x - 3, c.y - 16 - bob, 6, 6, c.skin); PP.rect(c.x - 3, c.y - 17 - bob, 6, 2, c.hair); PP.rect(c.x - 4, c.y - 10 - bob, 8, 8, c.col);
-    if (c.st !== 'sit') { PP.rect(c.x - 3, c.y - 2, 2, 2, '#2b1d14'); PP.rect(c.x + 1, c.y - 2, 2, 2, '#2b1d14'); }
-    if (c.st === 'want') { const b = Math.sin(PP.time * 6) * 1.5; PP.box(c.x - 5, c.y - 30 + b, 10, 10, '#fff', '#2b1d14'); PP.text('!', c.x - 2, c.y - 28 + b, { c: '#d9534f' }); }
-    if (c.st === 'sit' && c.served) PP.rect(c.x + 5, c.y - 9, 3, 3, '#fff');
-  }
-  /* cats */
-  for (const a of catsActive) {
-    const c = CATS[a.i];
-    if (a.st === 'sleep') { g.drawImage(c.sleep, Math.round(a.x - 6), Math.round(a.y - 8)); if (Math.floor(PP.time) % 2) PP.text('Z', a.x + 4, a.y - 16, { c: '#fff' }); }
-    else g.drawImage(a.face > 0 ? c.spr : c.sprF, Math.round(a.x - 6), Math.round(a.y - 10 + (a.st === 'walk' ? Math.floor(PP.time * 10) % 2 : 0)));
-    if (a.heart > 0) { PP.text('♥', a.x, a.y - 18 - (1 - a.heart) * 10, { a: 'c', c: '#ff4d7a' }); }
-  }
-  if (yarn) { g.drawImage(ICON.yarn, Math.round(yarn.x - 4), Math.round(yarn.y - 8 - Math.abs(Math.sin(PP.time * 8)) * 3)); if (Math.floor(PP.time * 4) % 2) PP.rect(yarn.x - 1, yarn.y - 14, 2, 2, '#ffd23f'); }
-  if (purr > 0) { PP.box(4, 4, 64, 12, '#ff9eb5', '#2b1d14'); PP.text('PURR X2 ' + Math.ceil(purr), 36, 7, { a: 'c', c: '#2b1d14' }); }
+  ART.panel(80, 7, 80, 20, '#a84a2e', '#ffd23f'); PP.text('CAT CAFE', 120, 13.4, { a: 'c', c: '#ffe95a', sh: K }); for (const x of [90, 150]) PP.rect(x, 0, 1.4, 7, K);
+  if (IDLE.owned('books')) for (let i = 0; i < 11; i++) { const h = 9 + (i * 5) % 4; PP.rect(74 + i * 7, 39 - h, 6.6, h, K); PP.rect(74.6 + i * 7, 39.6 - h, 5.2, h, COLORS[i % 7]); PP.rect(74.6 + i * 7, 41 - h, 5.2, 1, '#ffe8a0'); }
+  else { g.drawImage(ICON.cup, 86, 24); g.drawImage(ICON.cup, 134, 24); }
+  ART.stand('bush', 159, 33, .42); PP.rect(154, 31, 10, 8.4, K); PP.rect(155, 32, 8, 7, '#ff8a5a'); PP.rect(155, 32, 8, 2, '#ffc0a0');
+  if (IDLE.owned('tree')) { PP.rect(213, 46, 8, 60, K); PP.rect(214, 46, 6, 60, '#ffe8c8'); for (let y = 50; y < 104; y += 4) PP.rect(214, y, 6, 1, '#d8a878'); for (const [x, y, w] of [[202, 44, 30], [204, 70, 27], [200, 100, 34]]) { PP.rect(x, y, w, 7, K); PP.rect(x + 1, y + 1, w - 2, 5, '#8a6ad8'); PP.rect(x + 1, y + 1, w - 2, 1.6, '#c8b0ff'); } PP.rect(205, 51, 1, 8, K); ART.puff(205.5, 60, 2.6, K); ART.puff(205.5, 60, 1.8, '#ff6a9a'); }
+  if (IDLE.owned('patio')) { PP.rect(128, 48, 28, 50, K); PP.rect(129, 49, 26, 49, '#c87a40'); PP.rect(132, 52, 20, 46, '#a0e8ff'); PP.rect(132, 78, 20, 20, '#8ae06a'); ART.stand('tree', 144, 84, .5); PP.rect(141.4, 52, 1.4, 46, '#c87a40'); }
+  if (IDLE.owned('barista')) ART.kid(BAR, Math.sin(PP.time * 1.4) > .8 ? 2 : 0, 40, 77 - (Math.sin(PP.time * 3) > .7 ? .7 : 0), 1.05);
+  g.drawImage(art('ccc', 192, 114, c => { Q(c, 0, 0, 192, 18, K); Q(c, 0, 3, 188, 11, '#fff4dc'); Q(c, 0, 9, 188, 5, '#e0c8a8'); Q(c, 0, 18, 182, 92, K); Q(c, 0, 18, 179, 90, '#a8562e'); for (let x = 6; x < 170; x += 42) { Q(c, x, 28, 34, 70, '#8a4426'); Q(c, x + 3, 31, 28, 64, '#d8824e'); Q(c, x + 3, 31, 28, 4, '#ffc08a'); } }), 0, 67, 64, 38);
+  if (IDLE.owned('espresso')) { PP.rect(5, 48, 21, 20, K); PP.rect(6, 49, 19, 18, '#c8d0ea'); PP.rect(6, 49, 19, 2.4, '#ffffff'); PP.rect(8, 53, 15, 5, '#ff5a5a'); PP.rect(9, 54, 5, 1.4, '#ffb0a0'); PP.rect(12, 59, 7, 2, K); PP.rect(12.6, 62.6, 6, 4.4, K); PP.rect(13.2, 63, 4.8, 3.4, '#ffffff'); for (let k = 0; k < 3; k++) { const u = (PP.time * .5 + k / 3) % 1; ART.puff(15 + Math.sin(u * 7 + k) * 2, 47 - u * 14, 1.4 + u * 2.6, 'rgba(255,255,255,' + (.6 - u * .6) + ')'); } }
+  if (IDLE.owned('pastry')) { PP.rect(28, 60, 31, 8.4, K); PP.rect(29, 61, 29, 7, '#c8f0ff'); for (const [x, q] of [[33, '#ffb04a'], [40, '#ff8ab0'], [47, '#c8743c'], [54, '#ffe27a']]) { ART.puff(x, 66, 2.6, K); ART.puff(x, 66, 1.8, q); } PP.rect(29, 61, 29, 1, '#ffffff'); }
+  const n = seatCount(S), tab9 = i => { const [x, y] = SEATS[i]; if (i === 2 && IDLE.owned('sofa')) { PP.rect(x + 7, y - 12, 26, 20, K); PP.rect(x + 8, y - 11, 24, 10, '#ff7aa0'); PP.rect(x + 8, y - 11, 24, 2.4, '#ffb8cc'); PP.rect(x + 10, y - 2, 20, 7, '#ff9ab8'); for (const X of [x + 7, x + 28]) { PP.rect(X, y - 6, 5, 13, K); PP.rect(X + .8, y - 5.2, 3.4, 11, '#e85a88'); } } ART.shade(x, y + 7, 8, 1.6, .3); PP.rect(x - 1.6, y - 1, 3.4, 8, K); PP.rect(x - .7, y - 1, 1.6, 7.4, '#a8562e'); g.fillStyle = K; g.beginPath(); g.ellipse(x, y - 1.4, 9.4, 3.8, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(x, y - 2, 8.4, 2.8, 0, 0, 7); g.fill(); g.fillStyle = '#ffd0d8'; g.beginPath(); g.ellipse(x, y - 2, 5.4, 1.6, 0, 0, 7); g.fill(); };
+  const all9 = []; for (let i = 0; i < n; i++) all9.push([SEATS[i][1] + 5, () => tab9(i)]);
+  for (const c of custs) all9.push([c.y + (c.st === 'walk' || c.st === 'leave' ? 0 : -.5), () => {
+    const mv = c.st === 'walk' || c.st === 'leave', bob = mv ? Math.floor(PP.time * 8) % 2 : 0, L = c.L || (c.L = { c: c.col, s: c.skin, h: c.hair, t: ['short', 'curly', 'short'][Math.floor(c.col.charCodeAt(2)) % 3] }), dy = mv ? 1 : -3; if (mv) ART.shade(c.x, c.y + 1, 5, 1.4, .3); ART.kid(L, mv ? bob : c.st === 'want' ? 2 : 0, c.x, c.y + dy, .86);
+    if (c.st === 'want') { const b = Math.sin(PP.time * 6) * 1.5; ART.puff(c.x + 1, c.y - 31 + b, 7, K); ART.puff(c.x + 1, c.y - 31 + b, 6, '#ffffff'); tri(g, [[c.x - 2, c.y - 26 + b], [c.x + 3, c.y - 26 + b], [c.x, c.y - 21.6 + b]], '#ffffff'); PP.text('!', c.x - 1, c.y - 34.4 + b, { c: '#ff4a5a' }); }
+    if (c.st === 'sit' && c.served) { PP.rect(c.x + 4, c.y - 7, 5.4, 5, K); PP.rect(c.x + 4.7, c.y - 6.4, 4, 3.8, '#ffffff'); PP.rect(c.x + 4.7, c.y - 6.4, 4, 1.2, '#a8562e'); ART.puff(c.x + 6.6 + Math.sin(PP.time * 3), c.y - 11, 1.4, 'rgba(255,255,255,.5)'); }
+  }]);
+  for (const a of catsActive) all9.push([a.y + 1, () => {
+    const c = CATS[a.i], q = pal[c.b], h = z => z.length === 4 ? '#' + z[1] + z[1] + z[2] + z[2] + z[3] + z[3] : z, bq = h(q), bd = h(pal[c.d]), ey = h(pal[c.e]) === h(pal.k) ? '#8ae06a' : h(pal[c.e]); ART.shade(a.x, a.y + 1, 8, 1.6, .28);
+    if (a.st === 'sleep') { ART.put(ctA(bq, bd, ey, 'z'), a.x, a.y - 9 + Math.sin(PP.time * 2) * .2, .3, { flip: a.face < 0 }); const u = (PP.time * .5) % 1; g.globalAlpha = 1 - u; PP.text('Z', a.x + 5 + u * 4, a.y - 14 - u * 8, { c: '#fff', sh: K }); g.globalAlpha = 1; }
+    else ART.put(ctA(bq, bd, ey, a.st === 'walk' ? Math.floor(PP.time * 8) % 2 : 0), a.x, a.y - 9.4 - (a.st === 'walk' ? Math.abs(Math.sin(PP.time * 12)) : 0), .3, { flip: a.face < 0 });
+    if (a.heart > 0) { g.globalAlpha = Math.min(1, a.heart * 2); ART.heart(a.x, a.y - 24 - (1 - a.heart) * 10, 1, .8); g.globalAlpha = 1; }
+  }]);
+  all9.sort((a, b) => a[0] - b[0]).forEach(a => a[1]());
+  if (yarn) { const yy = yarn.y - 5 - Math.abs(Math.sin(PP.time * 8)) * 3; ART.shade(yarn.x, yarn.y + 1, 6, 1.4, .3); g.strokeStyle = '#ff6a9a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(yarn.x, yarn.y); g.quadraticCurveTo(yarn.x - 10, yarn.y + 3, yarn.x - 20, yarn.y - 1 + Math.sin(PP.time * 6) * 2); g.stroke(); ART.put(art('yn', 48, 48, c => { el(c, 24, 24, 21, 21, K); el(c, 24, 24, 18, 18, '#ff6a9a'); c.strokeStyle = '#ffc0d8'; c.lineWidth = 3; for (const o of [-9, -2, 5]) { c.beginPath(); c.arc(24 + o, 34, 15, 3.5, 5.6); c.stroke(); } }), yarn.x, yy, .3, { rot: PP.time * 5 }); ART.star(yarn.x + 8, yy - 9, 1, .4 + Math.sin(PP.time * 8) * .1); }
+  if (purr > 0) { ART.panel(4, 4, 66, 13, '#ff8ab0'); PP.text('PURR X2 ' + Math.ceil(purr), 37, 7.4, { a: 'c', c: K }); }
   if (S.taps < 3) { const b = Math.sin(PP.time * 5) * 2; PP.box(70, 128 + b, 100, 14, '#fff', '#2b1d14'); PP.text('TAP TO SERVE!', 120, 132 + b, { a: 'c', c: '#2b1d14' }); }
 }
 const MUS_G = PP.genSong('cat-cafe', true);
