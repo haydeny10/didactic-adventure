@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (501 games, about 300 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (550 games, about 350 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -68,7 +68,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - a title screen.
 
 ## Learning games
-- 20 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
+- 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
 - `EDU.sim(world, level)` plays a level with right answers and returns the stars. Check facts, spelling and that only one answer is right.
 - They have their own store tag, `Learning` (first tag), menu category and `/learning-games/` page.
@@ -93,6 +93,17 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `originals/things.js` holds 48 small object drawings and eight painted places, shared with Hidden Harbour's look (used by Spot the Swap). It was copied out of `hidden-harbour/game.js`, which still has its own copy.
 - Room Rummage (`room-rummage/game.js`) has a furniture builder (`builder`: beds, drawers, cupboards, shelves and so on) and 39 item drawings (`IT`). A new room is one line in `ROOM` plus a list of counts in `LV`; the game places everything by itself.
 - Bobsleigh Blitz medal times (`GOLD`) come from its test driver, so run it again if the physics change.
+
+- Options added later: `free: i => true` (that level is always unlocked) and `hush: true` (no background tune while playing, for listening games).
+
+### The 49 games of 23-24 Dec 2026
+- Two more kits came out of this batch, both on top of `stage.js`:
+  - `originals/duel.js` (`DU.start`): two-player board games against 12 animal rivals with look-ahead, undo and hints (`DU.bot` tests). Used by Konane and Surakarta.
+  - `originals/plat.js` (`PL.start`): platform levels made of pieces of land, with 3 hearts and gems. `PL.solve(level)` proves a level can be finished (`PL.bot` tests). Used by Pocket Giant, Brolly Hop and Frost Fox.
+- Used so far (added): sleigh present dropping, crate escape, safe cracking, junction traffic, mandala drawing, lassoing, fair slicing, jigsaws, snowboarding powder, high diving, Konane, Surakarta, goose race dice game, fish tank filling, magnets, cinema seating, poker squares, aces up, cheat (cards), snowman word guessing, bell chimes, giant hero platformer, umbrella platformer, fox platformer, submarine hunting, ghost spotting, train guard, sand worm, plate spinning, trolley dash, monster truck, marble racing, high bar gymnastics, ice hockey goalie, sword adventure quests, choose-your-own story, mountain expedition, bee swarm conquest, toy auto battle, auctions, spaceship docking, planet growing, star herding, music box mending, ring marbles, conkers, map directions, symmetry painting, rhyming race.
+- Levels proved by solvers, so don't hand-edit them without solving again: Fair Slice (`SOL`), Cinema Seats (`SEED`), Toybox Tactics, Summit Trek and all `plat.js` pieces.
+- Star targets in Little Planet (`PARS`) come from its test gardener.
+- All tunes in Music Box Mender and all poems in Rhyme Rowers were written for the site. Keep it that way.
 
 ## Shop (idle) games
 - 14 shop games use `originals/idle.js` (`"uses": ["learn.js","art.js","idle.js"]`). It smooths the 8x8 letter icons by itself, draws the menus, and shrinks text that would run under a button. Each game only draws its own `scene()` (240x164).
