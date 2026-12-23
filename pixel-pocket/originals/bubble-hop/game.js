@@ -1,7 +1,9 @@
 /* Bubble Hop - an original Pixel Pocket game */
 const W = 320, H = 180, T = 16, OY = 2, COLS = 20, ROWS = 11, GRAV = 540, JUMP = 218, SPEED = 72;
-PP.screen(W, H, '#8ad8f0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#8ad8f0'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('bubble-hop', { shells: [], done: [] });
 const save = () => PP.save('bubble-hop', S);
 // # rock  = plank (stand on top)  ^ spikes  ~ water  v air vent  S start  D door  * shell  c crab
@@ -211,65 +213,49 @@ function update(dt) { PP.playSong(MUS_G);
 }
 function win() { ended = 1; endT = 0; S.shells[li] = Math.max(S.shells[li] || 0, got); S.done[li] = 1; save(); PP.sfx('win'); PP.burst(door.x, door.y, 20, ['#ffe066', '#fff', '#8ad8ff'], 70, .8); }
 // ---------- drawing ----------
-function scene() {
-  const bands = ['#8ad8f0', '#9adff2', '#aae6f4', '#bdeef6']; for (let i = 0; i < 4; i++) PP.rect(0, i * 45, W, 45, bands[i]);
-  PP.rect(250, 20, 18, 18, '#fff2a0'); PP.rect(248, 22, 22, 14, '#fff2a0');
-  for (let i = 0; i < 5; i++) { const x = ((i * 77 + clock * 4) % (W + 40)) - 20, y = 18 + (i * 23) % 50; PP.rect(x, y, 26, 6, '#fff'); PP.rect(x + 5, y - 3, 12, 4, '#fff'); }
-  PP.rect(0, 120, W, 60, '#6ac8e8'); for (let i = 0; i < 18; i++) PP.rect((i * 23 + clock * 6) % W, 124 + (i * 7) % 40, 6, 1, 'rgba(255,255,255,.4)');
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    const c = tiles[y][x], px = x * T, py = OY + y * T;
-    if (c === '#') { const top = y === 0 || tiles[y - 1][x] !== '#'; PP.rect(px, py, T, T, '#c8a068'); PP.rect(px + ((x * 7 + y * 3) % 10), py + 6, 3, 2, '#b08850'); PP.rect(px + ((x * 3 + y * 5) % 12), py + 12, 2, 2, '#d8b880');
-      if (top) { PP.rect(px, py, T, 4, '#5ac85a'); PP.rect(px, py + 4, T, 1, '#3a9a3a'); PP.rect(px + 3, py - 1, 2, 1, '#5ac85a'); PP.rect(px + 11, py - 1, 1, 1, '#5ac85a'); } }
-    else if (c === '=') { PP.rect(px, py, T, 4, '#a8704a'); PP.rect(px, py, T, 1, '#c88a5a'); PP.rect(px + 2, py + 4, 2, 3, '#7a5032'); PP.rect(px + 12, py + 4, 2, 3, '#7a5032'); }
-    else if (c === '^') { const up = y + 1 < ROWS && tiles[y + 1][x] === '#' || y === ROWS - 1; for (let k = 0; k < 4; k++) { if (up || y > 0 && tiles[y - 1][x] !== '#') { PP.rect(px + k * 4 + 1, py + 10, 2, 6, '#e0e0e8'); PP.rect(px + k * 4 + 1.5, py + 7, 1, 3, '#fff'); } else { PP.rect(px + k * 4 + 1, py, 2, 6, '#e0e0e8'); PP.rect(px + k * 4 + 1.5, py + 6, 1, 3, '#fff'); } } }
-    else if (c === '~') { PP.rect(px, py + 3, T, T - 3, '#2a8ad0'); PP.rect(px, py + 3 + Math.sin(clock * 3 + x) * 1, T, 2, '#8ad8ff'); }
-    else if (c === 'v') { PP.rect(px + 1, py + 12, 14, 4, '#7a7a82'); for (let k = 0; k < 3; k++) PP.rect(px + 3 + k * 4, py + 12, 2, 4, '#4a4a52'); for (let k = 0; k < 4; k++) { const yy = py + 10 - ((clock * 40 + k * 12) % 44); PP.rect(px + 4 + (k % 3) * 4, yy, 1, 4, 'rgba(255,255,255,.55)'); } }
-  }
-}
-function diver(x, y, face, walk, dead) {
-  x = Math.round(x); y = Math.round(y); const f = face, leg = Math.floor(walk) % 2;
-  if (dead) g.globalAlpha = .5;
-  PP.rect(x - 4, y - 7, 9, 8, '#ffb03a'); PP.rect(x - 4, y - 7, 9, 2, '#ffc85a');
-  PP.rect(x - 3 + (f > 0 ? 1 : 0), y - 5, 6, 3, '#bfe8ff'); PP.rect(x - 2 + (f > 0 ? 2 : 0), y - 5, 2, 2, '#1a1a2a');
-  PP.rect(x - 4, y + 1, 9, 2, '#3a6ac8'); PP.rect(x - 3 + (leg ? 1 : 0), y + 3, 3, 3, '#3a6ac8'); PP.rect(x + 1 - (leg ? 1 : 0), y + 3, 3, 3, '#3a6ac8');
-  PP.rect(x + f * 5, y - 2, 4 * f, 1, '#c8a070'); PP.rect(x + f * 9 - (f < 0 ? 2 : 0), y - 4, 3, 4, '#ff8ac8');
-  PP.rect(x - f * 6 - (f > 0 ? 1 : 0), y - 6, 2, 6, '#5ac8a0');
-  g.globalAlpha = 1;
-}
-function bubbleDraw(b) {
-  const r = b.r * (1 + Math.sin(b.wob * 8) * .04 * (b.stood > .8 ? 3 : 1));
-  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1; g.beginPath(); g.arc(Math.round(b.x), Math.round(b.y), r, 0, 6.29); g.stroke();
-  g.fillStyle = b.stood > 1 ? 'rgba(255,180,200,.28)' : 'rgba(200,240,255,.3)'; g.fill();
-  PP.rect(b.x - r * .5, b.y - r * .6, 2, 2, '#fff');
-}
-function crabDraw(c) { const x = Math.round(c.x), y = Math.round(c.y), s = Math.floor(clock * 6) % 2;
-  PP.rect(x - 6, y - 4, 12, 7, '#e8503a'); PP.rect(x - 5, y - 5, 10, 2, '#ff7a5a'); PP.rect(x - 3, y - 8, 2, 3, '#e8503a'); PP.rect(x + 1, y - 8, 2, 3, '#e8503a'); PP.rect(x - 3, y - 9, 2, 2, '#fff'); PP.rect(x + 1, y - 9, 2, 2, '#fff');
-  PP.rect(x - 9, y - 6 + s, 3, 4, '#ff7a5a'); PP.rect(x + 6, y - 6 + s, 3, 4, '#ff7a5a'); for (let k = 0; k < 3; k++) { PP.rect(x - 6 + k * 2, y + 3, 1, 2 + s, '#c83a2a'); PP.rect(x + 2 + k * 2, y + 3, 1, 3 - s, '#c83a2a'); } }
-function shellDraw(s) { const y = s.y + Math.sin(clock * 3 + s.x) * 1.5; PP.rect(s.x - 5, y - 2, 10, 6, '#ffb8d8'); PP.rect(s.x - 4, y - 4, 8, 2, '#ffb8d8'); PP.rect(s.x - 2, y - 5, 4, 1, '#ffb8d8'); for (let k = -3; k <= 3; k += 2) PP.rect(s.x + k, y - 3, 1, 6, '#e07aa8'); PP.rect(s.x - 2, y + 4, 4, 2, '#e07aa8'); }
-function doorDraw() { const x = door.x, y = door.y; PP.rect(x - 7, y - 10, 14, 18, '#7a4a2a'); PP.rect(x - 6, y - 9, 12, 17, '#a86a3a'); PP.rect(x - 6, y - 9, 12, 3, '#ffd23f'); PP.rect(x + 3, y, 2, 2, '#ffd23f'); PP.rect(x - 3, y - 5, 6, 4, '#8ad8ff'); }
+const bhR = art('bhr', 96, 96, c => { const r = ART.rnd(6); Q(c, 0, 0, 96, 96, '#d8a86a'); for (let k = 0; k < 22; k++) { const x = r() * 90, y = r() * 90; el(c, x, y, 3 + r() * 7, 2 + r() * 3, k % 3 ? 'rgba(130,70,50,.28)' : 'rgba(255,240,200,.4)'); } [[20, 30], [70, 66]].forEach(([x, y]) => { el(c, x, y, 5, 4, '#fff0dc'); el(c, x, y, 2, 2, '#e0a0a0'); }); });
+const bhP = art('bhp', 48, 27, c => { Q(c, 0, 0, 48, 16, K); Q(c, 0, 2, 48, 11, '#c8804a'); Q(c, 0, 2, 48, 4, '#f0b07a'); Q(c, 15, 2, 2, 11, '#8a4e2c'); Q(c, 33, 2, 2, 11, '#8a4e2c'); Q(c, 5, 15, 8, 12, K); Q(c, 7, 15, 4, 10, '#8a4e2c'); Q(c, 35, 15, 8, 12, K); Q(c, 37, 15, 4, 10, '#8a4e2c'); });
+const bhS = art('bhs', 48, 30, c => { for (let k = 0; k < 4; k++) { const x = k * 12; tri(c, [[x, 30], [x + 6, 3], [x + 12, 30]], K); tri(c, [[x + 2, 30], [x + 6, 9], [x + 10, 30]], '#f0f4ff'); tri(c, [[x + 6, 9], [x + 10, 30], [x + 6, 30]], '#98a8d0'); } });
+const bhV = art('bhv', 48, 18, c => { Q(c, 1, 0, 46, 18, K); Q(c, 4, 3, 40, 12, '#8a94b8'); Q(c, 4, 3, 40, 3, '#d0d8f0'); for (let k = 0; k < 4; k++) Q(c, 8 + k * 9, 6, 5, 9, K); });
+function scene() { ART.pace(); ART.bg('bhsky', c => ART.sky(c, 0, 0, W, 130, '#3aa0f4', '#d0f6ff', 12)); ART.glow(264, 34, 50, '#fff4a8', .9); ART.puff(264, 34, 11, '#fffbd8'); for (let i = 0; i < 4; i++) ART.stand('cloud', (i * 103 + clock * 4) % 400 - 40, 46 + (i * 19) % 40, .8, { a: .95 }); ART.roll(ART.hills('bhh', '#8adcc0', { y: 90, amp: 12, trees: 'palm', n: 12, size: .8 }), 30, 62, 80); PP.rect(0, 118, W, 62, '#3ab0e8'); PP.rect(0, 118, W, 1.4, '#d8f8ff'); for (let i = 0; i < 26; i++) PP.rect((i * 23 + clock * 6) % (W + 16) - 12, 123 + (i * 7) % 52, 9, 1, i % 2 ? 'rgba(255,255,255,.45)' : 'rgba(20,90,180,.25)');
+  PP.rect(0, 0, W, 2, '#d8a86a'); PP.rect(0, 178, W, 2, '#d8a86a'); const T9 = ART.turf('bh', '#6ad05a', '#d8a86a'); for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const c = tiles[y][x], px = x * T, py = OY + y * T;
+    if (c === '#') { g.drawImage(bhR, (x % 2) * 48, (y % 2) * 48, 48, 48, px, py, T + .34, T + .34); if (x > 0 && tiles[y][x - 1] !== '#') PP.rect(px, py, 1, T, K); if (x < COLS - 1 && tiles[y][x + 1] !== '#') PP.rect(px + T - 1, py, 1, T, K); if (y < ROWS - 1 && tiles[y + 1][x] !== '#') PP.rect(px, py + T - 1, T, 1, K); if (y > 0 && tiles[y - 1][x] !== '#') g.drawImage(T9, (x * 32) % 600, 0, 32, 28, px, py - 2, T + .34, 14); }
+    else if (c === '=') ART.put(bhP, px + 8, py + 4.5, .3334); else if (c === '^') { const dn = !(y + 1 < ROWS && tiles[y + 1][x] === '#' || y === ROWS - 1) && y > 0 && tiles[y - 1][x] === '#'; g.save(); g.translate(px + 8, dn ? py + 5 : py + 11); if (dn) g.scale(1, -1); g.drawImage(bhS, -8, -5, 16, 10); g.restore(); }
+    else if (c === '~') { const w9 = Math.sin(clock * 3 + x); PP.rect(px, py + 3 + w9, T + .34, T - 3 - w9, '#2874dc'); PP.rect(px, py + 3 + w9, T + .34, 1.6, '#d0f6ff'); PP.rect(px + 4, py + 9 + w9, 6, 1, '#6ab4ff'); }
+    else if (c === 'v') { ART.put(bhV, px + 8, py + 13, .3334); for (let k = 0; k < 6; k++) { const u = ((clock * .9 + k * .17) % 1), yy = py + 10 - u * 46; ART.puff(px + 4 + (k % 3) * 4 + Math.sin(clock * 4 + k) * 1.4, yy, 1.4 + u, 'rgba(255,255,255,' + (.75 - u * .7) + ')'); } } } }
+const dvA = [0, 1].map(k => art('bhd' + k, 60, 60, c => { const s = k ? [4, 0] : [0, 4]; [[20, s[0]], [34, s[1]]].forEach(([x, u]) => { Q(c, x - 6, 44, 13, 15 - u, K); Q(c, x - 4, 44, 9, 11 - u, '#3f6ae0'); Q(c, x - 6, 53 - u, 14, 6, K); Q(c, x - 4, 54 - u, 11, 3, '#ffd23f'); }); Q(c, 8, 24, 10, 22, K); Q(c, 10, 26, 6, 18, '#5ad0a0'); Q(c, 14, 28, 28, 20, K); Q(c, 16, 30, 24, 16, '#3f8af0'); Q(c, 16, 30, 24, 4, '#8ac0ff'); el(c, 28, 18, 18, 17, K); el(c, 28, 18, 16, 15, '#ffb03a'); el(c, 24, 8, 8, 3, '#ffe0a0'); el(c, 33, 19, 11, 9, K); el(c, 33, 19, 9, 7, '#c8f4ff'); el(c, 30, 20, 2, 3, K); el(c, 37, 20, 2, 3, K); el(c, 30, 15, 3, 1, '#ffffff'); line(c, 38, 36, 52, 34, K, 6); line(c, 38, 36, 51, 34, '#ffd0a0', 3); el(c, 54, 31, 5, 6, K); el(c, 54, 31, 3, 4, '#ff7ab8'); }));
+function diver(x, y, face, walk, dead) { ART.put(dvA[Math.floor(walk) % 2], x + face, y - 3.4, .335, { flip: face < 0, a: dead ? .5 : 1 }); }
+const bbA = p => art('bhb' + p, 60, 60, c => { el(c, 30, 30, 29, 29, p ? 'rgba(255,120,170,.95)' : 'rgba(255,255,255,.95)'); c.globalCompositeOperation = 'destination-out'; el(c, 30, 30, 26, 26, '#000'); c.globalCompositeOperation = 'source-over'; el(c, 30, 30, 26, 26, p ? 'rgba(255,170,200,.35)' : 'rgba(170,230,255,.35)'); el(c, 30, 48, 14, 4, 'rgba(255,180,240,.55)'); el(c, 19, 17, 7, 5, 'rgba(255,255,255,.95)'); el(c, 14, 26, 2, 4, 'rgba(255,255,255,.9)'); });
+function bubbleDraw(b) { const r = b.r * (1 + Math.sin(b.wob * 8) * .04 * (b.stood > .8 ? 3 : 1)); ART.put(bbA(b.stood > 1 ? 1 : 0), b.x, b.y, r / 29); }
+const cbA = [0, 1].map(s => art('bhc' + s, 66, 48, c => { for (const q of [-1, 1]) { for (let k = 0; k < 3; k++) line(c, 33 + q * 14, 32, 33 + q * (22 + k * 4), 44 - (k + s) % 2 * 3, K, 4); line(c, 33 + q * 16, 26, 33 + q * 25, 14 + s * 2, K, 6); el(c, 33 + q * 25, 12 + s * 2, 8, 8, K); el(c, 33 + q * 25, 12 + s * 2, 6, 6, '#ff7a5a'); tri(c, [[33 + q * 25, 12 + s * 2], [33 + q * 22, 2 + s * 2], [33 + q * 30, 2 + s * 2]], K); } el(c, 33, 30, 20, 14, K); el(c, 33, 30, 17, 11, '#f0483e'); el(c, 28, 24, 9, 3, '#ff9a8a'); [26, 40].forEach(x => { Q(c, x - 2, 10, 5, 12, K); el(c, x, 10, 6, 6, K); el(c, x, 10, 4, 4, '#ffffff'); el(c, x, 11, 2, 2, K); }); line(c, 28, 34, 33, 36, K, 2); line(c, 33, 36, 38, 34, K, 2); }));
+function crabDraw(c) { ART.put(cbA[Math.floor(clock * 6) % 2], c.x, c.y - 2.4, .335); }
+const slA = art('bhsh', 48, 45, c => { el(c, 24, 22, 22, 18, K); el(c, 24, 22, 19, 15, '#ffb0d8'); for (let k = -2; k < 3; k++) line(c, 24, 38, 24 + k * 8, 10, '#e8609a', 2); el(c, 17, 13, 6, 3, '#ffffff'); oe(c, 24, 38, 7, 4, '#ff8ac0'); });
+function shellDraw(s) { const y = s.y + Math.sin(clock * 3 + s.x) * 1.5; ART.glow(s.x, y, 13, '#ffd0ec', .5); ART.put(slA, s.x, y, .3); }
+const drA = art('bhdoor', 66, 78, c => { Q(c, 4, 14, 58, 64, K); el(c, 33, 18, 29, 18, K); Q(c, 8, 18, 50, 58, '#f0c060'); el(c, 33, 19, 25, 14, '#f0c060'); Q(c, 13, 20, 40, 56, K); el(c, 33, 21, 20, 12, K); Q(c, 16, 22, 34, 54, '#b8683a'); el(c, 33, 22, 17, 10, '#b8683a'); Q(c, 32, 14, 2, 62, '#7a4024'); el(c, 33, 30, 11, 10, K); el(c, 33, 30, 8, 7, '#8ae4ff'); el(c, 30, 27, 3, 2, '#ffffff'); el(c, 44, 52, 3, 3, '#ffd23f'); });
+function doorDraw() { const x = door.x, y = door.y; ART.glow(x, y - 2, 22, '#ffe27a', .5 + Math.sin(clock * 3) * .15); ART.base(drA, x, y + 9, .335); }
 function render() {
   if (state !== 'play') return menu();
   scene(); doorDraw();
   for (const s of shells) if (!s.got) shellDraw(s);
   for (const c of crabs) if (!c.dead) crabDraw(c);
   for (const b of bubbles) bubbleDraw(b);
-  if (!P.dead || Math.floor(clock * 10) % 2) diver(P.x, P.y, P.face, P.walk, P.dead);
+  diver(P.x, P.y, P.face, P.walk, P.dead);
   PP.drawParts();
-  PP.rect(0, 0, W, 12, 'rgba(10,40,70,.8)');
+  ART.hud(12);
   PP.text((li + 1) + '. ' + L.n, 3, 3, { c: '#ffe066' });
   PP.text('SHELLS ' + got + '/' + shells.length, 170, 3, { c: '#ffb8d8' });
-  if (PP.button('R', W - 42, 0, 20, 12, { fill: '#2a4a6a' })) { load(li); return; }
-  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#2a4a6a' })) { state = 'levels'; return; }
-  if (li === 0 && msgT > 0) { PP.box(40, 20, 240, 22, 'rgba(10,40,70,.9)', '#ffe066'); PP.text('X OR BUBBLE BUTTON: BLOW A BUBBLE', 160, 24, { a: 'c', c: '#fff' }); PP.text('JUMP ON IT AND RIDE IT UP!', 160, 33, { a: 'c', c: '#8ad8ff' }); }
+  if (PP.button('R', W - 42, 0, 20, 12, { fill: '#8ad4ff' })) { load(li); return; }
+  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#8ad4ff' })) { state = 'levels'; return; }
+  if (li === 0 && msgT > 0) { ART.panel(40, 18, 240, 25, '#24285c'); PP.text('X OR BUBBLE BUTTON: BLOW A BUBBLE', 160, 24, { a: 'c', c: '#fff' }); PP.text('JUMP ON IT AND RIDE IT UP!', 160, 33, { a: 'c', c: '#8ad8ff' }); }
   PP.drawV();
   if (ended && endT > .5) {
-    PP.box(70, 40, 180, 90, 'rgba(10,40,70,.95)', '#7ad05a');
-    PP.text('LEVEL CLEAR!', 160, 50, { a: 'c', s: 2, c: '#fff', sh: K });
-    for (let i = 0; i < 3; i++) { const x = 136 + i * 24; if (i < got) shellDraw({ x, y: 76 }); else PP.rect(x - 5, 72, 10, 6, '#3a4a5a'); }
-    PP.text('TIME ' + t.toFixed(1) + 's', 160, 90, { a: 'c', c: '#c8e8ff' });
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(70, 38, 180, 92, '#24285c'); PP.rect(71, 39, 178, 24, '#8ae06a');
+    PP.text('LEVEL CLEAR!', 160, 44, { a: 'c', s: 2, c: K });
+    for (let i = 0; i < 3; i++) { const x = 136 + i * 24; if (i < got) shellDraw({ x, y: 76 }); else ART.put(slA, x, 76, .3, { a: .25 }); }
+    PP.text('TIME ' + t.toFixed(1), 160, 90, { a: 'c', c: '#c8e8ff' });
     const nx = li < LV.length - 1;
-    if (PP.button(nx ? 'NEXT' : 'LEVELS', 84, 104, 70, 18, { fill: '#3a9a4a' }) || PP.hit('Enter')) nx ? load(li + 1) : (state = 'levels');
-    if (PP.button('RETRY', 166, 104, 70, 18, { fill: '#4a5a7a' })) load(li);
+    if (PP.button(nx ? 'NEXT' : 'LEVELS', 84, 104, 70, 18, { fill: '#8ae06a' }) || PP.hit('Enter')) nx ? load(li + 1) : (state = 'levels');
+    if (PP.button('RETRY', 166, 104, 70, 18, { fill: '#8ad4ff' })) load(li);
   }
 }
 function menu() {
@@ -277,16 +263,14 @@ function menu() {
   scene();
   diver(80, 120 + Math.sin(clock * 2) * 6 - 14, 1, 0); bubbleDraw({ x: 80, y: 120 + Math.sin(clock * 2) * 6, r: 8, wob: clock, stood: 0 });
   bubbleDraw({ x: 112, y: 100 - (clock * 10) % 40, r: 6, wob: clock, stood: 0 }); crabDraw({ x: 240, y: 148 }); shellDraw({ x: 200, y: 60 });
-  g.fillStyle = 'rgba(10,40,70,.35)'; g.fillRect(0, 0, W, H);
-  PP.box(80, 12, 160, 36, 'rgba(10,40,70,.9)', '#ffe066');
-  PP.text('BUBBLE HOP', 160, 18, { a: 'c', s: 2, c: '#fff', sh: '#3a8ad0' });
-  const tot = S.shells.reduce((a, b) => a + (b || 0), 0); PP.text('SHELLS ' + tot + '/' + LV.length * 3, 160, 36, { a: 'c', c: '#ffb8d8' });
-  if (state === 'menu') { if (PP.button('PLAY', 124, 60, 72, 22, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
-  g.fillStyle = 'rgba(10,40,70,.92)'; g.fillRect(0, 54, W, 126);
+  ART.title(['BUBBLE HOP'], state === 'menu' ? 20 : 12, ['#ffd23f'], clock, 3);
+  const tot = S.shells.reduce((a, b) => a + (b || 0), 0); PP.text('SHELLS ' + tot + '/' + LV.length * 3, 160, state === 'menu' ? 52 : 40, { a: 'c', c: '#ffffff', sh: K });
+  if (state === 'menu') { if (PP.button('PLAY', 124, 60, 72, 22, { fill: '#8ae06a' }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
+  ART.panel(8, 53, 304, 122, '#24285c');
   LV.forEach((l, i) => { const x = 20 + (i % 5) * 58, y = 60 + Math.floor(i / 5) * 56, open = i === 0 || S.done[i - 1];
-    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 30, { fill: open ? (S.done[i] ? '#3a8a5a' : '#2a6aa8') : '#3a4a5a', disabled: !open }) && open) load(i);
-    PP.text(l.n.split(' ').pop(), x + 25, y + 33, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' });
-    for (let k = 0; k < 3; k++) PP.text('★', x + 13 + k * 12, y + 43, { a: 'c', c: k < (S.shells[i] || 0) ? '#ffb8d8' : '#3a4a5a' }); });
+    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 30, { fill: open ? (S.done[i] ? '#8ae06a' : '#8ad4ff') : '#3a4a5a', disabled: !open }) && open) load(i);
+    PP.text(l.n.split(' ').pop(), x + 25, y + 33, { a: 'c', c: open ? '#ffffff' : '#a8b0d8' });
+    for (let k = 0; k < 3; k++) ART.put(slA, x + 13 + k * 12, y + 46, .16, { a: k < (S.shells[i] || 0) ? 1 : .22 }); });
 }
 PP.vbuttons([{ k: 'VL', x: 4, y: 146, w: 30, h: 30, label: '<' }, { k: 'VR', x: 38, y: 146, w: 30, h: 30, label: '>' }, { k: 'VB', x: W - 72, y: 146, w: 32, h: 30, label: 'BUB' }, { k: 'VJ', x: W - 36, y: 146, w: 32, h: 30, label: 'JUMP' }]);
 PP.loop(update, render);

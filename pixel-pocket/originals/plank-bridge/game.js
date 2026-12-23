@@ -1,7 +1,9 @@
 /* Plank Bridge - an original Pixel Pocket game */
 const W = 320, H = 180, GS = 12, DECK = 96;
-PP.screen(W, H, '#7ac8f0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#7ac8f0'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('plank-bridge', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('plank-bridge', S);
 // levels: left edge col, right edge col (grid units from x=0), extra anchors [col,row], vehicle, budget, par
@@ -118,85 +120,71 @@ function win() {
   S.stars[L] = Math.max(S.stars[L] || 0, st); if (!S.best[L] || c < S.best[L]) S.best[L] = c; if (L + 2 > S.open) S.open = Math.min(LV.length, L + 2); save(); PP.sfx('win');
 }
 // ---------- render ----------
-function scenery() {
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#6ab8f0'); gr.addColorStop(1, '#c8ecff'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 5; i++) { const cx = (i * 77 + PP.time * 3) % 380 - 30; PP.rect(cx, 20 + (i % 3) * 10, 24, 5, '#fff'); PP.rect(cx + 5, 16 + (i % 3) * 10, 12, 5, '#fff'); }
-  g.fillStyle = '#9ac0d8'; g.beginPath(); g.moveTo(0, 120); for (let x = 0; x <= W; x += 16) g.lineTo(x, 80 + 18 * Math.sin(x * .02) + 8 * Math.sin(x * .07)); g.lineTo(W, 120); g.fill();
-  // river
-  PP.rect(0, 160, W, 20, '#3a8ad8'); for (let k = 0; k < 10; k++) PP.rect((k * 41 + PP.time * 12) % W, 164 + (k % 3) * 5, 8, 1, '#8ac8ff');
-  // cliffs
-  const lx = lv.L * GS, rx = lv.R * GS;
-  for (const [x0, x1] of [[0, lx], [rx, W]]) { PP.rect(x0, DECK, x1 - x0, H - DECK, '#8a6a4a'); PP.rect(x0, DECK, x1 - x0, 4, '#5ab048'); PP.rect(x0, DECK + 4, x1 - x0, 2, '#4a8a3a');
-    for (let y = DECK + 10; y < H; y += 9) for (let x = x0 + ((y / 9) % 2) * 6; x < x1 - 3; x += 14) PP.rect(x, y, 8, 3, '#7a5a3c'); }
-  // rock pillars for mid anchors
-  for (const [c, r] of lv.an) { const x = c * GS, y = r * GS; if (x <= lx || x >= rx) continue; g.fillStyle = '#8a7a6a'; g.beginPath(); g.moveTo(x - 6, y); g.lineTo(x + 6, y); g.lineTo(x + 12, 162); g.lineTo(x - 12, 162); g.fill(); PP.rect(x - 6, y, 12, 2, '#a89a88'); }
-  // road beyond
-  PP.rect(0, DECK - 2, lx, 2, '#6a6a72'); PP.rect(rx, DECK - 2, W - rx, 2, '#6a6a72');
-  PP.rect(rx + 40, DECK - 18, 2, 16, '#6a4a2a'); PP.rect(rx + 30, DECK - 22, 22, 8, '#3a8a4a'); PP.text('GO', rx + 41, DECK - 21, { a: 'c', c: '#fff' });
-}
+const clfA = art('pbc', 288, 252, c => { const r = ART.rnd(12); Q(c, 0, 0, 288, 252, '#b0744c'); for (let y = 0; y < 252; y += 28) for (let x = -20 + (y / 28 % 2) * 24; x < 288; x += 48) { const w = 42 + r() * 4, q = r(); tri(c, [[x + 4, y + 2], [x + w - 4, y + 3], [x + w, y + 14], [x + w - 6, y + 25], [x + 6, y + 26], [x, y + 13]], q > .5 ? '#c88a5c' : '#bc7e52'); tri(c, [[x + 4, y + 2], [x + w - 4, y + 3], [x + w - 8, y + 8], [x + 8, y + 9]], '#e4ac7c'); line(c, x + 6, y + 26, x + w - 6, y + 25, '#7a4a3c', 2); } });
+const pilA = art('pbp', 72, 240, c => { tri(c, [[14, 0], [58, 0], [72, 240], [0, 240]], K); tri(c, [[17, 3], [55, 3], [68, 240], [4, 240]], '#a8a0c0'); tri(c, [[17, 3], [30, 3], [22, 240], [4, 240]], '#d0c8e4'); tri(c, [[46, 3], [55, 3], [68, 240], [52, 240]], '#7c7298'); for (let y = 20; y < 240; y += 24) line(c, 10, y, 64, y + 3, '#7c7298', 2); Q(c, 10, 0, 52, 9, K); Q(c, 12, 2, 48, 5, '#ece4fa'); });
+function scenery() { ART.pace(); ART.bg('pbsky', c => ART.sky(c, 0, 0, W, H, '#3a9ef4', '#d8f8ff', 16)); ART.glow(262, 34, 56, '#fff4b0', .85); ART.puff(262, 34, 11, '#fffbdc'); for (let i = 0; i < 4; i++) ART.stand('cloud', (i * 97 + PP.time * 3) % 400 - 40, 40 + (i % 3) * 12, .8, { a: .95 }); ART.roll(ART.hills('pbh1', '#98c8e8', { y: 80, amp: 14, peaks: 4, snow: 1 }), 30, 38, 140); ART.roll(ART.hills('pbh2', '#6ac48a', { y: 90, amp: 14, trees: 'fir', n: 30 }), 80, 72, 110);
+  PP.rect(0, 156, W, 24, '#2f86e4'); PP.rect(0, 156, W, 1.4, '#d8f8ff'); for (let k = 0; k < 14; k++) PP.rect((k * 31 + PP.time * 12) % (W + 14) - 12, 160 + (k % 4) * 5, 10, 1, k % 2 ? '#a8e4ff' : '#1a62c0');
+  const lx = lv.L * GS, rx = lv.R * GS; for (const [x0, x1] of [[0, lx], [rx, W]]) { g.save(); g.beginPath(); g.rect(x0, DECK, x1 - x0, 84); g.clip(); for (let x = x0; x < x1; x += 96) g.drawImage(clfA, x, DECK, 96, 84); g.restore(); PP.rect(x0 ? x0 : x1 - 1, DECK, 1, 84, K); g.save(); g.beginPath(); g.rect(x0, DECK - 10, x1 - x0, 60); g.clip(); ART.roll(ART.turf('pbt', '#6ad04a', '#b0744c'), 30, DECK - 3, 14); g.restore(); }
+  for (const [c, r] of lv.an) { const x = c * GS, y = r * GS; if (x <= lx || x >= rx) continue; g.drawImage(pilA, x - 12, y - 1, 24, 164 - y); ART.puff(x - 9, 162, 3, '#e8fbff'); ART.puff(x, 163, 3.4, '#e8fbff'); ART.puff(x + 9, 162, 3, '#e8fbff'); }
+  ART.stand('tree', 12, DECK + 1, .8); if (lx > 60) ART.stand('bush', 38, DECK + 1, .7); ART.stand('pine', W - 12, DECK + 1, .8); if (W - rx > 80) ART.stand('bush', W - 34, DECK + 1, .7);
+  PP.rect(0, DECK - 2, lx, 3, K); PP.rect(0, DECK - 1.4, lx, 1.6, '#c0c4dc'); PP.rect(rx, DECK - 2, W - rx, 3, K); PP.rect(rx, DECK - 1.4, W - rx, 1.6, '#c0c4dc'); PP.rect(rx + 39, DECK - 18, 4, 17, K); PP.rect(rx + 40, DECK - 18, 2, 16, '#a86a3c'); PP.box(rx + 28, DECK - 27, 26, 13, '#3ac86a', K); PP.text('GO', rx + 41.5, DECK - 24, { a: 'c', c: '#fff' }); }
 function drawMember(a, b, t, s, broke) {
   if (broke) return; const m = MAT[t]; let col = m.c;
   if (s !== undefined) { const k = Math.min(1, s); col = k < .5 ? m.c : `rgb(${Math.round(180 + 75 * k)},${Math.round(160 - 140 * (k - .5) * 2)},${Math.round(80 - 60 * k)})`; }
-  g.strokeStyle = m.c2; g.lineWidth = m.w + 1.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-  g.strokeStyle = col; g.lineWidth = m.w; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-  if (t === 'road') { g.strokeStyle = 'rgba(60,30,10,.5)'; g.lineWidth = 1; const n = Math.floor(Math.hypot(b.x - a.x, b.y - a.y) / 4); for (let k = 1; k < n; k++) { const u = k / n, x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u; g.beginPath(); g.moveTo(x, y - 1.5); g.lineTo(x, y + 1.5); g.stroke(); } }
+  { const L9 = Math.hypot(b.x - a.x, b.y - a.y); g.save(); g.translate(a.x, a.y); g.rotate(Math.atan2(b.y - a.y, b.x - a.x)); const w = m.w + .6; PP.rect(-1, -w / 2 - 1, L9 + 2, w + 2, K); PP.rect(0, -w / 2, L9, w, col); PP.rect(0, -w / 2, L9, w * .34, 'rgba(255,240,200,.65)'); PP.rect(0, w / 2 - w * .24, L9, w * .24, 'rgba(90,30,30,.35)'); g.restore(); }
+  if (t === 'road') { g.strokeStyle = 'rgba(60,20,30,.6)'; g.lineWidth = 1; const n = Math.floor(Math.hypot(b.x - a.x, b.y - a.y) / 4); for (let k = 1; k < n; k++) { const u = k / n, x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u; g.beginPath(); g.moveTo(x, y - 1.5); g.lineTo(x, y + 1.5); g.stroke(); } }
 }
 function drawVehicle() {
   const v = veh, k = v.w / 16;
   g.save(); g.translate(v.x, v.y); g.rotate(v.ang);
-  const wob = Math.sin(t * 20) * .3;
-  if (lv.veh === 'cart') { PP.rect(-8, -10, 16, 7, '#e85a3a'); PP.rect(-8, -10, 16, 2, '#ff8a5a'); PP.rect(-4, -15, 5, 5, '#f0c090'); PP.rect(-4, -16, 5, 2, '#3a6ad8'); }
-  else if (lv.veh === 'truck') { PP.rect(-11, -14, 14, 10, '#5a8ad8'); PP.rect(3, -11, 8, 7, '#ffd23f'); PP.rect(5, -10, 4, 3, '#c8ecff'); PP.rect(-11, -14, 14, 2, '#8ab0f0'); PP.rect(-9, -18, 4, 4, '#a87a4a'); PP.rect(-4, -17, 4, 3, '#a87a4a'); }
-  else { PP.rect(-14, -17, 28, 13, '#ffb02a'); PP.rect(-14, -17, 28, 2, '#ffd27a'); for (let i = 0; i < 5; i++) PP.rect(-12 + i * 5, -14, 4, 4, '#c8ecff'); PP.rect(-14, -8, 28, 1, '#c87a1a'); }
-  const wx = v.w / 2 - 3; for (const x of [-wx, wx]) { PP.rect(x - 2.5, -5 + wob, 5, 5, '#2a2a2a'); PP.rect(x - .5, -3 + wob, 1, 1, '#aaa'); }
-  g.restore();
-}
+  const wob = Math.sin(t * 20) * .4; ART.base(vhA(lv.veh), 0, -1 + wob, .3334); const wx = v.w / 2 - 3; for (const x of [-wx, wx]) ART.put(whlA, x, -3.2, .3, { rot: v.x * .3 }); g.restore(); }
+const whlA = art('pbw', 24, 24, c => { el(c, 12, 12, 12, 12, K); el(c, 12, 12, 9, 9, '#3a3e5c'); el(c, 12, 12, 5, 5, '#d8e0f8'); Q(c, 11, 5, 3, 15, '#8a92b8'); Q(c, 5, 11, 15, 3, '#8a92b8'); });
+const VA = { cart: [66, 66, c => { Q(c, 4, 36, 58, 24, K); Q(c, 7, 39, 52, 17, '#ff7a4a'); Q(c, 7, 39, 52, 5, '#ffc0a0'); Q(c, 50, 30, 5, 10, K); Q(c, 14, 20, 26, 20, K); Q(c, 17, 24, 20, 14, '#3f8af0'); el(c, 27, 14, 13, 12, K); el(c, 27, 14, 10, 9, '#f8d0a8'); el(c, 26, 7, 12, 7, K); el(c, 26, 7, 10, 5, '#ffd23f'); Q(c, 27, 7, 16, 4, K); Q(c, 30, 13, 3, 4, K); line(c, 34, 30, 50, 32, K, 6); line(c, 34, 30, 50, 32, '#f8d0a8', 3); el(c, 60, 44, 4, 4, '#fff4b0'); }], truck: [78, 72, c => { [[8, 12, '#ffb02a'], [22, 8, '#e08a4a'], [32, 16, '#ffd23f']].forEach(([x, y, f]) => { Q(c, x - 2, y - 2, 18, 22, K); Q(c, x, y, 14, 18, f); Q(c, x, y, 14, 4, 'rgba(255,255,255,.5)'); }); Q(c, 1, 26, 50, 38, K); Q(c, 4, 29, 44, 30, '#4a9af8'); Q(c, 4, 29, 44, 6, '#b0dcff'); for (const x of [14, 26, 38]) Q(c, x, 36, 2, 22, '#2a6ac8'); Q(c, 48, 18, 24, 46, K); Q(c, 66, 36, 12, 28, K); Q(c, 51, 21, 18, 38, '#ffd23f'); Q(c, 69, 39, 6, 20, '#ffd23f'); Q(c, 51, 21, 18, 4, '#fff4a8'); Q(c, 54, 26, 15, 13, K); Q(c, 56, 28, 11, 9, '#a8f0ff'); el(c, 74, 46, 3, 3, '#ffffff'); }], bus: [96, 72, c => { Q(c, 3, 6, 90, 58, K); Q(c, 0, 12, 96, 50, K); Q(c, 4, 10, 88, 49, '#ffb02a'); Q(c, 4, 10, 88, 6, '#fff0a8'); for (let k = 0; k < 5; k++) { Q(c, 7 + k * 16, 19, 14, 17, K); Q(c, 9 + k * 16, 21, 10, 13, '#a8f0ff'); if (k < 4) { el(c, 14 + k * 16, 30, 4, 5, ['#f8d0a8', '#c88c5c', '#ffe0c0', '#8a5a3c'][k]); el(c, 14 + k * 16, 26, 4, 3, ['#5a3420', '#1a1a2a', '#e8a83a', '#1a1a2a'][k]); } } Q(c, 4, 42, 88, 5, '#ff6a4a'); Q(c, 4, 54, 88, 5, '#d8801a'); el(c, 90, 50, 3, 4, '#ffffff'); }] };
+const vhA = k => art('pbv' + k, VA[k][0], VA[k][1], VA[k][2]);
 function render() {
   if (state === 'menu') return menu();
   scenery();
   // grid
-  if (mode === 'edit') { for (let x = GS; x < W; x += GS) for (let y = 24; y < 156; y += GS) PP.rect(x, y, 1, 1, 'rgba(20,40,80,.25)'); }
+  if (mode === 'edit') { for (let x = GS; x < W; x += GS) for (let y = 24; y < 156; y += GS) PP.rect(x - .5, y - .5, 1.4, 1.4, 'rgba(20,40,110,.4)'); }
   if (mode === 'edit') {
     // reach circle
     if (pick !== null) { const a = nodes[pick]; g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([2, 3]); g.beginPath(); g.arc(a.x, a.y, MAXL, 0, 7); g.stroke(); g.setLineDash([]);
       if (hover && Math.hypot(hover.x - a.x, hover.y - a.y) <= MAXL + .1) { g.globalAlpha = .5; drawMember(a, hover, tool === 'erase' ? 'beam' : tool); g.globalAlpha = 1; } }
     for (const m of mems) drawMember(nodes[m.a], nodes[m.b], m.t);
-    nodes.forEach((n, k) => { PP.rect(n.x - 2, n.y - 2, 4, 4, n.fix ? '#e85a3a' : k === pick ? '#ffd23f' : '#fff'); PP.rect(n.x - 1, n.y - 1, 2, 2, n.fix ? '#ff9a7a' : '#3a3a3a'); });
+    nodes.forEach((n, k) => { if (k === pick) ART.glow(n.x, n.y, 12, '#ffe95a', .9); ART.puff(n.x, n.y, n.fix ? 4 : 3.2, K); ART.puff(n.x, n.y, n.fix ? 3 : 2.3, k === pick ? '#ffe95a' : n.fix ? '#ff5a4a' : '#ffffff'); ART.puff(n.x - .8, n.y - .8, .9, '#ffffff'); });
     if (hover && tool !== 'erase') PP.rect(hover.x - 1, hover.y - 1, 3, 3, 'rgba(255,255,255,.6)');
   } else {
     for (const m of sim.m) drawMember(sim.p[m.a], sim.p[m.b], m.t, m.s, m.broke);
-    for (const p of sim.p) PP.rect(p.x - 1.5, p.y - 1.5, 3, 3, p.fix ? '#e85a3a' : '#ddd');
+    for (const p of sim.p) { ART.puff(p.x, p.y, 2.8, K); ART.puff(p.x, p.y, 1.9, p.fix ? '#ff5a4a' : '#e8ecff'); }
     drawVehicle();
   }
   PP.drawParts();
   // ui
-  PP.rect(0, 0, W, 12, 'rgba(0,0,0,.45)');
+  ART.hud(12);
   PP.text((L + 1) + '. ' + lv.n, 4, 3, { c: '#ffd23f' });
   const c = cost(); PP.text('$' + c + ' / ' + lv.budget, 170, 3, { a: 'c', c: c > lv.budget ? '#ff6a6a' : '#fff' });
   PP.text(lv.veh.toUpperCase(), W - 24, 3, { a: 'r', c: '#a8d8ff' });
-  if (PP.button('II', W - 18, 0, 18, 12, { fill: '#445' })) { state = 'menu'; return; }
-  PP.rect(0, 154, W, 26, 'rgba(20,30,50,.75)');
+  if (PP.button('II', W - 18, 0, 18, 12, { fill: '#c4cce8' })) { state = 'menu'; return; }
+  PP.rect(0, 154, W, 26, '#24285c'); PP.rect(0, 154, W, 1, '#8a9af0');
   if (mode === 'edit') {
     const tb = [['road', 'ROAD'], ['beam', 'BEAM'], ['erase', 'ERASE']];
-    tb.forEach(([k, n], i) => { if (PP.button(n, 4 + i * 50, 158, 46, 18, { fill: tool === k ? '#3a7ad8' : '#3a4460' })) { tool = k; pick = null; PP.sfx('click'); } if (k !== 'erase') { g.strokeStyle = MAT[k].c; g.lineWidth = MAT[k].w; g.beginPath(); g.moveTo(10 + i * 50, 173); g.lineTo(44 + i * 50, 173); g.stroke(); } });
-    if (PP.button('UNDO', 156, 158, 40, 18, { fill: '#5a4a6a' })) undo();
-    if (PP.button('CLEAR', 200, 158, 44, 18, { fill: '#7a3a3a' })) { hist.push(JSON.stringify({ nodes, mems })); nodes = anchorsOf(lv); mems = []; pick = null; }
-    if (PP.button('TEST!', 248, 158, 68, 18, { fill: '#3a9a4a' })) test();
-    if (msgT > 0 && L < 2) { PP.box(30, 20, 260, 26, 'rgba(0,0,0,.55)', '#ffd23f'); PP.text(L === 0 ? 'TAP A RED ANCHOR, THEN TAP GRID POINTS' : 'ADD BEAMS UNDER THE ROAD TO MAKE TRIANGLES', 160, 24, { a: 'c', c: '#fff' }); PP.text(L === 0 ? 'TO LAY ROAD ACROSS. THEN PRESS TEST!' : 'TRIANGLES MAKE STRONG BRIDGES', 160, 34, { a: 'c', c: '#c8d8ff' }); }
+    tb.forEach(([k, n], i) => { if (PP.button(n, 4 + i * 50, 158, 46, 18, { fill: tool === k ? '#8ad4ff' : '#8ad4ff' })) { tool = k; pick = null; PP.sfx('click'); } if (k !== 'erase') { g.strokeStyle = MAT[k].c; g.lineWidth = MAT[k].w; g.beginPath(); g.moveTo(10 + i * 50, 173); g.lineTo(44 + i * 50, 173); g.stroke(); } });
+    if (PP.button('UNDO', 156, 158, 40, 18, { fill: '#c4cce8' })) undo();
+    if (PP.button('CLEAR', 200, 158, 44, 18, { fill: '#ff9a7a' })) { hist.push(JSON.stringify({ nodes, mems })); nodes = anchorsOf(lv); mems = []; pick = null; }
+    if (PP.button('TEST!', 248, 158, 68, 18, { fill: '#8ae06a' })) test();
+    if (msgT > 0 && L < 2) { ART.panel(22, 18, 276, 28, '#24285c', '#ffd23f'); PP.text(L === 0 ? 'TAP A RED ANCHOR, THEN TAP GRID POINTS' : 'ADD BEAMS UNDER THE ROAD TO MAKE TRIANGLES', 160, 24, { a: 'c', c: '#fff' }); PP.text(L === 0 ? 'TO LAY ROAD ACROSS. THEN PRESS TEST!' : 'TRIANGLES MAKE STRONG BRIDGES', 160, 34, { a: 'c', c: '#c8d8ff' }); }
   } else {
     PP.text(ended === 'fail' ? 'CRASH! EDIT AND TRY AGAIN' : ended === 'win' ? 'MADE IT ACROSS!' : 'TESTING...', 8, 163, { c: ended === 'fail' ? '#ff8a7a' : ended === 'win' ? '#7aff8a' : '#fff' });
-    if (PP.button('EDIT', 200, 158, 54, 18, { fill: '#5a4a6a' })) { mode = 'edit'; ended = 0; }
-    if (ended === 'win' && PP.button(L + 1 < LV.length ? 'NEXT' : 'LEVELS', 258, 158, 58, 18, { fill: '#3a9a4a' })) { if (L + 1 < LV.length) load(L + 1); else state = 'menu'; }
-    if (ended === 'win' && endT > .3) { const st = S.stars[L] ? (cost() <= lv.par ? 3 : cost() <= (lv.par + lv.budget) / 2 ? 2 : 1) : 0; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 30, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a6a', sh: K }); PP.text(st < 3 ? 'BUILD FOR $' + lv.par + ' OR LESS FOR 3 STARS' : 'BRILLIANT ENGINEERING!', 160, 50, { a: 'c', c: '#fff', sh: K }); }
+    if (PP.button('EDIT', 200, 158, 54, 18, { fill: '#c4cce8' })) { mode = 'edit'; ended = 0; }
+    if (ended === 'win' && PP.button(L + 1 < LV.length ? 'NEXT' : 'LEVELS', 258, 158, 58, 18, { fill: '#8ae06a' })) { if (L + 1 < LV.length) load(L + 1); else state = 'menu'; }
+    if (ended === 'win' && endT > .3) { const st = S.stars[L] ? (cost() <= lv.par ? 3 : cost() <= (lv.par + lv.budget) / 2 ? 2 : 1) : 0; for (let i = 0; i < 3; i++) ART.star(132 + i * 28, 34, i < st, 1); PP.text(st < 3 ? 'BUILD FOR $' + lv.par + ' OR LESS FOR 3 STARS' : 'BRILLIANT ENGINEERING!', 160, 50, { a: 'c', c: '#fff', sh: K }); }
   }
 }
 function menu() {
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#6ab8f0'); gr.addColorStop(1, '#c8ecff'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  PP.rect(0, 150, W, 30, '#3a8ad8'); PP.rect(0, 140, 70, 40, '#8a6a4a'); PP.rect(250, 140, 70, 40, '#8a6a4a'); PP.rect(0, 140, 70, 3, '#5ab048'); PP.rect(250, 140, 70, 3, '#5ab048');
-  for (let k = 0; k < 15; k++) { const x0 = 70 + k * 12; drawMember({ x: x0, y: 140 }, { x: x0 + 12, y: 140 }, 'road'); drawMember({ x: x0, y: 140 }, { x: x0 + 6, y: 148 }, 'beam'); drawMember({ x: x0 + 6, y: 148 }, { x: x0 + 12, y: 140 }, 'beam'); if (k < 14) drawMember({ x: x0 + 6, y: 148 }, { x: x0 + 18, y: 148 }, 'beam'); }
-  PP.text('PLANK BRIDGE', 160, 8, { a: 'c', s: 3, c: '#fff', sh: '#2a4a7a' });
+  lv = lv || LV[4]; scenery(); for (let x = lv.L; x < lv.R; x += 2) { const y = 96, a = { x: x * GS, y }, b = { x: x * GS + 24, y }, m = { x: x * GS + 12, y: y + 12 }; drawMember(a, m, 'beam'); drawMember(m, b, 'beam'); drawMember(a, b, 'road'); }
+  ART.title(['PLANK BRIDGE'], 7, ['#ffd23f'], PP.time, 3);
   for (let i = 0; i < LV.length; i++) { const c = i % 4, r = Math.floor(i / 4), x = 12 + c * 76, y = 40 + r * 46, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 70, 42, { fill: op ? '#2a5a9a' : '#3a4a5a', disabled: !op }) && op) load(i);
-    if (op) { PP.text(String(i + 1), x + 35, y + 3, { a: 'c', c: '#fff' }); LV[i].n.split(' ').forEach((w, k) => PP.text(w, x + 35, y + 12 + k * 8, { a: 'c', c: '#c8d8f0' })); for (let j = 0; j < 3; j++) PP.text('★', x + 25 + j * 10, y + 30, { a: 'c', c: j < st ? '#ffd23f' : '#1a3a5a' }); }
+    if (PP.button('', x, y, 70, 42, { fill: op ? '#a8dcff' : '#8ad4ff', disabled: !op }) && op) load(i);
+    if (op) { PP.text(String(i + 1), x + 35, y + 3, { a: 'c', c: K }); LV[i].n.split(' ').forEach((w, k) => PP.text(w, x + 35, y + 12 + k * 8, { a: 'c', c: '#24407a' })); for (let j = 0; j < 3; j++) ART.star(x + 25 + j * 10, y + 30 + 3.4, j < st, 0.44); }
     else PP.text('LOCKED', x + 35, y + 16, { a: 'c', c: '#6a7a8a' }); }
 }

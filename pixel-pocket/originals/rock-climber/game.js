@@ -1,7 +1,9 @@
 /* Rock Climber - an original Pixel Pocket game */
 const W = 320, H = 180, R = 50, JUMP = 1.55;
-PP.screen(W, H, '#7ab8e0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#7ab8e0'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('rock-climber', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('rock-climber', S);
 const HT = { jug: { d: .55, c: '#5ac85a', n: 'JUG' }, crimp: { d: 1.7, c: '#ff9a3a', n: 'CRIMP' }, sloper: { d: 2.3, c: '#5aa8ff', n: 'SLOPER' }, crumb: { d: .9, c: '#b08a5a', n: 'CRUMBLY' }, ledge: { d: -14, c: '#e8e0c8', n: 'LEDGE' } };
@@ -118,97 +120,84 @@ function win() {
 function render() {
   if (state === 'menu') return menu();
   const lv = LV[L], cy = camY, hg = HG();
-  // sky & distance
-  const sky = lv.wet ? ['#7a8aa0', '#a8b4c4'] : ['#6ab0e8', '#c8e8ff'];
-  for (let y = 0; y < H; y += 4) { const t = y / H; PP.rect(0, y, W, 4, t < .5 ? sky[0] : sky[1]); }
-  for (let i = 0; i < 6; i++) { const x = (i * 71 - cy * .05) % W; PP.rect(x, 20 + (i * 37) % 60, 24, 5, 'rgba(255,255,255,.7)'); }
-  // cliff face
-  g.fillStyle = lv.rock1; g.fillRect(14, -cy, W - 28, hg);
-  for (let y = Math.floor(cy / 16) * 16; y < cy + H; y += 16) { const o = Math.sin(y * .37) * 6; PP.rect(14 + o, y - cy, W - 28, 1, 'rgba(0,0,0,.12)'); const e = Math.sin(y * .13) * 5; PP.rect(10 + e, y - cy, 8, 16, lv.rock1); PP.rect(W - 18 - e, y - cy, 8, 16, lv.rock1); PP.rect(10 + e, y - cy, 2, 16, 'rgba(0,0,0,.2)'); PP.rect(W - 12 - e, y - cy, 2, 16, 'rgba(255,255,255,.15)'); }
-  for (const c of crack) { const y = c.y - cy; if (y < -30 || y > H + 10) continue; for (let i = 0; i < c.l; i++) PP.rect(c.x + Math.sin(i * .7) * 2 * c.a, y + i, 1, 1, 'rgba(0,0,0,.25)'); if (c.l > 18) { PP.rect(c.x - 2, y + c.l, 5, 3, '#4a8a3a'); PP.rect(c.x - 1, y + c.l - 1, 3, 1, '#6aaa4a'); } }
-  // summit
-  const sy = 30 - cy; if (sy > -20) { PP.rect(0, sy - 30, W, 34, sky[1]); PP.rect(14, sy, W - 28, 6, '#6a9a4a'); PP.rect(150, sy - 16, 1, 16, '#8a6a4a'); PP.rect(151, sy - 16, 10, 6, '#ff5a4a'); }
-  // ground
-  const gy = hg - 10 - cy; if (gy < H) { PP.rect(0, gy, W, H, '#5a8a3a'); PP.rect(0, gy, W, 2, '#7aaa4a'); }
+  ART.pace(); ART.bg('rcs' + (lv.wet ? 1 : 0), c => ART.sky(c, 0, 0, W, H, lv.wet ? '#6a7cc0' : '#3a9cf0', lv.wet ? '#c4d0f0' : '#d8f6ff', 16)); if (!lv.wet) ART.glow(280, 30, 60, '#fff4b8', .8);
+  ART.roll(ART.hills('rc1', lv.wet ? '#8a9ad0' : '#8ac8e8', { y: 70, amp: 16, peaks: 4, snow: 1 }), 40, 60 - cy * .03, 160);
+  for (let i = 0; i < 5; i++) { const y = ((i * 57 - cy * .12) % 230 + 230) % 230; ART.stand('cloud', (i * 97 + PP.time * 3) % 400 - 40, y, .8, { a: .9 }); }
+  { const T9 = cliffA(L), o = ((cy % 160) + 160) % 160, y0 = Math.max(0, 30 - cy); g.save(); g.beginPath(); g.rect(0, y0, W, H); g.clip(); for (let y = -o; y < H; y += 160) g.drawImage(T9, 0, y, 320, 160.34); g.restore(); }
+  for (const c of crack) { const y = c.y - cy; if (y < -30 || y > H + 10 || c.y < 40) continue; if (c.l > 18) ART.put(frnA, Math.max(26, Math.min(294, c.x)), y + 8, .3, { flip: c.a < 0 }); else { line(g, c.x, y, c.x + 2 * c.a, y + c.l * .5, 'rgba(50,20,60,.5)', 1); line(g, c.x + 2 * c.a, y + c.l * .5, c.x - c.a, y + c.l, 'rgba(50,20,60,.5)', 1); } }
+  const sy = 30 - cy; if (sy > -20) { ART.roll(ART.turf('rct', '#6ad04a', '#a87048'), 0, sy - 3, 14); ART.stand('pine', 52, sy + 1, .7); ART.stand('bush', 246, sy + 1, .8); PP.rect(149, sy - 24, 3, 26, K); PP.rect(150, sy - 23, 1, 25, '#fff'); const w9 = Math.sin(PP.time * 4); tri(g, [[152, sy - 24], [172, sy - 18 + w9], [152, sy - 11]], K); tri(g, [[152, sy - 22.4], [168, sy - 17.8 + w9], [152, sy - 12.6]], '#ff5a4a'); }
+  const gy = hg - 10 - cy; if (gy < H) { ART.roll(ART.turf('rct', '#6ad04a', '#a87048'), 90, gy - 3); ART.stand('bush', 30, gy + 1, 1); ART.stand('rock', 268, gy + 1, 1.1); ART.stand('bush', 296, gy + 1, .8); }
   // bolts
-  for (const b of bolts) { const y = b.y - cy; if (y < -10 || y > H + 10) continue; PP.rect(b.x - 2, y - 2, 4, 4, '#c8c8d0'); PP.rect(b.x - 1, y - 1, 2, 2, '#6a6a78'); if (b.clip) { PP.rect(b.x - 1, y + 2, 2, 5, '#ff5a8a'); } }
+  for (const b of bolts) { const y = b.y - cy; if (y < -10 || y > H + 10) continue; ART.puff(b.x, y, 3.4, K); ART.puff(b.x, y, 2.5, b.clip ? '#ffd23f' : '#d0d8f0'); ART.puff(b.x, y, 1, K); if (b.clip) { g.strokeStyle = K; g.lineWidth = 2.4; g.beginPath(); g.ellipse(b.x, y + 5, 2, 3.4, 0, 0, 7); g.stroke(); g.strokeStyle = '#8af0ff'; g.lineWidth = 1.1; g.stroke(); } }
   // holds
   const near = [];
   for (const h of holds) { const y = h.y - cy; if (y < -10 || y > H + 10) continue; const d = reach(h), ok = !mv && !fallAnim && d <= R, jp = !mv && !fallAnim && d > R && d <= R * JUMP; drawHold(h, h.x, y, ok, jp); }
   // rope
-  const anchor = lastBolt; g.strokeStyle = '#ff5a8a'; g.lineWidth = 1; g.beginPath(); g.moveTo(body.x, body.y - cy - 4); g.lineTo(anchor.x, anchor.y - cy + 2); let prev = anchor; for (const b of bolts.filter(b => b.clip && b.y > anchor.y).sort((a, c) => a.y - c.y)) { g.lineTo(b.x, b.y - cy + 2); } g.lineTo(160, hg - 10 - cy); g.stroke();
+  const anchor = lastBolt; g.beginPath(); g.moveTo(body.x, body.y - cy - 4); g.lineTo(anchor.x, anchor.y - cy + 2); let prev = anchor; for (const b of bolts.filter(b => b.clip && b.y > anchor.y).sort((a, c) => a.y - c.y)) { g.lineTo(b.x, b.y - cy + 2); } g.lineTo(160, hg - 10 - cy); g.strokeStyle = K; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = '#ff6aa0'; g.lineWidth = 1.3; g.stroke();
   drawClimber();
-  for (const r of rocks) { if (r.warn > 0) { if (Math.sin(PP.time * 18) > 0) { PP.text('!', r.x, 16, { a: 'c', c: '#ff5a3a', s: 2, sh: K }); } continue; } const y = r.y - cy; PP.rect(r.x - 4, y - 4, 8, 8, '#6a5a4a'); PP.rect(r.x - 3, y - 4, 4, 2, '#8a7a6a'); }
-  if (lv.wet) for (const p of drops) PP.rect(p.x, p.y, 1, 4, 'rgba(220,235,255,.5)');
+  for (const r of rocks) { if (r.warn > 0) { PP.text('!', r.x, 16 + Math.sin(PP.time * 12) * 2, { a: 'c', c: '#ff5a3a', s: 2, sh: K }); continue; } const y = r.y - cy; ART.put(bldA, r.x, y, .34, { rot: r.y * .04 }); }
+  if (lv.wet) for (const p of drops) line(g, p.x, p.y, p.x - 1, p.y + 6, 'rgba(230,242,255,.6)', 1);
   PP.drawParts();
   hud();
   if (msgT > 0) { PP.text(lv.n, W / 2, 60, { a: 'c', s: 2, c: '#fff', sh: K }); PP.text('TAP A GLOWING HOLD TO REACH FOR IT', W / 2, 80, { a: 'c', c: '#fff', sh: K }); }
   if (fallAnim) PP.text(fallAnim.why === 'pump' ? 'FALL! THE ROPE CATCHES YOU' : 'SLIPPED! THE ROPE CATCHES YOU', W / 2, 50, { a: 'c', c: '#ffd23f', sh: K });
   if (ended && endT > .8) endPanel();
 }
-function drawHold(h, x, y, ok, jp) {
-  const c = HT[h.t].c;
-  if (ok || jp) { g.globalAlpha = ok ? .35 + Math.sin(PP.time * 6) * .15 : .18; g.fillStyle = ok ? '#fff' : '#ffd23f'; g.beginPath(); g.arc(x, y, h.t === 'ledge' ? 13 : 7, 0, 7); g.fill(); g.globalAlpha = 1; }
-  if (h.t === 'ledge') { PP.rect(x - 14, y - 2, 28, 5, '#7a6a5a'); PP.rect(x - 14, y - 3, 28, 2, c); PP.rect(x - 10, y - 5, 3, 2, '#5a9a3a'); return; }
-  const s = h.t === 'jug' ? 4 : h.t === 'sloper' ? 4 : 3;
-  PP.rect(x - s, y - s + 1, s * 2, s * 2 - 1, 'rgba(0,0,0,.35)');
-  if (h.t === 'jug') { PP.rect(x - 4, y - 3, 8, 5, c); PP.rect(x - 3, y - 1, 6, 2, '#2a5a2a'); }
-  else if (h.t === 'crimp') { PP.rect(x - 4, y - 1, 8, 2, c); PP.rect(x - 4, y - 2, 8, 1, '#ffd0a0'); }
-  else if (h.t === 'sloper') { PP.rect(x - 4, y - 3, 8, 5, c); PP.rect(x - 3, y - 4, 6, 1, c); PP.rect(x - 2, y - 3, 3, 1, '#c8e4ff'); }
-  else { const sh = h.used > 1.2 && Math.sin(PP.time * 40) > 0 ? 1 : 0; PP.rect(x - 4 + sh, y - 2, 8, 4, c); PP.rect(x - 1 + sh, y - 2, 1, 4, '#5a3a2a'); }
-}
-function drawClimber() {
-  const bx = Math.round(body.x), by = Math.round(body.y - camY);
-  // arms
+const RC = ['#e0a070', '#f0b878', '#cc8a60', '#a8acd8', '#d89868', '#8c94c4', '#ccaaa8', '#a8a0c4'];
+const cliffA = L => art('rcw' + L, 960, 480, c => { const f = RC[L], l = ART.mix(f, '#ffffff', .3), d = ART.mix(f, '#4a2050', .3), dd = ART.mix(f, '#30104a', .55), r = ART.rnd(L * 7 + 5); const e = (y, s) => 36 + Math.sin(y * Math.PI / 240 * (s + 2)) * 10 + Math.sin(y * Math.PI / 240 * (5 + s)) * 6; const P = []; for (let k = 0; k < 64; k++) P.push([r() * 900 + 10, r() * 480, 40 + r() * 80, 20 + r() * 40, r()]);
+    Q(c, 0, 0, 960, 480, f); for (const [x, y, w, h, q] of P) for (const o of [-480, 0, 480]) { const Y = y + o; if (Y < -90 || Y > 570) continue; tri(c, [[x, Y], [x + w * .5, Y - h * .6], [x + w, Y - h * .1], [x + w * .8, Y + h * .5], [x + w * .2, Y + h * .6]], q > .5 ? ART.mix(f, d, .45) : ART.mix(f, l, .4)); tri(c, [[x, Y], [x + w * .5, Y - h * .6], [x + w, Y - h * .1], [x + w * .5, Y - h * .1]], q > .5 ? ART.mix(f, d, .15) : l); line(c, x + w * .2, Y + h * .6, x + w * .8, Y + h * .5, dd, 2); }
+    for (let k = 0; k < 150; k++) Q(c, r() * 940, Math.floor(r() * 476), 3 + r() * 6, 2, k % 2 ? l : d);
+    for (let y = 0; y < 480; y++) { const a = e(y, 1), b = 960 - e(y, 2); c.clearRect(0, y, a, 1); c.clearRect(b, y, 960, 1); Q(c, a, y, 4, 1, K); Q(c, a + 4, y, 12, 1, l); Q(c, b - 4, y, 4, 1, K); Q(c, b - 22, y, 18, 1, d); } });
+const frnA = art('rcfrn', 60, 48, c => { [[-22, 20], [-14, 32], [0, 38], [14, 32], [22, 20]].forEach(([x, y], i) => { line(c, 30, 6, 30 + x, 6 + y, '#1e5a34', 7); line(c, 30, 6, 30 + x, 5 + y, i % 2 ? '#4ab84a' : '#8ae06a', 4); }); el(c, 30, 8, 8, 6, '#2a7a3a'); el(c, 28, 6, 4, 3, '#8ae06a'); });
+const bldA = art('rcbld', 48, 48, c => { tri(c, [[2, 26], [8, 8], [24, 1], [42, 8], [47, 28], [36, 45], [14, 46]], K); tri(c, [[5, 26], [11, 10], [24, 4], [40, 10], [44, 28], [34, 42], [15, 43]], '#9a8aa8'); tri(c, [[11, 10], [24, 4], [40, 10], [28, 20], [14, 22]], '#d0c4e0'); tri(c, [[28, 20], [40, 10], [44, 28], [34, 42]], '#74648a'); });
+const HA = (t, cr) => art('rch' + t + cr, t === 'ledge' ? 102 : 42, 42, c => { const f = HT[t].c, l = ART.mix(f, '#ffffff', .5), d = ART.mix(f, '#301050', .4); if (t === 'ledge') { tri(c, [[0, 8], [102, 8], [92, 30], [70, 40], [30, 38], [10, 28]], K); tri(c, [[4, 11], [98, 11], [89, 28], [69, 36], [31, 35], [13, 26]], '#a88878'); Q(c, 0, 6, 102, 12, K); Q(c, 2, 8, 98, 8, '#fff0d0'); [14, 78].forEach(x => oe(c, x, 7, 8, 4, '#6ad04a', '#1e5a34')); return; }
+    if (t === 'jug') { el(c, 21, 21, 19, 17, K); el(c, 21, 21, 16, 14, f); el(c, 21, 14, 12, 5, l); el(c, 21, 24, 11, 6, d); el(c, 21, 26, 9, 3, K); } else if (t === 'crimp') { tri(c, [[1, 14], [41, 14], [36, 30], [6, 30]], K); tri(c, [[4, 17], [38, 17], [34, 27], [8, 27]], f); Q(c, 4, 16, 34, 4, l); } else if (t === 'sloper') { el(c, 21, 24, 20, 17, K); el(c, 21, 24, 17, 14, f); el(c, 16, 17, 9, 5, l); el(c, 12, 15, 3, 2, '#ffffff'); } else { tri(c, [[2, 14], [16, 5], [38, 9], [41, 27], [26, 37], [5, 32]], K); tri(c, [[5, 16], [17, 8], [35, 12], [38, 26], [25, 34], [8, 30]], '#d8a868'); tri(c, [[5, 16], [17, 8], [35, 12], [22, 18]], '#ffdca0'); line(c, 20, 9, 24, 20, K, 2); line(c, 24, 20, 17, 32, K, 2); if (cr) { line(c, 24, 20, 37, 22, K, 2); line(c, 12, 14, 20, 24, K, 2); } } });
+function drawHold(h, x, y, ok, jp) { if (ok || jp) { const u = ok ? 1 + Math.sin(PP.time * 6) * .1 : 1, w = (h.t === 'ledge' ? 19 : 9.5) * u, v = (h.t === 'ledge' ? 9 : 9.5) * u; if (ok) ART.glow(x, y, w * 1.5, '#ffffff', .55); g.strokeStyle = ok ? '#ffffff' : 'rgba(255,210,63,.75)'; g.lineWidth = 1.2; if (!ok) g.setLineDash([2, 2]); g.beginPath(); g.ellipse(x, y, w, v, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  const cr = h.t === 'crumb' && h.used > .2 ? 1 : 0; ART.put(HA(h.t, cr), x + (h.used > 1.2 && h.t === 'crumb' ? Math.sin(PP.time * 50) : 0), y + (h.t === 'ledge' ? 3 : 0), .3334, { flip: h.rot > 3 }); }
+const clA = art('rccl', 48, 90, c => { el(c, 24, 48, 15, 20, K); el(c, 24, 47, 12, 17, '#f0483e'); el(c, 18, 38, 5, 6, '#ff9a8a'); Q(c, 22, 34, 4, 28, '#c02a34'); Q(c, 11, 62, 26, 14, K); Q(c, 13, 64, 22, 9, '#3a5ad0'); Q(c, 11, 60, 26, 5, K); Q(c, 13, 61, 22, 3, '#ffd23f'); Q(c, 30, 62, 13, 15, K); Q(c, 32, 65, 9, 10, '#fff4e0'); el(c, 36, 64, 4, 2, '#ffffff'); el(c, 24, 21, 14, 14, K); el(c, 24, 21, 11, 11, '#f8c8a0'); Q(c, 13, 20, 22, 9, '#7a4a2c'); el(c, 24, 14, 15, 12, K); el(c, 24, 13, 12, 9, '#ffc22b'); el(c, 19, 9, 5, 3, '#fff0a8'); Q(c, 11, 18, 26, 3, '#d88a1a'); });
+const limb9 = (P, c, w) => { for (const [k, z] of [[K, w + 2], [c, w]]) { g.strokeStyle = k; g.lineWidth = z; g.lineCap = g.lineJoin = 'round'; g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); } g.lineCap = 'butt'; };
+function drawClimber() { const bx = body.x, by = body.y - camY;
   const hp = hands.map((o, i) => { if (mv && mv.i === i) { const k = Math.min(1, mv.t / mv.dur); return { x: mv.from.x + (mv.h.x - mv.from.x) * k, y: mv.from.y + (mv.h.y - mv.from.y) * k - camY }; } return o.h ? { x: o.h.x, y: o.h.y - camY } : { x: body.x + (i ? 8 : -8), y: by - 4 + Math.sin(PP.time * 6 + i) * 2 }; });
-  const sh = [{ x: bx - 3, y: by - 14 }, { x: bx + 3, y: by - 14 }];
-  g.strokeStyle = '#f0c090'; g.lineWidth = 2; for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(sh[i].x, sh[i].y); g.lineTo(hp[i].x, hp[i].y + 1); g.stroke(); PP.rect(hp[i].x - 1, hp[i].y - 1, 3, 3, '#f0c090'); }
-  // legs to footholds
   const feet = [-1, 1].map(s => { let best = null, bd = 1e9; for (const h of holds) { if (h.y < by + camY - 2 || h.y > by + camY + 26) continue; if (Math.sign(h.x - bx) !== s && Math.abs(h.x - bx) > 4) continue; const d = Math.hypot(h.x - bx - s * 6, h.y - (by + camY + 16)); if (d < bd && d < 22) { bd = d; best = h; } } return best ? { x: best.x, y: best.y - camY - 2 } : { x: bx + s * 4, y: by + 14 + Math.sin(PP.time * 5 + s) }; });
-  g.strokeStyle = '#3a4a8a'; g.lineWidth = 3; for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(bx + (i ? 2 : -2), by); g.lineTo(feet[i].x, feet[i].y); g.stroke(); PP.rect(feet[i].x - 2, feet[i].y, 4, 2, '#4a2a1a'); }
-  // body
-  PP.rect(bx - 4, by - 15, 8, 12, '#e84a3a'); PP.rect(bx - 4, by - 4, 8, 3, '#2a2a3a'); PP.rect(bx - 3, by - 13, 2, 8, '#ff7a5a');
-  PP.rect(bx - 3, by - 22, 6, 6, '#f0c090'); PP.rect(bx - 4, by - 24, 8, 3, '#ffd23f'); PP.rect(bx - 3, by - 25, 6, 1, '#ffd23f');
-  PP.rect(bx + 4, by - 10, 3, 4, '#f4f0e8');
-}
+  feet.forEach((q, i) => { const s = i ? 1 : -1; limb9([[bx + s * 2.4, by], [(bx + q.x) / 2 + s * 4, (by + q.y) / 2 - 1], [q.x, q.y]], '#4a6ae0', 3); ART.puff(q.x, q.y + 1, 2.8, K); ART.puff(q.x, q.y + 1, 1.9, '#ffb02a'); });
+  ART.put(clA, bx, by - 10, .335, { rot: Math.max(-.25, Math.min(.25, (body.tx - body.x) * .015)) });
+  hp.forEach((q, i) => { const s = i ? 1 : -1, sx = bx + s * 4.4, sy = by - 13; limb9([[sx, sy], [(sx + q.x) / 2 + s * 3, (sy + q.y) / 2 + 3], [q.x, q.y + 1]], '#f8c8a0', 2.4); limb9([[sx, sy], [sx + ((sx + q.x) / 2 + s * 3 - sx) * .5, sy + ((sy + q.y) / 2 + 3 - sy) * .5]], '#f0483e', 3); ART.puff(q.x, q.y, 2.7, K); ART.puff(q.x, q.y, 1.9, '#fff4e8'); }); }
 function hud() {
   const lv = LV[L], hg = HG();
-  PP.rect(0, 0, W, 12, 'rgba(0,0,0,.5)');
-  PP.text('GRIP', 4, 3, { c: '#fff' }); PP.rect(30, 3, 70, 6, '#2a2a34'); PP.rect(30, 3, 70 * stam / 100, 6, stam < 30 ? (Math.sin(PP.time * 10) > 0 ? '#ff5a3a' : '#8a2a1a') : stam < 60 ? '#ffd23f' : '#5ac85a');
+  ART.hud(12);
+  PP.text('GRIP', 4, 3, { c: '#fff' }); ART.bar(30, 2, 72, 8, stam / 100, stam < 30 ? '#ff5a4a' : stam < 60 ? '#ffd23f' : '#5ad85a');
   const ht = Math.max(0, Math.round((hg - 40 - body.y) / 10)), tot = Math.round((hg - 80) / 10);
   PP.text(ht + 'M / ' + tot + 'M', 108, 3, { c: '#fff' });
   PP.text(PP.fmtTime(tm), 182, 3, { c: '#fff' });
   PP.text('FALLS ' + falls, 222, 3, { c: falls ? '#ffb08a' : '#c8e8ff' });
-  if (!ended && PP.button('II', W - 16, 0, 16, 12, { fill: '#445' })) state = 'menu';
+  if (!ended && PP.button('II', W - 16, 0, 16, 12, { fill: '#c4cce8' })) state = 'menu';
   // height bar
-  PP.rect(W - 6, 16, 3, H - 40, 'rgba(0,0,0,.3)'); PP.rect(W - 7, 16 + (H - 40) * (1 - ht / tot) - 1, 5, 3, '#ffd23f');
-  if (!ended) { PP.box(4, H - 24, 56, 20, chalk ? '#f4f0e8' : '#888', '#5a5a6a'); PP.text('CHALK ' + chalk, 32, H - 17, { a: 'c', c: '#3a3a4a' }); }
+  PP.rect(W - 8, 16, 5, H - 40, K); PP.rect(W - 7, 17, 3, H - 42, '#4a5078'); PP.rect(W - 7, 16 + (H - 40) * (1 - ht / tot), 3, (H - 41) * ht / tot, '#8ae06a'); ART.puff(W - 5.5, 16 + (H - 40) * (1 - ht / tot), 3.6, K); ART.puff(W - 5.5, 16 + (H - 40) * (1 - ht / tot), 2.6, '#ffd23f');
+  if (!ended) { ART.panel(4, H - 24, 56, 20, chalk ? '#fff8e8' : '#8a90b0'); PP.text('CHALK ' + chalk, 32, H - 17, { a: 'c', c: '#3a3a4a' }); }
   // hold legend for current hands
   const hs = hands.map(o => o.h).filter(Boolean); if (hs.length && !ended) { const t = hs.map(h => HT[h.t].n).join(' + '); PP.text(t, W / 2, H - 10, { a: 'c', c: '#fff', sh: K }); }
 }
 function endPanel() {
   const lv = LV[L], par = Math.round(lv.h / 20), st = 1 + (falls <= 1 ? 1 : 0) + (falls === 0 && tm <= par ? 1 : 0);
-  PP.box(70, 34, 180, 110, '#1a2a3a', '#ffd23f');
-  PP.text('TOPPED OUT!', 160, 42, { a: 'c', s: 2, c: '#ffd23f', sh: K });
-  for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 60, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a5a' });
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(70, 34, 180, 110, '#24285c'); PP.rect(71, 35, 178, 20, '#8ae06a');
+  PP.text('TOPPED OUT!', 160, 38, { a: 'c', s: 2, c: K });
+  for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 60 + 6.8, i < st, 0.88);
   PP.text('TIME ' + PP.fmtTime(tm) + '   FALLS ' + falls, 160, 80, { a: 'c', c: '#fff' });
-  PP.text('3★: NO FALLS UNDER ' + PP.fmtTime(par), 160, 90, { a: 'c', c: '#a8b8c8' });
+  PP.text('3 STARS - NO FALLS UNDER ' + PP.fmtTime(par), 160, 90, { a: 'c', c: '#a8b8c8' });
   const nx = L + 1 < LV.length;
-  if (nx && PP.button('NEXT', 92, 104, 66, 16, { fill: '#3a8a4a' })) start(L + 1);
-  if (PP.button('RETRY', nx ? 162 : 92, 104, nx ? 66 : 136, 16, { fill: '#8a6a3a' })) start(L);
-  if (PP.button('CLIFFS', 110, 124, 100, 14, { fill: '#5a3a5a' })) state = 'menu';
+  if (nx && PP.button('NEXT', 92, 104, 66, 16, { fill: '#8ae06a' })) start(L + 1);
+  if (PP.button('RETRY', nx ? 162 : 92, 104, nx ? 66 : 136, 16, { fill: '#ffc27a' })) start(L);
+  if (PP.button('CLIFFS', 110, 124, 100, 14, { fill: '#c8a4ff' })) state = 'menu';
 }
 function menu() {
-  for (let y = 0; y < H; y += 4) PP.rect(0, y, W, 4, y < 90 ? '#6ab0e8' : '#a8d4f4');
-  g.fillStyle = '#8a7a6a'; g.beginPath(); g.moveTo(0, H); g.lineTo(60, 40); g.lineTo(110, 70); g.lineTo(170, 20); g.lineTo(240, 80); g.lineTo(290, 50); g.lineTo(W, 90); g.lineTo(W, H); g.fill();
-  g.fillStyle = '#f4f4f8'; g.beginPath(); g.moveTo(160, 28); g.lineTo(170, 20); g.lineTo(182, 32); g.fill();
-  PP.text('ROCK CLIMBER', 160, 6, { a: 'c', s: 3, c: '#fff', sh: '#5a3a2a' });
-  PP.text('REACH, GRIP, REST AND TOP OUT', 160, 30, { a: 'c', c: '#fff', sh: '#5a3a2a' });
+  ART.pace(); ART.bg('rcm', c => ART.sky(c, 0, 0, W, H, '#3a9cf0', '#d8f6ff', 16)); ART.glow(270, 34, 60, '#fff4b8', .8); for (let i = 0; i < 4; i++) ART.stand('cloud', (i * 101 + PP.time * 4) % 400 - 40, 50 + (i * 23) % 40, .9); ART.roll(ART.hills('rcm1', '#a8b8e8', { y: 74, amp: 10, peaks: 5, snow: 1 }), 20, 40, 170); ART.roll(ART.hills('rcm2', '#5ac07a', { y: 100, amp: 12, trees: 'fir', n: 34 }), 60, 90, 120);
+  ART.title(['ROCK CLIMBER'], 5, ['#ffd23f'], PP.time, 3);
+  PP.text('REACH, GRIP, REST AND TOP OUT', 160, 32, { a: 'c', c: '#fff', sh: K });
   for (let i = 0; i < LV.length; i++) {
     const c = i % 4, r = Math.floor(i / 4), x = 26 + c * 68, y = 46 + r * 58, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 64, 54, { fill: op ? '#4a3a2e' : '#3a3430', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 32, y + 4, { a: 'c', s: 1.5, c: '#ffd23f' }); PP.wrap(LV[i].n, 60).forEach((s, k) => PP.text(s, x + 32, y + 16 + k * 8, { a: 'c', c: '#f0e0c8' })); PP.text(Math.round(LV[i].h / 10) + 'M', x + 32, y + 34, { a: 'c', c: '#c8b090' });
-      for (let k = 0; k < 3; k++) PP.text('★', x + 22 + k * 10, y + 43, { a: 'c', c: k < st ? '#ffd23f' : '#5a4a3a' }); }
+    if (PP.button('', x, y, 64, 54, { fill: op ? '#ffd8a8' : '#8ad4ff', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 32, y + 4, { a: 'c', s: 1.5, c: K }); PP.wrap(LV[i].n, 60).forEach((s, k) => PP.text(s, x + 32, y + 16 + k * 8, { a: 'c', c: K })); PP.text(Math.round(LV[i].h / 10) + 'M', x + 32, y + 34, { a: 'c', c: '#8a4a2a' });
+      for (let k = 0; k < 3; k++) ART.star(x + 22 + k * 10, y + 43 + 3.4, k < st, 0.44); }
     else PP.text('LOCKED', x + 32, y + 22, { a: 'c', c: '#7a6a5a' });
   }
 }

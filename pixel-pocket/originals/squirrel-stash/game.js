@@ -1,7 +1,9 @@
 /* Squirrel Stash - an original Pixel Pocket game */
 const W = 320, H = 180;
-PP.screen(W, H, '#5a8a3a');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#5a8a3a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('squirrel-stash', { open: 1, stars: {} });
 const save = () => PP.save('squirrel-stash', S);
 const LVS = [
@@ -93,64 +95,23 @@ function win() { ended = 'win'; endT = 0; PP.sfx('win'); const st = misses === 0
 function lose() { ended = 'lose'; endT = 0; PP.sfx('lose'); for (const s of spots) if (s.has && !s.res) s.res = 3; }
 /* ---------- drawing ---------- */
 const tufts = []; for (let i = 0; i < 140; i++) tufts.push({ x: Math.random() * W, y: 42 + Math.random() * 136, k: i % 3 });
-function big(x, y, fn) { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(2, 2); fn(); g.restore(); }
-function ground() {
-  // sky and far trees
-  const wint = snowK;
-  const sky = g.createLinearGradient(0, 12, 0, 40); sky.addColorStop(0, wint > .5 ? '#a8b8d0' : '#f0c88a'); sky.addColorStop(1, wint > .5 ? '#d8e0ec' : '#f8e0b0'); g.fillStyle = sky; g.fillRect(0, 12, W, 28);
-  for (let i = 0; i < 18; i++) { const x = i * 19 - 6, h = 12 + (i * 7) % 9; const c = wint > .5 ? '#7a8a9a' : ['#c86a2a', '#d8a03a', '#a84a2a', '#8a6a3a'][i % 4]; PP.rect(x + 7, 38 - 4, 3, 6, wint > .5 ? '#5a5a6a' : '#5a3a2a'); g.fillStyle = c; g.fillRect(x, 36 - h, 17, h - 2); g.fillRect(x + 2, 34 - h, 13, 3); if (wint > .5) { PP.rect(x + 2, 34 - h, 13, 2, '#fff'); PP.rect(x, 36 - h, 4, 1, '#fff'); } }
-  // meadow
-  PP.rect(0, 38, W, H - 38, '#6a9a3a');
-  for (let y = 40; y < H; y += 6) for (let x = (y * 7) % 11; x < W; x += 11) PP.rect(x, y, 1, 2, '#5a8a32');
-  for (const t of tufts) { const c = t.k === 0 ? '#4a7a2a' : t.k === 1 ? '#7aaa4a' : '#5a8a32'; PP.rect(t.x, t.y, 1, 2, c); PP.rect(t.x + 2, t.y - 1, 1, 3, c); PP.rect(t.x + 4, t.y, 1, 2, c); }
-  for (const l of leaves) { PP.rect(Math.round(l.x), Math.round(l.y), 2, 2, l.c); PP.rect(Math.round(l.x) + 2, Math.round(l.y) + 1, 1, 1, l.c); }
-  if (snowK > 0) { g.globalAlpha = snowK; PP.rect(0, 38, W, H - 38, '#eef4fc'); for (let y = 42; y < H; y += 9) for (let x = (y * 5) % 17; x < W; x += 17) PP.rect(x, y, 6, 1, '#d8e4f4'); g.globalAlpha = 1; }
-}
-function lmDraw(m) {
-  const x = m.x, y = m.y, sn = snowK > .5;
-  PP.rect(x - 6, y + 5, 13, 2, 'rgba(0,0,0,.18)');
-  if (m.t === 'rock') { PP.rect(x - 6, y - 2, 12, 7, '#7a7a82'); PP.rect(x - 4, y - 4, 8, 3, '#8a8a92'); PP.rect(x - 3, y - 3, 3, 2, '#a8a8b0'); if (sn) PP.rect(x - 4, y - 5, 8, 2, '#fff'); }
-  else if (m.t === 'bush') { PP.rect(x - 7, y - 4, 14, 9, sn ? '#4a6a4a' : '#3a7a2a'); PP.rect(x - 5, y - 7, 10, 4, sn ? '#5a7a5a' : '#4a8a32'); PP.rect(x - 3, y - 3, 2, 2, '#c82a3a'); PP.rect(x + 2, y, 2, 2, '#c82a3a'); if (sn) { PP.rect(x - 5, y - 8, 10, 2, '#fff'); PP.rect(x - 7, y - 5, 4, 1, '#fff'); } }
-  else if (m.t === 'stump') { PP.rect(x - 5, y - 4, 10, 9, '#7a5030'); PP.rect(x - 5, y - 5, 10, 2, sn ? '#fff' : '#c8a070'); PP.rect(x - 2, y - 5, 4, 1, sn ? '#fff' : '#a87a4a'); PP.rect(x - 7, y + 3, 3, 2, '#6a4020'); }
-  else if (m.t === 'mush') { PP.rect(x - 1, y - 1, 3, 6, '#f0e8d8'); PP.rect(x - 5, y - 5, 11, 4, '#d83a2a'); PP.rect(x - 3, y - 6, 7, 1, '#d83a2a'); PP.rect(x - 3, y - 4, 2, 1, '#fff'); PP.rect(x + 2, y - 3, 1, 1, '#fff'); if (sn) PP.rect(x - 3, y - 7, 7, 2, '#fff'); }
-  else if (m.t === 'log') { PP.rect(x - 9, y, 18, 5, '#8a5a32'); PP.rect(x - 9, y, 18, 1, '#a87a4a'); PP.rect(x + 7, y, 3, 5, '#c8a070'); PP.rect(x + 8, y + 2, 1, 1, '#8a5a32'); if (sn) PP.rect(x - 8, y - 1, 15, 2, '#fff'); }
-  else if (m.t === 'flower') { for (const [ox, oy, c] of [[-4, 0, '#ffd23f'], [0, -3, '#ff8ac8'], [4, 1, '#b88aff']]) { PP.rect(x + ox, y + oy + 2, 1, 4, '#3a7a2a'); PP.rect(x + ox - 1, y + oy, 3, 3, sn ? '#e8eef8' : c); } }
-}
-function spotDraw(s) {
-  const x = s.x, y = s.y;
-  if (snowK < 1) { g.globalAlpha = 1 - snowK;
-    if (s.mound) { PP.rect(x - 5, y - 1, 10, 4, '#7a4a2a'); PP.rect(x - 3, y - 3, 6, 2, '#8a5a32'); PP.rect(x - 2, y - 3, 2, 1, '#a87a4a'); }
-    else if (s.dug) { PP.rect(x - 5, y, 10, 3, '#8a5a32'); PP.rect(x - 2, y + 1, 4, 1, '#5a3a1a'); }
-    else { PP.rect(x - 4, y, 8, 3, '#5a8a32'); PP.rect(x - 2, y + 1, 4, 1, '#4a7a2a'); }
-    g.globalAlpha = 1; }
-  if (snowK > 0 && !s.res) { g.globalAlpha = snowK; PP.rect(x - 6, y - 1, 12, 5, '#dde8f6'); PP.rect(x - 4, y - 3, 8, 2, '#f4f8ff'); PP.rect(x - 6, y + 3, 12, 1, '#b8c8e0'); g.globalAlpha = 1; }
-  if (s.res) { PP.rect(x - 6, y - 1, 12, 5, '#7a5a3a'); PP.rect(x - 4, y, 8, 3, '#4a2a1a'); PP.rect(x - 6, y - 2, 12, 1, '#fff'); }
-  const showAcorn = (s.res === 1 || s.res === 3) || (s.pop > 0 && phase !== 'dig');
-  if (showAcorn) { const bob = s.pop > 0 ? Math.round(Math.sin(s.pop * 8) * 1.5) - 2 : 0; acorn(x, y - 3 + bob, s.res === 3 ? .55 : 1); if (L.ord && s.ord >= 0 && (s.res === 1 || phase === 'bury' || phase === 'jay')) PP.text(String(s.ord + 1), x, y - 16 + bob, { a: 'c', c: '#fff', sh: K }); }
-  if (s.res === 2) { PP.rect(x - 3, y - 1, 1, 1, '#c84a3a'); PP.rect(x - 2, y, 1, 1, '#c84a3a'); PP.rect(x + 2, y - 1, 1, 1, '#c84a3a'); PP.rect(x + 1, y, 1, 1, '#c84a3a'); PP.rect(x, y + 1, 1, 1, '#c84a3a'); }
-}
-function acorn(x, y, a) { g.globalAlpha = a; PP.rect(x - 3, y - 1, 6, 5, '#c8882a'); PP.rect(x - 2, y + 4, 4, 1, '#a86a1a'); PP.rect(x - 4, y - 3, 8, 3, '#7a4a1a'); PP.rect(x - 3, y - 4, 6, 1, '#8a5a2a'); PP.rect(x, y - 6, 1, 2, '#5a3a1a'); PP.rect(x - 2, y, 1, 2, '#e8b05a'); g.globalAlpha = 1; }
-function squirrel(o) {
-  const x = Math.round(o.x), y = Math.round(o.y), f = o.face, leg = o.run ? Math.round(Math.sin(clock * 30)) : 0, dg = o.dig > 0 ? Math.round(Math.sin(clock * 40)) : 0;
-  const R = (dx, dy, w, h, c) => PP.rect(f > 0 ? x + dx : x - dx - w, y + dy, w, h, c);
-  PP.rect(x - 6, y + 6, 12, 2, 'rgba(0,0,0,.2)');
-  // tail
-  R(-10, -10, 5, 12, '#a8582a'); R(-12, -12, 5, 6, '#b8683a'); R(-11, -13, 3, 2, '#c8784a'); R(-8, -2, 4, 4, '#a8582a');
-  // body
-  R(-5, -3 + dg, 9, 7, '#b8683a'); R(-3, 0 + dg, 5, 4, '#e8c8a0');
-  // head
-  R(2, -7 + dg * 2, 6, 6, '#b8683a'); R(3, -9 + dg * 2, 2, 2, '#a8582a'); R(6, -4 + dg * 2, 3, 2, '#c8784a'); R(5, -6 + dg * 2, 1, 1, K); R(8, -4 + dg * 2, 1, 1, '#3a2a1a');
-  // legs
-  R(-4 + leg, 4, 2, 2, '#8a482a'); R(2 - leg, 4, 2, 2, '#8a482a');
-  if (o.carry && phase === 'bury' && o.dig <= 0 && queue.length) { R(7, -2, 3, 3, '#c8882a'); R(7, -3, 3, 1, '#7a4a1a'); }
-}
-function jayDraw(o, f) {
-  const x = Math.round(o.x), y = Math.round(o.y), fl = Math.sin(clock * 30) > 0;
-  const R = (dx, dy, w, h, c) => PP.rect(f > 0 ? x + dx : x - dx - w, y + dy, w, h, c);
-  R(-6, -2, 10, 5, '#3a6ad8'); R(-9, -1, 4, 2, '#2a4a9a'); R(3, -5, 5, 5, '#3a6ad8'); R(4, -7, 2, 2, '#2a4a9a'); R(5, -2, 3, 2, '#e8eef8'); R(8, -3, 3, 1, '#2a2a2a'); R(6, -4, 1, 1, K);
-  if (fl) R(-4, -7, 6, 4, '#5a8ae8'); else R(-4, 2, 6, 3, '#5a8ae8');
-  if (o.st === 'carry' || o.st === 'drop') R(9, -1, 3, 3, '#c8882a');
-}
+function big(x, y, fn) { g.save(); g.translate(x, y); fn(); g.restore(); }
+const grA = w => art('sqg' + w, 960, 540, c => { const r = ART.rnd(w + 7); if (w) { ART.sky(c, 0, 30, 960, 90, '#8ab4e8', '#e8f4ff', 6); } else ART.sky(c, 0, 30, 960, 90, '#f0a060', '#ffe8b0', 6); Q(c, 0, 0, 960, 32, w ? '#8ab4e8' : '#f0a060'); Q(c, 0, 118, 960, 430, w ? '#eef6ff' : '#86b848'); for (let k = 0; k < 900; k++) { const x = r() * 960, y = 124 + r() * 412; if (w) Q(c, x, y, 5 + r() * 16, 2, k % 2 ? '#ffffff' : '#ccdff4'); else { Q(c, x, y, 2, 6, k % 2 ? '#669a34' : '#a8d868'); Q(c, x + 3, y + 2, 2, 4, k % 2 ? '#669a34' : '#a8d868'); } } if (!w) for (let k = 0; k < 170; k++) { const x = r() * 950, y = 126 + r() * 400, f = ['#f07a2a', '#ffb83a', '#d8482a', '#e8982a'][k % 4]; tri(c, [[x, y + 3], [x + 5, y - 2], [x + 10, y + 3], [x + 5, y + 7]], K); tri(c, [[x + 2, y + 3], [x + 5, y], [x + 8, y + 3], [x + 5, y + 5]], f); } });
+const trA = (i, w) => art('sqt' + i + w, 102, 132, c => { const [f, l] = w ? [['#ffffff', '#ffffff'], ['#eaf3ff', '#ffffff']][i % 2] : [['#e8782a', '#ffb060'], ['#f0b02a', '#ffe07a'], ['#d04a2a', '#ff8a5a'], ['#c88a2a', '#f0c060']][i]; Q(c, 43, 84, 16, 48, K); Q(c, 46, 84, 10, 46, '#7a4a34'); Q(c, 46, 84, 4, 46, '#a86a48'); const o = w ? '#8aa4cc' : '#5a2418'; [[28, 66, 22], [74, 66, 22], [51, 40, 32], [51, 72, 24]].forEach(([x, y, q]) => oe(c, x, y, q, q * .9, f, o)); [[40, 24, 13], [22, 56, 8], [66, 56, 9]].forEach(([x, y, q]) => el(c, x, y, q, q * .6, l)); if (!w) for (let k = 0; k < 9; k++) Q(c, 20 + (k * 29) % 62, 30 + (k * 17) % 52, 4, 3, o); });
+function ground() { ART.pace(); const w = snowK; g.drawImage(grA(0), 0, 0, W, H); if (w > 0) { g.globalAlpha = w; g.drawImage(grA(1), 0, 0, W, H); g.globalAlpha = 1; } for (let i = 0; i < 13; i++) { const x = i * 26 + 4, z = .34 + (i * 7 % 5) * .03; ART.base(trA(i % 4, 0), x, 45, z); if (w > 0) ART.base(trA(i % 4, 1), x, 45, z, { a: w }); } PP.rect(0, 42, W, 2, w > .5 ? 'rgba(120,160,210,.4)' : 'rgba(60,80,20,.35)'); }
+const LM = { rock: c => { tri(c, [[4, 62], [8, 34], [26, 14], [54, 12], [74, 32], [80, 62]], K); tri(c, [[8, 59], [12, 36], [28, 18], [52, 16], [70, 34], [76, 59]], '#9aa0b8'); tri(c, [[12, 36], [28, 18], [52, 16], [44, 34], [22, 42]], '#d0d6e8'); tri(c, [[44, 34], [52, 16], [70, 34], [76, 59], [50, 59]], '#727a98'); }, bush: c => { [[20, 46, 17], [64, 46, 17], [42, 36, 24], [42, 52, 18]].forEach(([x, y, r]) => oe(c, x, y, r, r * .8, '#4aa84a', '#1e4a28')); el(c, 34, 26, 11, 5, '#8ae06a'); [[24, 44], [42, 34], [58, 46], [36, 54], [66, 38]].forEach(([x, y]) => { el(c, x, y, 5, 5, K); el(c, x, y, 3, 3, '#f0384a'); Q(c, x - 2, y - 2, 2, 2, '#fff'); }); }, stump: c => { tri(c, [[14, 30], [70, 30], [82, 64], [2, 64]], K); tri(c, [[18, 32], [66, 32], [74, 61], [10, 61]], '#a86a3c'); for (const x of [26, 40, 54]) line(c, x, 38, x - 4 + (x - 40) * .2, 60, '#74442a', 2); el(c, 42, 28, 29, 13, K); el(c, 42, 28, 26, 10, '#ffd8a0'); el(c, 42, 28, 17, 6, '#d8985a'); el(c, 42, 28, 12, 4, '#ffd8a0'); el(c, 42, 28, 5, 2, '#d8985a'); }, mush: c => { Q(c, 32, 36, 21, 29, K); Q(c, 35, 38, 15, 24, '#fff4e0'); Q(c, 45, 38, 5, 24, '#dcc8b0'); el(c, 42, 28, 36, 22, K); el(c, 42, 27, 33, 18, '#f0483e'); c.clearRect(0, 42, 32, 12); c.clearRect(53, 42, 32, 12); Q(c, 8, 38, 68, 5, K); el(c, 28, 20, 8, 5, '#ffffff'); el(c, 52, 16, 6, 4, '#ffffff'); el(c, 60, 30, 6, 4, '#ffffff'); el(c, 40, 32, 4, 3, '#ffffff'); }, log: c => { Q(c, 4, 26, 72, 36, K); Q(c, 7, 29, 66, 30, '#a86a3c'); Q(c, 7, 29, 66, 8, '#d8985a'); Q(c, 7, 50, 66, 9, '#74442a'); [[18, 40], [36, 46], [50, 40]].forEach(([x, y]) => Q(c, x, y, 12, 2, '#74442a')); el(c, 72, 44, 11, 18, K); el(c, 72, 44, 8, 15, '#ffd8a0'); el(c, 72, 44, 5, 9, '#d8985a'); el(c, 72, 44, 3, 5, '#ffd8a0'); oe(c, 26, 27, 9, 4, '#6ac84a', '#1e4a28'); }, flower: c => { [[18, 26, '#ffd23f'], [42, 14, '#ff7ab8'], [66, 28, '#b07aff']].forEach(([x, y, f]) => { line(c, x, y + 6, 42 + (x - 42) * .6, 62, '#1e6a34', 5); line(c, x, y + 6, 42 + (x - 42) * .6, 61, '#5ac04a', 2); for (let a = 0; a < 5; a++) el(c, x + Math.cos(a * 1.257) * 8, y + Math.sin(a * 1.257) * 8, 7, 7, K); for (let a = 0; a < 5; a++) el(c, x + Math.cos(a * 1.257) * 8, y + Math.sin(a * 1.257) * 8, 5, 5, f); el(c, x, y, 5, 5, '#fff4b0'); }); } };
+const lmA = (t, sn) => art('sql' + t + sn, 84, 66, c => { LM[t](c); if (sn) { c.globalCompositeOperation = 'source-atop'; for (let x = 0; x < 84; x++) { const d = c.getImageData(x, 0, 1, 66).data; for (let y = 0; y < 66; y++) if (d[y * 4 + 3]) { Q(c, x, y + 2, 1, 7 + Math.sin(x * .5) * 3, '#ffffff'); break; } } } });
+function lmDraw(m) { ART.shade(m.x, m.y + 12, 14, 3, .2); ART.base(lmA(m.t, 0), m.x, m.y + 13, .36); if (snowK > .5) ART.base(lmA(m.t, 1), m.x, m.y + 13, .36, { a: (snowK - .5) * 2 }); }
+const spA = { mound: c => { el(c, 36, 32, 34, 15, K); el(c, 36, 31, 31, 12, '#8a5434'); el(c, 34, 24, 20, 9, '#b0784c'); el(c, 28, 20, 8, 3, '#dca878'); [[14, 34], [54, 34], [44, 26]].forEach(q => el(c, q[0], q[1], 3, 2, '#5a3220')); }, dug: c => { el(c, 36, 30, 32, 13, '#8a5434'); el(c, 36, 30, 22, 8, '#5a3220'); }, spot: c => { el(c, 36, 30, 27, 10, 'rgba(60,96,30,.55)'); el(c, 36, 29, 21, 7, 'rgba(150,206,90,.55)'); }, snow: c => { el(c, 36, 34, 34, 13, '#a8c4e8'); el(c, 36, 30, 32, 13, '#ffffff'); el(c, 28, 24, 13, 5, '#ffffff'); el(c, 44, 36, 18, 5, '#d8e8fa'); }, hole: c => { el(c, 36, 30, 35, 15, '#ffffff'); el(c, 36, 30, 30, 12, K); el(c, 36, 31, 27, 10, '#8a5434'); el(c, 36, 32, 20, 7, '#4a2818'); } };
+const spI = k => art('sqs' + k, 72, 48, spA[k]);
+function spotDraw(s) { const x = s.x, y = s.y; if (snowK < 1) ART.put(spI(s.mound ? 'mound' : s.dug ? 'dug' : 'spot'), x, y + 1, .33, { a: 1 - snowK }); if (snowK > 0 && !s.res) ART.put(spI('snow'), x, y + 1, .33, { a: snowK }); if (s.res) ART.put(spI('hole'), x, y + 1, .36);
+  const show = (s.res === 1 || s.res === 3) || (s.pop > 0 && phase !== 'dig'); if (show) { const bob = s.pop > 0 ? Math.sin(s.pop * 8) * 3 - 5 : 0; if (s.res !== 3) ART.glow(x, y - 7 + bob, 16, '#ffe27a', .5); acorn(x, y - 7 + bob, s.res === 3 ? .55 : 1, 1.5); if (L.ord && s.ord >= 0 && (s.res === 1 || phase === 'bury' || phase === 'jay')) { PP.box(x - 7, y - 29 + bob, 14, 12, '#24285c', K, '#7a8ad8'); PP.text(String(s.ord + 1), x + .5, y - 26 + bob, { a: 'c', c: '#fff' }); } } if (s.res === 2) { line(g, x - 4, y - 2, x + 4, y + 4, '#ff6a5a', 2); line(g, x + 4, y - 2, x - 4, y + 4, '#ff6a5a', 2); } }
+const acA = art('sqac', 36, 42, c => { Q(c, 16, 0, 5, 9, K); el(c, 18, 26, 14, 15, K); el(c, 18, 26, 11, 12, '#e09a3a'); el(c, 14, 24, 4, 7, '#ffd08a'); tri(c, [[14, 36], [22, 36], [18, 42]], K); el(c, 18, 14, 17, 8, K); el(c, 18, 13, 14, 5, '#8a5434'); el(c, 14, 11, 7, 2, '#c8906a'); for (let k = 0; k < 4; k++) Q(c, 7 + k * 7, 14, 3, 2, '#5a3220'); });
+function acorn(x, y, a, k = 1) { ART.put(acA, x, y, .27 * k, { a }); }
+const sqrA = [0, 1, 2].map(k => art('sqr' + k, 102, 90, c => { const f = '#d8743a', l = '#ffb07a', d = '#a04a24'; [[18, 46, 13], [12, 30, 13], [18, 16, 13], [30, 12, 9]].forEach(([x, y, r]) => el(c, x, y, r + 3, r + 3, K)); [[18, 46, 13], [12, 30, 13], [18, 16, 13], [30, 12, 9]].forEach(([x, y, r]) => el(c, x, y, r, r, f)); [[14, 42, 6], [9, 28, 6], [15, 14, 7]].forEach(([x, y, r]) => el(c, x, y, r, r + 2, l)); const g9 = [[0, 6], [6, 0], [2, 2]][k]; [[36, g9[0]], [58, -g9[1]]].forEach(([x, o]) => { el(c, x + o, 80, 10, 6, K); el(c, x + o, 80, 7, 3, d); }); el(c, 46, 60, 23, 20, K); el(c, 46, 60, 20, 17, f); el(c, 54, 64, 11, 12, '#fff0d8'); el(c, 38, 50, 9, 4, l); tri(c, [[54, 28], [56, 8], [68, 22]], K); tri(c, [[58, 24], [59, 14], [65, 22]], l); el(c, 70, 36, 19, 17, K); el(c, 70, 36, 16, 14, f); el(c, 78, 42, 10, 7, '#fff0d8'); el(c, 64, 28, 7, 3, l); el(c, 74, 34, 3, 5, K); Q(c, 73, 30, 2, 2, '#fff'); el(c, 88, 38, 3, 3, K); el(c, 72, 44, 3, 2, '#ff9a8a'); const h = k === 2 ? 8 : 0; line(c, 58, 56, 72, 62 + h, K, 9); line(c, 58, 56, 71, 62 + h, d, 5); }));
+function squirrel(o) { const f = o.face, dg = o.dig > 0; ART.shade(o.x, o.y + 13, 14, 3, .22); const fr = dg ? (Math.sin(clock * 30) > 0 ? 2 : 0) : o.run ? Math.floor(clock * 12) % 2 : 2; ART.put(sqrA[fr], o.x, o.y - 1 - (o.run && fr ? 1.5 : 0), .335, { flip: f < 0, rot: dg ? f * .15 : 0 }); if (o.carry && phase === 'bury' && o.dig <= 0 && queue.length) acorn(o.x + f * 13, o.y + 7, 1, 1); }
+const jyA = [0, 1].map(k => art('sqj' + k, 84, 66, c => { tri(c, [[2, 30], [24, 28], [22, 40], [4, 40]], K); tri(c, [[6, 32], [24, 31], [22, 37], [7, 37]], '#2a4ab8'); el(c, 38, 36, 20, 13, K); el(c, 38, 36, 17, 10, '#4a8af8'); el(c, 42, 41, 12, 5, '#ffffff'); tri(c, [[54, 14], [50, 4], [64, 10]], K); el(c, 58, 24, 14, 13, K); el(c, 58, 24, 11, 10, '#4a8af8'); el(c, 61, 29, 7, 5, '#ffffff'); tri(c, [[68, 20], [83, 26], [68, 31]], K); tri(c, [[69, 23], [79, 26], [69, 28]], '#ffb02a'); el(c, 62, 21, 2, 3, K); tri(c, k ? [[24, 32], [48, 32], [22, 60]] : [[24, 36], [48, 36], [20, 4]], K); tri(c, k ? [[28, 34], [44, 34], [25, 54]] : [[28, 34], [44, 34], [24, 11]], '#8ab8ff'); }));
+function jayDraw(o, f) { ART.put(jyA[Math.sin(clock * 24) > 0 ? 0 : 1], o.x, o.y, .4, { flip: f < 0 }); if (o.st === 'carry' || o.st === 'drop') acorn(o.x + f * 18, o.y, 1, 1.1); }
 function render() {
   if (state === 'menu') return menu();
   ground();
@@ -158,38 +119,38 @@ function render() {
   if (phase === 'bury' || phase === 'dig') items.push({ y: sq.y + 2, d: () => big(sq.x, sq.y, () => squirrel({ ...sq, x: 0, y: 0 })) });
   items.sort((a, b) => a.y - b.y).forEach(o => o.d());
   if (jay) { const f = (jay.st === 'out' ? (jay.x < 160 ? -1 : 1) : jay.st === 'in' ? Math.sign(jay.from.x - jay.x) || 1 : Math.sign(jay.to.x - jay.x) || 1); big(jay.x, jay.y, () => jayDraw({ ...jay, x: 0, y: 0 }, f)); }
-  if (phase === 'snow' || phase === 'dig' || snowK > 0) { g.fillStyle = '#fff'; for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6) % W, fy = (f.y + clock * f.s) % H; if (phase === 'dig' && f.s > 18) continue; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); } }
+  if (phase === 'snow' || phase === 'dig' || snowK > 0) { for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6) % W, fy = (f.y + clock * f.s) % H; if (phase === 'dig' && f.s > 18) continue; ART.puff(fx, fy, .6 + f.w * .12, '#ffffff'); } }
   PP.drawParts();
   // HUD
-  PP.rect(0, 0, W, 12, 'rgba(40,24,10,.85)');
+  ART.hud(12);
   PP.text((Lv + 1) + '. ' + L.n, 3, 3, { c: '#ffe066' });
   acorn(170, 6, 1); PP.text(found + '/' + L.a, 178, 3, { c: '#fff' });
-  for (let i = 0; i < 3; i++) { const c = i < 3 - misses ? '#ff5a6a' : '#4a3a3a', x = 232 + i * 11; PP.rect(x, 3, 3, 2, c); PP.rect(x + 4, 3, 3, 2, c); PP.rect(x, 5, 7, 2, c); PP.rect(x + 1, 7, 5, 1, c); PP.rect(x + 2, 8, 3, 1, c); PP.rect(x + 3, 9, 1, 1, c); }
-  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#5a3a2a' })) { state = 'menu'; return; }
+  for (let i = 0; i < 3; i++) ART.heart(236 + i * 11, 6, i < 3 - misses, .45);
+  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#ffc27a' })) { state = 'menu'; return; }
   let cap = '';
   if (phase === 'bury') cap = msgT > 1.5 ? 'GET READY...' : 'WATCH CLOSELY!'; else if (phase === 'jay') cap = 'UH OH - A JAY!'; else if (phase === 'look') cap = 'REMEMBER THEM...'; else if (phase === 'snow') cap = 'SNOW IS FALLING!';
   else if (!ended) cap = L.ord ? 'DIG ACORN #' + (nextOrd + 1) : 'TAP TO DIG!';
-  if (cap) PP.text(cap, 160, 16, { a: 'c', c: phase === 'dig' ? '#2a3a5a' : '#fff', sh: phase === 'dig' ? null : '#3a2a1a' });
-  if (msgT > 0 && L.tip && phase === 'bury') { PP.box(30, 80, 260, 20, 'rgba(40,24,10,.92)', '#ffe066'); PP.text(L.tip, 160, 87, { a: 'c', c: '#fff' }); }
+  if (cap) PP.text(cap, 160, 16, { a: 'c', c: '#ffffff', sh: K });
+  if (msgT > 0 && L.tip && phase === 'bury') { ART.panel(22, 78, 276, 24, '#24285c', '#ffd23f'); PP.text(L.tip, 160, 87, { a: 'c', c: '#fff' }); }
   if (ended && endT > .6) {
-    PP.box(60, 44, 200, 92, 'rgba(40,24,10,.94)', ended === 'win' ? '#7ad05a' : '#ff6a6a');
-    PP.text(ended === 'win' ? 'STASH FOUND!' : 'TOO COLD TO DIG...', 160, 52, { a: 'c', s: ended === 'win' ? 2 : 1, c: '#fff', sh: K });
-    if (ended === 'win') { const st = misses === 0 ? 3 : misses === 1 ? 2 : 1; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 70, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#4a3a3a', sh: K }); PP.text(misses ? misses + ' WRONG DIG' + (misses > 1 ? 'S' : '') : 'PERFECT MEMORY!', 160, 92, { a: 'c', c: '#f0d8b0' }); }
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(60, 42, 200, 94, '#24285c'); PP.rect(61, 43, 198, 22, ended === 'win' ? '#8ae06a' : '#ffb0a0');
+    PP.text(ended === 'win' ? 'STASH FOUND!' : 'TOO COLD TO DIG...', 160, ended === 'win' ? 47 : 50, { a: 'c', s: ended === 'win' ? 2 : 1, c: K });
+    if (ended === 'win') { const st = misses === 0 ? 3 : misses === 1 ? 2 : 1; for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 70 + 6.8, i < st, 0.88); PP.text(misses ? misses + ' WRONG DIG' + (misses > 1 ? 'S' : '') : 'PERFECT MEMORY!', 160, 92, { a: 'c', c: '#f0d8b0' }); }
     else PP.text('FOUND ' + found + ' OF ' + L.a + ' ACORNS', 160, 74, { a: 'c', c: '#f0d8b0' });
-    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#4a6a8a' })) start(Lv);
-    if (PP.button('MAP', 132, 108, 56, 20, { fill: '#6a4a3a' })) state = 'menu';
-    if (ended === 'win' && Lv + 1 < LVS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#3a9a4a' })) start(Lv + 1);
+    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#8ad4ff' })) start(Lv);
+    if (PP.button('MAP', 132, 108, 56, 20, { fill: '#ffc27a' })) state = 'menu';
+    if (ended === 'win' && Lv + 1 < LVS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#8ae06a' })) start(Lv + 1);
   }
 }
 function menu() {
   clock += 1 / 60; snowK = 0; ground();
-  PP.text('SQUIRREL STASH', 160, 16, { a: 'c', s: 3, c: '#ffe066', sh: '#5a2a0a' });
+  ART.title(['SQUIRREL STASH'], 14, ['#ffd23f'], clock, 2.5);
   for (let i = 0; i < LVS.length; i++) { const c = i % 6, r = Math.floor(i / 6), x = 14 + c * 50, y = 50 + r * 44, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 46, 38, { fill: op ? (LVS[i].ord ? '#8a5a2a' : '#6a4a2a') : '#4a4a42', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 23, y + 4, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) PP.text('★', x + 13 + j * 10, y + 26, { a: 'c', c: j < st ? '#ffd23f' : '#3a2a1a' }); }
+    if (PP.button('', x, y, 46, 38, { fill: op ? (LVS[i].ord ? '#ffc27a' : '#ffc27a') : '#4a4a42', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 23, y + 4, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) ART.star(x + 13 + j * 10, y + 26 + 3.4, j < st, 0.44); }
     else PP.text('LOCKED', x + 23, y + 16, { a: 'c', c: '#8a8a7a' }); }
   const t = clock % 6, mx = 20 + ((t / 6) * 360) % 360 - 20;
   big(mx, 150, () => squirrel({ x: 0, y: 0, face: 1, run: 1, dig: 0 }));
-  big(296, 156, () => { acorn(0, 0, 1); acorn(-8, 2, 1); });
+  acorn(296, 158, 1, 1.8); acorn(282, 162, 1, 1.5);
 }
 PP.loop(update, render);
