@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const G=async(id,f)=>{const p=await b.newPage({viewport:{width:960,height:600}});p.on('pageerror',e=>console.log(id,e.message));await p.goto('file:///home/claude/didactic-adventure/pixel-pocket/site/games/'+id+'/index.html');await p.waitForTimeout(900);await f(p);await p.screenshot({path:'/tmp/pp-shots/rc_'+id+'-0.png'});await p.close()};const cl=async(p,x,y,w=350)=>{await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(40);await p.mouse.up();await p.waitForTimeout(w)};const ev=(p,s,w)=>p.evaluate(x=>{(0,eval)(x)},s).then(()=>p.waitForTimeout(w));
+/*SHOTS*/
+await b.close()})()

@@ -1,7 +1,7 @@
 /* Surf Champ - an original Pixel Pocket surfing game */
 const W = 320, H = 200;
-PP.screen(W, H, '#5ac8f0');
-const g = PP.x, K = '#10202a', SX = 196, TROUGH = 168, LIP = 74, FH = TROUGH - LIP;
+const g = ART.start(W, H, '#5ac8f0'), K = '#1a1a2a', { R: Q, el, oe, tri, line, art } = EDU;
+const SX = 196, TROUGH = 168, LIP = 74, FH = TROUGH - LIP;
 const BEACHES = [
   { n: 'DAWN PATROL', curl: 66, obs: 0.2, stars: [1500, 4000, 8000], sky: ['#f8b888', '#ffe0b8'], sea: '#3a8ac8' },
   { n: 'SUNNY BAY', curl: 70, obs: 0.28, stars: [2000, 5000, 9500], sky: ['#58b8f0', '#b8e8ff'], sea: '#2a9ad8' },
@@ -54,61 +54,59 @@ function update(dt) { PP.playSong(MUS_G);
 }
 function end() { const st = B.stars.filter(x => score >= x).length; result = { score, st }; if (st) S.open = Math.max(S.open, bi + 2); if (!S.best[bi] || score > S.best[bi]) S.best[bi] = score; S.stars[bi] = Math.max(S.stars[bi] || 0, st); PP.save('surf-champ', S); state = 'done'; PP.sfx(st ? 'win' : 'lose'); if (st === 3) PP.burst(160, 80, 40, ['#ffd23f', '#fff'], 120, 1, 60); }
 // ---------- drawing ----------
-function surfer(x, y, a, grab, wip) { g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(1.35, 1.35); g.rotate(-a);
-  PP.rect(-11, 0, 22, 3, '#ff8a3a'); PP.rect(-10, 1, 20, 1, '#ffd23f'); PP.rect(10, 1, 2, 1, '#ff8a3a');
-  if (wip) { g.restore(); return; }
-  if (grab) { PP.rect(-4, -7, 8, 7, '#f0c8a0'); PP.rect(-4, -8, 8, 4, '#2a6ad8'); PP.rect(-3, -14, 6, 6, '#f0c8a0'); PP.rect(-3, -15, 6, 2, '#ffd23f'); PP.rect(1, -12, 1, 1, K); PP.rect(4, -5, 2, 5, '#f0c8a0'); }
-  else { PP.rect(-4, -4, 2, 4, '#2a6ad8'); PP.rect(2, -4, 2, 4, '#2a6ad8'); PP.rect(-4, -8, 8, 4, '#2a6ad8'); PP.rect(-3, -15, 6, 7, '#f0c8a0'); PP.rect(-3, -13, 6, 5, '#f0c8a0'); PP.rect(-3, -16, 6, 2, '#ffd23f'); PP.rect(1, -14, 1, 1, K); PP.rect(-8, -12, 5, 2, '#f0c8a0'); PP.rect(3, -12, 5, 2, '#f0c8a0'); PP.rect(-3, -10, 6, 3, '#f0c8a0'); }
-  g.restore(); }
-function scene() { const sk = g.createLinearGradient(0, 0, 0, 70); sk.addColorStop(0, B.sky[0]); sk.addColorStop(1, B.sky[1]); g.fillStyle = sk; g.fillRect(0, 0, W, 70);
-  if (bi === 0 || bi === 4) { g.fillStyle = bi ? '#ffd88a' : '#fff0c8'; g.beginPath(); g.arc(250, 56, 14, 0, 7); g.fill(); }
-  else if (bi === 5) { g.fillStyle = '#3a4a5a'; for (const [cx, cy] of [[40, 20], [150, 14], [260, 24]]) { g.beginPath(); g.ellipse(cx, cy, 40, 10, 0, 0, 7); g.fill(); } if (Math.floor(clock * 2) % 9 === 0) PP.rect(180, 0, 2, 40, '#fff8c8'); }
-  else { g.fillStyle = '#fff'; g.beginPath(); g.arc(60, 36, 8, 0, 7); g.fill(); g.beginPath(); g.arc(70, 32, 10, 0, 7); g.fill(); g.beginPath(); g.arc(80, 36, 7, 0, 7); g.fill(); }
-  PP.rect(0, 58, W, 12, B.sea); for (let k = 0; k < 14; k++) PP.rect((k * 53 - wx * .1) % (W + 20) + (k * 53 - wx * .1 < 0 ? W + 20 : 0), 61 + (k % 3) * 3, 6, 1, '#ffffff66');
-  PP.rect(0, 70, W, 110, B.sea); for (let k = 0; k < 18; k++) PP.rect(((k * 71 - wx * .3) % W + W) % W, 74 + (k * 23) % 80, 7, 1, '#ffffff44');
-  // wave face
-  const fg = g.createLinearGradient(0, LIP, 0, TROUGH + 10); fg.addColorStop(0, '#1a6a9a'); fg.addColorStop(.35, B.sea); fg.addColorStop(1, '#7ad8f0'); g.fillStyle = fg;
+const SURF = { c: '#ffd0a0', s: '#ffd0a0', h: '#ffcf4a', p: '#3f8af0', t: 'short', b: '#ffd0a0' };
+const boardA = art('srfb', 120, 22, c => { el(c, 60, 10, 58, 8, K); el(c, 60, 9, 56, 6, '#ff7a3a'); el(c, 58, 8, 48, 3, '#ffe27a'); Q(c, 30, 5, 5, 9, '#ffffff'); Q(c, 38, 5, 3, 9, '#ffffff'); tri(c, [[12, 14], [22, 14], [12, 22]], K); });
+function surfer(x, y, a, grab, wip) { g.save(); g.translate(x, y); g.rotate(-a); ART.put(boardA, 0, 3, .33); if (!wip) ART.man(SURF, grab ? 11 : 6, grab ? -2 : 0, grab ? 3 : 1, 1.12); g.restore(); }
+const SCN = [['#ff9a8a', '#ffe8b0'], ['#3a9cf0', '#c4f0ff'], ['#3ab4e0', '#d4faf0'], ['#5a90dc', '#d4e8fc'], ['#a03a8a', '#ffb060'], ['#343c60', '#8a9ab8']];
+const tx9 = art('srtx', 192, 192, c => { const r = ART.rnd(5); for (let i = 0; i < 60; i++) { const x = r() * 170, y = r() * 190, w = 8 + r() * 26; Q(c, x, y, w, 2, 'rgba(255,255,255,.55)'); Q(c, x + 4, y + 2, w - 6, 2, 'rgba(10,50,110,.18)'); } });
+function scene() { const Z = SCN[bi]; ART.bg('srf' + bi, c => ART.sky(c, 0, 0, W, 76, Z[0], Z[1], 12)); if (bi === 0 || bi === 4) { ART.glow(250, 54, 70, '#fff0a0', .8); ART.puff(250, 54, 15, '#fff4c0'); } else ART.glow(280, 14, 60, '#fffbe0', .6);
+  for (let k = 0; k < 4; k++) ART.put(bi === 5 ? ART.tinted('cloud', '#3a4060', .7) : ART.deco('cloud'), ((k * 107 + 20 - wx * .02) % 400 + 400) % 400 - 40, 16 + k * 13 % 30, .8 + (k % 2) * .4, { a: .9 }); if (bi === 5 && Math.floor(clock * 2) % 9 === 0) { PP.rect(180, 0, 2, 22, '#fff8c8'); PP.rect(176, 20, 6, 2, '#fff8c8'); PP.rect(176, 20, 2, 24, '#fff8c8'); }
+  ART.roll(ART.hills('srh' + bi, bi === 4 ? '#6a3a7a' : bi === 5 ? '#4a5678' : '#6ab8a0', { y: 60, amp: 14, trees: 'palm', n: 14, size: .7 }), wx * .05, 26, 50);
+  PP.rect(0, 58, W, H, B.sea); PP.rect(0, 58, W, 1, '#ffffff'); ART.tile(tx9, 0, 60, W, 40, wx * .15, 0, .33);
+  const fg = g.createLinearGradient(0, LIP, 0, TROUGH + 10); fg.addColorStop(0, '#12508c'); fg.addColorStop(.35, B.sea); fg.addColorStop(1, '#8af0f0'); g.fillStyle = fg;
   g.beginPath(); g.moveTo(0, 70); for (let x = 0; x <= W; x += 8) { const sh = Math.max(0, (x - 260) / 60), ly = LIP + sh * sh * 30 - 4 * Math.sin((x + wx) * .05) * .3; g.lineTo(x, Math.min(150, ly)); } g.lineTo(W, H); g.lineTo(0, H); g.fill();
-  for (let k = 0; k < 40; k++) { const x = ((k * 61 - wx) % W + W) % W, y = LIP + 10 + (k * 37) % (FH - 10); PP.rect(x, y, 8, 1, 'rgba(255,255,255,.25)'); }
-  for (let x = 0; x <= W; x += 4) { const sh = Math.max(0, (x - 260) / 60), ly = LIP + sh * sh * 30; PP.rect(x, Math.min(150, ly) - 1, 4, 2, '#e8f8ff'); }
-  PP.rect(0, TROUGH + 6, W, H - TROUGH, '#8ae0f0'); for (let k = 0; k < 20; k++) PP.rect(((k * 47 - wx * 1.1) % W + W) % W, TROUGH + 10 + (k * 13) % 22, 6, 1, '#d8f8ff');
+  g.save(); g.clip(); ART.tile(tx9, 0, LIP, W, H - LIP, wx, clock * 14, .5); for (let k = 0; k < 16; k++) { const x = ((k * 26 - wx) % 416 + 416) % 416 - 40; g.fillStyle = 'rgba(255,255,255,.09)'; g.beginPath(); g.moveTo(x, LIP); g.lineTo(x + 6, LIP); g.quadraticCurveTo(x + 30, 130, x + 54, TROUGH + 10); g.lineTo(x + 36, TROUGH + 10); g.quadraticCurveTo(x + 14, 130, x, LIP); g.fill(); } g.restore();
+  for (let x = 0; x <= W; x += 4) { const sh = Math.max(0, (x - 260) / 60), ly = Math.min(150, LIP + sh * sh * 30), q = Math.sin(x * .4 + clock * 8 + wx * .1); PP.rect(x, ly - 2 + q, 4, 4, '#ffffff'); PP.rect(x, ly + 2 + q, 4, 1.5, '#a8e4fa'); }
+  PP.rect(0, TROUGH + 6, W, H - TROUGH, '#8aecf4'); PP.rect(0, TROUGH + 6, W, 1, '#e8ffff'); ART.tile(tx9, 0, TROUGH + 8, W, 30, wx * 1.1, 0, .5);
 }
-function curl() { const cx = SX - gap; // whitewater + barrel
-  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.moveTo(-10, 60); for (let y = 60; y <= H; y += 6) g.lineTo(cx - 14 + Math.sin(y * .3 + clock * 9) * 4 - (y - 60) * .15, y); g.lineTo(-10, H); g.fill();
-  for (let k = 0; k < 26; k++) { const fx = cx - 20 - ((k * 37 + clock * 30) % (cx + 40)), fy = 66 + (k * 29) % 130; if (fx > -6) { PP.rect(fx, fy, 6 + k % 4 * 2, 1, '#c8e8f8'); PP.rect(fx + 2, fy + 3, 2, 2, '#e0f4ff'); } }
-  g.fillStyle = '#0a5a8a'; g.beginPath(); g.moveTo(cx - 20, LIP - 2); g.quadraticCurveTo(cx + 30, LIP - 26, cx + 34, LIP + 22); g.quadraticCurveTo(cx + 14, LIP + 2, cx - 20, LIP + 30); g.fill();
-  g.strokeStyle = '#e8f8ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 20, LIP - 2); g.quadraticCurveTo(cx + 30, LIP - 26, cx + 34, LIP + 22); g.stroke();
-  for (let k = 0; k < 8; k++) PP.rect(cx + 30 + Math.sin(clock * 10 + k) * 4, LIP + 16 + k * 3 + (clock * 40 + k * 7) % 12, 2, 2, '#fff'); }
-function render() {
+const foamA = art('srfo', 48, 48, c => { oe(c, 24, 24, 21, 21, '#ffffff', '#a8dcf4'); el(c, 28, 30, 13, 11, '#dcf4ff'); el(c, 16, 15, 6, 4, '#ffffff'); });
+function curl() { const cx = SX - gap;
+  PP.rect(-10, 62, Math.max(0, cx - 14), H, '#f4fcff'); ART.tile(tx9, 0, 62, Math.max(0, cx - 14), H, -clock * 40, clock * 30, .5);
+  for (let k = 0; k < 14; k++) { const y = 62 + k * 11; ART.put(foamA, cx - 18 - (y - 60) * .15 + Math.sin(k * 2.1 + clock * 7) * 4, y, .42 + (k % 3) * .1, { rot: clock * 2 + k }); } for (let k = 0; k < 14; k++) { const fx = cx - 26 - ((k * 37 + clock * 30) % (cx + 40)); if (fx > -10) ART.put(foamA, fx, 70 + (k * 29) % 126, .26 + (k % 3) * .06); }
+  g.fillStyle = '#0c4680'; g.beginPath(); g.moveTo(cx - 20, LIP - 2); g.quadraticCurveTo(cx + 30, LIP - 26, cx + 34, LIP + 22); g.quadraticCurveTo(cx + 14, LIP + 2, cx - 20, LIP + 30); g.fill(); g.fillStyle = '#2a86c4'; g.beginPath(); g.moveTo(cx - 20, LIP - 2); g.quadraticCurveTo(cx + 30, LIP - 26, cx + 34, LIP + 22); g.quadraticCurveTo(cx + 22, LIP - 10, cx - 20, LIP + 12); g.fill();
+  for (let k = 0; k <= 12; k++) { const t9 = k / 12, a = 1 - t9, X = a * a * (cx - 20) + 2 * a * t9 * (cx + 30) + t9 * t9 * (cx + 34), Y = a * a * (LIP - 2) + 2 * a * t9 * (LIP - 26) + t9 * t9 * (LIP + 22); ART.put(foamA, X, Y + Math.sin(clock * 9 + k) * 1.2, .16 + t9 * .1, { rot: clock * 3 + k }); }
+  for (let k = 0; k < 10; k++) ART.puff(cx + 30 + Math.sin(clock * 10 + k) * 5, LIP + 18 + k * 3 + (clock * 40 + k * 7) % 14, 1.4, '#fff'); }
+const shellA = art('srsh', 36, 34, c => { el(c, 18, 18, 16, 14, K); el(c, 18, 18, 14, 12, '#ffd0b0'); for (let k = -2; k < 3; k++) line(c, 18, 29, 18 + k * 6, 8, '#f09a8a', 2); oe(c, 18, 28, 5, 3, '#ffb89a'); el(c, 11, 11, 3, 2, '#ffffff'); });
+const jellyA = [0, 1].map(k => art('srj' + k, 42, 48, c => { for (let i = -3; i < 4; i++) { line(c, 21 + i * 5, 20, 21 + i * 5 + (k ? 2 : -2), 40 + i % 2 * 4, K, 4); line(c, 21 + i * 5, 20, 21 + i * 5 + (k ? 2 : -2), 39 + i % 2 * 4, '#ffb0ec', 2); } el(c, 21, 15, 18, 14, K); el(c, 21, 15, 16, 12, '#f07ad8'); el(c, 15, 9, 6, 3, '#ffd0f4'); Q(c, 14, 16, 4, 5, K); Q(c, 24, 16, 4, 5, K); Q(c, 14, 16, 2, 2, '#fff'); Q(c, 24, 16, 2, 2, '#fff'); }));
+const buoyA = art('srb', 42, 54, c => { Q(c, 19, 2, 5, 14, K); oe(c, 21, 5, 4, 4, '#ffe27a'); tri(c, [[12, 14], [30, 14], [36, 38], [6, 38]], K); tri(c, [[14, 16], [28, 16], [33, 36], [9, 36]], '#ff5a3a'); Q(c, 12, 23, 19, 6, '#ffffff'); el(c, 21, 41, 19, 7, K); el(c, 21, 40, 17, 5, '#ff7a5a'); });
+function render() { ART.pace();
   if (!B) B = BEACHES[0];
   scene();
   if (state === 'menu') return menu();
   things.forEach(o => { const x = SX + (o.x - wx), y = TROUGH - o.s * FH + Math.sin(clock * 3 + o.bob) * 1.5; if (x < -10 || x > W + 10) return;
-    if (o.k === 'shell') { g.fillStyle = '#ffd8a8'; g.beginPath(); g.arc(x, y, 4, Math.PI, 0); g.fill(); PP.rect(x - 4, y, 8, 2, '#e8a878'); PP.rect(x - 1, y - 4, 1, 4, '#e8a878'); PP.rect(x + 2, y - 3, 1, 3, '#e8a878'); }
-    else if (o.k === 'jelly') { g.fillStyle = '#e88ad8cc'; g.beginPath(); g.arc(x, y - 2, 5, Math.PI, 0); g.fill(); for (let k = -3; k <= 3; k += 2) PP.rect(x + k, y - 2, 1, 4 + Math.sin(clock * 6 + k) * 1.5, '#e88ad8'); PP.rect(x - 2, y - 5, 1, 1, '#fff'); }
-    else { PP.rect(x - 3, y - 7, 6, 9, '#ff5a3a'); PP.rect(x - 3, y - 4, 6, 2, '#fff'); PP.rect(x - 1, y - 10, 2, 3, '#3a3a3a'); } });
-  const py = air ? LIP - ay : TROUGH - s * FH; if (wipeT > 0) { surfer(SX - (2.2 - wipeT) * 30, TROUGH + 4, (2.2 - wipeT) * 4, false, true); PP.rect(SX - 10 - (2.2 - wipeT) * 20, TROUGH + Math.sin(clock * 8) * 2, 6, 6, '#f0c8a0'); }
+    ART.put(o.k === 'shell' ? shellA : o.k === 'jelly' ? jellyA[Math.floor(clock * 5) % 2] : buoyA, x, y - 1, .36, { rot: Math.sin(clock * 3 + o.bob) * .15 }); });
+  const py = air ? LIP - ay : TROUGH - s * FH; if (wipeT > 0) { surfer(SX - (2.2 - wipeT) * 30, TROUGH + 4, (2.2 - wipeT) * 4, false, true); ART.man(SURF, 9, SX - 7 - (2.2 - wipeT) * 20, TROUGH + 14 + Math.sin(clock * 8) * 2, 1.1); for (let k = 0; k < 5; k++) ART.put(foamA, SX - 20 + k * 7 - (2.2 - wipeT) * 20, TROUGH + 12 + Math.sin(clock * 7 + k) * 2, .28); }
   else surfer(SX, py, air ? ang : ang * .6, air && grabT > .1, false);
   curl();
-  spray.forEach(p => PP.rect(p.x, p.y, 2, 2, 'rgba(255,255,255,' + Math.min(1, p.t * 2.5) + ')'));
+  spray.forEach(p => ART.puff(p.x, p.y, 1.8, 'rgba(255,255,255,' + Math.min(1, p.t * 2.5) + ')'));
   PP.drawParts();
-  PP.rect(0, 0, W, 14, 'rgba(16,32,42,.65)'); PP.text(B.n, 4, 4, { c: '#fff' }); PP.text('SCORE ' + score, 116, 4, { c: '#ffd23f' }); PP.text(Math.ceil(Math.max(0, t)) + 'S', 316, 4, { a: 'r', c: t < 10 ? '#ff9a6a' : '#fff' });
-  PP.text('SPEED', 206, 4, { c: '#9fe0ff' }); PP.rect(238, 5, 40, 5, '#00000055'); PP.rect(238, 5, 40 * Math.min(1, v / 175), 5, v > B.curl ? '#5ad87a' : '#ff8a5a'); PP.rect(238 + 40 * B.curl / 175, 4, 1, 7, '#fff');
+  ART.hud(14); PP.text(B.n, 4, 4, { c: '#fff' }); PP.text('SCORE ' + score, 116, 4, { c: '#ffd23f' }); PP.text(Math.ceil(Math.max(0, t)), 316, 4, { a: 'r', c: t < 10 ? '#ff9a6a' : '#fff' });
+  PP.text('SPEED', 206, 4, { c: '#9fe0ff' }); ART.bar(238, 4, 42, 7, Math.min(1, v / 175), v > B.curl ? '#5ad87a' : '#ff8a5a'); PP.rect(238 + 40 * B.curl / 175, 3, 1, 9, '#fff');
   popups.slice(-4).forEach((p, i) => PP.text(p.s, 316, 20 + i * 11 - (1.4 - p.t) * 4, { a: 'r', c: p.c, sh: K }));
   if (state === 'count') { PP.text(B.n, W / 2, 26, { a: 'c', s: 2, c: '#fff', sh: K }); PP.text(PP.isTouch ? 'HOLD CARVE TO CLIMB - LET GO TO DROP' : 'HOLD UP TO CLIMB - LET GO TO DROP', W / 2, 46, { a: 'c', c: '#fff', sh: K }); PP.text('STAY AHEAD OF THE CURL - SPIN IN THE AIR', W / 2, 56, { a: 'c', c: '#fff', sh: K }); }
-  if (state === 'done') { g.fillStyle = 'rgba(16,32,42,.75)'; g.fillRect(0, 0, W, H); const r = result;
-    PP.text('HEAT OVER', W / 2, 30, { a: 'c', s: 2, c: '#fff', sh: K }); PP.text('SCORE ' + r.score, W / 2, 56, { a: 'c', s: 2, c: '#ffd23f', sh: K });
-    for (let k = 0; k < 3; k++) { const sx = 136 + k * 24; g.fillStyle = k < r.st ? '#ffd23f' : '#3a4a5a'; g.beginPath(); for (let q = 0; q < 10; q++) { const an = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 4 : 9; g.lineTo(sx + Math.cos(an) * rr, 92 + Math.sin(an) * rr); } g.fill(); }
+  if (state === 'done') { PP.rect(0, 0, W, H, 'rgba(22,24,72,.6)'); const r = result;
+    ART.panel(30, 22, 260, 130, '#24285c'); PP.rect(31, 23, 258, 24, r.st ? '#8ae06a' : '#ffb0a0'); PP.text('HEAT OVER', W / 2, 28, { a: 'c', s: 2, c: K }); PP.text('SCORE ' + r.score, W / 2, 56, { a: 'c', s: 2, c: '#ffd23f', sh: K });
+    for (let k = 0; k < 3; k++) { ART.star(136 + k * 24, 88, k < r.st, .85); }
     PP.text('STARS AT ' + B.stars.join('  '), W / 2, 106, { a: 'c', c: '#c8d8e8' });
     const nx = r.st && bi < BEACHES.length - 1;
     if (nx && PP.button('NEXT BEACH', 40, 122, 76, 22, { fill: '#ffd23f' })) start(bi + 1);
     if (PP.button('AGAIN', nx ? 122 : 82, 122, 76, 22, { fill: r.st ? '#f4f4f4' : '#ffd23f' })) start(bi); if (PP.button('BEACHES', nx ? 204 : 164, 122, 76, 22)) state = 'menu'; PP.drawParts(); }
   if ((state === 'play' || state === 'count') && PP.isTouch) PP.drawV();
 }
-function menu() { g.fillStyle = 'rgba(16,32,42,.4)'; g.fillRect(0, 0, W, H); PP.text('SURF CHAMP', W / 2, 8, { a: 'c', s: 3, c: '#ffd23f', sh: K });
-  surfer(160, 52 + Math.sin(clock * 2) * 3, Math.sin(clock * 1.3) * .25, false, false);
+function menu() { ART.title(['SURF CHAMP'], 10, ['#ffd23f'], clock, 3.4);
+  surfer(160, 62 + Math.sin(clock * 2) * 3, Math.sin(clock * 1.3) * .25, false, false);
   BEACHES.forEach((Bn, i) => { const x = 14 + (i % 3) * 100, y = 72 + Math.floor(i / 3) * 60, open = i < S.open;
     if (PP.button(open ? '' : 'LOCKED', x, y, 92, 52, { disabled: !open, fill: '#9fe0ff' })) start(i);
-    if (open) { PP.text(Bn.n, x + 46, y + 9, { a: 'c', c: K }); for (let k = 0; k < 3; k++) PP.rect(x + 34 + k * 9, y + 21, 7, 7, k < (S.stars[i] || 0) ? '#ffd23f' : '#00000033'); PP.text(S.best[i] ? String(S.best[i]) : 'NEW', x + 46, y + 35, { a: 'c', c: '#2a4a6a' }); } }); }
+    if (open) { PP.text(Bn.n, x + 46, y + 9, { a: 'c', c: K }); for (let k = 0; k < 3; k++) ART.star(x + 32 + k * 14, y + 25, k < (S.stars[i] || 0), .5); PP.text(S.best[i] ? String(S.best[i]) : 'NEW', x + 46, y + 35, { a: 'c', c: '#2a4a6a' }); } }); }
 PP.vbuttons([{ k: 'lt', x: 4, y: 150, w: 44, h: 46, label: 'SPIN' }, { k: 'rt', x: 52, y: 150, w: 44, h: 46, label: 'SPIN' }, { k: 'carve', x: 236, y: 140, w: 80, h: 56, label: 'CARVE' }]);
 PP.loop(update, render);

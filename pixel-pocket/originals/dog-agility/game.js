@@ -1,7 +1,10 @@
 /* Dog Agility - an original Pixel Pocket game */
 const W = 320, H = 180, GY = 150, DX = 90;
-PP.screen(W, H, '#5aa84a'); PP.wide = 'in';
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#5aa84a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+PP.wide = 'in';
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('dog-agility', { open: 1, med: {}, best: {}, dog: 0 });
 const save = () => PP.save('dog-agility', S);
 const DOGS = [
@@ -109,27 +112,22 @@ function finish() {
 }
 function medals() { let n = 0; for (const k in S.med) n += S.med[k]; return n; }
 // ---------- render ----------
+const dgT = art('dgt', 640, 200, c => { Q(c, 0, 0, 640, 200, '#6ac04a'); const r = ART.rnd(11); for (let k = 0; k < 14; k++) Q(c, k * 45.72, 0, 22.86, 200, '#7ad058'); for (let k = 0; k < 260; k++) { const x = r() * 634, y = r() * 196; Q(c, x, y, 2, 4, k % 2 ? '#4a9c3a' : '#a8e87a'); Q(c, x + 3, y + 1, 2, 3, k % 2 ? '#4a9c3a' : '#a8e87a'); } for (let k = 0; k < 22; k++) { const x = r() * 630, y = r() * 190; el(c, x, y, 3, 3, ['#ffffff', '#ffe05a', '#ff9ac8'][k % 3]); el(c, x, y, 1, 1, '#ff9a2a'); } });
+const dgF = art('dgf', 640, 34, c => { Q(c, 0, 4, 640, 28, K); Q(c, 0, 6, 640, 24, '#ffffff'); for (let k = 0; k < 8; k++) { Q(c, k * 80, 8, 78, 20, ['#f0483e', '#3f8af0', '#ffc22b', '#4ac85a'][k % 4]); Q(c, k * 80, 8, 78, 4, 'rgba(255,255,255,.4)'); el(c, k * 80 + 39, 19, 5, 4, '#ffffff'); [[-6, -5], [-2, -7], [3, -7], [7, -5]].forEach(q => el(c, k * 80 + 39 + q[0], 19 + q[1], 1.6, 2, '#ffffff')); } });
+function scene(cam, cheer) { ART.bg('dgs', c => ART.sky(c, 0, 0, W, 70, '#3a9cf0', '#c8f0ff', 10)); for (let i = 0; i < 4; i++) ART.stand('cloud', ((i * 103 - cam * .08) % 400 + 400) % 400 - 40, 26 + i * 9 % 20, .7, { a: .95 }); ART.roll(ART.hills('dgh', '#5aa880', { y: 40, amp: 14, trees: 'tree', n: 22, size: .8 }), cam * .2, 16, 60);
+  const j = cheer ? Math.abs(Math.sin(PP.time * 9)) * 2 : 0; ART.roll(ART.crowd(5), cam * .4, 46 - j, 36); for (let k = -1; k < 18; k++) { const px = k * 20 - (cam * .6) % 20, n = ((k + Math.floor(cam * .6 / 20)) % 4 + 4) % 4; PP.rect(px, 82, 20, .8, K); tri(g, [[px + 3, 82], [px + 17, 82], [px + 10, 91]], K); tri(g, [[px + 5, 83], [px + 15, 83], [px + 10, 89]], ['#f0483e', '#ffd23f', '#3f8af0', '#ffffff'][n]); }
+  ART.roll(dgT, cam, 92); ART.roll(dgF, cam, 88, 17); PP.rect(0, GY, W, 3, 'rgba(20,70,40,.35)'); }
+const postA = (h, f) => art('dgp' + h + f, 24, h * 3, c => { Q(c, 6, 0, 12, h * 3, K); Q(c, 8, 2, 8, h * 3 - 6, f); Q(c, 8, 2, 3, h * 3 - 6, '#ffffff'); Q(c, 1, h * 3 - 8, 22, 8, K); Q(c, 3, h * 3 - 6, 18, 4, '#f0483e'); });
+const barA = art('dgbar', 60, 15, c => { Q(c, 0, 1, 60, 13, K); for (let i = 0; i < 4; i++) { Q(c, 2 + i * 14, 3, 14, 9, i % 2 ? '#ffffff' : '#f0483e'); } Q(c, 2, 3, 56, 3, 'rgba(255,255,255,.5)'); });
+const tyreA = art('dgty', 78, 78, c => { for (let i = 0; i < 12; i++) { const a = i * .5236; el(c, 39 + Math.cos(a) * 28, 39 + Math.sin(a) * 28, 10, 10, K); } for (let i = 0; i < 24; i++) { const a = i * .2618; el(c, 39 + Math.cos(a) * 28, 39 + Math.sin(a) * 28, 7, 7, i % 6 < 3 ? '#ffd23f' : '#4a4a6a'); } for (let i = 0; i < 12; i++) { const a = 3.4 + i * .13; el(c, 39 + Math.cos(a) * 31, 39 + Math.sin(a) * 31, 2, 2, '#ffffff'); } });
+const frameA = art('dgfr', 96, 156, c => { [[6], [82]].forEach(([x]) => { Q(c, x, 0, 9, 156, K); Q(c, x + 2, 2, 5, 152, '#d88a4a'); Q(c, x + 2, 2, 2, 152, '#ffc088'); }); Q(c, 2, 0, 92, 11, K); Q(c, 4, 2, 88, 6, '#3f8af0'); Q(c, 4, 2, 88, 2, '#a8d4ff'); });
+const conA = art('dgco', 36, 39, c => { Q(c, 1, 32, 34, 7, K); Q(c, 3, 33, 30, 4, '#ff8a3a'); tri(c, [[13, 0], [23, 0], [33, 34], [3, 34]], K); tri(c, [[14, 3], [22, 3], [30, 33], [6, 33]], '#ff7a2a'); tri(c, [[14, 3], [17, 3], [13, 33], [6, 33]], '#ffb070'); el(c, 18, 21, 9, 8, '#ffffff'); });
 function render() {
   if (state === 'menu') return menu();
-  const cam = x - DX;
-  // sky + stands
-  g.fillStyle = '#8ad0ff'; g.fillRect(0, 0, W, 60);
-  for (let i = 0; i < 6; i++) { const cx = ((i * 83 - cam * .1) % 400 + 400) % 400 - 40; PP.rect(cx, 14 + (i % 3) * 6, 26, 5, '#fff'); PP.rect(cx + 5, 10 + (i % 3) * 6, 14, 5, '#fff'); }
-  const sx = -(cam * .4) % 8;
-  PP.rect(0, 46, W, 34, '#3a4a7a');
-  for (let r = 0; r < 4; r++) PP.rect(0, 50 + r * 8, W, 2, '#2a3a5a');
-  for (let k = -1; k < 42; k++) for (let r = 0; r < 4; r++) { const px = k * 8 + sx + (r % 2) * 4; const c = ['#ff6a5a', '#ffd23f', '#5ab0ff', '#fff', '#b07aff', '#7ae87a'][(k * 7 + r * 3 + Math.floor(cam / 8 * .4)) % 6 + 0 < 0 ? 0 : (k * 7 + r * 3) % 6]; const jump = Math.sin(PP.time * 8 + k + r) > .7 && ended ? 2 : 0; if ((k + r) % 3 === 2) continue; PP.rect(px, 45 + r * 8 - jump, 3, 3, ['#f0c090', '#c8946a', '#8a5a3a'][(k + r) % 3]); PP.rect(px - 1, 48 + r * 8 - jump, 5, 3, c); }
-  // flags bunting
-  for (let k = -1; k < 34; k++) { const px = k * 10 - (cam * .6) % 10; PP.rect(px, 80, 10, 1, '#fff'); g.fillStyle = ['#ff5a5a', '#ffd23f', '#5ab0ff'][((k + Math.floor(cam * .6 / 10)) % 3 + 3) % 3]; g.beginPath(); g.moveTo(px + 1, 81); g.lineTo(px + 9, 81); g.lineTo(px + 5, 87); g.fill(); }
-  // fence + grass
-  PP.rect(0, 88, W, 92, '#5aa84a');
-  for (let k = -1; k < 30; k++) { const px = k * 12 - cam % 12; PP.rect(px, 88, 12, 2, (k + Math.floor(cam / 12)) % 2 ? '#62b452' : '#52a042'); }
-  PP.rect(0, 92, W, 10, '#fff'); PP.rect(0, 94, W, 2, '#e85a5a'); PP.rect(0, 99, W, 2, '#e85a5a');
-  for (let k = -1; k < 30; k++) { const px = Math.round(k * 24 - cam % 24); PP.rect(px, 102, 24, 48, (k + Math.floor(cam / 24)) % 2 ? '#62b452' : '#5aa84a'); }
-  PP.rect(0, GY, W, H - GY, '#4a9a3a'); PP.rect(0, GY, W, 2, '#3a8a2a');
-  for (let k = -1; k < 40; k++) { const px = k * 9 - cam % 9; PP.rect(px, GY + 6 + (k % 3) * 9, 2, 1, '#3a8a2a'); }
+  const cam = x - DX; ART.pace();
+  scene(cam, ended);
   // finish
-  const fxp = course.end - cam; if (fxp < W + 20) { PP.rect(fxp - 1, GY - 60, 3, 60, '#fff'); PP.rect(fxp + 30, GY - 60, 3, 60, '#fff'); for (let i = 0; i < 6; i++) PP.rect(fxp + 2 + i * 5, GY - 60, 5, 6, i % 2 ? '#000' : '#fff'); PP.text('FINISH', fxp + 16, GY - 70, { a: 'c', c: '#fff', sh: K }); }
+  const fxp = course.end - cam; if (fxp < W + 30) { ART.base(postA(62, '#8ad4ff'), fxp, GY + 1, .33); ART.base(postA(62, '#8ad4ff'), fxp + 40, GY + 1, .33); PP.box(fxp - 4, GY - 66, 48, 14, '#f0483e', K); PP.text('FINISH', fxp + 20, GY - 62, { a: 'c', c: '#fff' }); for (let i = 0; i < 12; i++) PP.rect(fxp - 2 + i * 3.7, GY - 52 + (i % 2) * 0, 3.7, 3, i % 2 ? K : '#fff'); }
   // obstacles
   for (const o of course.obs) drawOb(o, o.x - cam, o === course.obs[oi]);
   // dog
@@ -137,12 +135,12 @@ function render() {
   PP.drawParts();
   for (const f of fx) PP.text(f.m, f.x, f.y, { a: 'c', c: f.c, sh: K });
   // hud
-  PP.rect(0, 0, W, 12, 'rgba(0,0,0,.45)');
+  ART.hud(12);
   PP.text(NAMES[Ci], 4, 3, { c: '#ffd23f' });
   PP.text('TIME ' + t.toFixed(1), 120, 3, { c: '#fff' });
   PP.text('FAULTS ' + faults, 190, 3, { c: faults ? '#ff8a7a' : '#7aff8a' });
   PP.text('PAR ' + course.par.toFixed(1), W - 24, 3, { a: 'r', c: '#a8c8f0' });
-  if (!ended && PP.button('II', W - 18, 0, 18, 12, { fill: '#445' })) state = 'menu';
+  if (!ended && PP.button('II', W - 18, 0, 18, 12, { fill: '#c4cce8' })) state = 'menu';
   // hint for current obstacle
   const cur = course.obs[oi];
   if (!ended && cur && Ci < 3) { const d = cur.x - x; let h = ''; if (d < 90) h = cur.t === 'H' ? 'TAP TO JUMP THE HURDLE' : cur.t === 'T' ? 'JUMP THROUGH THE TYRE' : cur.t === 'W' ? 'TAP AS YOU REACH EACH POLE' : cur.t === 'A' ? 'HOLD ON THE YELLOW ZONE' : 'HOLD FOR 3 TO STAY'; if (h) { PP.box(60, 160, 200, 16, 'rgba(0,0,0,.55)', '#ffd23f'); PP.text(h, 160, 165, { a: 'c', c: '#fff' }); } }
@@ -151,78 +149,44 @@ function render() {
 function drawOb(o, sx, active) {
   if (sx < -140 || sx > W + 40) return;
   const n = o.num;
-  if (o.t === 'H') {
-    PP.rect(sx - 8, GY - 28, 2, 28, '#fff'); PP.rect(sx + 7, GY - 28, 2, 28, '#fff');
-    if (o.knock) { PP.rect(sx - 8, GY - 3, 17, 3, '#e85a5a'); }
-    else { for (let i = 0; i < 4; i++) PP.rect(sx - 6 + i * 4, GY - o.h, 4, 3, i % 2 ? '#fff' : '#e85a5a'); }
-    PP.rect(sx - 7, GY - 2, 4, 2, '#8a8a8a'); PP.rect(sx + 6, GY - 2, 4, 2, '#8a8a8a');
-  } else if (o.t === 'T') {
-    PP.rect(sx - 14, GY - 50, 2, 50, '#8a6a4a'); PP.rect(sx + 13, GY - 50, 2, 50, '#8a6a4a'); PP.rect(sx - 14, GY - 50, 29, 2, '#8a6a4a');
-    g.strokeStyle = o.knock ? '#8a3a2a' : '#222'; g.lineWidth = 4; g.beginPath(); g.arc(sx + .5, GY - o.h - 8, 9, 0, 7); g.stroke(); g.strokeStyle = '#ffd23f'; g.lineWidth = 1; g.beginPath(); g.arc(sx + .5, GY - o.h - 8, 9, 0, 7); g.stroke();
-    PP.rect(sx - 13, GY - 36, 5, 1, '#666'); PP.rect(sx + 8, GY - 36, 5, 1, '#666');
-  } else if (o.t === 'W') {
-    for (let i = 0; i < o.n; i++) { const px = sx + i * o.sp, done = i < o.next, nx = i === o.next; PP.rect(px - 1, GY - 26, 3, 26, done ? '#7ae87a' : nx && active ? '#ffd23f' : '#fff'); PP.rect(px - 1, GY - 26 + 6, 3, 3, '#e85a5a'); PP.rect(px - 1, GY - 26 + 14, 3, 3, '#e85a5a'); }
-    PP.rect(sx - 4, GY - 1, (o.n - 1) * o.sp + 8, 2, '#8a8a8a');
-  } else if (o.t === 'A') {
-    g.fillStyle = '#4a6ad8'; g.beginPath(); g.moveTo(sx, GY); g.lineTo(sx + o.w / 2, GY - o.h); g.lineTo(sx + o.w, GY); g.lineTo(sx + o.w - 4, GY); g.lineTo(sx + o.w / 2, GY - o.h + 5); g.lineTo(sx + 4, GY); g.fill();
-    const zy = (u) => GY - o.h * (1 - Math.abs(u - .5) * 2);
-    g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.moveTo(sx + o.w - 24, zy((o.w - 24) / o.w)); g.lineTo(sx + o.w - 1, GY - 1); g.stroke();
-    g.beginPath(); g.moveTo(sx + 1, GY - 1); g.lineTo(sx + 24, zy(24 / o.w)); g.stroke();
-    for (let k = 1; k < 8; k++) { const u = k / 8, px = sx + u * o.w; PP.rect(px, zy(u) - 1, 1, 2, '#2a3a8a'); }
-    PP.rect(sx + o.w / 2 - 1, GY - o.h, 2, o.h, '#6a5a4a');
-  } else if (o.t === 'B') {
-    PP.rect(sx, GY - 14, o.w, 4, '#e8e8f0'); PP.rect(sx, GY - 10, o.w, 2, '#c8c8d0'); PP.rect(sx + 2, GY - 10, 3, 10, '#8a8a8a'); PP.rect(sx + o.w - 5, GY - 10, 3, 10, '#8a8a8a');
-    if (active && holdT > 0) { for (let i = 0; i < 3; i++) PP.rect(sx + 6 + i * 8, GY - 22, 6, 4, i < holdT ? '#7ae87a' : '#3a4a3a'); }
-  }
+  if (o.t === 'H') { const p = postA(28, '#c8a4ff'); ART.base(p, sx - 9, GY + 1, .33); if (o.knock) ART.put(barA, sx, GY - 1, .33, { rot: .1 }); else ART.put(barA, sx, GY - o.h + 1.5, .33); ART.base(p, sx + 9, GY + 2, .33);
+  } else if (o.t === 'T') { ART.base(frameA, sx + .5, GY, .33); PP.rect(sx - 13, GY - o.h - 9, 6, 1.4, K); PP.rect(sx + 8, GY - o.h - 9, 6, 1.4, K); ART.put(tyreA, sx + .5, GY - o.h - 8, .33, { rot: o.knock ? .4 : 0 });
+  } else if (o.t === 'W') { PP.rect(sx - 5, GY - 1, (o.n - 1) * o.sp + 10, 3, K); PP.rect(sx - 4, GY - .4, (o.n - 1) * o.sp + 8, 1.6, '#b8c0dc'); for (let i = 0; i < o.n; i++) { const px = sx + i * o.sp, done = i < o.next, nx = i === o.next && active, c9 = done ? '#7ae87a' : nx ? '#ffd23f' : '#ffffff'; PP.rect(px - 2.4, GY - 27, 5, 28, K); PP.rect(px - 1.4, GY - 26, 3, 26, c9); if (!done) for (let q = 0; q < 3; q++) PP.rect(px - 1.4, GY - 22 + q * 8, 3, 3.4, nx ? '#ff9a2a' : ['#f0483e', '#3f8af0'][i % 2]); if (nx) ART.here(px, GY - 32, PP.time); }
+  } else if (o.t === 'A') { const zy = (u) => GY - o.h * (1 - Math.abs(u - .5) * 2), M = sx + o.w / 2; PP.rect(M - 3, GY - o.h, 6, o.h, K); PP.rect(M - 2, GY - o.h + 1, 4, o.h, '#a86a3a'); const sl = (a, b, f, w, d) => line(g, sx + a * o.w, zy(a) + d, sx + b * o.w, zy(b) + d, f, w); sl(0, .5, K, 7, 2); sl(.5, 1, K, 7, 2); sl(.01, .5, '#3f7af0', 4.6, 2); sl(.5, .99, '#3f7af0', 4.6, 2); sl(.01, .5, '#8ac0ff', 1.2, .4); sl(.5, .99, '#8ac0ff', 1.2, .4); const z = 24 / o.w; sl(.01, z, '#ffd23f', 4.6, 2); sl(1 - z, .99, '#ffd23f', 4.6, 2); for (let k = 1; k < 10; k++) { const u = k / 10; if (k !== 5) PP.rect(sx + u * o.w - 1, zy(u) - .6, 2, 2.4, '#1a2a6a'); }
+  } else if (o.t === 'B') { PP.rect(sx - 1, GY - 15, o.w + 2, 8, K); PP.rect(sx, GY - 14, o.w, 4, '#ff8ab8'); PP.rect(sx, GY - 14, o.w, 1.4, '#ffd0e4'); PP.rect(sx, GY - 10, o.w, 2, '#c84a80'); for (const q of [3, o.w - 6]) { PP.rect(sx + q - 1, GY - 8, 5, 9, K); PP.rect(sx + q, GY - 8, 3, 8, '#b8c0dc'); } if (active && holdT > 0) for (let i = 0; i < 3; i++) { PP.rect(sx + 3 + i * 10, GY - 48, 9, 7, K); PP.rect(sx + 4 + i * 10, GY - 47, 7, 5, i < holdT ? '#7ae87a' : '#4a5288'); } }
   // number cone
-  PP.rect(sx - 4 - (o.t === 'A' ? -4 : 0) - 18, GY - 12, 9, 12, '#ff8a3a'); PP.text(String(n), sx - 18 - (o.t === 'A' ? -4 : 0), GY - 10, { a: 'c', c: '#fff' });
+  { const q = sx - 21 - (o.t === 'A' ? -4 : 0); ART.base(conA, q, GY + 1, .34); PP.text(String(n), q, GY - 9, { a: 'c', c: K }); }
 }
-function drawDog(px, py) {
-  const run = vx > 10 && !air && stopT <= 0, f = run ? Math.floor(PP.time * 12) % 2 : 0, sit = course.obs[oi] && course.obs[oi].t === 'B' && holdT > 0;
-  const c = dog.c, c2 = dog.c2;
-  g.save(); g.translate(px, py); g.scale(1.6, 1.6); const X = -8, Y = 0;
-  let tilt = 0; const cur = course.obs[oi]; if (cur && cur.t === 'A' && x > cur.x && x < cur.x + cur.w && !air) tilt = x < cur.x + cur.w / 2 ? -.35 : .35;
-  if (air) tilt = -Math.max(-.4, Math.min(.4, vy / 400));
-  g.rotate(tilt);
-  if (sit) { PP.rect(X + 2, Y - 8, 10, 6, c); PP.rect(X + 2, Y - 3, 4, 3, c2); PP.rect(X + 9, Y - 14, 6, 9, c); }
-  else { PP.rect(X + 2, Y - 10, 12, 6, c); PP.rect(X + 4, Y - 8, 6, 3, c2);
-    const l = air ? [[-1, 2], [12, 2]] : f ? [[2, 0], [11, 0]] : [[4, 0], [9, 0]];
-    PP.rect(X + l[0][0] + 1, Y - 5 + (air ? -1 : 0), 2, 5 - (air ? 2 : 0), c); PP.rect(X + l[1][0] + 1, Y - 5 + (air ? -1 : 0), 2, 5 - (air ? 2 : 0), c);
-    PP.rect(X + 4, Y - 5, 2, 5, c2); PP.rect(X + 11, Y - 5, 2, 5, c2); }
-  PP.rect(X + 12, Y - 15, 7, 6, c); PP.rect(X + 18, Y - 12, 3, 3, c); PP.rect(X + 20, Y - 12, 1, 1, '#000'); PP.rect(X + 16, Y - 14, 1, 1, '#000');
-  if (dog.ear === 'up') { PP.rect(X + 13, Y - 18, 2, 3, c2); PP.rect(X + 16, Y - 17, 2, 2, c2); } else { PP.rect(X + 12, Y - 15, 2, 6, c2); }
-  const wag = Math.sin(PP.time * 20) * 2; PP.rect(X - 1, Y - 13 + wag, 3, 2, c); PP.rect(X - 2, Y - 14 + wag, 2, 2, c);
-  PP.rect(X + 12, Y - 9, 5, 1, '#e85a5a');
-  g.restore();
-}
+const DL = [{ c: '#f0dcb8', c2: '#b0743c', ear: 'up', tail: 'thin', col: '#f0483e' }, { c: '#f09a40', c2: '#fff4e0', ear: 'up', tail: 'stub', col: '#3f8af0' }, { c: '#54546c', c2: '#8a8aa8', ear: 'down', tail: 'curl', col: '#ff8ab8' }, { c: '#34344a', c2: '#ffffff', ear: 'down', tail: 'bushy', col: '#ffd23f' }];
+function drawDog(px, py) { const run = vx > 10 && !air && stopT <= 0, cur = course.obs[oi], sit = cur && cur.t === 'B' && holdT > 0, onB = cur && cur.t === 'B' && !cur.done && x > cur.x - 2; let tilt = 0; if (cur && cur.t === 'A' && x > cur.x && x < cur.x + cur.w && !air) tilt = x < cur.x + cur.w / 2 ? -.6 : .6; if (air) tilt = -Math.max(-.4, Math.min(.4, vy / 400));
+  if (y > 0 || air) ART.shade(px, GY + 1, 10, 2, .2); ART.beast(DL[DOGS.indexOf(dog)], sit ? 6 : air ? 4 : run ? Math.floor(PP.time * 12) % 4 : 5, px, py - (onB && !air ? 14 : 0), 1.45, { rot: tilt }); }
+const DISK = (x, y, r, m) => { ART.puff(x, y, r + 1.2, K); ART.puff(x, y, r, ['', '#d8843c', '#d0d4e8', '#ffc22b'][m]); ART.puff(x - r * .25, y - r * .3, r * .5, 'rgba(255,255,255,.5)'); };
 function endPanel() {
   const sc = score(), m = medal(sc);
-  PP.box(66, 26, 188, 124, '#1a2a4a', ['#6a6a7a', '#c87a3a', '#c8c8d8', '#ffd23f'][m]);
-  PP.text(m ? ['', 'BRONZE', 'SILVER', 'GOLD'][m] + ' MEDAL!' : 'TOO SLOW', 160, 34, { a: 'c', s: 2, c: ['#aaa', '#e89a5a', '#e8e8f8', '#ffd23f'][m], sh: K });
-  if (m) { const mc = ['', '#c87a3a', '#c8c8d8', '#ffd23f'][m]; PP.rect(152, 54, 16, 6, '#e85a5a'); g.fillStyle = mc; g.beginPath(); g.arc(160, 66, 8, 0, 7); g.fill(); PP.text('★', 160, 63, { a: 'c', c: '#fff' }); }
-  PP.text('TIME ' + t.toFixed(1) + '   FAULTS ' + faults + ' X 5S', 160, 80, { a: 'c', c: '#fff' });
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.45)'); ART.panel(66, 24, 188, 126, '#24285c'); PP.rect(67, 25, 186, 24, m ? '#8ae06a' : '#ffb0a0');
+  PP.text(m ? ['', 'BRONZE', 'SILVER', 'GOLD'][m] + ' MEDAL!' : 'TOO SLOW', 160, 31, { a: 'c', s: 1.8, c: K });
+  if (m) { const mc = ['', '#c87a3a', '#c8c8d8', '#ffd23f'][m]; tri(g, [[150, 50], [158, 50], [162, 62], [156, 64]], '#f0483e'); tri(g, [[170, 50], [162, 50], [158, 62], [164, 64]], '#3f8af0'); DISK(160, 66, 8, m); }
+  PP.text('TIME ' + t.toFixed(1) + '   FAULTS ' + faults + ' X 5', 160, 80, { a: 'c', c: '#fff' });
   PP.text('SCORE ' + sc.toFixed(1) + '   PAR ' + course.par.toFixed(1), 160, 90, { a: 'c', c: '#ffd23f' });
   const nx = m && Ci + 1 < 8;
-  if (nx && PP.button('NEXT', 78, 104, 80, 16, { fill: '#3a8a4a' })) start(Ci + 1);
-  if (PP.button('RETRY', nx ? 162 : 78, 104, nx ? 80 : 164, 16, { fill: '#8a6a3a' })) start(Ci);
-  if (PP.button('COURSES', 110, 126, 100, 14, { fill: '#3a5a9a' })) state = 'menu';
+  if (nx && PP.button('NEXT', 78, 104, 80, 16, { fill: '#8ae06a' })) start(Ci + 1);
+  if (PP.button('RETRY', nx ? 162 : 78, 104, nx ? 80 : 164, 16, { fill: '#ffc27a' })) start(Ci);
+  if (PP.button('COURSES', 110, 126, 100, 14, { fill: '#8ad4ff' })) state = 'menu';
 }
 function menu() {
-  g.fillStyle = '#5aa84a'; g.fillRect(0, 0, W, H);
-  for (let k = 0; k < 14; k++) PP.rect(k * 24, 0, 12, H, '#62b452');
-  PP.text('DOG AGILITY', 160, 5, { a: 'c', s: 3, c: '#fff', sh: '#2a5a2a' });
+  ART.pace(); scene(PP.time * 20, 0); ART.title(['DOG AGILITY'], 6, ['#ffd23f'], PP.time, 2.6);
   const nm = medals();
-  PP.text('MEDAL POINTS ' + nm, 160, 28, { a: 'c', c: '#ffd23f', sh: K });
+  PP.text('MEDAL POINTS ' + nm, 160, 30, { a: 'c', c: '#ffd23f', sh: K });
   for (let i = 0; i < 8; i++) { const c = i % 4, r = Math.floor(i / 4), bx = 10 + c * 76, by = 40 + r * 34, op = i < S.open, m = S.med[i] || 0;
-    if (PP.button('', bx, by, 72, 30, { fill: op ? '#2a5a9a' : '#3a4a3a', disabled: !op }) && op) start(i);
-    PP.text(op ? NAMES[i] : 'LOCKED', bx + 36, by + 4, { a: 'c', c: op ? '#fff' : '#7a8a7a' });
-    if (op) { if (m) { g.fillStyle = ['', '#c87a3a', '#c8c8d8', '#ffd23f'][m]; g.beginPath(); g.arc(bx + 14, by + 20, 5, 0, 7); g.fill(); }
-      PP.text(S.best[i] ? S.best[i].toFixed(1) + 'S' : '-', bx + 46, by + 17, { a: 'c', c: '#c8d8f0' }); } }
-  PP.text('YOUR DOG  (FASTER DOGS UNLOCK WITH MEDALS)', 160, 112, { a: 'c', c: '#fff', sh: '#2a5a2a' });
+    if (PP.button('', bx, by, 72, 30, { fill: op ? '#8ad4ff' : '#c4cce8', disabled: !op }) && op) start(i);
+    PP.text(op ? NAMES[i] : 'LOCKED', bx + 36, by + 4, { a: 'c', c: op ? K : '#a8b0d0' });
+    if (op) { if (m) { DISK(bx + 14, by + 20, 5, m); }
+      PP.text(S.best[i] ? S.best[i].toFixed(1) : '-', bx + 46, by + 17, { a: 'c', c: K }); } }
+  PP.text('WIN MEDALS TO UNLOCK FASTER DOGS', 160, 112, { a: 'c', c: '#fff', sh: K });
   DOGS.forEach((d, i) => { const bx = 10 + i * 76, by = 122, un = nm >= d.need, on = S.dog === i;
     if (PP.button('', bx, by, 72, 40, { fill: on ? '#3a8a4a' : un ? '#2a5a9a' : '#3a4a3a', disabled: !un }) && un) { S.dog = i; save(); PP.sfx('click'); }
     if (un) { const sd = dog; dog = d; const sv = vx, so = course; vx = 0; course = course || { obs: [] }; const sOi = oi; oi = 99; drawDog(bx + 34, by + 38); dog = sd; vx = sv; course = so; oi = sOi;
-      PP.text(d.n, bx + 4, by + 3, { c: '#fff' }); PP.text('★'.repeat(i + 1), bx + 68, by + 3, { a: 'r', c: '#ffd23f' }); }
-    else { PP.text('LOCKED', bx + 36, by + 10, { a: 'c', c: '#7a8a7a' }); PP.text(d.need + ' POINTS', bx + 36, by + 22, { a: 'c', c: '#9aaa9a' }); } });
-  PP.text('TAP OR SPACE TO JUMP, HOLD TO STAY', 160, 168, { a: 'c', c: '#e8ffe0', sh: '#2a5a2a' });
+      PP.text(d.n, bx + 4, by + 3, { c: K }); for (let q = 0; q <= i; q++) ART.star(bx + 65 - q * 7, by + 7, 1, .28); }
+    else { g.globalAlpha = .4; ART.beast(DL[i], 5, bx + 34, by + 36, 1.2); g.globalAlpha = 1; PP.text(d.need + ' POINTS', bx + 36, by + 6, { a: 'c', c: '#ffffff', sh: K }); } });
+  PP.text('TAP OR SPACE TO JUMP, HOLD TO STAY', 160, 168, { a: 'c', c: '#e8ffe0', sh: K });
 }
