@@ -1,5 +1,5 @@
 /* Pixel Pocket stage kit: title, level map, stars, tips, pause and end cards for level games. Needs learn.js and art.js.
-   const g = ST.start({ id, title: [..], tint: [..], how, bg, W, H, n: levels, worlds: [{ n, c }], load(i), step(dt), view(t), scene(t), hud(t), tips: { 0: '..' }, pad(), wide, save: {} }) - call last
+   const g = ST.start({ id, title: [..], tint: [..], how, bg, W, H, n: levels, worlds: [{ n, c }], load(i), step(dt), view(t), scene(t), hud(t), tips: { 0: '..' }, pad(), wide, save: {}, free: i => true (always unlocked) }) - call last
    In play: ST.win(stars, note), ST.lose(why), ST.L (level), ST.S (saved data; ST.keep() saves), ST.t (seconds in this level), ST.tell(text).
    F has crisp shapes with outlines at full detail. ST.go(i) jumps to a level for tests; ST.tick(dt) steps it. */
 const F = (() => { const { el, line, tri } = EDU, K = '#1a1a2a', q = f => { const g = PP.x; g.save(); g.scale(1 / 3, 1 / 3); f(g); g.restore(); };
@@ -8,7 +8,7 @@ const F = (() => { const { el, line, tri } = EDU, K = '#1a1a2a', q = f => { cons
     ring: (x, y, r, f, w = 1) => { const g = PP.x; g.strokeStyle = f; g.lineWidth = w; g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, 7); g.stroke(); }, turn: (x, y, a, f, k = 1) => { const g = PP.x; g.save(); g.translate(x, y); g.rotate(a); if (k !== 1) g.scale(k, k); f(); g.restore(); } }; })();
 const ST = (() => {
   const T = { t: 0, snap: 0, L: 0, over: null }, K = '#1a1a2a'; let C, g, W, H, state = 'title', time = 0, fade = 1, page = 0, note = '', noteT = 0, tip = '', songs = {};
-  const stars = () => T.S.st.reduce((a, b) => a + (b || 0), 0), open = i => i === 0 || (T.S.st[i - 1] || 0) > 0 || (T.S.st[i] || 0) > 0, per = () => C.n / C.worlds.length, wd = i => Math.floor(i / per()); T.world = () => wd(T.L); T.stars = stars;
+  const stars = () => T.S.st.reduce((a, b) => a + (b || 0), 0), open = i => i === 0 || (T.S.st[i - 1] || 0) > 0 || (T.S.st[i] || 0) > 0 || !!(C.free && C.free(i)), per = () => C.n / C.worlds.length, wd = i => Math.floor(i / per()); T.world = () => wd(T.L); T.stars = stars;
   T.keep = () => PP.save(C.id, T.S); T.tell = (s, t = 2.4) => { note = s; noteT = t; };
   T.go = i => { T.sc = 0; T.L = i; T.t = 0; T.over = null; PP.parts.length = 0; note = ''; noteT = 0; C.load(i); state = 'play'; fade = 1; tip = C.tips && C.tips[i] && !(T.S.st[i] > 0) ? C.tips[i] : ''; };
   T.win = (n, why = '') => { if (T.over) return; T.over = { w: 1, n: PP.clamp(Math.round(n), 1, 3), why, t: 0, p: 0 }; const b = T.S.st[T.L] || 0; T.over.up = T.over.n > b; T.S.st[T.L] = Math.max(b, T.over.n); T.keep(); if (!T.quiet) PP.sfx('win'); };
