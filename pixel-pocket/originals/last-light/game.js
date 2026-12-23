@@ -1,4 +1,7 @@
 /* Last Light - an original Pixel Pocket idle survival game */
+const { R: Q, el, oe, tri, line: ln, art } = EDU, K = '#1a1a2a';
+/* a still 240x164 scene picture painted at full detail */
+const still = (key, f) => PP.x.drawImage(art(key, 720, 492, f), 0, 0, 240, 164);
 const pal = { k: '#07080f', w: '#fff', y: '#ffd23f', o: '#ff9a3c', r: '#e0503a', b: '#8a5a2b', B: '#5e3a17', g: '#9e9e9e', G: '#4a4a5a', e: '#5fd35f', E: '#2e6a3a', c: '#7fe3ff', p: '#c98cff', s: '#2a2a3a', n: '#e8e0d0' };
 const S8 = rows => PP.sprite(rows, pal, 2);
 const ICON = {
@@ -60,40 +63,34 @@ function tap(x, y, S) {
   for (const s of shadows) if (Math.hypot(x - s.x, y - s.y) < 12) { s.dead = 1; shadows = shadows.filter(o => !o.dead); S.x.banished++; const v = Math.max(IDLE.tapValue() * 6, IDLE.rate() * 8); IDLE.earn(v, s.x, s.y + 20); PP.sfx('shoot'); PP.burst(s.x, s.y + 26, 12, ['#c98cff', '#fff', '#2a2a3a'], 60); return; }
   S.x.fuel = Math.min(100, S.x.fuel + 7); IDLE.earn(IDLE.tapValue(), x, y + 20); PP.sfx('pop'); PP.burst(FX, FY + 16, 8, ['#ffd23f', '#ff9a3c', '#e0503a'], 50);
 }
+const CAMP = [{ c: '#ff5a5a', s: '#f8d0a8', h: '#7a4a2c', p: '#4a4a7a', t: 'short' }, { c: '#5a9aff', s: '#8d5a3b', h: '#2a2a3a', p: '#4a4a7a', t: 'curly' }, { c: '#5ac86a', s: '#f8d0a8', h: '#e8a03a', p: '#4a4a7a', t: 'cap', hc: '#ffb02a' }];
 function scene(g, W, H, S) {
-  const night = S.x.nt / NIGHT, depth = Math.sin(night * Math.PI);
-  const sky = depth < .15 ? '#3a3a6a' : '#10122a'; PP.rect(0, 0, W, H, '#0c0e1c'); PP.rect(0, 0, W, 60, sky);
-  for (let i = 0; i < 30; i++) PP.rect((i * 71) % W, (i * 37) % 55, 1, 1, depth > .3 ? '#fff' : '#6a6a9a'); g.drawImage(ICON.moon, 20 + night * 180, 8);
-  /* forest silhouettes */
-  for (let x = -10; x < W; x += 18) { const h = 30 + (x * 13 % 20); PP.rect(x + 6, 60 - h + 30, 4, h, '#0a0c14'); PP.rect(x, 60 - h + 30, 16, h * .6, '#0e1220'); PP.rect(x + 3, 60 - h + 24, 10, 10, '#0e1220'); }
-  PP.rect(0, 80, W, H - 80, '#141a22');
-  /* light circle */
-  const rad = 30 + S.x.fuel * .6 + Math.min(40, IDLE.owned('lantern') + IDLE.owned('torch') * 2), fl = Math.sin(PP.time * 10) * 2;
-  const grd = g.createRadialGradient(FX, FY, 4, FX, FY, rad + fl); grd.addColorStop(0, 'rgba(255,190,90,.55)'); grd.addColorStop(.6, 'rgba(255,140,60,.18)'); grd.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  /* village bits */
-  if (IDLE.owned('torch')) [[60, 100], [180, 100], [70, 140], [170, 140]].forEach(([x, y]) => { PP.rect(x, y - 12, 2, 14, '#8a5a2b'); PP.rect(x - 1, y - 16 + Math.sin(PP.time * 9 + x) , 4, 4, '#ff9a3c'); });
-  if (IDLE.owned('tower')) { PP.rect(206, 70, 16, 40, '#3a2a1a'); PP.rect(202, 66, 24, 6, '#5e3a17'); PP.rect(211, 74, 6, 4, '#ffd23f'); }
-  if (IDLE.owned('lantern')) for (let i = 0; i < Math.min(6, IDLE.owned('lantern')); i++) { const lx = 30 + i * 36, ly = 94 + (i % 2) * 40; PP.rect(lx, ly, 4, 5, '#ffd23f'); }
-  if (IDLE.owned('glow')) for (let i = 0; i < 8; i++) PP.rect(14 + i * 28, 154, 3, 3, i % 2 ? '#7fe3ff' : '#c98cff');
-  if (IDLE.owned('firefly')) for (let i = 0; i < 10; i++) PP.rect(120 + Math.cos(PP.time * .7 + i) * (40 + i * 6), 90 + Math.sin(PP.time * 1.1 + i * 2) * 30, 1, 1, '#ffff8a');
-  /* tents & people */
-  PP.rect(70, 104, 20, 12, '#8a6a4a'); PP.rect(74, 98, 12, 6, '#8a6a4a'); PP.rect(78, 108, 4, 8, '#1a1410');
-  [[96, 122], [144, 122], [104, 98]].forEach(([x, y], i) => { const lit = S.x.fuel > 5; PP.rect(x, y - 8, 6, 6, lit ? '#f2c7a1' : '#6a5a4a'); PP.rect(x - 1, y - 2, 8, 8, ['#d9534f', '#3f7ad9', '#5fd35f'][i]); });
-  /* fire */
-  PP.rect(FX - 12, FY + 4, 24, 4, '#5e3a17'); PP.rect(FX - 10, FY + 2, 20, 3, '#8a5a2b');
-  if (S.x.fuel > 0) { const s = .5 + S.x.fuel / 100; PP.rect(FX - 8 * s, FY - 4 * s, 16 * s, 8 * s, '#e0503a'); PP.rect(FX - 6 * s, FY - 12 * s + fl, 12 * s, 10 * s, '#ff9a3c'); PP.rect(FX - 3 * s, FY - 18 * s + fl, 6 * s, 10 * s, '#ffd23f'); PP.rect(FX - 1, FY - 6, 2, 4, '#fff'); }
-  else { PP.rect(FX - 6, FY, 12, 3, '#3a3a3a'); if (Math.floor(PP.time * 2) % 2) PP.text('RELIGHT ME!', FX, FY - 20, { a: 'c', c: '#ff9a3c', sh: '#000' }); }
-  sparks.forEach(s => PP.rect(s.x, s.y, 1, 1, s.t > .5 ? '#ffd23f' : '#ff9a3c'));
-  /* shadows */
-  shadows.forEach(s => { const f = Math.floor(PP.time * 6 + s.w) % 2; PP.rect(s.x - 6, s.y - 8, 12, 12, '#1c1030'); PP.rect(s.x - 4, s.y - 11, 8, 4, '#1c1030'); PP.rect(s.x - 6 + f, s.y + 4, 3, 3, '#1c1030'); PP.rect(s.x + 3 - f, s.y + 4, 3, 3, '#1c1030'); PP.rect(s.x - 3, s.y - 5, 2, 2, '#c98cff'); PP.rect(s.x + 2, s.y - 5, 2, 2, '#c98cff'); });
+  const night = S.x.nt / NIGHT, depth = Math.sin(night * Math.PI), dk9 = depth < .15 ? 0 : 1;
+  still('ll' + dk9, c => { ART.sky(c, 0, 0, 720, 250, dk9 ? '#14144a' : '#4a3a8a', dk9 ? '#3a3a8a' : '#ff9a8a', 14); if (dk9) for (let k = 0; k < 70; k++) Q(c, (k * 137) % 720, (k * 61) % 190, k % 5 ? 2 : 4, k % 5 ? 2 : 4, k % 7 ? '#ffffff' : '#ffe8a0'); const row = (y, st, h0, f, l) => { for (let x = -20; x < 740; x += st) { const h = h0 + (x * 13 + 400) % 40; for (let k = 0; k < 3; k++) { const Y = y - h * (.2 + k * .27), w = st * (.75 - k * .17); tri(c, [[x - w - 3, Y + h * .3 + 2], [x, Y - h * .2 - 4], [x + w + 3, Y + h * .3 + 2]], K); tri(c, [[x - w, Y + h * .3], [x, Y - h * .2], [x + w, Y + h * .3]], f); tri(c, [[x - w, Y + h * .3], [x, Y - h * .2], [x - w * .3, Y + h * .3]], l); } } }; row(236, 34, 74, '#2a3a80', '#3a4a98'); row(262, 52, 96, '#1e2a62', '#2e3c80'); ART.sky(c, 0, 240, 720, 252, '#2a3a6a', '#18204a', 8); for (let k = 0; k < 50; k++) { const x = (k * 157) % 716, y = 256 + (k * 89) % 226; ln(c, x, y, x - 3, y - 8, '#4a6a9a', 2); ln(c, x + 3, y, x + 6, y - 7, '#4a6a9a', 2); } });
+  { const mx = 20 + night * 180 + 8, my = 40 - depth * 14; ART.glow(mx, my, 26, '#fff0c0', .5); ART.puff(mx, my, 9, '#fff6d0'); ART.puff(mx - 3, my - 2, 2, '#e8d8a8'); ART.puff(mx + 3, my + 3, 1.5, '#e8d8a8'); ART.puff(mx + 2, my - 4, 1, '#e8d8a8'); }
+  const rad = 30 + S.x.fuel * .6 + Math.min(40, IDLE.owned('lantern') + IDLE.owned('torch') * 2), fl = Math.sin(PP.time * 10) * 2, r9 = Math.max(20, rad * 1.25 + fl);
+  { g.save(); g.beginPath(); g.rect(0, 80, W, H - 80); g.clip(); g.globalAlpha = .35 + S.x.fuel * .006; g.fillStyle = '#7a8a5a'; g.beginPath(); g.ellipse(FX, FY + 8, r9, r9 * .55, 0, 0, 7); g.fill(); g.fillStyle = '#c8a05a'; g.beginPath(); g.ellipse(FX, FY + 8, r9 * .72, r9 * .4, 0, 0, 7); g.fill(); g.fillStyle = '#ffc86a'; g.beginPath(); g.ellipse(FX, FY + 8, r9 * .42, r9 * .23, 0, 0, 7); g.fill(); g.restore(); g.globalAlpha = 1; ART.glow(FX, FY, r9 * 1.2, '#ffa03a', .55); }
+  if (IDLE.owned('tower')) g.drawImage(art('llt', 96, 168, c => { ln(c, 22, 60, 10, 164, K, 11); ln(c, 74, 60, 86, 164, K, 11); ln(c, 22, 60, 10, 164, '#a8602c', 6); ln(c, 74, 60, 86, 164, '#a8602c', 6); ln(c, 20, 90, 78, 130, K, 8); ln(c, 20, 90, 78, 130, '#8a4e2c', 4); ln(c, 76, 90, 18, 130, K, 8); ln(c, 76, 90, 18, 130, '#8a4e2c', 4); Q(c, 8, 36, 80, 34, K); Q(c, 11, 39, 74, 28, '#d8904a'); Q(c, 11, 39, 74, 5, '#ffc88a'); Q(c, 36, 44, 24, 18, K); Q(c, 39, 47, 18, 12, '#ffe95a'); tri(c, [[0, 38], [48, 2], [96, 38]], K); tri(c, [[9, 34], [48, 7], [87, 34]], '#7a5ae0'); }), 198, 56, 32, 56);
+  if (IDLE.owned('torch')) [[60, 104], [180, 104], [70, 146], [170, 146]].forEach(([x, y]) => { PP.rect(x - 1.8, y - 13, 3.8, 15, K); PP.rect(x - .9, y - 13, 2, 14, '#d8904a'); ART.glow(x, y - 16, 20, '#ffa03a', .6); ART.flame(x, y - 12, .62, PP.time * .7 + x); });
+  if (IDLE.owned('lantern')) for (let i = 0; i < Math.min(6, IDLE.owned('lantern')); i++) { const lx = 32 + i * 36, ly = 96 + (i % 2) * 40, sw = Math.sin(PP.time * 2 + i) * .6; ART.glow(lx, ly, 14, '#ffe27a', .8); PP.rect(lx - 3.6, ly - 4, 7.2, 9, K); PP.rect(lx - 2.6, ly - 3, 5.2, 7, '#ffd23f'); PP.rect(lx - 1.2 + sw * .3, ly - 2, 2.4, 5, '#fffbe0'); PP.rect(lx - 2.4, ly - 6, 4.8, 2.4, K); }
+  if (IDLE.owned('glow')) for (let i = 0; i < 8; i++) { const x = 16 + i * 29, q = i % 2 ? '#7fe3ff' : '#d09aff', y = 158; ART.glow(x, y - 5, 12, q, .7); PP.rect(x - 1.6, y - 5, 3.4, 6, K); PP.rect(x - .8, y - 5, 1.8, 5.4, '#ffffff'); g.fillStyle = K; g.beginPath(); g.arc(x, y - 4.4, 5, Math.PI, 0); g.fill(); g.fillStyle = q; g.beginPath(); g.arc(x, y - 5, 3.9, Math.PI, 0); g.fill(); PP.rect(x - 2, y - 7.6, 1.2, 1.2, '#fff'); }
+  g.drawImage(art('lln', 108, 87, c => { tri(c, [[0, 84], [54, 4], [108, 84]], K); tri(c, [[7, 80], [54, 11], [101, 80]], '#e8784a'); tri(c, [[7, 80], [54, 11], [40, 80]], '#ffb080'); tri(c, [[36, 80], [54, 34], [72, 80]], K); tri(c, [[41, 80], [54, 44], [67, 80]], '#ffd88a'); for (const y of [34, 58]) ln(c, 54 - (y - 11) * .68, y, 54 + (y - 11) * .68, y, '#fff0d0', 4); }), 58, 90, 36, 29);
+  const PPL = [[96, 128], [146, 128], [106, 106]].map(([x, y], i) => [y, () => { const lit = S.x.fuel > 5, sh = lit ? 0 : Math.sin(PP.time * 40 + i) * .5; ART.shade(x + 2, y + 1, 6, 1.4, .35); ART.kid(CAMP[i], lit && Math.sin(PP.time * 1.7 + i * 2) > .8 ? 2 : 0, x + 2 + sh, y + 1, .85); if (!lit) { g.globalAlpha = .45; ART.puff(x + 2, y - 10, 9, '#2a3a7a'); g.globalAlpha = 1; } }]);
+  PPL.push([FY + 8, () => { for (let k = 0; k < 9; k++) { const a = k * .7, X = FX + Math.cos(a) * 15, Y = FY + 7 + Math.sin(a) * 4.6; ART.puff(X, Y, 3.4, K); ART.puff(X, Y, 2.5, '#8a94c4'); ART.puff(X - .7, Y - .8, 1, '#d8e0ff'); } for (const b of [.25, -.25]) { g.save(); g.translate(FX, FY + 5); g.rotate(b); PP.rect(-11, -2.4, 22, 5, K); PP.rect(-10, -1.6, 20, 3.4, '#a8602c'); PP.rect(-10, -1.6, 20, 1, '#ffc08a'); g.restore(); }
+    if (S.x.fuel > 0) { const s = .55 + S.x.fuel / 100; ART.flame(FX - 6 * s, FY + 6, 1 * s, PP.time * .7); ART.flame(FX + 6 * s, FY + 6, 1 * s, PP.time * .7 + 2); ART.flame(FX, FY + 7, 1.6 * s, PP.time * .7 + 1); } else for (let k = 0; k < 4; k++) { const u = (PP.time * .4 + k / 4) % 1; ART.puff(FX + Math.sin(u * 6 + k) * 4, FY - 2 - u * 26, 2 + u * 5, 'rgba(150,150,190,' + (.5 - u * .5) + ')'); } }]);
+  PPL.sort((a, b) => a[0] - b[0]).forEach(p => p[1]());
+  if (S.x.fuel <= 0) { ART.panel(FX - 38, FY - 32 + Math.sin(PP.time * 5) * 1.5, 76, 14, '#ffd23f'); PP.text('RELIGHT ME!', FX, FY - 28 + Math.sin(PP.time * 5) * 1.5, { a: 'c', c: K }); }
+  sparks.forEach(s => ART.puff(s.x, s.y, .5 + s.t * .8, s.t > .5 ? '#ffe95a' : '#ff9a3c'));
+  if (IDLE.owned('firefly')) for (let i = 0; i < 10; i++) { const x = 120 + Math.cos(PP.time * .7 + i) * (40 + i * 6), y = 90 + Math.sin(PP.time * 1.1 + i * 2) * 30; ART.glow(x, y, 6, '#ffff8a', .6 + Math.sin(PP.time * 5 + i) * .3); ART.puff(x, y, .8, '#ffffd0'); }
+  shadows.forEach(s => { const b = Math.sin(PP.time * 5 + s.w); ART.glow(s.x, s.y - 2, 17, '#b06aff', .55); ART.put(art('lls', 66, 66, c => { c.beginPath(); c.fillStyle = '#c98cff'; c.moveTo(4, 60); c.lineTo(8, 28); c.quadraticCurveTo(14, 2, 33, 2); c.quadraticCurveTo(52, 2, 58, 28); c.lineTo(62, 60); c.lineTo(50, 52); c.lineTo(42, 64); c.lineTo(33, 53); c.lineTo(24, 64); c.lineTo(16, 52); c.fill(); c.beginPath(); c.fillStyle = '#2a1450'; c.moveTo(8, 54); c.lineTo(12, 28); c.quadraticCurveTo(17, 6, 33, 6); c.quadraticCurveTo(49, 6, 54, 28); c.lineTo(58, 54); c.lineTo(49, 47); c.lineTo(42, 57); c.lineTo(33, 47); c.lineTo(24, 57); c.lineTo(17, 47); c.fill(); el(c, 24, 14, 6, 4, '#5a34a0'); tri(c, [[16, 22], [30, 28], [18, 34]], '#ff8aff'); tri(c, [[50, 22], [36, 28], [48, 34]], '#ff8aff'); Q(c, 21, 26, 3, 4, '#ffffff'); Q(c, 42, 26, 3, 4, '#ffffff'); el(c, 33, 40, 6, 3, '#ff8aff'); }), s.x, s.y - 3 + b, .3334, { rot: b * .08, sx: 1 + b * .05 }); });
   /* hud */
-  PP.box(4, 4, 96, 22, '#07080f', '#000'); PP.text('FIRE', 10, 7, { c: '#ff9a3c' }); PP.rect(36, 8, 60, 5, '#333'); PP.rect(36, 8, .6 * S.x.fuel, 5, S.x.fuel < 25 ? '#e0503a' : '#ffd23f');
-  PP.text('NIGHT ' + (S.x.nights + 1), 10, 16, { c: '#c9b4ff' }); PP.rect(62, 18, 34, 3, '#333'); PP.rect(62, 18, 34 * night, 3, '#c9b4ff');
-  PP.box(160, 4, 76, 14, '#07080f', '#000'); PP.text('LIGHT X' + fireMult(S).toFixed(2), 198, 7, { a: 'c', c: '#ffd23f' });
+  PP.box(4, 4, 96, 22, '#24285c', K, '#7a8ad8'); PP.text('FIRE', 10, 7, { c: '#ff9a3c' }); ART.bar(36, 7, 60, 7, S.x.fuel / 100, S.x.fuel < 25 ? '#ff5a4a' : '#ffc03a');
+  PP.text('NIGHT ' + (S.x.nights + 1), 10, 16, { c: '#c9b4ff' }); ART.bar(62, 16.6, 34, 5, night, '#c9b4ff');
+  PP.box(160, 4, 76, 14, '#24285c', K, '#7a8ad8'); PP.text('LIGHT X' + fireMult(S).toFixed(2), 198, 7, { a: 'c', c: '#ffd23f' });
   if (S.taps < 3) { const b = Math.sin(PP.time * 5) * 2; PP.box(70, 132 + b, 100, 24, '#fff', '#2b1d14'); PP.text('TAP TO FEED FIRE', 120, 136 + b, { a: 'c', c: '#2b1d14' }); PP.text('TAP THE SHADOWS!', 120, 145 + b, { a: 'c', c: '#7e57c2' }); }
 }
 IDLE.start({
-  key: 'last-light', title: 'LAST LIGHT', cur: 'light', curIcon: ICON.light, color: '#ffd23f', bg: '#07080f', barColor: '#1a1a2a', panelColor: '#2a2a3a', rowColor: '#efeae0', iconBg: '#c9c0b0', goalIcon: ICON.moon, upIcon: ICON.log,
+  key: 'last-light', title: 'LAST LIGHT', cur: 'light', curIcon: ICON.light, color: '#ffd23f', bg: '#07080f', barColor: '#4a3a9a', panelColor: '#4a4a98', rowColor: '#efeae0', iconBg: '#c9c0b0', goalIcon: ICON.moon, upIcon: ICON.log,
   intro: ['The night is long and dark.', 'Tap to feed the campfire,', 'and tap the shadows before', 'they reach it. A big fire', 'makes more light for all!'],
   gens, ups, goals, state: { fuel: 60, nt: 0, nights: 0, banished: 0 },
   mult: S => fireMult(S) * (1 + Math.min(50, S.x.nights) * .02),

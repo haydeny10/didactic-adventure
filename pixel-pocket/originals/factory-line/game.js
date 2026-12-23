@@ -1,4 +1,7 @@
 /* Factory Line - an original Pixel Pocket idle factory game */
+const { R: Q, el, oe, tri, line: ln, art } = EDU, K = '#1a1a2a';
+/* a still 240x164 scene picture painted at full detail */
+const still = (key, f) => PP.x.drawImage(art(key, 720, 492, f), 0, 0, 240, 164);
 const pal = { k: '#1d1a26', w: '#fff', y: '#ffd23f', Y: '#c99a1e', o: '#ff9a3c', r: '#e0503a', e: '#5fd35f', E: '#2e8a3a', b: '#3f7ad9', B: '#22488a', g: '#9e9e9e', G: '#5a5a66', c: '#7fe3ff', p: '#c98cff', s: '#c9925a', S: '#8a5a2e', n: '#f2c7a1' };
 const S8 = rows => PP.sprite(rows, pal, 2);
 const ICON = {
@@ -51,21 +54,21 @@ function tap(x, y, S) {
   IDLE.earn(IDLE.tapValue(), x, y); PP.sfx('click');
 }
 function scene(g, W, H, S) {
-  PP.rect(0, 0, W, H, '#2a2636'); for (let x = 0; x < W; x += 24) PP.rect(x, 0, 1, 80, '#332e42');
-  PP.rect(0, 0, W, 12, '#3a3448'); for (let i = 0; i < 6; i++) { PP.rect(10 + i * 40, 12, 20, 4, '#ffd23f55'); }
-  /* machines on back wall */
+  still('fl', c => { ART.sky(c, 0, 0, 720, 336, '#6a88d8', '#9ab4ec', 8); for (let x = 0; x < 720; x += 72) { Q(c, x, 0, 3, 336, '#5272c0'); Q(c, x + 3, 0, 3, 336, '#b8ccf8'); for (const y of [60, 300]) { el(c, x + 36, y, 4, 4, '#4a68b4'); } } for (const x of [40, 280, 520]) { Q(c, x, 224, 160, 64, K); Q(c, x + 4, 228, 152, 56, '#c8f0ff'); Q(c, x + 4, 256, 152, 28, '#8ae08a'); tri(c, [[x + 30, 284], [x + 70, 228], [x + 96, 228], [x + 56, 284]], 'rgba(255,255,255,.5)'); Q(c, x + 78, 228, 4, 56, K); }
+    Q(c, 0, 0, 720, 42, K); Q(c, 0, 0, 720, 38, '#3a4a9a'); Q(c, 0, 26, 720, 9, '#5a6ec8'); for (let x = 30; x < 720; x += 120) { Q(c, x - 3, 36, 66, 15, K); Q(c, x, 38, 60, 10, '#fff4b0'); tri(c, [[x, 50], [x + 60, 50], [x + 96, 210], [x - 36, 210]], 'rgba(255,250,190,.13)'); }
+    Q(c, 0, 330, 720, 162, K); ART.sky(c, 0, 334, 720, 158, '#8a90b8', '#6a70a0', 5); for (let x = -40; x < 720; x += 80) ln(c, x + 40, 334, x, 492, '#5a6090', 3); for (let x = 0; x < 720; x += 40) { tri(c, [[x, 334], [x + 20, 334], [x + 10, 346], [x - 10, 346]], '#ffd23f'); tri(c, [[x + 20, 334], [x + 40, 334], [x + 30, 346], [x + 10, 346]], K); } });
   const show = gens.filter(g => IDLE.owned(g.id) > 0).slice(-6);
-  show.forEach((gn, i) => { const x = 8 + i * 38, bob = Math.sin(PP.time * 4 + i) * 1.5; PP.box(x, 30, 34, 40, '#4a4458', '#1d1a26'); g.drawImage(gn.icon, x + 9, 38 + bob); PP.text('' + IDLE.owned(gn.id), x + 17, 60, { a: 'c', c: '#ffd23f' }); if (Math.sin(PP.time * 6 + i * 2) > .8) PP.rect(x + 14, 26, 3, 3, '#cfd8dc'); });
-  if (!show.length) PP.text('BUY A TOY PRESS TO START!', W / 2, 46, { a: 'c', c: '#ffd23f' });
-  /* robot arm */
-  const ax = 200, a = Math.sin(arm.t * 2) * .5; PP.rect(ax - 4, 74, 8, 8, '#5a5a66'); g.save(); g.translate(ax, 78); g.rotate(a); PP.rect(-2, 0, 4, 18, '#ff9a3c'); PP.rect(-4, 16, 8, 3, '#9e9e9e'); g.restore();
-  /* belt */
-  PP.rect(0, BY, W, 10, '#5a5a66'); for (let x = -12 + belt.off; x < W; x += 12) PP.rect(Math.round(x), BY + 2, 6, 2, '#3a3448'); PP.rect(0, BY + 10, W, 3, '#1d1a26'); for (let x = 10; x < W; x += 40) { PP.rect(x, BY + 13, 4, 14, '#3a3448'); }
-  belt.items.forEach(i => { const col = (ITEMS.find(t => t[0] === i.it) || ITEMS[0])[1]; const x = Math.round(i.x - 8); PP.rect(x, BY - 16, 16, 16, i.gold ? '#ffd23f' : '#c9925a'); PP.rect(x + 1, BY - 15, 14, 14, i.gold ? '#ffe680' : '#d9a56a'); PP.rect(x + 5, BY - 11, 6, 6, col); PP.rect(x, BY - 9, 16, 1, i.gold ? '#c99a1e' : '#8a5a2e'); if (i.gold && Math.sin(PP.time * 10) > 0) PP.rect(x + 13, BY - 19, 2, 2, '#fff'); });
+  show.forEach((gn, i) => { const x = 8 + i * 38, u = PP.time * 4 + i, bob = Math.sin(u) * 1.5, q = ITEMS.find(t => t[0] === gn.id)[1], q9 = q === '#fff' ? '#ffffff' : q; PP.rect(x + 13, 14, 8, 14, K); PP.rect(x + 14, 14, 6, 14, '#a8b4dc'); PP.rect(x + 14, 14, 2, 14, '#ffffff'); if (Math.sin(PP.time * 6 + i * 2) > 0) { const s = (PP.time * .9 + i * .3) % 1; ART.puff(x + 26 + s * 3, 27 - s * 12, 1.6 + s * 3, 'rgba(255,255,255,' + (.7 - s * .7) + ')'); }
+    PP.rect(x - 1, 27, 36, 45, K); PP.rect(x, 28, 34, 43, ART.mix(q9, '#5a62b8', .35)); PP.rect(x, 28, 34, 3, ART.mix(q9, '#ffffff', .6)); PP.rect(x, 67, 34, 4, ART.mix(q9, '#201040', .45)); PP.rect(x + 4, 33, 26, 22, K); PP.rect(x + 5, 34, 24, 20, '#ffe8b8'); PP.rect(x + 5, 34, 24, 2, '#ffffff'); g.drawImage(gn.icon, x + 9, 36 + bob * .6); PP.rect(x + 4, 57, 26, 9, '#24285c'); PP.text('' + IDLE.owned(gn.id), x + 17, 58, { a: 'c', c: '#ffe95a' }); ART.puff(x + 30.4, 30.4, 1.7, K); ART.puff(x + 30.4, 30.4, 1.1, Math.sin(u) > 0 ? '#6af07a' : '#ff5a5a'); for (const o of [4, 26]) { PP.rect(x + o, 72, 4, 40, K); PP.rect(x + o + 1, 72, 2, 40, '#7a84b8'); } });
+  if (!show.length) { ART.panel(34, 40, 172, 15, '#24285c'); PP.text('BUY A TOY PRESS TO START!', W / 2, 44.4, { a: 'c', c: '#ffd23f' }); }
+  { const a = Math.sin(arm.t * 2) * .5; g.save(); g.translate(212, 79); PP.rect(-7, -8, 14, 10, K); PP.rect(-6, -7, 12, 8, '#7a84b8'); PP.rect(-6, -7, 12, 2, '#c0ccf0'); g.rotate(a); ln(g, 0, 0, 0, 17, K, 8); ln(g, 0, 0, 0, 16, '#ffa03a', 5.4); PP.rect(-2.4, 1, 1.4, 14, '#ffd08a'); ART.puff(0, 0, 4.6, K); ART.puff(0, 0, 3.4, '#ffd23f'); for (const s of [-1, 1]) { ln(g, 0, 16, s * 5, 19, K, 4); ln(g, s * 5, 19, s * 3, 24, K, 4); ln(g, 0, 16, s * 5, 19, '#c8d0ea', 1.8); ln(g, s * 5, 19, s * 3, 23, '#c8d0ea', 1.8); } g.restore(); }
+  for (let x = 14; x < W; x += 42) { PP.rect(x, BY + 9, 8, 18, K); PP.rect(x + 1, BY + 9, 6, 17, '#7a84b8'); PP.rect(x + 1, BY + 9, 2, 17, '#b8c4ec'); }
+  PP.rect(0, BY - 2, W, 15, K); PP.rect(0, BY - 1, W, 6, '#4a4e80'); for (let x = -12 + belt.off; x < W; x += 12) { tri(g, [[x, BY - 1], [x + 4, BY - 1], [x + 7, BY + 2], [x + 4, BY + 5], [x, BY + 5], [x + 3, BY + 2]], '#ffd23f'); } PP.rect(0, BY + 6, W, 6, '#8a94c4'); PP.rect(0, BY + 6, W, 1.6, '#c8d4f8'); for (let x = 6; x < W; x += 16) { ART.puff(x, BY + 9.4, 2.4, K); const a = belt.off / 6 * 3.14; PP.rect(x + Math.cos(a) * 1.2 - .5, BY + 9.4 + Math.sin(a) * 1.2 - .5, 1, 1, '#ffffff'); }
+  belt.items.forEach(i => { const col = (ITEMS.find(t => t[0] === i.it) || ITEMS[0])[1], q = col === '#fff' ? '#ffffff' : col; if (i.gold) ART.glow(i.x, BY - 10, 20, '#ffe27a', .8); ART.put(art('cr' + q + (i.gold ? 1 : 0), 60, 60, c => { const f = i.gold ? '#ffd23f' : '#e0a060', l = i.gold ? '#fff4b0' : '#ffd8a0', d = i.gold ? '#d8901a' : '#a8602c'; Q(c, 2, 2, 56, 56, K); Q(c, 5, 5, 50, 50, f); Q(c, 5, 5, 50, 6, l); Q(c, 5, 49, 50, 6, d); Q(c, 5, 5, 8, 50, l); Q(c, 47, 5, 8, 50, d); el(c, 30, 30, 15, 15, K); el(c, 30, 30, 12, 12, q); el(c, 26, 26, 4, 3, '#ffffff'); }), i.x, BY - 10.6, .3334); if (i.gold) ART.star(i.x + 9, BY - 21, 1, .4 + Math.sin(PP.time * 9) * .12); });
   /* contracts summary */
   const ready = S.x.con.filter(c => c && c.got >= c.need).length;
-  PP.box(4, 136, 232, 24, '#1d1a26', '#000'); g.drawImage(ICON.clip, 8, 140);
-  PP.text(ready ? ready + ' CONTRACT' + (ready > 1 ? 'S' : '') + ' READY!' : 'CONTRACTS DONE: ' + S.x.cdone, 28, 140, { c: ready ? '#5fd35f' : '#fff' }); PP.text('TAP CRATES ON THE BELT', 28, 150, { c: '#9e9e9e' });
+  PP.box(4, 136, 232, 24, '#24285c', K, '#7a8ad8'); g.drawImage(ICON.clip, 8, 140);
+  PP.text(ready ? ready + ' CONTRACT' + (ready > 1 ? 'S' : '') + ' READY!' : 'CONTRACTS DONE: ' + S.x.cdone, 28, 140, { c: ready ? '#5fd35f' : '#fff' }); PP.text('TAP CRATES ON THE BELT', 28, 150, { c: '#c8d0ff' });
 }
 const conTab = {
   n: 'ORDERS', badge: S => S.x.con.some(c => c && c.got >= c.need),
@@ -94,7 +97,7 @@ const goals = [
   { t: 'Build a mega plant', test: S => IDLE.owned('mega') >= 1, r: 1e11 },
 ];
 IDLE.start({
-  key: 'factory-line', title: 'FACTORY LINE', cur: 'coins', curIcon: ICON.gear, color: '#ffd23f', bg: '#1d1a26', barColor: '#3a3448', panelColor: '#2a2636', rowColor: '#f1eef6', iconBg: '#cfc8dc', goalIcon: ICON.clip, upIcon: ICON.gear,
+  key: 'factory-line', title: 'FACTORY LINE', cur: 'coins', curIcon: ICON.gear, color: '#ffd23f', bg: '#1d1a26', barColor: '#e8783a', panelColor: '#5a6ec8', rowColor: '#f1eef6', iconBg: '#cfc8dc', goalIcon: ICON.clip, upIcon: ICON.gear,
   intro: ['Tap crates on the belt for', 'coins. Gold crates pay big!', 'Build machines, then fill', 'ORDERS for huge rewards.', 'Grow a giant factory!'],
   gens, ups, goals, tabs: [conTab], state: { con: [null, null, null], cdone: 0 },
   pres: { name: 'Retool the factory', btn: 'RETOOL', cur: 'blueprints', icon: ICON.clip, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },

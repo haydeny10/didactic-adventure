@@ -1,4 +1,7 @@
 /* Speedway Tycoon - an original Pixel Pocket idle racing game */
+const { R: Q, el, oe, tri, line: ln, art } = EDU, K = '#1a1a2a';
+/* a still 240x164 scene picture painted at full detail */
+const still = (key, f) => PP.x.drawImage(art(key, 720, 492, f), 0, 0, 240, 164);
 const pal = { k: '#151a22', w: '#fff', y: '#ffd23f', Y: '#e0a526', o: '#ff9a3c', r: '#e0503a', R: '#a02a2a', e: '#5fd35f', E: '#2e8a3a', b: '#3f7ad9', B: '#22488a', g: '#9e9e9e', G: '#616161', c: '#7fe3ff', p: '#c98cff', s: '#c9b48a', n: '#f2c7a1' };
 const S8 = rows => PP.sprite(rows, pal, 2);
 const ICON = {
@@ -61,29 +64,27 @@ function tap(x, y, S) {
 const CX = 120, CY = 92, RX = 96, RY = 50;
 const posOn = (p, lane) => { const a = p * Math.PI * 2 - Math.PI / 2; return [CX + Math.cos(a) * (RX + lane * 5), CY + Math.sin(a) * (RY + lane * 4)]; };
 function scene(g, W, H, S) {
-  PP.rect(0, 0, W, H, '#3f8a3a'); for (let i = 0; i < 30; i++) PP.rect((i * 53) % W, (i * 31) % H, 2, 1, '#357a30');
-  /* grandstand */
-  PP.rect(4, 4, 232, 18, '#616161'); for (let i = 0; i < 46; i++) PP.rect(6 + i * 5, 8 + (i % 2) * 6, 3, 4, ['#e0503a', '#3f7ad9', '#ffd23f', '#5fd35f', '#fff'][(i * 7) % 5]);
-  /* track */
-  g.fillStyle = '#555'; g.beginPath(); g.ellipse(CX, CY, RX + 18, RY + 16, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#3f8a3a'; g.beginPath(); g.ellipse(CX, CY, RX - 14, RY - 14, 0, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#fff'; g.setLineDash([6, 6]); g.beginPath(); g.ellipse(CX, CY, RX + 2, RY + 1, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-  for (let i = 0; i < 8; i++) PP.rect(CX - 2 + (i % 2) * 2, CY - RY - 16 + Math.floor(i / 2) * 8, 2, 8, i % 2 ? '#000' : '#fff');
-  /* pit building in infield */
-  PP.rect(CX - 40, CY - 14, 80, 28, '#cfd8dc'); PP.rect(CX - 40, CY - 18, 80, 5, '#e0503a'); PP.text(LEAGUES[S.x.league], CX, CY - 8, { a: 'c', c: '#22488a' }); PP.text('LEAGUE', CX, CY + 2, { a: 'c', c: '#616161' });
-  /* cars */
-  if (race) race.cars.slice().reverse().forEach((c, j) => { const lane = (race.cars.indexOf(c) % 3) - 1, [x, y] = posOn(c.p % 1, lane), [x2, y2] = posOn((c.p + .01) % 1, lane), a = Math.atan2(y2 - y, x2 - x);
-    g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a); PP.rect(-5, -3, 10, 6, c.col); PP.rect(-1, -2, 3, 4, '#7fe3ff'); PP.rect(-5, -4, 3, 1, '#000'); PP.rect(2, -4, 3, 1, '#000'); PP.rect(-5, 3, 3, 1, '#000'); PP.rect(2, 3, 3, 1, '#000'); if (c.me && nitro > 0) PP.rect(-9, -1, 4, 2, '#7fe3ff'); g.restore();
-    if (c.me) PP.text('▼'.replace('▼', 'V'), x, y - 12, { a: 'c', c: '#ffd23f' }); });
-  else { const [x, y] = posOn(.75, 0); PP.rect(x - 5, y - 3, 10, 6, '#e0503a'); PP.text('NEXT RACE ' + Math.ceil(wait) + 'S', CX, CY + 30, { a: 'c', c: '#fff', sh: '#000' }); }
+  still('sw', c => { Q(c, 0, 0, 720, 492, '#6ad04a'); for (let x = -500; x < 720; x += 90) tri(c, [[x, 0], [x + 45, 0], [x + 545, 492], [x + 500, 492]], '#7ce05a'); for (let k = 0; k < 50; k++) { const x = (k * 157) % 716, y = 80 + (k * 89) % 400; ln(c, x, y, x - 3, y - 7, '#3a9a3a', 2); ln(c, x + 3, y, x + 6, y - 6, '#3a9a3a', 2); }
+    Q(c, 6, 0, 708, 72, K); Q(c, 9, 0, 702, 69, '#8a94c4'); for (const y of [4, 26, 48]) Q(c, 9, y, 702, 19, '#5a62a0'); for (let r = 0; r < 3; r++) for (let i = 0; i < 44; i++) { const x = 18 + i * 16 + (r % 2) * 7, y = 14 + r * 22, q = ['#ff5a5a', '#5a9aff', '#ffd23f', '#6ad86a', '#ffffff', '#c98cff'][(i * 7 + r * 5) % 6]; if (x > 705) continue; el(c, x, y + 6, 6, 5, q); el(c, x, y - 2, 4, 4, ['#f8d0a8', '#d9a074', '#8d5a3b'][(i + r) % 3]); } Q(c, 6, 68, 708, 6, K);
+    const X = CX * 3, Y = CY * 3, E9 = (rx, ry, q) => { c.fillStyle = q; c.beginPath(); c.ellipse(X, Y, rx * 3, ry * 3, 0, 0, 7); c.fill(); }; E9(RX + 21.5, RY + 19.5, K); const kb = (rx, ry, n) => { for (let k = 0; k < n; k++) { c.strokeStyle = k % 2 ? '#ffffff' : '#ff5a5a'; c.lineWidth = 7; c.beginPath(); c.ellipse(X, Y, rx * 3, ry * 3, 0, k / n * 6.2832, (k + 1) / n * 6.2832); c.stroke(); } }; E9(RX + 20.6, RY + 18.6, '#ffffff'); kb(RX + 19.4, RY + 17.4, 84); E9(RX + 18, RY + 16, '#62689a'); E9(RX + 16, RY + 14, '#767cae'); E9(RX - 13, RY - 13, '#62689a'); c.setLineDash([18, 18]); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, (RX + 2) * 3, (RY + 1) * 3, 0, 0, 7); c.stroke(); c.setLineDash([]); kb(RX - 14.4, RY - 14.4, 64); E9(RX - 15.6, RY - 15.6, K); E9(RX - 16.4, RY - 16.4, '#7ce05a'); E9(RX - 24, RY - 22, '#8aec68');
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 10; j++) Q(c, X - 12 + i * 6, Y - (RY + 16) * 3 + j * 9, 6, 9, (i + j) % 2 ? K : '#ffffff'); });
+  for (const [x, y, k] of [[60, 96, .5], [180, 98, .5], [70, 116, .4], [172, 80, .4]]) ART.stand('bush', x, y, k);
+  g.drawImage(art('swp', 252, 126, c => { Q(c, 0, 24, 252, 100, K); Q(c, 4, 28, 244, 92, '#ffffff'); Q(c, 4, 108, 244, 12, '#c8d0ea'); Q(c, 0, 8, 252, 30, K); Q(c, 4, 12, 244, 22, '#ff5a5a'); Q(c, 4, 12, 244, 6, '#ffa8a0'); for (let x = 4; x < 248; x += 30) Q(c, x, 12, 15, 22, 'rgba(255,255,255,.85)'); Q(c, 24, 0, 5, 12, K); tri(c, [[29, 0], [50, 4], [29, 9]], '#ffd23f'); }), CX - 42, CY - 24, 84, 42); PP.text(LEAGUES[S.x.league], CX, CY - 7, { a: 'c', c: '#2a4ab8' }); PP.text('LEAGUE', CX, CY + 3, { a: 'c', c: '#5a6080' });
+  const carA = q0 => { const q = q0 === '#fff' ? '#ffffff' : q0; return art('swc' + q, 54, 36, c => { for (const [x, y] of [[8, 0], [34, 0], [8, 27], [34, 27]]) Q(c, x, y, 13, 9, K); Q(c, 0, 5, 8, 26, K); Q(c, 2, 7, 4, 22, ART.mix(q, '#201040', .3)); tri(c, [[4, 7], [36, 6], [53, 13], [53, 23], [36, 30], [4, 29]], K); tri(c, [[7, 10], [35, 9], [50, 15], [50, 21], [35, 27], [7, 26]], q); tri(c, [[7, 10], [35, 9], [46, 13], [7, 14]], ART.mix(q, '#ffffff', .55)); el(c, 27, 18, 10, 7, K); el(c, 27, 18, 7, 5, '#7ff0ff'); el(c, 25, 16, 3, 1, '#ffffff'); Q(c, 9, 16, 8, 4, '#ffffff'); }); };
+  if (race) race.cars.slice().reverse().forEach((c, j) => { const lane = (race.cars.indexOf(c) % 3) - 1, [x, y] = posOn(c.p % 1, lane), [x2, y2] = posOn((c.p + .01) % 1, lane), a = Math.atan2(y2 - y, x2 - x); ART.shade(x + 1, y + 3, 8, 2.4, .3);
+    if (c.me && nitro > 0) for (let k = 0; k < 6; k++) ART.puff(x - Math.cos(a) * (9 + k * 3.4), y - Math.sin(a) * (9 + k * 3.4), 3.4 - k * .45, k < 2 ? '#ffffff' : k < 4 ? '#7ff0ff' : '#5a9aff'); else ART.puff(x - Math.cos(a) * 11 + Math.sin(PP.time * 20 + j), y - Math.sin(a) * 11, 1.6, 'rgba(255,255,255,.35)');
+    ART.put(carA(c.col), x, y, .3334, { rot: a });
+    if (c.me) { const b = Math.sin(PP.time * 7) * 1.2; tri(g, [[x - 5.4, y - 17 + b], [x + 5.4, y - 17 + b], [x, y - 9 + b]], K); tri(g, [[x - 3.6, y - 16 + b], [x + 3.6, y - 16 + b], [x, y - 10.8 + b]], '#ffe95a'); } });
+  else { const [x, y] = posOn(.75, 0); ART.shade(x + 1, y + 3, 8, 2.4, .3); ART.put(carA('#e0503a'), x, y, .3334, { rot: -Math.PI / 2 }); PP.text('NEXT RACE ' + Math.ceil(wait), CX, CY + 21, { a: 'c', c: '#fff', sh: K }); }
   /* hud */
-  PP.box(4, 140, 110, 20, '#151a22', '#000'); PP.text('CAR RATING ' + rating(S), 59, 143, { a: 'c', c: '#ffd23f' }); PP.text('WINS ' + S.x.lw + '/3  RACE ' + Math.min(5, S.x.lr + (race ? 1 : 0)) + '/5', 59, 151, { a: 'c', c: '#fff' });
-  if (race) { const place = [...race.cars].sort((a, b) => b.p - a.p).indexOf(race.cars[0]) + 1; PP.box(176, 140, 60, 20, '#151a22', '#000'); PP.text('POS ' + place, 206, 143, { a: 'c', c: '#fff' }); PP.rect(180, 152, 52, 4, '#333'); PP.rect(180, 152, 52 * (nitroCd > 0 ? 1 - nitroCd / 6 : 1), 4, nitroCd > 0 ? '#2f8fbf' : '#7fe3ff'); }
+  PP.box(4, 140, 116, 20, '#24285c', K, '#7a8ad8'); PP.text('CAR RATING ' + rating(S), 62, 143, { a: 'c', c: '#ffd23f' }); PP.text('WINS ' + S.x.lw + '/3  RACE ' + Math.min(5, S.x.lr + (race ? 1 : 0)) + '/5', 62, 151, { a: 'c', c: '#fff' });
+  if (race) { const place = [...race.cars].sort((a, b) => b.p - a.p).indexOf(race.cars[0]) + 1; PP.box(176, 140, 60, 20, '#24285c', K, '#7a8ad8'); PP.text('POS ' + place, 206, 143, { a: 'c', c: '#fff' }); ART.bar(180, 151.4, 52, 6, nitroCd > 0 ? 1 - nitroCd / 6 : 1, nitroCd > 0 ? '#5a8aff' : '#7ff0ff'); }
   if (race && S.x.races < 2) { const b = Math.sin(PP.time * 5) * 2; PP.box(124, 120 + b, 110, 14, '#fff', '#2b1d14'); PP.text('TAP FOR NITRO!', 179, 124 + b, { a: 'c', c: '#2b1d14' }); }
 }
 const garageTab = {
   n: 'GARAGE', badge: S => PARTS.some(p => S.c >= pcost(S, p)),
   f: () => {
-    const S = IDLE.S(); PP.rect(0, IDLE.PANEL_Y, 240, 14, '#151a22'); PP.text('RATING ' + rating(S) + '  ' + LEAGUES[S.x.league] + ' LEAGUE', 6, IDLE.PANEL_Y + 4, { c: '#ffd23f' });
+    const S = IDLE.S(); PP.rect(0, IDLE.PANEL_Y, 240, 14, '#24285c'); PP.text('RATING ' + rating(S) + '  ' + LEAGUES[S.x.league] + ' LEAGUE', 6, IDLE.PANEL_Y + 4, { c: '#ffd23f' });
     const rows = PARTS.map(p => { const c = pcost(S, p); return { icon: p.i, title: p.n + '  LV ' + plv(S, p.id), sub: 'Car rating +1', btn: PP.fmt(c), dis: S.c < c, act: () => { if (IDLE.spend(c)) { S.x.parts[p.id] = plv(S, p.id) + 1; PP.sfx('power'); } } }; });
     rows.push({ icon: ICON.cup, title: 'Win 3 of 5 races', sub: 'to move up a league.', sub2: 'Higher leagues pay x3 more!' });
     IDLE.list('garage', rows, 15);
@@ -103,7 +104,7 @@ const goals = [
   { t: 'Reach the legend league', test: S => S.x.league >= 5, r: 1e10 },
 ];
 IDLE.start({
-  key: 'speedway-tycoon', title: 'SPEEDWAY TYCOON', cur: 'cash', curIcon: ICON.cash, color: '#5fd35f', bg: '#151a22', barColor: '#22488a', panelColor: '#2e3a50', rowColor: '#eef1f6', iconBg: '#c4ccd8', goalIcon: ICON.cup, upIcon: ICON.car,
+  key: 'speedway-tycoon', title: 'SPEEDWAY TYCOON', cur: 'cash', curIcon: ICON.cash, color: '#5fd35f', bg: '#151a22', barColor: '#e8485a', panelColor: '#4a62b8', rowColor: '#eef1f6', iconBg: '#c4ccd8', goalIcon: ICON.cup, upIcon: ICON.car,
   intro: ['Your team races every few', 'seconds. Upgrade the car in', 'the GARAGE, tap for nitro in', 'a race, and win 3 races in', 'a season to move up a league!'],
   gens, ups, goals, tabs: [garageTab], state: { parts: {}, league: 0, races: 0, wins: 0, lw: 0, lr: 0 },
   mult: S => 1 + S.x.league * .5,
