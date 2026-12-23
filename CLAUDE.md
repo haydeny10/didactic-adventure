@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (500 games, about 300 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (501 games, about 300 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -84,13 +84,14 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `TY.sim(map, seconds)` lets a bot play and returns what it built. Every place should be fully built in about 15 minutes.
 
 ## Level games (stage kit)
-- 40 games from Dec 2026 use `originals/stage.js` (`"uses": ["learn.js","art.js","stage.js"]`): title, level map with stars, tips, pause and end cards. `ST.start({ id, title, n, worlds, load, step, view, scene, hud, tips, pad })`, then `ST.win(stars, note)` or `ST.lose(why)`. Options are at the top of the file. `F` draws crisp outlined shapes.
+- 41 games from Dec 2026 use `originals/stage.js` (`"uses": ["learn.js","art.js","stage.js"]`): title, level map with stars, tips, pause and end cards. `ST.start({ id, title, n, worlds, load, step, view, scene, hud, tips, pad })`, then `ST.win(stars, note)` or `ST.lose(why)`. Options are at the top of the file. `F` draws crisp outlined shapes.
 - Tests: `ST.go(i)`, `ST.clear()`, `ST.quiet = true`, `ST.tick(dt)`; most games have a `bot` flag or a `brain()` that plays.
 - `originals/phys.js` is a small physics engine (boxes and balls that stack and tumble), used by Wrecking Day and Marble Works.
 - The store shows games in a 3:4 frame on phones. A game that needs `PP.pad` must be short (about 240x186 or 320x180) so the pad fits underneath; tall 240x320 games need their buttons inside the picture.
-- Used so far: five-a-side, free kicks, dino platformer, dino relay, boat fishing, ice fishing, train switching, steam train driving, wagon sorting, time-loop puzzle, marble run, paper folding, escape room, hidden object, air traffic, harbour crane, wrecking ball, paper round, photo safari, beaver dam, claw machine, growing tornado, skydiving, spot the difference, window cleaning, lift operator, croquet, pancake tossing, water digging, tightrope, domino toppling, table football, chameleon sneaking, bat sonar, hair salon, boomerang, stone skimming, juggling, bobsleigh, fencing.
+- Used so far: five-a-side, free kicks, dino platformer, dino relay, boat fishing, ice fishing, train switching, steam train driving, wagon sorting, time-loop puzzle, marble run, paper folding, escape room, hidden object, air traffic, harbour crane, wrecking ball, paper round, photo safari, beaver dam, claw machine, growing tornado, skydiving, spot the difference, window cleaning, lift operator, croquet, pancake tossing, water digging, tightrope, domino toppling, table football, chameleon sneaking, bat sonar, hair salon, boomerang, stone skimming, juggling, bobsleigh, fencing, count-the-items room search.
 - Puzzle levels in Echo Escape, Shunting Yard, Marble Works, Paper Fold, Water Ways (`SEED`), Topple Town (`BUD`), Croquet Garden and Boomerang Bay came from solvers, so don't hand-edit them without solving again.
 - `originals/things.js` holds 48 small object drawings and eight painted places, shared with Hidden Harbour's look (used by Spot the Swap). It was copied out of `hidden-harbour/game.js`, which still has its own copy.
+- Room Rummage (`room-rummage/game.js`) has a furniture builder (`builder`: beds, drawers, cupboards, shelves and so on) and 39 item drawings (`IT`). A new room is one line in `ROOM` plus a list of counts in `LV`; the game places everything by itself.
 - Bobsleigh Blitz medal times (`GOLD`) come from its test driver, so run it again if the physics change.
 
 ## Shop (idle) games
