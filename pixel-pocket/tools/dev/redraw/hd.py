@@ -19,4 +19,5 @@ def setup(i,bg,still=True,const=''):
     m=re.search(r"const g = PP\.x(, K = '#[0-9a-f]+')?(, )?([^\n]*?);",s); assert m,i
     rest=m[3]; s=s[:m.start()]+(('const '+rest+';') if rest else '')+s[m.end():]
     s=re.sub(r"\nconst K = '#[0-9a-f]+';",'',s)
+    s=re.sub(r"\nconst K = '#[0-9a-f]+', ",'\nconst ',s)
     f.s=s.replace('@@',HEAD%bg+(STILL if still else '')+const); return f
