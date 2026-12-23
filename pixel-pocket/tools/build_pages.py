@@ -7,12 +7,14 @@ Writes:
   site/<game id>/index.html      one page per game (title, description, how to play, FAQ, similar games)
   site/<category>/index.html     category pages such as /puzzle-games/ and /cat-games/ (see HUBS)
   site/all-games/index.html      every game A to Z
+  site/guides/<game id>/         how-to pages (the words are in guides.py), plus the list at site/guides/
   site/thumbs/g/<id>.jpg|.webp   small pictures; site/thumbs/c/<id>.webp  page-sized covers
   site/sitemap.xml
 These pages are for the website only; they are not part of the Claude artifact.
 """
 import html, json, pathlib, re, subprocess, datetime, urllib.parse
 from PIL import Image
+from guides import GUIDES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STORE = ROOT / 'site'
@@ -32,7 +34,7 @@ console.log(JSON.stringify({games: GAMES, picks: PICKS}));
 """
 data = json.loads(subprocess.check_output(['node', '-e', js, str(STORE / 'index.html')]))
 GAMES, PICKS = data['games'], data['picks']
-RESERVED = {'games', 'thumbs', 'index.html', '404.html', 'all-games'}
+RESERVED = {'games', 'thumbs', 'index.html', '404.html', 'all-games', 'guides'}
 
 e = lambda t: html.escape(str(t), quote=True)
 rank = lambda g: PICKS.index(g['id']) if g['id'] in PICKS else 10000 + GAMES.index(g)
@@ -99,8 +101,13 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .next{margin-top:18px}.next h2{font-size:21px;margin-bottom:8px}.nextrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .nextrow a{display:block;text-decoration:none;color:var(--ink);font-weight:800;font-size:14px}.nextrow img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block;margin-bottom:4px;box-shadow:0 3px 0 var(--line)}
 .az h2{font-size:22px;margin:22px 0 6px}.az ul{columns:3 220px;padding-left:18px}.az li{margin:2px 0}
+.guide{max-width:820px}.guide .stage{max-height:none;margin-bottom:18px}.guide .stage img{filter:none}
+.guide .card p,.guide .card ul,.guide .tw{margin-top:8px}.guide .card ul{padding-left:20px}.guide .card li{margin:5px 0}
+.tw{overflow-x:auto}.tw table{border-collapse:collapse;width:100%;font-size:15px}.tw th{text-align:left;background:#FFF1DD;font-weight:800}.tw th,.tw td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.toc a{background:#EAF5FF;color:#1B4F8A;font-weight:800;font-size:14px;padding:5px 14px;border-radius:999px;text-decoration:none}
+.play{font-size:18px;padding:11px 28px;text-decoration:none}
 @media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.stage:not(.full):has(>img){aspect-ratio:4/3}.grid{grid-template-columns:repeat(4,1fr)}}
-@media (max-width:480px){.nextrow{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
+@media (max-width:480px){.tw table{font-size:14px}.tw th,.tw td{padding:7px 5px}.guide .card{padding:16px 16px}.nextrow{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
 
 
 
@@ -288,7 +295,7 @@ def head(title, desc, url, image, ld, alt=''):
 
 def foot():
     links = ' · '.join(f'<a href="/{slug}/">{e(label)} games</a>' for slug, label, *_ in LIVE_HUBS)
-    return f"""<footer><p>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a> · <a href="/all-games/">All games A–Z</a></p>
+    return f"""<footer><p>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a> · <a href="/all-games/">All games A–Z</a> · <a href="/guides/">Game guides</a></p>
 <p style="margin-top:8px">{links}</p></footer>
 """
 
@@ -392,7 +399,7 @@ def page(g):
   <section class="next"><h2>Play next</h2><div class="nextrow">{''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}<b>{e(x["name"])}</b></a>' for x in others[:4])}</div></section>
   <div class="cols">
     <div>
-      <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p></section>
+      <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p>{guide_link(g)}</section>
       <section class="card"><h2>Game details</h2>{facts_html}</section>
       <section class="card"><h2>About {e(g['name'])}</h2><p>{e(g['text'])}</p><p style="margin-top:8px">{phone} No download, no sign-up and no ads.</p>
         <div class="tags">{tag_html}</div></section>
@@ -480,6 +487,60 @@ def hub_page(slug, label, games, intro):
 """
 
 
+# ---------- how-to pages ----------
+def guide_link(g):
+    return f'<p style="margin-top:10px"><a class="btn" style="text-decoration:none" href="/guides/{g["id"]}/">📖 Tips and guide</a></p>' if g['id'] in GUIDES else ''
+
+
+def guide_block(b):
+    if isinstance(b, str): return f'<p>{b}</p>'
+    if isinstance(b, list): return '<ul>' + ''.join(f'<li>{x}</li>' for x in b) + '</ul>'
+    row = lambda r, t: '<tr>' + ''.join(f'<{t}>{x}</{t}>' for x in r) + '</tr>'
+    return '<div class="tw"><table><thead>' + row(b[0], 'th') + '</thead><tbody>' + ''.join(row(r, 'td') for r in b[1:]) + '</tbody></table></div>'
+
+
+def guide_page(g, today):
+    d = GUIDES[g['id']]; url = f"{SITE}/guides/{g['id']}/"; pic = f"{SITE}/thumbs/c/{g['id']}.jpg"
+    trail = [('Pixel Pocket', '/'), ('Game guides', '/guides/'), (g['name'], f"/guides/{g['id']}/")]
+    org = {'@type': 'Organization', 'name': 'Pixel Pocket', 'url': SITE}
+    ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': d['title'], 'description': d['desc'], 'image': pic, 'url': url,
+          'dateModified': today, 'inLanguage': 'en', 'author': org, 'publisher': org, 'about': {'@type': 'VideoGame', 'name': g['name'], 'url': f"{SITE}/{g['id']}/"}}
+    slug = lambda h: re.sub(r'[^a-z0-9]+', '-', h.lower()).strip('-')
+    play = f'<p style="margin:14px 0 20px"><a class="btn play" href="/{g["id"]}/">▶ Play {e(g["name"])}</a></p>'
+    others = [x for x in similar(g, len(GAMES)) if x['id'] in GUIDES][:4]
+    return head(d['title'], d['desc'], url, pic, [ld, crumbs_ld(trail)], g['alt']) + f"""<main class="guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › <a href="/guides/">Game guides</a> › {e(g['name'])}</nav>
+  <h1>{e(d['title'])}</h1>
+  <p class="intro">{d['intro']}</p>
+  <div class="stage">{picture('/thumbs/c/' + g['id'], g['alt'], 960, 720, lazy=False, prio=True)}</div>
+  {play}
+  <nav class="toc" aria-label="In this guide">{''.join(f'<a href="#{slug(h)}">{e(h)}</a>' for h, _ in d['parts'])}</nav>
+  {''.join(f'<section class="card" id="{slug(h)}"><h2>{e(h)}</h2>{"".join(guide_block(b) for b in bs)}</section>' for h, bs in d['parts'])}
+  <section class="card" id="controls"><h2>Controls</h2><p>{e(g['how'])}</p></section>
+  {play}
+  <section class="next"><h2>More guides</h2><div class="nextrow">{''.join(f'<a href="/guides/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}<b>{e(x["name"])}</b></a>' for x in others)}</div></section>
+</main>
+{foot()}</body>
+</html>
+"""
+
+
+def guides_index():
+    gs = sorted([g for g in GAMES if g['id'] in GUIDES], key=lambda g: list(GUIDES).index(g['id'])); url = f'{SITE}/guides/'
+    intro = 'Tips, tables and tricks for our own games: how to earn three stars, beat the bosses and spend your coins well.'
+    ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': 'Game guides', 'url': url, 'description': intro}
+    cards = ''.join(f'<a href="/guides/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(GUIDES[g["id"]]["title"].split(": ", 1)[-1])}</small></a>' for i, g in enumerate(gs))
+    return head('Game Guides: Tips and How to Win | Pixel Pocket', intro, url, f"{SITE}/thumbs/c/{gs[0]['id']}.jpg", [ld, crumbs_ld([('Pixel Pocket', '/'), ('Game guides', '/guides/')])]) + f"""<main>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › Game guides</nav>
+  <h1>Game guides</h1>
+  <p class="intro">{e(intro)}</p>
+  <div class="hub">{cards}</div>
+</main>
+{foot()}</body>
+</html>
+"""
+
+
 def az_page():
     url = f"{SITE}/all-games/"
     groups = {}
@@ -532,7 +593,7 @@ def main():
         (STORE / slug / 'index.html').write_text(hub_page(slug, label, games, intro), encoding='utf-8')
     home = STORE / 'index.html'; h = home.read_text(encoding='utf-8')
     a, b = h.index('<!--hubs-->') + len('<!--hubs-->'), h.index('<!--/hubs-->')
-    links = ' · '.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS) + ' · <a href="/all-games/">All games A–Z</a>'
+    links = ' · '.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS) + ' · <a href="/all-games/">All games A–Z</a> · <a href="/guides/">Game guides</a>'
     home.write_text(h[:a] + links + h[b:], encoding='utf-8')
     hp = STORE / '_headers'; hs = hp.read_text(encoding='utf-8')
     # One rule for every game: a rule per game went past Cloudflare's limit of 100 _headers rules.
@@ -543,8 +604,13 @@ def main():
     (STORE / 'all-games').mkdir(exist_ok=True)
     (STORE / 'all-games' / 'index.html').write_text(az_page(), encoding='utf-8')
     today = datetime.date.today().isoformat()
+    byid = {g['id']: g for g in GAMES}
+    for i in GUIDES:
+        (STORE / 'guides' / i).mkdir(parents=True, exist_ok=True)
+        (STORE / 'guides' / i / 'index.html').write_text(guide_page(byid[i], today), encoding='utf-8')
+    (STORE / 'guides' / 'index.html').write_text(guides_index(), encoding='utf-8')
     u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>{today}</lastmod>{extra}</url>'
-    urls = [u('/'), u('/all-games/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + \
+    urls = [u('/'), u('/all-games/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + [u('/guides/')] + [u(f'/guides/{i}/') for i in GUIDES] + \
            [u(f'/{g["id"]}/', f'<image:image><image:loc>{SITE}{path(g)}cover.png</image:loc></image:image>') for g in GAMES]
     (STORE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                                        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(urls) + '\n</urlset>\n')

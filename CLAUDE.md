@@ -111,6 +111,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 3. Run `cd pixel-pocket/tools && python3 build_thumbs.py && python3 build_pages.py`. This builds the WebP thumbnail sheets, the game pages, the collection pages and the sitemap.
 - Store tags in use: Learning, Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
 - Collection ("hub") pages are defined in `HUBS` in `tools/build_pages.py`.
+- How-to pages live at `/guides/<id>/`. The words are in `tools/guides.py` (12 games so far) and `build_pages.py` builds them. Take every number from the game's code, and update the guide if the rules change. Keep tables to about 3 columns so they fit a phone.
+- When a cover changes, rewrite that game's `alt` in `site/index.html` to match it, then rebuild the pages.
 
 ## Status and ideas (Dec 2026)
 - Upgraded so far:
@@ -127,7 +129,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
   - a daily challenge with streaks;
-  - how-to guide pages;
+  - more how-to guide pages (12 done);
   - a social clip pack;
   - itch.io listings (the owner posts them).
 - Waiting on the owner:
