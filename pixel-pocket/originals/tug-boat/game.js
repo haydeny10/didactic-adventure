@@ -1,7 +1,9 @@
 /* Tug Boat - an original Pixel Pocket game */
 const W = 320, H = 180, T = 16, OY = 12, COLS = 20, ROWS = 10;
-PP.screen(W, H, '#2a7ac0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#2a7ac0'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('tug-boat', { stars: [] });
 const save = () => PP.save('tug-boat', S);
 const COL = { a: '#ff5a4a', b: '#ffd23f', c: '#5ad07a' };
@@ -128,78 +130,57 @@ function update(dt) { PP.playSong(MUS_G);
 }
 function stars() { return t <= L.par ? 3 : t <= L.par * 1.6 ? 2 : 1; }
 // ---------- drawing ----------
-function water() {
-  PP.rect(0, 0, W, H, '#2a7ac0');
-  for (let i = 0; i < 50; i++) { const x = (i * 71 + Math.sin(clock + i) * 6) % W, y = OY + (i * 37) % (H - OY); PP.rect(x, y, 5, 1, 'rgba(255,255,255,.18)'); }
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    const c = tiles[y][x], px = x * T, py = OY + y * T;
-    if (c === '#') { PP.rect(px, py, T, T, '#8a8a92'); PP.rect(px, py, T, 3, '#a8a8b0'); PP.rect(px + (y % 2) * 8, py + 7, 1, 9, '#6a6a72'); PP.rect(px, py + 7, T, 1, '#6a6a72');
-      const open = [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => { const n = (tiles[y + dy] || [])[x + dx]; return n && n !== '#'; });
-      if (open && (x + y) % 3 === 0) { PP.rect(px + 6, py + 5, 4, 4, '#4a3a2a'); PP.rect(px + 7, py + 4, 2, 1, '#6a5a4a'); } }
-    else if (c === 'r') { PP.rect(px + 2, py + 3, 12, 10, '#6a6a62'); PP.rect(px + 3, py + 2, 9, 4, '#8a8a7a'); PP.rect(px + 1, py + 11, 14, 3, 'rgba(255,255,255,.4)'); }
-    else if ('<>^v'.includes(c)) { const o = (clock * 30) % 16; PP.rect(px, py, T, T, '#2470b4'); const h = c === '>' || c === '<'; for (let k = 0; k < 2; k++) { const off = ((c === '>' || c === 'v') ? o : 16 - o) + k * 8; PP.rect(h ? px + off % 16 : px + 4 + k * 6, h ? py + 4 + k * 6 : py + off % 16, h ? 4 : 1, h ? 1 : 4, 'rgba(255,255,255,.35)'); } }
-  }
-  for (const k in berths) { const b = berths[k], cc = COL[k];
-    g.globalAlpha = .25; PP.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0, cc); g.globalAlpha = 1;
-    for (let x = b.x0; x < b.x1; x += 6) { PP.rect(x, b.y0, 3, 1, cc); PP.rect(x, b.y1 - 1, 3, 1, cc); }
-    for (let y = b.y0; y < b.y1; y += 6) { PP.rect(b.x0, y, 1, 3, cc); PP.rect(b.x1 - 1, y, 1, 3, cc); } }
-}
-function bargeDraw(b) {
-  g.save(); g.translate(Math.round(b.x), Math.round(b.y)); g.rotate(b.a);
-  PP.rect(-21, -8, 42, 16, '#3a2a1a'); PP.rect(-20, -7, 40, 14, '#6a4a2a'); PP.rect(-19, -6, 38, 2, '#8a6a3a');
-  const cc = COL[b.k]; for (let i = 0; i < 3; i++) { PP.rect(-16 + i * 11, -4, 9, 8, cc); PP.rect(-16 + i * 11, -4, 9, 2, 'rgba(255,255,255,.4)'); PP.rect(-12 + i * 11, -4, 1, 8, 'rgba(0,0,0,.25)'); }
-  PP.rect(18, -2, 3, 4, '#c8c8c8');
-  g.restore();
-  if (b.dockT > 0 && !b.docked) PP.rect(b.x - 8, b.y - 14, 16 * Math.min(1, b.dockT / .6), 2, '#ffe066');
-  if (b.docked) PP.text('★', b.x, b.y - 3, { a: 'c', c: '#fff', sh: K });
-}
-function tugDraw(x, y, a) {
-  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(a);
-  PP.rect(-7, -5, 13, 10, '#1a1a1a'); PP.rect(-6, -4, 12, 8, '#e83a3a'); PP.rect(4, -3, 4, 6, '#e83a3a'); PP.rect(7, -2, 2, 4, '#e83a3a');
-  PP.rect(-6, -4, 12, 1, '#ff8a7a'); PP.rect(-4, -3, 6, 6, '#f4ecd8'); PP.rect(-2, -2, 2, 4, '#5ac8ff');
-  PP.rect(-6, -2, 2, 4, '#2a2a2a'); PP.rect(8, -3, 1, 6, '#2a2a2a');
-  g.restore();
-}
+const twt = art('tbw', 96, 96, c => { Q(c, 0, 0, 96, 96, '#2f8ae4'); [[6, 10], [50, 22], [20, 46], [64, 60], [8, 78], [44, 86]].forEach(([x, y], i) => { Q(c, x, y, 20, 2, i % 2 ? '#6ac0ff' : '#58b0fa'); Q(c, x + 5, y + 4, 11, 2, '#4aa0f4'); }); }), twc = art('tbc2', 96, 96, c => { Q(c, 0, 0, 96, 96, '#2272cc'); for (let k = 0; k < 10; k++) { const x = (k * 37) % 80, y = k * 10 + 2; Q(c, x, y, 26, 3, k % 2 ? '#8ad4ff' : '#4a9cf0'); } }), twv = art('tbc3', 96, 96, c => { Q(c, 0, 0, 96, 96, '#2272cc'); for (let k = 0; k < 10; k++) { const x = (k * 37) % 80, y = k * 10 + 2; Q(c, y, x, 3, 26, k % 2 ? '#8ad4ff' : '#4a9cf0'); } });
+const qyA = art('tbq', 96, 96, c => { Q(c, 0, 0, 96, 96, '#8088a8'); for (const [x, y, w] of [[0, 0, 60], [60, 0, 36], [0, 32, 30], [30, 32, 60], [90, 32, 6], [0, 64, 50], [50, 64, 46]]) { Q(c, x + 1, y + 1, w - 2, 30, (x + y) % 3 ? '#b8c0dc' : '#a8b0d0'); Q(c, x + 1, y + 1, w - 2, 4, '#dce2f6'); Q(c, x + 1, y + 27, w - 2, 4, '#8c94b4'); } });
+const bolA = art('tbb', 24, 24, c => { el(c, 12, 14, 10, 9, K); el(c, 12, 12, 10, 9, K); el(c, 12, 12, 8, 7, '#ffb02a'); el(c, 10, 9, 4, 3, '#fff0a8'); }), rkA = art('tbr', 48, 48, c => { el(c, 24, 28, 23, 18, 'rgba(255,255,255,.75)'); tri(c, [[4, 30], [10, 12], [26, 5], [40, 14], [44, 32], [30, 41], [12, 40]], K); tri(c, [[7, 30], [12, 14], [26, 8], [38, 16], [41, 31], [29, 38], [13, 37]], '#8a80a0'); tri(c, [[12, 14], [26, 8], [38, 16], [26, 22], [14, 24]], '#d0c8e4'); });
+function water() { ART.pace(); const o = clock * 3; ART.tile(twt, 0, 0, W, H, o, Math.sin(clock * .7) * 3);
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const c = tiles[y][x], px = x * T, py = OY + y * T, C = (a, b) => (tiles[y + b] || [])[x + a] || '#';
+    if (c === '#') { ART.tile(qyA, px, py, T + .3, T + .3, px, py); if (C(0, 1) !== '#') { PP.rect(px, py + T, T + .3, 4, '#5a6288'); PP.rect(px, py + T + 4, T + .3, 1, 'rgba(255,255,255,.6)'); PP.rect(px, py + T - 1, T + .3, 1.4, K); } if (C(0, -1) !== '#') PP.rect(px, py, T + .3, 1, K); if (C(-1, 0) !== '#') PP.rect(px, py, 1, T, K); if (C(1, 0) !== '#') PP.rect(px + T - 1, py, 1, T, K);
+      if ((x + y) % 3 === 0 && [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => { const n = (tiles[y + b] || [])[x + a]; return n && n !== '#'; })) ART.put(bolA, px + 8, py + 8, .3334); }
+    else if (c === 'r') ART.put(rkA, px + 8, py + 8, .3334);
+    else if ('<>^v'.includes(c)) { const s = clock * 30, h = c === '>' || c === '<', d = c === '>' || c === 'v' ? -s : s; ART.tile(h ? twc : twv, px, py, T + .3, T + .3, px + (h ? d : 0), py + (h ? 0 : d)); if ((x + y) % 3 === 0) { g.save(); g.translate(px + 8, py + 8); g.rotate({ '>': 0, '<': Math.PI, '^': -Math.PI / 2, v: Math.PI / 2 }[c]); tri(g, [[-3, -5], [4, 0], [-3, 5]], 'rgba(255,255,255,.75)'); g.restore(); } } }
+  for (const k in berths) { const b = berths[k], cc = COL[k], w = b.x1 - b.x0, h = b.y1 - b.y0; g.globalAlpha = .34 + Math.sin(clock * 3) * .06; PP.rect(b.x0, b.y0, w, h, cc); g.globalAlpha = 1; g.setLineDash([6, 4]); for (const [q, z] of [[K, 3], [cc, 1.6]]) { g.strokeStyle = q; g.lineWidth = z; g.strokeRect(b.x0 + 1.5, b.y0 + 1.5, w - 3, h - 3); } g.setLineDash([]); for (const [X, Y] of [[b.x0 + 2, b.y0 + 2], [b.x1 - 2, b.y0 + 2], [b.x0 + 2, b.y1 - 2], [b.x1 - 2, b.y1 - 2]]) { ART.puff(X, Y, 3, K); ART.puff(X, Y, 2.1, '#ffffff'); ART.puff(X, Y, 1.1, cc); } } }
+const bgA = k => art('tbbg' + k, 132, 60, c => { const f = COL[k], l = ART.mix(f, '#ffffff', .5), d = ART.mix(f, '#301050', .35); Q(c, 3, 3, 126, 54, K); Q(c, 0, 8, 132, 44, K); Q(c, 6, 6, 120, 48, '#a8683c'); Q(c, 3, 11, 126, 38, '#a8683c'); Q(c, 6, 6, 120, 5, '#e8a86a'); Q(c, 6, 49, 120, 5, '#74442a'); for (let i = 0; i < 3; i++) { const x = 13 + i * 34; Q(c, x, 13, 32, 34, K); Q(c, x + 2, 15, 28, 30, f); Q(c, x + 2, 15, 28, 6, l); Q(c, x + 2, 39, 28, 6, d); for (let q = 0; q < 4; q++) Q(c, x + 6 + q * 7, 22, 2, 16, d); } Q(c, 118, 22, 9, 16, K); Q(c, 120, 24, 5, 12, '#ffd23f'); });
+function bargeDraw(b) { ART.shade(b.x + 2, b.y + 4, 19, 9, .14); ART.put(bgA(b.k), b.x, b.y, .3334, { rot: b.a }); if (b.dockT > 0 && !b.docked) ART.bar(b.x - 12, b.y - 17, 24, 5, b.dockT / .6, '#ffe066'); if (b.docked) ART.star(b.x, b.y, 1, .8); }
+const tgA = art('tbt', 60, 42, c => { const P = o => [[2 + o, 6 + o], [10 + o, 2 + o], [40, 2 + o], [57 - o, 14], [59 - o, 21], [57 - o, 28], [40, 40 - o], [10 + o, 40 - o], [2 + o, 36 - o]]; tri(c, P(0), K); tri(c, P(3), '#f0483e'); tri(c, [[8, 6], [40, 5], [54, 15], [40, 11], [8, 11]], '#ff9a8a'); Q(c, 11, 11, 28, 20, '#ffd8a0'); Q(c, 14, 9, 21, 24, K); Q(c, 16, 11, 17, 20, '#ffffff'); Q(c, 27, 13, 5, 16, '#5ad0ff'); Q(c, 16, 28, 17, 3, '#c0c8e4'); el(c, 11, 21, 7, 7, K); el(c, 11, 21, 5, 5, '#ffc22b'); el(c, 11, 21, 3, 3, K); Q(c, 53, 14, 6, 14, K); });
+function tugDraw(x, y, a) { ART.shade(x + 1, y + 3, 9, 6, .18); ART.put(tgA, x, y, .32, { rot: a }); }
 function render() { PP.pad(state === 'play' && !ended && { move: 'STEER' });
   if (state === 'menu' || state === 'levels') return menu();
   water();
-  for (const w of wake) { g.globalAlpha = 1 - w.t; PP.rect(w.x - 1, w.y - 1, 3, 3, '#dff4ff'); } g.globalAlpha = 1;
+  for (const w of wake) { g.globalAlpha = (1 - w.t) * .8; ART.puff(w.x, w.y, 1.6 + w.t * 3, '#e8fbff'); } g.globalAlpha = 1;
   for (const b of barges) bargeDraw(b);
   tugDraw(tug.x, tug.y, tug.a);
-  if (tgt) { PP.rect(tgt.x - 3, tgt.y, 7, 1, 'rgba(255,255,255,.6)'); PP.rect(tgt.x, tgt.y - 3, 1, 7, 'rgba(255,255,255,.6)'); }
+  if (tgt) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath(); g.arc(tgt.x, tgt.y, 5 + Math.sin(clock * 8), 0, 7); g.stroke(); }
   PP.drawParts();
-  PP.rect(0, 0, W, OY, 'rgba(10,30,60,.9)');
+  PP.rect(0, 0, W, OY, '#24285c'); PP.rect(0, OY - 1, W, 1, K);
   PP.text(L.n, 3, 2, { c: '#ffe066' });
   PP.text('DOCKED ' + barges.filter(b => b.docked).length + '/' + barges.length, 120, 2, { c: '#fff' });
-  PP.text(t.toFixed(1) + 's  PAR ' + L.par, 196, 2, { c: t <= L.par ? '#7ad05a' : '#ffb84a' });
-  if (PP.button('II', W - 20, 0, 20, OY, { fill: '#2a4a6a' })) { state = 'levels'; return; }
-  if (PP.button('R', W - 42, 0, 20, OY, { fill: '#2a4a6a' })) { load(li); return; }
-  if (li === 0 && t < 6) { PP.box(50, 150, 220, 22, 'rgba(10,30,60,.9)', '#ffe066'); PP.text('HOLD WHERE YOU WANT THE TUG TO GO', 160, 154, { a: 'c', c: '#fff' }); PP.text('PUSH THE BARGE INTO ITS BERTH', 160, 163, { a: 'c', c: '#ffe066' }); }
+  PP.text(t.toFixed(1) + '  PAR ' + L.par, 196, 2, { c: t <= L.par ? '#7ad05a' : '#ffb84a' });
+  if (PP.button('II', W - 20, 0, 20, OY, { fill: '#8ad4ff' })) { state = 'levels'; return; }
+  if (PP.button('R', W - 42, 0, 20, OY, { fill: '#8ad4ff' })) { load(li); return; }
+  if (li === 0 && t < 6) { ART.panel(48, 148, 224, 25, '#24285c'); PP.text('HOLD WHERE YOU WANT THE TUG TO GO', 160, 154, { a: 'c', c: '#fff' }); PP.text('PUSH THE BARGE INTO ITS BERTH', 160, 163, { a: 'c', c: '#ffe066' }); }
   if (ended && endT > .6) {
-    PP.box(70, 40, 180, 92, 'rgba(10,30,60,.95)', '#7ad05a');
-    PP.text('ALL DOCKED!', 160, 50, { a: 'c', s: 2, c: '#fff', sh: K });
-    const st = stars(); for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 70, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a5a', sh: K });
-    PP.text('TIME ' + t.toFixed(1) + 's   PAR ' + L.par + 's', 160, 92, { a: 'c', c: '#c8e8ff' });
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(70, 38, 180, 94, '#24285c'); PP.rect(71, 39, 178, 23, '#8ae06a');
+    PP.text('ALL DOCKED!', 160, 44, { a: 'c', s: 2, c: K });
+    const st = stars(); for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 70 + 6.8, i < st, 0.88);
+    PP.text('TIME ' + t.toFixed(1) + '   PAR ' + L.par, 160, 92, { a: 'c', c: '#c8e8ff' });
     const nx = li < LV.length - 1;
-    if (PP.button(nx ? 'NEXT' : 'LEVELS', 84, 106, 70, 18, { fill: '#3a9a4a' })) nx ? load(li + 1) : (state = 'levels');
-    if (PP.button('RETRY', 166, 106, 70, 18, { fill: '#4a5a7a' })) load(li);
+    if (PP.button(nx ? 'NEXT' : 'LEVELS', 84, 106, 70, 18, { fill: '#8ae06a' })) nx ? load(li + 1) : (state = 'levels');
+    if (PP.button('RETRY', 166, 106, 70, 18, { fill: '#8ad4ff' })) load(li);
   }
 }
 function menu() {
   if (!tiles || state === 'menu') { L = LV[0]; tiles = LV[6].m.map(r => r.split('')); berths = {}; }
-  PP.rect(0, 0, W, H, '#2a7ac0');
-  for (let i = 0; i < 50; i++) { const x = (i * 71 + Math.sin(clock + i) * 6) % W, y = (i * 37) % H; PP.rect(x, y, 5, 1, 'rgba(255,255,255,.18)'); }
-  PP.rect(0, 150, W, 30, '#8a8a92'); PP.rect(0, 150, W, 3, '#a8a8b0');
+  ART.pace(); ART.tile(twt, 0, 0, W, H, clock * 4, 0); ART.tile(qyA, 0, 152, W, 28); PP.rect(0, 148, W, 5, '#5a6288'); PP.rect(0, 151, W, 1.4, K); for (let i = 0; i < 8; i++) ART.put(bolA, 20 + i * 40, 160, .3334);
   const bx = 120 + Math.sin(clock * .5) * 40; bargeDraw({ x: bx + 34, y: 120, a: 0, k: 'a', docked: 0, dockT: 0 }); tugDraw(bx + 6, 120, 0);
   bargeDraw({ x: 60, y: 136, a: 0, k: 'b', docked: 0, dockT: 0 }); bargeDraw({ x: 260, y: 100, a: .3, k: 'c', docked: 0, dockT: 0 });
-  PP.box(80, 14, 160, 36, 'rgba(10,30,60,.88)', '#ffe066');
-  PP.text('TUG BOAT', 160, 20, { a: 'c', s: 2, c: '#fff', sh: '#e83a3a' });
-  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); PP.text('★ ' + tot + '/' + LV.length * 3, 160, 38, { a: 'c', c: '#ffe066' });
-  if (state === 'menu') { if (PP.button('PLAY', 124, 60, 72, 22, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
-  g.fillStyle = 'rgba(10,30,60,.94)'; g.fillRect(0, 54, W, 126);
+  ART.title(['TUG BOAT'], state === 'menu' ? 18 : 10, ['#ffd23f'], clock, 3);
+  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); { const y9 = state === 'menu' ? 46 : 40; ART.star(142, y9 + 3, 1, .5); PP.text(tot + '/' + LV.length * 3, 152, y9, { c: '#ffffff', sh: K }); }
+  if (state === 'menu') { if (PP.button('PLAY', 124, 60, 72, 22, { fill: '#8ae06a' }) || PP.hit('Space', 'Enter')) state = 'levels'; return; }
+  ART.panel(8, 53, 304, 122, '#24285c');
   LV.forEach((l, i) => { const x = 20 + (i % 5) * 58, y = 60 + Math.floor(i / 5) * 56, open = i === 0 || (S.stars[i - 1] || 0) > 0;
-    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 30, { fill: open ? '#2a6aa8' : '#3a4a5a', disabled: !open }) && open) load(i);
-    PP.text(l.n.split(' ').pop(), x + 25, y + 33, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' });
-    for (let k = 0; k < 3; k++) PP.text('★', x + 13 + k * 12, y + 43, { a: 'c', c: k < (S.stars[i] || 0) ? '#ffd23f' : '#3a4a5a' }); });
+    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 30, { fill: open ? '#8ad4ff' : '#8ad4ff', disabled: !open }) && open) load(i);
+    PP.text(l.n.split(' ').pop(), x + 25, y + 33, { a: 'c', c: open ? '#ffffff' : '#a8b0d8' });
+    for (let k = 0; k < 3; k++) ART.star(x + 13 + k * 12, y + 43 + 3.4, k < (S.stars[i] || 0), 0.44); });
 }
 PP.loop(update, render);

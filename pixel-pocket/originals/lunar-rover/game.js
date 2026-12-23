@@ -1,7 +1,7 @@
 /* Lunar Rover - an original Pixel Pocket game */
 const W = 320, H = 180;
-PP.screen(W, H, '#05060f');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#05060f'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
 let S = PP.load('lunar-rover', { open: 1, stars: {}, best: {}, rocks: 0, up: { e: 0, t: 0, f: 0 } });
 const save = () => PP.save('lunar-rover', S);
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -149,21 +149,17 @@ function render() {
   if (state === 'menu') return renderMenu();
   if (state === 'garage') return renderGarage();
   sky();
-  // ground polygon
-  g.fillStyle = '#7c7c88'; g.beginPath(); g.moveTo(0, H);
-  const k0 = Math.floor(cam.x / STEP) - 1, k1 = k0 + Math.ceil(W / STEP) + 3;
-  for (let k = k0; k <= k1; k++) g.lineTo(k * STEP - cam.x, hAt(k) - cam.y);
-  g.lineTo(W, H); g.closePath(); g.fill();
-  for (let k = k0; k <= k1; k++) { const x = k * STEP - cam.x, y = hAt(k) - cam.y, y2 = hAt(k + 1) - cam.y; g.strokeStyle = '#b4b4c0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + STEP, y2 + 1); g.stroke();
-    const hsh = (k * 2654435761 >>> 0) % 97; if (hsh < 18) { PP.rect(x + hsh % 7, y + 8 + hsh % 20, 3 + hsh % 4, 2, '#6a6a76'); } if (hsh > 90) PP.rect(x + 2, y + 24 + hsh % 9, 5, 3, '#5e5e6a'); }
+  const k0 = Math.floor(cam.x / STEP) - 1, k1 = k0 + Math.ceil(W / STEP) + 3, P9 = o => { g.beginPath(); g.moveTo(-STEP, H + 9); for (let k = k0; k <= k1; k++) g.lineTo(k * STEP - cam.x, hAt(k) - cam.y + o); g.lineTo(W + STEP, H + 9); g.closePath(); };
+  P9(-1.2); g.fillStyle = K; g.fill(); P9(0); g.fillStyle = '#f4f2ff'; g.fill(); P9(2.4); g.fillStyle = '#c4c0e0'; g.fill(); P9(6); g.save(); g.clip(); ART.tile(monA, 0, 0, W, H, cam.x, cam.y); g.restore();
+  for (let k = k0; k <= k1; k++) { const h9 = (k * 2654435761 >>> 0) % 97, x = k * STEP - cam.x, y = hAt(k) - cam.y; if (h9 < 7) ART.put(pebA, x, y - 1, .2 + h9 * .015, { rot: slope(k * STEP), flip: h9 % 2 }); }
   // start + finish markers
   flag(LV[L].len, true);
   base(40);
   // pickups
   for (const o of rocks) if (!o.got && near(o.x)) rockSpr(o.x - cam.x, o.y - cam.y);
   for (const o of crys) if (!o.got && near(o.x)) crysSpr(o.x - cam.x, o.y - cam.y + Math.sin(PP.time * 3 + o.x) * 2);
-  for (const o of fuels) if (!o.got && near(o.x)) g.drawImage(FUEL, Math.round(o.x - cam.x - 5), Math.round(o.y - cam.y - 6));
-  for (const d of dust) PP.rect(d.x - cam.x, d.y - cam.y, 2, 2, `rgba(200,200,210,${d.t})`);
+  for (const o of fuels) if (!o.got && near(o.x)) { ART.glow(o.x - cam.x, o.y - cam.y, 14, '#ff9a5a', .5); ART.put(FUL, o.x - cam.x, o.y - cam.y + Math.sin(PP.time * 3 + o.x), .3334); }
+  for (const d of dust) ART.puff(d.x - cam.x, d.y - cam.y, 1.4 + (1 - Math.min(1, d.t)) * 2.4, `rgba(230,226,250,${Math.min(.9, d.t)})`);
   rover();
   PP.drawParts();
   hud();
@@ -171,114 +167,89 @@ function render() {
   if (msgT > 0) PP.text(msg, W / 2, 40, { a: 'c', s: 2, c: '#fff', sh: K });
 }
 function near(x) { return x > cam.x - 30 && x < cam.x + W + 30; }
-function sky() {
-  PP.rect(0, 0, W, H, '#05060f');
-  for (const [x, y, s, tw] of stars) { const sx = ((x - cam.x * .05) % 640 + 640) % 640 - 160; if (sx < -2 || sx > W) continue; PP.rect(sx, y, s, s, Math.sin(PP.time * 2 + tw * 9) > .7 ? '#8890b0' : '#e8ecff'); }
-  // planet
-  const ex = 250 - cam.x * .01 % 40; g.drawImage(PLANET, Math.round(ex), 16);
-  // far hills
-  g.fillStyle = '#2a2a38'; g.beginPath(); g.moveTo(0, H);
-  for (let x = 0; x <= W + 8; x += 8) { const wx = x + cam.x * .25; g.lineTo(x, 110 + Math.sin(wx / 70) * 14 + Math.sin(wx / 23) * 5 - (cam.y + 100) * .1); }
-  g.lineTo(W, H); g.fill();
-  g.fillStyle = '#3e3e4e'; g.beginPath(); g.moveTo(0, H);
-  for (let x = 0; x <= W + 8; x += 8) { const wx = x + cam.x * .5; g.lineTo(x, 128 + Math.sin(wx / 50 + 2) * 10 + Math.sin(wx / 17) * 3 - (cam.y + 100) * .3); }
-  g.lineTo(W, H); g.fill();
-}
-const PLANET = (() => { const c = document.createElement('canvas'); c.width = c.height = 30; const x = c.getContext('2d'); for (let yy = 0; yy < 30; yy++) for (let xx = 0; xx < 30; xx++) { const dx = xx - 14.5, dy = yy - 14.5, d = Math.hypot(dx, dy); if (d > 14) continue; const n = Math.sin(xx * .7) + Math.cos(yy * .5 + xx * .2) + Math.sin((xx + yy) * .35); x.fillStyle = n > .9 ? '#5fb85a' : (yy < 4 || yy > 26) ? '#e8f4ff' : '#3a78d8'; if (dx + dy > 10) x.fillStyle = x.fillStyle === '#3a78d8' ? '#244c90' : '#3a7a3a'; x.fillRect(xx, yy, 1, 1); } return c; })();
-const ROCK = PP.sprite(['.ooo.', 'ooyoo', 'oyyyo', '.ooo.'], { o: '#c08a3a', y: '#ffd23f' }, 1);
-const CRY = PP.sprite(['...c...', '..cwc..', '.ccwcc.', 'ccccccc', '.ccccc.', '..ccc..', '...c...'], { c: '#5ae8ff', w: '#ffffff' }, 2);
-const FUEL = PP.sprite(['..rr......', '.rrrrrrrr.', 'rrwwwwwwrr', 'rrwyyyywrr', 'rrwyyyywrr', 'rrwwwwwwrr', 'rrrrrrrrrr', '.rrrrrrrr.'], { r: '#d84a3a', w: '#ffffff', y: '#ffb02a' }, 1);
-function rockSpr(x, y) { g.drawImage(ROCK, Math.round(x - 2), Math.round(y - 2)); }
-function crysSpr(x, y) { g.globalAlpha = .25 + Math.sin(PP.time * 5) * .1; g.fillStyle = '#5ae8ff'; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.globalAlpha = 1; g.drawImage(CRY, Math.round(x - 7), Math.round(y - 7)); }
-function flag(x, fin) { const gx = x - cam.x, gy = ground(x) - cam.y; if (gx < -20 || gx > W + 20) return; PP.rect(gx, gy - 40, 2, 40, '#e8e8f0'); for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 6; xx++) PP.rect(gx + 2 + xx * 3, gy - 40 + yy * 3, 3, 3, (xx + yy) % 2 ? '#111' : '#fff'); }
-function base(x) { const gx = x - cam.x, gy = ground(x) - cam.y; if (gx < -60 || gx > W + 20) return; PP.box(gx - 40, gy - 22, 34, 22, '#c8c8d0', '#555', '#fff'); PP.rect(gx - 36, gy - 16, 8, 6, '#5ae8ff'); PP.rect(gx - 20, gy - 12, 8, 12, '#8a8a96'); PP.rect(gx - 26, gy - 34, 1, 12, '#aaa'); PP.rect(gx - 30, gy - 36, 9, 2, '#ddd'); }
-const BODY = PP.sprite([
-  '...........gggg.........a..',
-  '..........gwwwwg........a..',
-  '.........gwsskkg.......aaa.',
-  '.........gwssssg........a..',
-  '.........ggwwwgg........a..',
-  '..ppppp..yyyyyyyyy......a..',
-  '.ppppp...y.......y......a..',
-  'yyyyyyyyyyyyyyyyyyyyyyyyyyyy',
-  'yrrrryyyyyykkkkyyyyyyrrrryyy',
-  'yyyyyyyyyyyyyyyyyyyyyyyyyyyy',
-  '.dddddddddddddddddddddddddd.'], { g: '#9ad8ff', w: '#ffffff', s: '#f2c7a1', k: '#1e1e2e', y: '#e8e8f0', r: '#d84a3a', d: '#6a6a76', p: '#3a5ad8', a: '#c8c8d0' }, 1);
+const monA = art('lrm', 288, 288, c => { Q(c, 0, 0, 288, 288, '#9a94c0'); const r = ART.rnd(9); for (let k = 0; k < 90; k++) Q(c, r() * 280, r() * 284, 4 + r() * 9, 2, k % 2 ? '#b4aed8' : '#847eac'); for (let k = 0; k < 13; k++) { const x = 26 + r() * 236, y = 22 + r() * 244, z = 7 + r() * 13; el(c, x, y, z + 2, z * .62 + 2, '#c4bee4'); el(c, x, y + 1, z, z * .6, '#6e6898'); el(c, x + 1, y + 3, z * .8, z * .4, '#847eac'); } });
+const pebA = art('lrp', 48, 36, c => { tri(c, [[3, 34], [8, 14], [22, 4], [38, 10], [46, 34]], K); tri(c, [[7, 32], [11, 16], [22, 7], [36, 13], [42, 32]], '#8c86b4'); tri(c, [[11, 16], [22, 7], [36, 13], [24, 20]], '#dcd8f4'); });
+function near(x) { return x > cam.x - 30 && x < cam.x + W + 30; }
+function sky() { ART.pace(); ART.space('lr', '#3a2a8a', '#6a3a9a'); for (const [x, y, s, tw] of stars) { const sx = ((x - cam.x * .05) % 640 + 640) % 640 - 160; if (sx > -2 && sx < W) ART.twinkle(sx, y, s > 1 ? .95 : tw * .8, PP.time + tw * 9); }
+  const ex = 262 - cam.x * .01 % 40; ART.glow(ex, 36, 42, '#8ad4ff', .5); ART.put(ART.planet(20, '#3a8af0', 2), ex, 36, 1 / 3); ART.roll(ART.hills('lr1', '#4a4488', { y: 80, amp: 20, peaks: 3 }), cam.x * .25, 60 - (cam.y + 100) * .1, 140); ART.roll(ART.hills('lr2', '#6a64a4', { y: 90, amp: 16 }), cam.x * .5, 80 - (cam.y + 100) * .3, 140); }
+const rkA9 = art('lrr', 36, 33, c => { tri(c, [[3, 20], [8, 6], [20, 2], [32, 10], [34, 24], [22, 31], [8, 29]], K); tri(c, [[6, 20], [10, 8], [20, 5], [29, 12], [31, 23], [21, 28], [9, 26]], '#ffb02a'); tri(c, [[10, 8], [20, 5], [29, 12], [18, 16]], '#fff0a0'); tri(c, [[18, 16], [29, 12], [31, 23], [21, 28]], '#d8801a'); });
+const FUL = art('lrf', 39, 42, c => { Q(c, 4, 6, 32, 36, K); Q(c, 7, 9, 26, 30, '#f0483e'); Q(c, 7, 9, 26, 6, '#ff9a8a'); Q(c, 8, 0, 14, 8, K); Q(c, 11, 2, 8, 6, '#f0483e'); Q(c, 25, 2, 9, 6, K); Q(c, 12, 18, 16, 16, K); Q(c, 14, 20, 12, 12, '#ffd23f'); tri(c, [[20, 20], [15, 28], [20, 28], [18, 33], [25, 25], [20, 25]], K); });
+function rockSpr(x, y) { ART.put(rkA9, x, y, .26); }
+function crysSpr(x, y) { ART.gem(x, y, '#5ae8ff', 1.3 + Math.sin(PP.time * 5) * .06); }
+function flag(x, fin) { const gx = x - cam.x, gy = ground(x) - cam.y; if (gx < -20 || gx > W + 20) return; PP.rect(gx - 1, gy - 44, 4, 44, K); PP.rect(gx, gy - 43, 2, 43, '#ffffff'); ART.puff(gx + 1, gy - 44, 3, K); ART.puff(gx + 1, gy - 44, 2, '#ffd23f'); PP.rect(gx + 3, gy - 42, 23, 16, K); for (let xx = 0; xx < 7; xx++) for (let yy = 0; yy < 4; yy++) PP.rect(gx + 4 + xx * 3, gy - 41 + yy * 3.5 + Math.sin(PP.time * 4 + xx) * .7, 3.1, 3.6, (xx + yy) % 2 ? K : '#fff'); }
+function base(x) { const gx = x - cam.x, gy = ground(x) - cam.y; if (gx < -60 || gx > W + 20) return; ART.base(bseA, gx - 22, gy + 2, .3334); PP.rect(gx - 7.5, gy - 34, 2, 2, Math.sin(PP.time * 5) > 0 ? '#ff5a5a' : '#8a2a3a'); }
+const bseA = art('lrb', 132, 108, c => { Q(c, 118, 14, 5, 60, K); Q(c, 114, 8, 13, 8, K); el(c, 52, 66, 50, 44, K); el(c, 52, 66, 46, 40, '#e8ecff'); el(c, 40, 46, 24, 12, '#ffffff'); Q(c, 0, 84, 132, 24, K); Q(c, 3, 87, 126, 21, '#a8b0dc'); Q(c, 3, 87, 126, 5, '#dce4ff'); Q(c, 2, 66, 100, 5, '#ff8a3a'); for (const x of [18, 70]) { el(c, x + 6, 56, 11, 10, K); el(c, x + 6, 56, 8, 7, '#8af0ff'); el(c, x + 3, 53, 3, 2, '#fff'); } Q(c, 38, 72, 28, 36, K); Q(c, 41, 75, 22, 33, '#5a6aa8'); Q(c, 51, 75, 2, 33, K); Q(c, 96, 74, 30, 14, K); Q(c, 98, 76, 26, 10, '#ffd23f'); });
+const bdA = art('lrbd', 102, 75, c => { Q(c, 88, 4, 4, 42, K); el(c, 90, 6, 9, 5, K); el(c, 90, 5, 7, 3, '#dce4fa'); Q(c, 4, 28, 26, 14, K); Q(c, 6, 30, 22, 9, '#3a6af0'); for (const x of [11, 17, 23]) Q(c, x, 30, 1, 9, '#8ab4ff'); Q(c, 16, 38, 4, 8, K); el(c, 48, 24, 20, 20, K); el(c, 48, 24, 17, 17, '#ffffff'); el(c, 52, 24, 13, 12, K); el(c, 52, 24, 11, 10, '#ffb03a'); el(c, 48, 19, 5, 3, '#fff4c0'); Q(c, 32, 34, 34, 14, K); Q(c, 34, 36, 30, 12, '#ffffff'); Q(c, 42, 38, 12, 6, '#f0483e'); Q(c, 0, 44, 102, 24, K); Q(c, 3, 47, 96, 17, '#e8ecff'); Q(c, 3, 47, 96, 5, '#ffffff'); Q(c, 3, 58, 96, 6, '#a8b0dc'); Q(c, 8, 52, 20, 7, '#ff8a3a'); Q(c, 74, 52, 20, 7, '#ff8a3a'); Q(c, 40, 52, 22, 7, K); Q(c, 42, 54, 5, 3, '#8ae06a'); Q(c, 50, 54, 5, 3, '#ffd23f'); el(c, 99, 52, 3, 4, '#fff4b0'); for (const x of [10, 86]) line(c, x, 64, x + (x < 50 ? 4 : -4), 74, K, 7); });
 function rover() {
   const a = rv.a, b = rv.b, ang = Math.atan2(b.y - a.y, b.x - a.x), mx = (a.x + b.x) / 2 - cam.x, my = (a.y + b.y) / 2 - cam.y;
   if (ended === 'crash') g.globalAlpha = Math.max(0, 1 - endT);
   // suspension struts
   g.save(); g.translate(Math.round(mx), Math.round(my)); g.rotate(ang);
-  PP.rect(-14, -6, 3, 6, '#555'); PP.rect(11, -6, 3, 6, '#555');
-  g.drawImage(BODY, -14, -16);
+  ART.put(bdA, 0, -10, .3334);
   g.restore();
   wheelD(a.x - cam.x, a.y - cam.y); wheelD(b.x - cam.x, b.y - cam.y);
   g.globalAlpha = 1;
 }
+const wlA = art('lrw', 42, 42, c => { for (let a = 0; a < 12; a++) el(c, 21 + Math.cos(a * .5236) * 18, 21 + Math.sin(a * .5236) * 18, 3, 3, K); el(c, 21, 21, 18, 18, K); el(c, 21, 21, 15, 15, '#4a4e78'); el(c, 21, 21, 10, 10, '#dce4fa'); for (let a = 0; a < 5; a++) line(c, 21, 21, 21 + Math.cos(a * 1.257) * 9, 21 + Math.sin(a * 1.257) * 9, '#6a74a8', 2); el(c, 21, 21, 3, 3, '#ff8a3a'); });
 function wheelD(x, y) {
-  g.fillStyle = '#2a2a32'; g.beginPath(); g.arc(Math.round(x), Math.round(y), RW, 0, 7); g.fill();
-  g.fillStyle = '#9a9aa6'; g.beginPath(); g.arc(Math.round(x), Math.round(y), RW - 2.5, 0, 7); g.fill();
-  for (let k = 0; k < 3; k++) { const t = wheelA + k * 2.094; PP.rect(x + Math.cos(t) * 2.5 - .5, y + Math.sin(t) * 2.5 - .5, 1.5, 1.5, '#2a2a32'); }
+  ART.put(wlA, x, y, RW / 19, { rot: wheelA });
 }
 function hud() {
-  PP.rect(0, 0, W, 14, 'rgba(0,0,0,.55)');
-  g.drawImage(FUEL, 4, 3); PP.rect(17, 4, 62, 6, '#222'); const f = fuel / fuelMax; PP.rect(18, 5, 60 * f, 4, f < .25 ? (Math.sin(PP.time * 10) > 0 ? '#ff5a3a' : '#7a2a1a') : '#ffb02a');
-  g.drawImage(ROCK, 86, 4); PP.text(String(got), 94, 4, { c: '#ffd23f' });
-  for (let i = 0; i < 3; i++) PP.text(i < gotC ? '+' : '-', 122 + i * 7, 4, { c: i < gotC ? '#5ae8ff' : '#445' });
+  ART.hud(14);
+  ART.put(FUL, 9, 7, .26); const f = fuel / fuelMax; ART.bar(17, 3, 62, 8, f, f < .25 ? '#ff5a4a' : '#ffb02a');
+  ART.put(rkA9, 88, 7, .22); PP.text(String(got), 94, 4, { c: '#ffd23f' });
+  for (let i = 0; i < 3; i++) ART.put(ART.gemA('#5ae8ff'), 122 + i * 9, 7, .2, { a: i < gotC ? 1 : .25 });
   const cx = (rv.a.x + rv.b.x) / 2, pr = Math.max(0, Math.min(1, cx / LV[L].len));
-  PP.rect(150, 6, 80, 2, '#334'); PP.rect(150 + pr * 78, 4, 3, 6, '#fff'); PP.rect(229, 3, 2, 8, '#ffd23f');
+  ART.bar(150, 4, 80, 6, pr, '#8ae06a'); ART.puff(151 + pr * 78, 7, 3.4, K); ART.puff(151 + pr * 78, 7, 2.4, '#ffffff');
   PP.text(PP.fmtTime(tm), 252, 4, { a: 'c', c: tm <= LV[L].par ? '#fff' : '#c88' });
-  if (!ended && PP.button('II', W - 20, 1, 18, 12, { fill: '#445' })) { state = 'menu'; }
+  if (!ended && PP.button('II', W - 20, 1, 18, 12, { fill: '#c4cce8' })) { state = 'menu'; }
 }
 function endPanel() {
   if (endT < .8) return;
-  g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, W, H);
-  PP.box(80, 30, 160, 124, '#1e2238', '#000', '#3a4068');
-  const win = ended === 'win';
-  PP.text(win ? 'MISSION DONE!' : ended === 'fuel' ? 'OUT OF FUEL' : 'ROVER CRASHED', 160, 40, { a: 'c', s: 1.5, c: win ? '#ffd23f' : '#ff8a6a', sh: K });
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.6)');
+  const win = ended === 'win'; ART.panel(80, 30, 160, 124, '#24285c'); PP.rect(81, 31, 158, 19, win ? '#8ae06a' : '#ffb0a0');
+  PP.text(win ? 'MISSION DONE!' : ended === 'fuel' ? 'OUT OF FUEL' : 'ROVER CRASHED', 160, 36, { a: 'c', s: 1.5, c: K });
   if (win) {
     const st = 1 + (gotC === 3 ? 1 : 0) + (tm <= LV[L].par ? 1 : 0);
-    for (let i = 0; i < 3; i++) PP.text("★", 140 + i * 20, 58, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#556' });
+    for (let i = 0; i < 3; i++) ART.star(138 + i * 22, 65, i < st, .8);
     PP.text('CRYSTALS ' + gotC + '/3', 160, 80, { a: 'c', c: gotC === 3 ? '#5ae8ff' : '#aab' });
     PP.text('TIME ' + PP.fmtTime(tm) + '  PAR ' + PP.fmtTime(LV[L].par), 160, 90, { a: 'c', c: tm <= LV[L].par ? '#fff' : '#c88' });
   } else PP.text('THE MOON IS BUMPY!', 160, 70, { a: 'c', c: '#aab' });
   PP.text('+' + got + ' MOON ROCKS', 160, 102, { a: 'c', c: '#ffd23f' });
   if (!S._banked) { S.rocks += got; S._banked = 1; save(); }
-  if (win && L < LV.length - 1 && PP.button('NEXT', 92, 114, 66, 16, { fill: '#3a8a4a' })) { delete S._banked; start(L + 1); }
-  if (PP.button('RETRY', win && L < LV.length - 1 ? 162 : 92, 114, win && L < LV.length - 1 ? 66 : 136, 16, { fill: '#8a6a3a' })) { delete S._banked; start(L); }
-  if (PP.button('GARAGE', 92, 134, 66, 14, { fill: '#3a5a8a' })) { delete S._banked; state = 'garage'; }
-  if (PP.button('MAP', 162, 134, 66, 14, { fill: '#5a3a5a' })) { delete S._banked; state = 'menu'; }
+  if (win && L < LV.length - 1 && PP.button('NEXT', 92, 114, 66, 16, { fill: '#8ae06a' })) { delete S._banked; start(L + 1); }
+  if (PP.button('RETRY', win && L < LV.length - 1 ? 162 : 92, 114, win && L < LV.length - 1 ? 66 : 136, 16, { fill: '#ffc27a' })) { delete S._banked; start(L); }
+  if (PP.button('GARAGE', 92, 134, 66, 14, { fill: '#8ad4ff' })) { delete S._banked; state = 'garage'; }
+  if (PP.button('MAP', 162, 134, 66, 14, { fill: '#c8a4ff' })) { delete S._banked; state = 'menu'; }
 }
 function renderMenu() {
   cam = cam || { x: 0, y: 0 }; cam.x += .3; const keep = cam.y; cam.y = 0; sky(); cam.y = keep;
-  PP.text('LUNAR ROVER', W / 2, 10, { a: 'c', s: 2, c: '#fff', sh: '#3a5ad8' });
-  g.drawImage(ROCK, 128, 30); PP.text(S.rocks + ' MOON ROCKS', 136, 30, { c: '#ffd23f' });
+  ART.title(['LUNAR ROVER'], 7, ['#ffffff'], PP.time, 2.6); ART.put(rkA9, 126, 34, .22); PP.text(S.rocks + ' MOON ROCKS', 136, 30, { c: '#ffd23f' });
   for (let i = 0; i < LV.length; i++) {
     const x = 18 + (i % 4) * 74, y = 46 + Math.floor(i / 4) * 50, op = i < S.open, st = S.stars['l' + i] || 0;
-    PP.box(x, y, 66, 42, op ? '#2a3050' : '#14161f', op ? '#8a9ad8' : '#2a2e40');
+    PP.button(op ? '' : 'LOCKED', x, y, 66, 42, { fill: op ? '#d8ccff' : '#8ad4ff', disabled: !op });
     if (op) {
-      PP.text(String(i + 1), x + 33, y + 5, { a: 'c', s: 1.5, c: '#fff' });
-      PP.wrap(LV[i].n, 62).forEach((s, k) => PP.text(s, x + 33, y + 17 + k * 8, { a: 'c', c: '#aab4e0' }));
-      for (let k = 0; k < 3; k++) PP.text("★", x + 23 + k * 10, y + 32, { a: 'c', c: k < st ? '#ffd23f' : '#445' });
+      PP.text(String(i + 1), x + 33, y + 5, { a: 'c', s: 1.5, c: '#5a3ac0' });
+      PP.wrap(LV[i].n, 62).forEach((s, k) => PP.text(s, x + 33, y + 17 + k * 8, { a: 'c', c: K }));
+      for (let k = 0; k < 3; k++) ART.star(x + 21 + k * 12, y + 36, k < st, .42);
       if (PP.tapped(x, y, 66, 42)) { PP.sfx('click'); delete S._banked; start(i); }
-    } else PP.text('LOCKED', x + 33, y + 17, { a: 'c', c: '#3a3e55' });
+    }
   }
-  if (PP.button('GARAGE', 120, 150, 80, 18, { fill: '#3a5a8a' })) state = 'garage';
+  if (PP.button('GARAGE', 120, 150, 80, 18, { fill: '#8ad4ff' })) state = 'garage';
 }
 function renderGarage() {
-  PP.rect(0, 0, W, H, '#12141f');
-  for (let x = 0; x < W; x += 20) PP.rect(x, 120, 10, 60, '#181a28');
-  PP.text('GARAGE', W / 2, 8, { a: 'c', s: 2, c: '#fff' });
-  g.drawImage(ROCK, 128, 26); PP.text(S.rocks + ' MOON ROCKS', 136, 26, { c: '#ffd23f' });
-  g.save(); g.translate(160, 54); g.scale(3, 3); g.drawImage(BODY, -14, -12); g.restore();
-  g.fillStyle = '#2a2a32'; for (const ox of [-39, 39]) { g.beginPath(); g.arc(160 + ox, 60, 16, 0, 7); g.fill(); }
+  ART.pace(); ART.bg('lrg', c => { ART.sky(c, 0, 0, W, H, '#3a3a88', '#5a4aa0', 12); for (let x = 0; x < W; x += 32) Q(c, x, 0, 1, H, 'rgba(20,10,60,.4)'); for (let y = 20; y < H; y += 32) Q(c, 0, y, W, 1, 'rgba(20,10,60,.4)'); Q(c, 0, 78, W, 102, '#7a74b0'); Q(c, 0, 78, W, 2, '#c4c0ec'); });
+  PP.text('GARAGE', W / 2, 6, { a: 'c', s: 2, c: '#ffd23f', sh: K }); ART.glow(160, 50, 70, '#a8c8ff', .5);
+  ART.put(rkA9, 126, 30, .22); PP.text(S.rocks + ' MOON ROCKS', 136, 26, { c: '#ffd23f' });
+  ART.shade(160, 80, 44, 4, .35); ART.put(bdA, 160, 52, .62);
+  for (const ox of [-24, 24]) ART.put(wlA, 160 + ox, 70, .58, { rot: PP.time });
   UPN.forEach(([nm, k, d], i) => {
     const x = 14 + i * 100, y = 84, lv = S.up[k];
-    PP.box(x, y, 92, 70, '#1e2238', '#000', '#3a4068');
+    ART.panel(x, y, 92, 70, '#24285c');
     PP.text(nm, x + 46, y + 6, { a: 'c', c: '#fff' }); PP.text(d, x + 46, y + 16, { a: 'c', c: '#8a9ad8' });
-    for (let q = 0; q < 3; q++) PP.rect(x + 22 + q * 17, y + 28, 14, 6, q < lv ? '#5ae8ff' : '#333a55');
-    if (lv < 3) { const c = cost(lv); if (PP.button('BUY ' + c, x + 10, y + 46, 72, 16, { fill: S.rocks >= c ? '#3a8a4a' : '#444', disabled: S.rocks < c })) { if (S.rocks >= c) { S.rocks -= c; S.up[k]++; save(); PP.sfx('power'); } } }
+    for (let q = 0; q < 3; q++) { PP.rect(x + 21 + q * 17, y + 27, 16, 8, K); PP.rect(x + 22 + q * 17, y + 28, 14, 6, q < lv ? '#5ae8ff' : '#4a5088'); }
+    if (lv < 3) { const c = cost(lv); if (PP.button('BUY ' + c, x + 10, y + 46, 72, 16, { fill: S.rocks >= c ? '#8ae06a' : '#8ad4ff', disabled: S.rocks < c })) { if (S.rocks >= c) { S.rocks -= c; S.up[k]++; save(); PP.sfx('power'); } } }
     else PP.text('MAXED', x + 46, y + 50, { a: 'c', c: '#ffd23f' });
   });
-  if (PP.button('BACK', 130, 160, 60, 16, { fill: '#5a3a5a' })) state = 'menu';
+  if (PP.button('BACK', 130, 160, 60, 16, { fill: '#c8a4ff' })) state = 'menu';
 }
