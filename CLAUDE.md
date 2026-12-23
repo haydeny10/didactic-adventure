@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (460 games, about 260 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (480 games, about 280 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -82,6 +82,14 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Used so far: harbour, toy factory, pet salon, potion shop, space diner, dinosaur park, ice pops, airport, library, mine, theme park, football ground, train station, cinema, water park, car wash, ski lodge, campground, hotel.
 - `TY.go(map, padsBuilt, cash)` jumps into a place, and `TY.look(x, y)` holds still without buttons for covers.
 - `TY.sim(map, seconds)` lets a bot play and returns what it built. Every place should be fully built in about 15 minutes.
+
+## Level games (stage kit)
+- 20 games from Dec 2026 use `originals/stage.js` (`"uses": ["learn.js","art.js","stage.js"]`): title, level map with stars, tips, pause and end cards. `ST.start({ id, title, n, worlds, load, step, view, scene, hud, tips, pad })`, then `ST.win(stars, note)` or `ST.lose(why)`. Options are at the top of the file. `F` draws crisp outlined shapes.
+- Tests: `ST.go(i)`, `ST.clear()`, `ST.quiet = true`, `ST.tick(dt)`; most games have a `bot` flag or a `brain()` that plays.
+- `originals/phys.js` is a small physics engine (boxes and balls that stack and tumble), used by Wrecking Day and Marble Works.
+- The store shows games in a 3:4 frame on phones. A game that needs `PP.pad` must be short (about 240x186 or 320x180) so the pad fits underneath; tall 240x320 games need their buttons inside the picture.
+- Used so far: five-a-side, free kicks, dino platformer, dino relay, boat fishing, ice fishing, train switching, steam train driving, wagon sorting, time-loop puzzle, marble run, paper folding, escape room, hidden object, air traffic, harbour crane, wrecking ball, paper round, photo safari, beaver dam.
+- Puzzle levels in Echo Escape, Shunting Yard, Marble Works and Paper Fold came from solvers, so don't hand-edit them without solving again.
 
 ## Shop (idle) games
 - 14 shop games use `originals/idle.js` (`"uses": ["learn.js","art.js","idle.js"]`). It smooths the 8x8 letter icons by itself, draws the menus, and shrinks text that would run under a button. Each game only draws its own `scene()` (240x164).
