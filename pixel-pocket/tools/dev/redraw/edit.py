@@ -1,6 +1,6 @@
 import json
 def use(i):
-    m=json.load(open(i+'/meta.json')); m['uses']=['learn.js','art.js']; json.dump(m,open(i+'/meta.json','w'))
+    m=json.load(open(i+'/meta.json')); m['uses']=['learn.js','art.js']+[u for u in m.get('uses',[]) if u not in('learn.js','art.js')]; json.dump(m,open(i+'/meta.json','w'))
 class F:
     def __init__(s,i): s.p=i+'/game.js'; s.i=i; s.s=open('/tmp/old/'+i+'.js').read()
     def rep(s,a,b):

@@ -1,7 +1,9 @@
 /* Cannon Cove - an original Pixel Pocket game */
 const W = 320, H = 180, SEA = 134, CX = 34, CY = 104, GR = 120, COVE = 74;
-PP.screen(W, H, '#7ac8f0');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#7ac8f0'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('cannon-cove', { stars: [] });
 const save = () => PP.save('cannon-cove', S);
 const SHIP = {
@@ -100,63 +102,26 @@ function end(r) {
   if (r === 'win') { const st = stars(); S.stars[li] = Math.max(S.stars[li] || 0, st); save(); PP.sfx('win'); } else PP.sfx('lose');
 }
 // ---------- drawing ----------
-function sky() {
-  const sun = L && L.sunset, rain = L && L.rain;
-  const bands = sun ? ['#ffb06a', '#ffc07a', '#ffd08a', '#ffe0a0'] : rain ? ['#6a7a8a', '#7a8a9a', '#8a9aaa', '#9aaabb'] : ['#5ab8f0', '#6ac0f0', '#7ac8f0', '#8ad0f4'];
-  for (let i = 0; i < 4; i++) PP.rect(0, i * 34, W, 34, bands[i]);
-  if (!rain) { PP.rect(250, 22, 16, 16, sun ? '#ff7a3a' : '#fff2a0'); PP.rect(248, 24, 20, 12, sun ? '#ff7a3a' : '#fff2a0'); PP.rect(252, 20, 12, 20, sun ? '#ff7a3a' : '#fff2a0'); }
-  for (const c of clouds) { const cc = rain ? '#5a6a7a' : '#fff'; PP.rect(c.x, c.y, c.w, 6, cc); PP.rect(c.x + 4, c.y - 4, c.w * .5, 5, cc); PP.rect(c.x + c.w * .45, c.y - 2, c.w * .35, 3, cc); }
-  // far island
-  PP.rect(200, SEA - 8, 50, 8, sun ? '#a86a5a' : '#6aa0b0'); PP.rect(212, SEA - 13, 22, 6, sun ? '#a86a5a' : '#6aa0b0');
-}
-function sea() {
-  const sun = L && L.sunset;
-  PP.rect(0, SEA, W, H - SEA, sun ? '#3a6a9a' : '#2a7ac0');
-  PP.rect(0, SEA + 14, W, H - SEA, sun ? '#2a5a8a' : '#2268a8');
-  PP.rect(0, SEA + 30, W, H - SEA, sun ? '#224a78' : '#1a5890');
-  for (let i = 0; i < 26; i++) { const x = ((i * 47 + clock * 8 * (i % 2 ? 1 : -1)) % (W + 20) + W + 20) % (W + 20) - 10, y = SEA + 3 + (i * 7) % 40; PP.rect(x, y, 6 + (i % 3) * 2, 1, 'rgba(255,255,255,.35)'); }
-  PP.rect(0, SEA - 1, W, 2, '#bfe8ff');
-}
-function cliff() {
-  PP.rect(0, 112, 64, H - 112, '#8a7a5a'); PP.rect(0, 112, 64, 4, '#6aa04a'); PP.rect(60, 118, 10, H, '#7a6a4a'); PP.rect(66, 128, 10, H, '#6a5a3a');
-  for (let i = 0; i < 8; i++) PP.rect(4 + i * 7, 124 + (i * 11) % 30, 4, 2, '#6a5a3a');
-  // fort
-  PP.rect(6, 92, 44, 20, '#b0a088'); for (let x = 6; x < 50; x += 8) PP.rect(x, 88, 5, 4, '#b0a088');
-  PP.rect(10, 98, 6, 8, '#5a4a3a'); PP.rect(8, 70, 2, 22, '#6a4a2a');
-  const wf = Math.sign(wind || .01), wl = 6 + Math.min(10, Math.abs(wind) * .5);
-  PP.rect(wf > 0 ? 10 : 10 - wl, 70 + Math.sin(clock * 6), wl, 5, '#e83a3a'); PP.rect(wf > 0 ? 10 : 10 - wl, 72 + Math.sin(clock * 6), wl, 1, '#fff');
-  // cove dock
-  PP.rect(COVE - 6, SEA - 3, 18, 3, '#a87a4a'); PP.rect(COVE - 4, SEA, 2, 8, '#7a5a32'); PP.rect(COVE + 8, SEA, 2, 8, '#7a5a32');
-}
-function cannon() {
-  PP.rect(CX - 9, CY + 2, 18, 6, '#5a3a22'); PP.rect(CX - 7, CY + 6, 5, 5, '#3a2a1a'); PP.rect(CX + 3, CY + 6, 5, 5, '#3a2a1a');
-  const r = reload > 0 ? -reload * 3 : 0;
-  for (let i = 0; i < 15; i++) { const x = CX + Math.cos(ang) * (i + r), y = CY + Math.sin(ang) * (i + r), s = i > 12 ? 5 : 4; PP.rect(x - s / 2, y - s / 2, s, s, i > 12 ? '#2a2a2a' : '#3a3a42'); }
-}
-function shipDraw(s) {
-  const d = SHIP[s.k], bob = Math.sin(s.t * 2) * 1, sinkY = s.sink ? s.sink * 14 : 0, tilt = s.sink ? s.sink * .25 : 0;
-  g.save(); g.translate(Math.round(s.x), Math.round(SEA + bob + sinkY)); g.rotate(s.lost ? 0 : tilt);
-  if (s.lost) g.globalAlpha = Math.max(0, 1 - s.sink);
-  const hw = d.w / 2, fl = s.hitT > 0 && Math.floor(s.hitT * 20) % 2;
-  // hull
-  PP.rect(-hw, -d.h, d.w, d.h, fl ? '#fff' : d.hull); PP.rect(-hw + 3, 0, d.w - 6, 2, fl ? '#fff' : d.hull);
-  PP.rect(-hw, -d.h, d.w, 2, '#c89a5a'); PP.rect(-hw - 4, -d.h, 5, 3, d.hull);
-  if (d.h > 6) for (let x = -hw + 5; x < hw - 4; x += 7) PP.rect(x, -d.h + 4, 3, 2, '#2a1a10');
-  // masts and sails
-  const masts = s.k === 'galleon' ? [-12, 6] : s.k === 'brig' ? [-6, 8] : [0];
-  for (const mx of masts) {
-    PP.rect(mx, -d.h - d.mast, 2, d.mast, '#4a2a1a');
-    const sw = s.k === 'raft' ? 10 : d.w * .32, sh = d.mast * .7;
-    PP.rect(mx - sw / 2 + 1, -d.h - d.mast + 3, sw, sh, fl ? '#fff' : d.sail); PP.rect(mx - sw / 2 + 1, -d.h - d.mast + 3 + sh * .5, sw, 2, s.k === 'galleon' ? '#c83a3a' : '#8a6a4a');
-  }
-  PP.rect(masts[0], -d.h - d.mast - 4, 7, 4, s.k === 'galleon' ? '#c83a3a' : '#2a2a2a'); PP.rect(masts[0] + 2, -d.h - d.mast - 3, 2, 2, '#fff');
-  g.restore(); g.globalAlpha = 1;
-  if (!s.sink && d.hp > 1) for (let i = 0; i < d.hp; i++) PP.rect(s.x - d.hp * 3 + i * 6, SEA - d.h - d.mast - 12, 4, 3, i < s.hp ? '#ff5a4a' : '#3a3a3a');
-}
-function barrelDraw(b) { const y = b.y + Math.sin(b.t * 3) * 1.2; PP.rect(b.x - 4, y - 7, 8, 8, '#a87a4a'); PP.rect(b.x - 4, y - 5, 8, 1, '#5a3a22'); PP.rect(b.x - 4, y - 2, 8, 1, '#5a3a22'); PP.rect(b.x - 1, y - 10, 2, 3, '#ffe066'); }
+function sky() { ART.pace(); const sun = L && L.sunset ? 1 : 0, rain = L && L.rain ? 1 : 0; ART.bg('ccs' + sun + rain, c => ART.sky(c, 0, 0, W, SEA + 6, sun ? '#ff7a6a' : rain ? '#5a6aa8' : '#3a9cf4', sun ? '#ffe8a0' : rain ? '#b0c0e4' : '#d4f6ff', 16)); if (!rain) { ART.glow(258, 34, 56, sun ? '#ffd27a' : '#fff4b0', .9); ART.puff(258, 34, 11, sun ? '#ff9a5a' : '#fffbdc'); }
+  for (const c of clouds) ART.put(rain ? ART.tinted('cloud', '#5a6a9a', .55) : ART.deco('cloud'), c.x + c.w / 2, c.y + 4, c.w / 44, { a: .95 }); ART.put(islA, 226, SEA - 8, .3334, { a: sun ? .8 : 1 }); }
+const islA = art('cci', 210, 60, c => { tri(c, [[0, 56], [30, 34], [70, 40], [104, 14], [140, 36], [176, 32], [210, 56]], '#4a8ab8'); tri(c, [[70, 40], [104, 14], [116, 24], [96, 44]], '#8ac0dc'); for (const x of [40, 160, 176]) { line(c, x, 36, x + 4, 14, '#3a6a98', 3); for (const [a, b] of [[-14, 4], [-9, -5], [8, -5], [15, 4]]) line(c, x + 4, 14, x + 4 + a, 14 + b, '#3a8a90', 4); } });
+function sea() { const sun = L && L.sunset, [a, b, c] = sun ? ['#4a7ac0', '#3a62a8', '#2c4a8c'] : ['#2f94ec', '#2478d0', '#1a5cb0']; PP.rect(0, SEA, W, H - SEA, a); for (const [y, q, s] of [[14, b, 9], [30, c, 13]]) { PP.rect(0, SEA + y, W, H, q); for (let k = -1; k < 12; k++) { const x = (k * 30 + clock * s) % 360 - 20; g.fillStyle = q; g.beginPath(); g.ellipse(x, SEA + y + .4, 15, 2.6, 0, 0, 7); g.fill(); } } for (let i = 0; i < 26; i++) { const x = ((i * 47 + clock * 8 * (i % 2 ? 1 : -1)) % (W + 20) + W + 20) % (W + 20) - 10; PP.rect(x, SEA + 4 + (i * 7) % 40, 8 + (i % 3) * 3, 1, i % 3 ? 'rgba(255,255,255,.4)' : 'rgba(180,240,255,.7)'); } for (let x = 0; x < W; x += 4) PP.rect(x, SEA - 1.4 + Math.sin(clock * 2 + x * .07) * .8, 4.3, 2, '#e4fbff'); }
+const clfA = art('ccc', 234, 252, c => { const P = [[0, 24], [186, 24], [196, 70], [210, 78], [216, 120], [232, 130], [234, 252], [0, 252]]; tri(c, P, K); tri(c, [[0, 27], [183, 27], [193, 72], [207, 80], [213, 122], [229, 132], [231, 252], [0, 252]], '#c89a6a'); const r = ART.rnd(4); c.save(); c.globalCompositeOperation = 'source-atop'; for (let k = 0; k < 46; k++) { const x = r() * 226, y = 34 + r() * 216, w = 16 + r() * 28; tri(c, [[x, y], [x + w, y - 3], [x + w - 5, y + 11], [x + 5, y + 13]], k % 3 ? '#b08256' : '#e0b484'); } tri(c, [[183, 24], [234, 130], [234, 252], [204, 252]], 'rgba(80,30,60,.22)'); c.restore(); Q(c, 0, 18, 190, 16, K); Q(c, 0, 20, 188, 11, '#6ad04a'); Q(c, 0, 20, 188, 4, '#a8f078'); for (let x = 4; x < 184; x += 13) tri(c, [[x, 30], [x + 10, 30], [x + 5, 38 + x % 5]], '#4aa83a'); });
+const fortA = art('ccf', 162, 84, c => { for (let x = 6; x < 150; x += 26) { Q(c, x, 0, 21, 20, K); Q(c, x + 3, 3, 15, 17, '#d8d0e4'); } Q(c, 3, 12, 156, 72, K); Q(c, 6, 15, 150, 66, '#c0b8d4'); Q(c, 6, 15, 150, 5, '#f0ecfa'); for (let y = 24; y < 80; y += 14) for (let x = 8 + (y / 14 % 2 | 0) * 12; x < 146; x += 24) { Q(c, x, y, 22, 1, '#8a82a8'); Q(c, x, y, 1, 13, '#8a82a8'); } Q(c, 22, 36, 24, 45, K); el(c, 34, 36, 12, 11, K); Q(c, 25, 38, 18, 43, '#a8683c'); el(c, 34, 37, 9, 8, '#a8683c'); Q(c, 33, 28, 2, 53, '#74442a'); Q(c, 116, 32, 16, 20, K); Q(c, 119, 35, 10, 14, '#ffd87a'); });
+function cliff() { ART.put(clfA, 39, 146, .3334); ART.base(fortA, 27, 113, .3334); const wf = Math.sign(wind || .01), wl = 8 + Math.min(12, Math.abs(wind) * .6), wy = Math.sin(clock * 6); PP.rect(6, 66, 4, 26, K); PP.rect(7, 67, 2, 25, '#ffffff'); ART.puff(8, 66, 2.6, K); ART.puff(8, 66, 1.7, '#ffd23f'); const F = (o, c) => tri(g, [[8 + wf * o, 68 + o], [8 + wf * (wl + 2 - o * 2), 72 + wy], [8 + wf * o, 79 - o]], c); F(0, K); F(1.2, '#ff5a4a');
+  for (const x of [COVE - 5, COVE + 7]) { PP.rect(x - 1, SEA - 2, 4, 14, K); PP.rect(x, SEA - 2, 2, 13, '#a8683c'); } PP.rect(COVE - 9, SEA - 5, 24, 5, K); PP.rect(COVE - 8, SEA - 4, 22, 3, '#e8a86a'); for (let k = 0; k < 4; k++) PP.rect(COVE - 3 + k * 5, SEA - 4, .7, 3, '#8a4e2c'); }
+const canA = art('cccn', 72, 42, c => { Q(c, 4, 6, 46, 30, K); Q(c, 46, 9, 20, 24, K); Q(c, 60, 5, 11, 32, K); el(c, 6, 21, 6, 8, K); Q(c, 7, 9, 42, 24, '#5a628c'); Q(c, 46, 12, 16, 18, '#5a628c'); Q(c, 62, 8, 7, 26, '#8a94c4'); Q(c, 7, 11, 55, 6, '#a8b4e4'); Q(c, 7, 28, 55, 4, '#3a4068'); Q(c, 20, 7, 6, 28, '#ffc22b'); Q(c, 42, 8, 5, 26, '#ffc22b'); });
+function cannon() { const r = reload > 0 ? -reload * 4 : 0; ART.put(canA, CX + Math.cos(ang) * (6 + r), CY + Math.sin(ang) * (6 + r), .3, { rot: ang }); tri(g, [[CX - 11, CY + 10], [CX - 6, CY], [CX + 5, CY], [CX + 11, CY + 10]], K); tri(g, [[CX - 9, CY + 9], [CX - 5, CY + 1.2], [CX + 4, CY + 1.2], [CX + 9, CY + 9]], '#c8783c'); for (const x of [-6, 6]) { ART.puff(CX + x, CY + 8.4, 4.4, K); ART.puff(CX + x, CY + 8.4, 3, '#e8a86a'); ART.puff(CX + x, CY + 8.4, 1.1, K); } }
+const shpA = k => { const d = SHIP[k], w = d.w * 3, h = d.h * 3, m = d.mast * 3, X = 21, wd = w + 42, ht = h + m + 30, [hl, hi, hd] = { sloop: ['#c87a44', '#f0b07a', '#8a4e2c'], brig: ['#a85a3a', '#e08a5a', '#6e3426'], galleon: ['#8a4438', '#d07a54', '#5a2830'], raft: ['#d8a060', '#ffd49a', '#a06a3a'] }[k]; return art('ccs' + k, wd, ht, c => { const T = ht - h - 6, masts = k === 'galleon' ? [-30, 21] : k === 'brig' ? [-18, 21] : [0], cx = X + w / 2;
+    for (const mx of masts) { const x = cx + mx, sw = k === 'raft' ? 34 : w * .36, sh = m * .7, y = T - m + 8; Q(c, x - 3, T - m, 8, m + 4, K); Q(c, x - 1, T - m + 2, 4, m, '#a8683c'); const S9 = (o, q) => { tri(c, [[x - sw / 2 - 2 + o, y + o], [x + sw / 2 - 2 - o, y + o], [x + sw / 2 + 3 - o, y + sh / 2], [x + sw / 2 - o, y + sh - o], [x - sw / 2 - 4 + o, y + sh - o], [x - sw / 2 - 9 + o, y + sh / 2]], q); }; S9(0, K); S9(3, k === 'raft' ? '#ffe4a0' : '#fff8ec'); c.save(); c.globalCompositeOperation = 'source-atop'; tri(c, [[x + sw * .12, y + 3], [x + sw / 2, y + 3], [x + sw / 2 + 3, y + sh / 2], [x + sw / 2, y + sh - 3], [x + sw * .16, y + sh - 3]], 'rgba(140,110,180,.28)'); c.restore(); const q = k === 'galleon' ? '#f0483e' : k === 'brig' ? '#3f7af0' : k === 'raft' ? '#e08a3a' : '#4ac06a'; Q(c, x - sw / 2 - 5, y + sh * .38, sw + 5, sh * .2, q); if (k === 'galleon' && mx < 0) { el(c, x - 2, y + sh * .34, 7, 7, K); el(c, x - 2, y + sh * .34, 5, 5, '#fff'); Q(c, x - 5, y + sh * .32, 2, 3, K); Q(c, x + 1, y + sh * .32, 2, 3, K); } }
+    const fx = cx + masts[0]; tri(c, [[fx + 2, T - m - 2], [fx + 24, T - m + 5], [fx + 2, T - m + 12]], K); tri(c, [[fx + 3, T - m + 1], [fx + 19, T - m + 5], [fx + 3, T - m + 9]], k === 'galleon' ? '#f0483e' : '#3a3e78');
+    const H9 = (o, q) => tri(c, [[X - 16 + o * 1.6, T + o], [X + w + 6 - o, T - (k === 'raft' ? 0 : 6) + o], [X + w - 2 - o, ht - 6], [X + w - 12, ht], [X + 12, ht], [X + 2 + o, ht - 6]], q); H9(0, K); H9(3, hl); c.save(); c.globalCompositeOperation = 'source-atop'; Q(c, 0, T, wd, 6, hi); Q(c, 0, ht - h * .3, wd, 40, hd); if (h > 18) for (let x = X + 12; x < X + w - 8; x += 21) { Q(c, x, T + h * .34, 11, 9, K); Q(c, x + 2, T + h * .34 + 2, 7, 5, '#ffc22b'); } c.restore(); }); };
+function shipDraw(s) { const d = SHIP[s.k], bob = Math.sin(s.t * 2), sk = s.sink || 0, a = shpA(s.k); g.save(); g.beginPath(); g.rect(0, 0, W, SEA + 3); g.clip(); g.translate(s.x + (s.hitT > 0 ? Math.sin(s.hitT * 60) * 1.6 : 0), SEA + 2 + bob + sk * 16); g.rotate(s.lost ? 0 : sk * .25 + bob * .012); if (s.lost) g.globalAlpha = Math.max(0, 1 - sk); g.drawImage(a, -a.width / 6, -a.height / 3, a.width / 3, a.height / 3); g.restore(); for (let k = -2; k < 3; k++) ART.puff(s.x + k * d.w * .22, SEA + 2.5 + Math.sin(clock * 5 + k) * .8, 2.4, 'rgba(232,251,255,.9)'); if (!s.sink && d.hp > 1) for (let i = 0; i < d.hp; i++) ART.heart(s.x - (d.hp - 1) * 4 + i * 8, SEA - d.h - d.mast - 14, i < s.hp, .36); }
+const brA = art('ccb', 33, 39, c => { Q(c, 3, 2, 27, 35, K); Q(c, 0, 8, 33, 23, K); Q(c, 5, 4, 23, 31, '#e08a4a'); Q(c, 2, 10, 29, 19, '#e08a4a'); Q(c, 7, 4, 5, 31, '#ffc08a'); Q(c, 2, 11, 29, 4, '#8a94c4'); Q(c, 2, 25, 29, 4, '#8a94c4'); el(c, 17, 20, 5, 5, K); el(c, 17, 20, 3, 3, '#ffe95a'); });
+function barrelDraw(b) { const y = b.y + Math.sin(b.t * 3) * 1.2; ART.glow(b.x, y - 3, 13, '#ffe27a', .5); ART.put(brA, b.x, y - 3, .3334, { rot: Math.sin(b.t * 2) * .12 }); for (const x of [-4, 0, 4]) ART.puff(b.x + x, SEA + 2.6, 2, '#e4fbff'); }
 function aimGuide() {
   const v = 90 + pow * 150, b = { x: CX + Math.cos(ang) * 12, y: CY + Math.sin(ang) * 12, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v };
-  for (let i = 0; i < 9; i++) { for (let k = 0; k < 4; k++) stepBall(b, 1 / 60, 0); if (i > 1) PP.rect(b.x - 1, b.y - 1, 2, 2, 'rgba(255,255,255,' + (0.8 - i * .08) + ')'); }
+  for (let i = 0; i < 9; i++) { for (let k = 0; k < 4; k++) stepBall(b, 1 / 60, 0); if (i > 1) { ART.puff(b.x, b.y, 2.1 - i * .12, 'rgba(26,26,60,' + (.6 - i * .05) + ')'); ART.puff(b.x, b.y, 1.4 - i * .08, '#ffffff'); } }
 }
 function render() { PP.pad(state === 'play' && !ended && { move: 'AIM', b: [['FIRE', 'Space']] });
   if (state === 'menu' || state === 'levels') return menu();
@@ -165,46 +130,45 @@ function render() { PP.pad(state === 'play' && !ended && { move: 'AIM', b: [['FI
   for (const s of ships) shipDraw(s);
   cannon();
   if (!ended) aimGuide();
-  for (const b of balls) { PP.rect(b.x - 2, b.y - 2, 4, 4, '#1a1a1a'); PP.rect(b.x - 1, b.y - 1, 1, 1, '#8a8a8a'); }
-  if (L.rain) { g.fillStyle = 'rgba(200,220,255,.5)'; for (let i = 0; i < 60; i++) { const x = (i * 53 + clock * 140 + wind * clock) % W, y = (i * 31 + clock * 220) % H; g.fillRect(x, y, 1, 4); } }
+  for (const b of balls) { for (let k = 3; k > 0; k--) ART.puff(b.x - b.vx * .016 * k, b.y - b.vy * .016 * k, 2.4 - k * .5, 'rgba(255,255,255,.4)'); ART.puff(b.x, b.y, 3.4, K); ART.puff(b.x, b.y, 2.4, '#4a5078'); ART.puff(b.x - .8, b.y - .8, .9, '#d8e0ff'); }
+  if (L.rain) {  for (let i = 0; i < 60; i++) { const x = (i * 53 + clock * 140 + wind * clock) % W, y = (i * 31 + clock * 220) % H; line(g, x, y, x + wind * .06, y + 6, 'rgba(230,240,255,.6)', 1); } }
   PP.drawParts();
   // HUD
-  PP.rect(0, 0, W, 13, 'rgba(10,30,60,.8)');
+  ART.hud(13);
   PP.text(L.n, 3, 3, { c: '#ffe066' });
   PP.text('SHOT ' + ammo, 110, 3, { c: ammo <= 3 ? '#ff8a6a' : '#fff' });
-  let hs = ''; for (let i = 0; i < 3; i++) hs += i < harbour ? '★' : '-'; PP.text('COVE ' + hs, 160, 3, { c: '#8ad8ff' });
+  PP.text('COVE', 160, 3, { c: '#8ad8ff' }); for (let i = 0; i < 3; i++) ART.heart(191 + i * 10, 6.5, i < harbour, .42);
   const wa = Math.round(wind); PP.text('WIND ' + (wa > 0 ? '>' : wa < 0 ? '<' : '') + Math.abs(wa), 232, 3, { c: '#c8e8ff' });
-  if (PP.button('II', W - 20, 0, 20, 13, { fill: '#2a4a6a' })) { state = 'levels'; return; }
+  if (PP.button('II', W - 20, 0, 20, 13, { fill: '#8ad4ff' })) { state = 'levels'; return; }
   // power bar
-  PP.rect(4, 16, 42, 5, 'rgba(0,0,0,.4)'); PP.rect(5, 17, 40 * pow, 3, pow > .8 ? '#ff6a4a' : '#ffd23f');
-  if (t < 5 && li === 0) { PP.box(70, 150, 220, 24, 'rgba(10,30,60,.9)', '#ffe066'); PP.text('DRAG BACK AND LET GO TO FIRE', 180, 154, { a: 'c', c: '#fff' }); PP.text('OR ARROWS TO AIM, SPACE TO FIRE', 180, 164, { a: 'c', c: '#8ad8ff' }); }
+  ART.bar(4, 16, 46, 7, pow, pow > .8 ? '#ff6a4a' : '#ffd23f');
+  if (t < 5 && li === 0) { ART.panel(76, 149, 208, 27, '#24285c'); PP.text('DRAG BACK AND LET GO TO FIRE', 180, 154, { a: 'c', c: '#fff' }); PP.text('OR ARROWS TO AIM, SPACE TO FIRE', 180, 164, { a: 'c', c: '#8ad8ff' }); }
   if (ended && endT > .8) {
-    PP.box(60, 36, 200, 100, 'rgba(10,30,60,.94)', ended === 'win' ? '#7ad05a' : '#ff6a6a');
-    PP.text(ended === 'win' ? 'COVE DEFENDED!' : harbour <= 0 ? 'THE PIRATES LANDED' : 'OUT OF SHOT', 160, 46, { a: 'c', s: 2, c: '#fff', sh: K });
-    if (ended === 'win') { const st = stars(); for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 66, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a5a', sh: K }); }
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(42, 34, 236, 102, '#24285c'); PP.rect(43, 35, 234, 22, ended === 'win' ? '#8ae06a' : '#ffb0a0');
+    PP.text(ended === 'win' ? 'COVE DEFENDED!' : harbour <= 0 ? 'THE PIRATES LANDED' : 'OUT OF SHOT', 160, 39, { a: 'c', s: 2, c: K });
+    if (ended === 'win') { const st = stars(); for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 66 + 6.8, i < st, 0.88); }
     PP.text('SHIPS SUNK ' + sunk + '   SHOT LEFT ' + ammo, 160, 88, { a: 'c', c: '#c8e8ff' });
     const nx = ended === 'win' && li < LV.length - 1;
-    if (PP.button(nx ? 'NEXT' : 'RETRY', 72, 106, 84, 20, { fill: '#3a9a4a' })) start(nx ? li + 1 : li);
-    if (PP.button('LEVELS', 164, 106, 84, 20, { fill: '#4a5a7a' })) state = 'levels';
+    if (PP.button(nx ? 'NEXT' : 'RETRY', 72, 106, 84, 20, { fill: '#8ae06a' })) start(nx ? li + 1 : li);
+    if (PP.button('LEVELS', 164, 106, 84, 20, { fill: '#8ad4ff' })) state = 'levels';
   }
 }
 function menu() {
   L = null; wind = 6; ang = -.5 + Math.sin(clock) * .2;
   sky(); sea(); cliff(); cannon();
   shipDraw({ k: 'galleon', x: 230 - (clock * 5) % 40, t: clock, hp: 3, hitT: 0 }); shipDraw({ k: 'sloop', x: 140 + Math.sin(clock * .4) * 10, t: clock + 1, hp: 1, hitT: 0 });
-  PP.box(80, 18, 170, 46, 'rgba(10,30,60,.85)', '#ffe066');
-  PP.text('CANNON COVE', 165, 26, { a: 'c', s: 2, c: '#fff', sh: '#c83a3a' });
-  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); PP.text('★ ' + tot + '/' + LV.length * 3, 165, 46, { a: 'c', c: '#ffe066' });
+  if (state === 'menu') ART.title(['CANNON COVE'], 18, ['#ffd23f'], clock, 3.2);
+  const tot = S.stars.reduce((a, b) => a + (b || 0), 0); if (state === 'menu') { ART.star(146, 54, 1, .5); PP.text(tot + '/' + LV.length * 3, 156, 51, { c: '#ffffff', sh: K }); }
   if (state === 'levels') return levels();
-  if (PP.button('PLAY', 128, 70, 74, 22, { fill: '#3a9a4a' }) || PP.hit('Space', 'Enter')) state = 'levels';
+  if (PP.button('PLAY', 128, 70, 74, 22, { fill: '#8ae06a' }) || PP.hit('Space', 'Enter')) state = 'levels';
 }
 function levels() {
-  g.fillStyle = 'rgba(10,30,60,.75)'; g.fillRect(0, 0, W, H);
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.3)'); ART.panel(8, 28, 304, 128, '#24285c');
   PP.text('PICK A BATTLE', 160, 10, { a: 'c', s: 2, c: '#fff', sh: K });
   LV.forEach((l, i) => { const x = 20 + (i % 5) * 58, y = 36 + Math.floor(i / 5) * 62, open = i === 0 || (S.stars[i - 1] || 0) > 0;
-    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 34, { fill: open ? '#2a6aa8' : '#3a4a5a', disabled: !open }) && open) start(i);
-    PP.text(l.n.replace(/^(A|THE) /, '').split(' ')[0], x + 25, y + 38, { a: 'c', c: open ? '#c8e8ff' : '#6a7a8a' });
-    for (let k = 0; k < 3; k++) PP.text('★', x + 13 + k * 12, y + 48, { a: 'c', c: k < (S.stars[i] || 0) ? '#ffd23f' : '#3a4a5a' }); });
-  if (PP.button('BACK', 130, 160, 60, 16, { fill: '#4a5a7a' })) state = 'menu';
+    if (PP.button(open ? String(i + 1) : '-', x, y, 50, 34, { fill: open ? '#8ad4ff' : '#8ad4ff', disabled: !open }) && open) start(i);
+    PP.text(l.n.replace(/^(A|THE) /, '').split(' ')[0], x + 25, y + 38, { a: 'c', c: open ? '#ffffff' : '#a8b0d8' });
+    for (let k = 0; k < 3; k++) ART.star(x + 13 + k * 12, y + 48 + 3.4, k < (S.stars[i] || 0), 0.44); });
+  if (PP.button('BACK', 130, 160, 60, 16, { fill: '#8ad4ff' })) state = 'menu';
 }
 PP.loop(update, render);

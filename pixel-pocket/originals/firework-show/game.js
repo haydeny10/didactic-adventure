@@ -1,7 +1,9 @@
 /* Firework Show - an original Pixel Pocket game */
 const W = 320, H = 180, WL = 136;
-PP.screen(W, H, '#0a0e24');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#0a0e24'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('firework-show', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('firework-show', S);
 const SHOWS = ['NEW YEAR', 'SUMMER FAIR', 'HARBOUR LIGHTS', 'CASTLE NIGHT', 'LANTERN FEST', 'MIDNIGHT PIER', 'STAR CARNIVAL', 'GRAND GALA', 'SKY PARADE', 'THE BIG FINALE'];
@@ -105,89 +107,78 @@ function finish() {
   if (st && Lv + 2 > S.open) S.open = Math.min(SHOWS.length, Lv + 2); save(); PP.sfx(st ? 'win' : 'lose');
 }
 // ---------- render ----------
-function sky() {
-  const gr = g.createLinearGradient(0, 0, 0, WL); gr.addColorStop(0, '#05081a'); gr.addColorStop(1, '#1a1e48'); g.fillStyle = gr; g.fillRect(0, 0, W, WL);
-  for (let i = 0; i < 60; i++) PP.rect((i * 97 + 13) % W, (i * 53) % (WL - 30), 1, 1, Math.sin(PP.time * 2 + i) > .6 ? '#fff' : '#6a6aa0');
-  PP.rect(262, 18, 10, 10, '#f4f0d8'); PP.rect(265, 18, 7, 10, '#e4e0c8'); PP.rect(260, 20, 2, 6, '#f4f0d8');
-}
-function scene() {
-  // hills and town
-  g.fillStyle = '#10142e'; g.beginPath(); g.moveTo(0, WL); for (let x = 0; x <= W; x += 10) g.lineTo(x, WL - 14 - 10 * Math.sin(x * .02) - 6 * Math.sin(x * .07)); g.lineTo(W, WL); g.fill();
-  const bld = [[20, 16], [34, 24], [46, 12], [58, 30], [74, 18], [210, 22], [224, 34], [238, 14], [250, 26], [266, 20], [282, 28], [298, 16]];
-  for (const [x, h] of bld) { PP.rect(x, WL - h, 12, h, '#0c1026'); for (let wy = WL - h + 3; wy < WL - 3; wy += 5) for (let wx = x + 2; wx < x + 10; wx += 4) if (((wx * 7 + wy * 3) % 5) < 2) PP.rect(wx, wy, 2, 2, '#ffd27a'); }
-  // castle in middle
-  PP.rect(140, WL - 28, 40, 28, '#0c1026'); for (let k = 0; k < 5; k++) PP.rect(140 + k * 9, WL - 32, 5, 4, '#0c1026'); PP.rect(152, WL - 44, 16, 16, '#0c1026'); PP.rect(156, WL - 50, 8, 6, '#0c1026'); PP.rect(158, WL - 40, 4, 5, '#ffd27a');
-  // water
-  const gw = g.createLinearGradient(0, WL, 0, H); gw.addColorStop(0, '#141a40'); gw.addColorStop(1, '#070a1c'); g.fillStyle = gw; g.fillRect(0, WL, W, H - WL);
-}
+function sky() { ART.pace(); ART.bg('fws', c => ART.sky(c, 0, 0, W, WL + 2, '#120c48', '#5a3a9c', 18)); for (let i = 0; i < 60; i++) ART.twinkle((i * 97 + 13) % W, (i * 53) % (WL - 30), (i * 7 % 10) / 10, PP.time); ART.glow(268, 26, 34, '#fff4c8', .6); ART.puff(268, 26, 9, '#fff8dc'); ART.puff(265, 24, 2, '#e8dcb0'); ART.puff(271, 29, 1.4, '#e8dcb0'); }
+const cstA = art('fwc', 186, 168, c => { const T9 = (x, y, w, h, f) => { Q(c, x - 3, y, w + 6, h, K); Q(c, x, y, w, h, f); Q(c, x, y, w * .3, h, ART.mix(f, '#ffffff', .25)); for (let k = 0; k * 10 < w; k++) if (k % 2 === 0) { Q(c, x + k * 10 - 2, y - 8, 12, 9, K); Q(c, x + k * 10, y - 6, 8, 8, f); } }; T9(16, 84, 154, 84, '#5a4aa8'); T9(6, 60, 30, 108, '#6a5ac0'); T9(150, 60, 30, 108, '#6a5ac0'); T9(68, 36, 50, 132, '#7a68d4'); tri(c, [[58, 34], [93, -2], [128, 34]], K); tri(c, [[66, 31], [93, 3], [120, 31]], '#ff6a9a'); for (const x of [6, 150]) { tri(c, [[x - 8, 56], [x + 15, 26], [x + 38, 56]], K); tri(c, [[x - 2, 53], [x + 15, 31], [x + 32, 53]], '#5ab8ff'); } for (const [x, y] of [[15, 84], [159, 84], [86, 56], [44, 104], [132, 104], [15, 116], [159, 116]]) { Q(c, x - 2, y - 2, 14, 19, K); Q(c, x, y, 10, 15, '#ffe27a'); } Q(c, 78, 120, 30, 48, K); el(c, 93, 120, 15, 13, K); Q(c, 82, 122, 22, 46, '#ffb04a'); el(c, 93, 122, 11, 10, '#ffb04a'); });
+function scene() { ART.roll(ART.hills('fw1', '#3a2e8a', { y: 90, amp: 16, trees: 'fir', n: 30 }), 40, WL - 62, 64); ART.roll(ART.hills('fw2', '#2a2470', { y: 130, amp: 3, town: 24, min: 26, max: 40, lit: '#ffd27a', roofs: 1 }), 110, WL - 55, 56); ART.base(cstA, 160, WL + 1, .3334);
+  PP.rect(0, WL, W, H - WL, '#241c68'); PP.rect(0, WL, W, 1.4, '#8a7ae0'); PP.rect(0, WL + 14, W, H, '#1c1656'); }
+const FWL = [['#4a7af0', '#7a4a2c', 'short'], ['#ff7ab8', '#2a1a2a', 'pony'], ['#5ac86a', '#e8b03a', 'curly'], ['#ffb02a', '#1a1a2a', 'cap'], ['#c87aff', '#c85a2a', 'pony'], ['#5ad0e8', '#3a2a2a', 'beanie'], ['#f0584a', '#5a3a2a', 'short']].map(([c, h, t]) => ({ c, h, t, s: '#f0c8a0', p: '#3a3a78' }));
+const rkF = (q, ty) => art('fwr' + q + ty, 33, 60, c => { line(c, 16, 34, 16, 59, K, 6); line(c, 16, 34, 16, 58, '#d8a060', 3); Q(c, 5, 14, 23, 27, K); tri(c, [[2, 17], [16, -1], [31, 17]], K); tri(c, [[6, 15], [16, 3], [27, 15]], '#ffffff'); Q(c, 8, 16, 17, 22, q); Q(c, 8, 16, 5, 22, ART.mix(q, '#ffffff', .5)); if (ty === 'dbl') { Q(c, 8, 21, 17, 4, '#fff'); Q(c, 8, 29, 17, 4, '#fff'); } if (ty === 'fast') { tri(c, [[6, 26], [-1, 42], [6, 40]], K); tri(c, [[27, 26], [34, 42], [27, 40]], K); Q(c, 14, 20, 5, 14, '#ffe95a'); } if (ty === 'dud') { line(c, 12, 22, 21, 32, K, 3); line(c, 21, 22, 12, 32, K, 3); } });
+function crowd9(j) { PP.rect(0, H - 7, W, 7, '#141046'); for (let k = 0; k < 23; k++) { const x = 6 + k * 14 + (k * 7) % 5, y = H + 9 + (k * 5) % 5 - Math.abs(Math.sin(PP.time * 8 + k * 1.7)) * 5 * j; ART.kid(FWL[k * 3 % 7], 3, x, y, .92); } g.globalAlpha = Math.max(.1, .32 - flash * .5); PP.rect(0, H - 22, W, 22, '#141046'); g.globalAlpha = 1; }
 function render() {
   if (state === 'menu') return menu();
   sky();
-  if (flash > 0) { g.fillStyle = `rgba(255,240,220,${flash * .25})`; g.fillRect(0, 0, W, WL); }
+  if (flash > 0) { PP.rect(0, 0, W, WL, `rgba(255,220,240,${flash * .16})`); }
   scene();
   // targets (ghost rings)
   for (const r of rockets) { if (r.dead || !r.targets.length) continue; const ty = r.targets[0], d = r.y - ty, near = Math.max(0, 1 - Math.abs(d) / 60);
     const ex = r.x + r.vx * ((ty - r.y) / Math.min(-20, r.vy));
-    g.strokeStyle = r.c[0]; g.globalAlpha = .25 + near * .6; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.arc(ex, ty, 9 + (1 - near) * 4, 0, 7); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = r.c[0]; g.globalAlpha = .25 + near * .6; g.lineWidth = 1.8; g.setLineDash([4, 3]); g.beginPath(); g.arc(ex, ty, 9 + (1 - near) * 4, 0, 7); g.stroke(); g.setLineDash([]);
     if (Math.abs(d) < 5) { g.globalAlpha = .9; g.beginPath(); g.arc(ex, ty, 5, 0, 7); g.stroke(); }
     if (r.targets.length > 1) { g.globalAlpha = .25; g.beginPath(); g.arc(ex, r.targets[1], 8, 0, 7); g.stroke(); }
     g.globalAlpha = 1; }
   // rockets
   for (const r of rockets) {
-    for (const p of r.trail) PP.rect(p.x, p.y, 1, 1, p.t > .2 ? '#ffd8a0' : '#8a6a5a');
+    for (const p of r.trail) ART.puff(p.x, p.y + 6, .5 + p.t * 3.4, p.t > .24 ? '#fff0b0' : p.t > .14 ? 'rgba(255,170,80,.8)' : 'rgba(200,150,220,.35)');
     if (r.dead) continue;
     const col = r.type === 'dud' ? '#8a8a8a' : r.c[0];
-    g.globalAlpha = .3; PP.rect(r.x - 3, r.y - 5, 7, 9, col); g.globalAlpha = 1; PP.rect(r.x - 1, r.y - 4, 3, 6, col); PP.rect(r.x - 1, r.y - 5, 3, 1, '#fff'); PP.rect(r.x, r.y + 2, 1, 3, '#8a5a3a');
-    if (r.type === 'dbl') PP.rect(r.x - 2, r.y - 1, 5, 1, '#fff');
-    if (r.type === 'fast') PP.rect(r.x - 2, r.y + 1, 1, 2, col), PP.rect(r.x + 2, r.y + 1, 1, 2, col);
-    if (Math.random() < .6) PP.rect(r.x + (Math.random() - .5) * 2, r.y + 3 + Math.random() * 3, 1, 1, '#ffb050');
+    ART.glow(r.x, r.y, 17, col, .7); ART.flame(r.x, r.y + 13, .5, -PP.time - r.x); ART.put(rkF(col, r.type), r.x, r.y + 2, .3334, { rot: Math.atan2(r.vx, -r.vy) });
   }
   g.globalCompositeOperation = 'lighter';
-  for (const b of bursts) { const a = 1 - b.t / b.life; if (b.tw && Math.sin(b.t * 40) > 0) continue; g.globalAlpha = Math.min(1, a * 1.6) * .35; PP.rect(b.x - 2, b.y - 2, 5, 5, b.c); g.globalAlpha = Math.min(1, a * 1.6); PP.rect(b.x - (a > .4 ? 1 : 0), b.y - (a > .4 ? 1 : 0), a > .4 ? 3 : 2, a > .4 ? 3 : 2, b.c); g.globalAlpha = Math.min(1, a * 1.2) * .5; PP.rect(b.x - b.vx * .05, b.y - b.vy * .05, 1, 1, b.c); }
+  for (const b of bursts) { const a = 1 - b.t / b.life; if (b.tw && Math.sin(b.t * 40) > 0) continue; const A9 = Math.min(1, a * 1.6); ART.glow(b.x, b.y, 7, b.c, A9 * .5); g.globalAlpha = A9; g.strokeStyle = b.c; g.lineWidth = .4 + a * 1.4; g.beginPath(); g.moveTo(b.x - b.vx * .09, b.y - b.vy * .09); g.lineTo(b.x, b.y); g.stroke(); ART.puff(b.x, b.y, .5 + a * 1.1, a > .55 ? '#ffffff' : b.c); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   scene();
   // reflections
   g.save(); g.beginPath(); g.rect(0, WL, W, H - WL); g.clip(); g.globalAlpha = .35;
-  for (const b of bursts) { const a = 1 - b.t / b.life, ry = WL + (WL - b.y) * .5; if (ry > H) continue; PP.rect(b.x + Math.sin(PP.time * 6 + b.y) * 1.5, ry, 2, 1, b.c); }
+  for (const b of bursts) { const a = 1 - b.t / b.life, ry = WL + (WL - b.y) * .5; if (ry > H) continue; PP.rect(b.x - 2 + Math.sin(PP.time * 6 + b.y) * 1.5, ry, 5, 1, b.c); }
   for (const r of rockets) if (!r.dead) PP.rect(r.x, WL + (WL - r.y) * .5, 1, 2, '#ffd8a0');
   g.restore(); g.globalAlpha = 1;
-  for (let k = 0; k < 12; k++) PP.rect((k * 37 + PP.time * 8) % W, WL + 4 + (k % 5) * 8, 6, 1, '#2a3264');
+  for (let k = 0; k < 12; k++) PP.rect((k * 37 + PP.time * 8) % (W + 14) - 12, WL + 4 + (k % 5) * 7, 12, 1, 'rgba(160,150,255,.35)');
   // crowd silhouettes on the shore
-  for (let k = 0; k < 40; k++) { const x = k * 8 + (k % 3), h = 8 + (k * 5) % 5, cheer = ended && Math.sin(PP.time * 9 + k) > .3 ? 2 : flash > .2 && k % 2 ? 1 : 0; PP.rect(x, H - h - cheer, 5, h + cheer, '#04060e'); PP.rect(x + 1, H - h - 4 - cheer, 3, 3, '#04060e'); if (cheer > 1 && k % 3 === 0) PP.rect(x + 4, H - h - 8, 1, 4, '#04060e'); }
+  crowd9(ended ? 1 : flash > .2 ? .5 : 0);
   PP.drawParts();
   // hud
-  PP.rect(0, 0, W, 12, 'rgba(0,0,0,.4)');
+  ART.hud(12);
   PP.text(SHOWS[Lv], 4, 3, { c: '#ffd23f' });
   PP.text('SCORE ' + score, 120, 3, { c: '#fff' });
   const mult = 1 + Math.min(4, Math.floor(combo / 4)); PP.text('COMBO ' + combo + (mult > 1 ? ' X' + mult : ''), 196, 3, { c: mult > 1 ? '#ffd23f' : '#a8b8e0' });
-  const pr = Math.min(1, t / dur); PP.rect(4, 13, (W - 8) * pr, 1, '#5a6ab0');
-  if (!ended && PP.button('II', W - 18, 0, 18, 12, { fill: '#445' })) state = 'menu';
-  if (t < 4 && Lv < 2 && !ended) { PP.box(50, 92, 220, 24, 'rgba(0,0,0,.6)', '#ffd23f'); PP.text('TAP EACH ROCKET AS IT REACHES', 160, 96, { a: 'c', c: '#fff' }); PP.text(Lv === 0 ? 'ITS DOTTED RING' : 'GREY ROCKETS ARE DUDS - LEAVE THEM!', 160, 106, { a: 'c', c: '#c8d8ff' }); }
-  if (Lv === 3 && t < 5 && !ended) { PP.box(50, 92, 220, 24, 'rgba(0,0,0,.6)', '#ffd23f'); PP.text('STRIPED ROCKETS HAVE TWO RINGS', 160, 96, { a: 'c', c: '#fff' }); PP.text('TAP THEM TWICE!', 160, 106, { a: 'c', c: '#c8d8ff' }); }
+  const pr = Math.min(1, t / dur); PP.rect(0, 12, W * pr, 1.6, '#ffd23f');
+  if (!ended && PP.button('II', W - 18, 0, 18, 12, { fill: '#c4cce8' })) state = 'menu';
+  if (t < 4 && Lv < 2 && !ended) { ART.panel(48, 90, 224, 27, '#24285c', '#ffd23f'); PP.text('TAP EACH ROCKET AS IT REACHES', 160, 96, { a: 'c', c: '#fff' }); PP.text(Lv === 0 ? 'ITS DOTTED RING' : 'GREY ROCKETS ARE DUDS - LEAVE THEM!', 160, 106, { a: 'c', c: '#c8d8ff' }); }
+  if (Lv === 3 && t < 5 && !ended) { ART.panel(48, 90, 224, 27, '#24285c', '#ffd23f'); PP.text('STRIPED ROCKETS HAVE TWO RINGS', 160, 96, { a: 'c', c: '#fff' }); PP.text('TAP THEM TWICE!', 160, 106, { a: 'c', c: '#c8d8ff' }); }
   if (ended && endT > 1.2) endPanel();
 }
 function endPanel() {
   const st = starCount();
-  PP.box(70, 30, 180, 108, '#141a3a', st ? '#ffd23f' : '#8a8aa0');
-  PP.text(st ? 'WHAT A SHOW!' : 'THE CROWD WANTS MORE', 160, 38, { a: 'c', s: st ? 2 : 1, c: st ? '#ffd23f' : '#c8c8e0', sh: K });
-  for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 58, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#2a3060' });
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.35)'); ART.panel(70, 28, 180, 110, '#24285c'); PP.rect(71, 29, 178, 21, st ? '#8ae06a' : '#ffb0a0');
+  PP.text(st ? 'WHAT A SHOW!' : 'THE CROWD WANTS MORE', 160, st ? 33 : 36, { a: 'c', s: st ? 2 : 1, c: K });
+  for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 58 + 6.8, i < st, 0.88);
   PP.text('SCORE ' + score, 160, 78, { a: 'c', c: '#fff' });
   PP.text('BURSTS ' + hits + '/' + total + '   BEST COMBO ' + best, 160, 88, { a: 'c', c: '#a8b8e0' });
   const nx = st && Lv + 1 < SHOWS.length;
-  if (nx && PP.button('NEXT', 82, 100, 76, 16, { fill: '#3a8a4a' })) start(Lv + 1);
-  if (PP.button('AGAIN', nx ? 162 : 82, 100, nx ? 76 : 156, 16, { fill: '#8a5a3a' })) start(Lv);
-  if (PP.button('SHOWS', 110, 120, 100, 13, { fill: '#3a4a8a' })) state = 'menu';
+  if (nx && PP.button('NEXT', 82, 100, 76, 16, { fill: '#8ae06a' })) start(Lv + 1);
+  if (PP.button('AGAIN', nx ? 162 : 82, 100, nx ? 76 : 156, 16, { fill: '#ffc27a' })) start(Lv);
+  if (PP.button('SHOWS', 110, 120, 100, 13, { fill: '#8ad4ff' })) state = 'menu';
 }
 let mt = 0, mb = [];
 function menu() {
   sky(); mt += 1 / 60;
   if (Math.random() < .03) { const c = PP.pick(COLS), x = 40 + Math.random() * 240, y = 30 + Math.random() * 40; for (let k = 0; k < 30; k++) { const a = k / 30 * 6.28; mb.push({ x, y, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40, t: 0, c: c[k % 2] }); } }
-  for (const b of mb) { b.t += 1 / 60; b.vx *= .97; b.vy = b.vy * .97 + .3; b.x += b.vx / 60; b.y += b.vy / 60; g.globalAlpha = Math.max(0, 1 - b.t / 1.4); PP.rect(b.x, b.y, 1, 1, b.c); } g.globalAlpha = 1; mb = mb.filter(b => b.t < 1.4);
+  for (const b of mb) { b.t += 1 / 60; b.vx *= .97; b.vy = b.vy * .97 + .3; b.x += b.vx / 60; b.y += b.vy / 60; g.globalAlpha = Math.max(0, 1 - b.t / 1.4); ART.puff(b.x, b.y, 1.1, b.c); } g.globalAlpha = 1; mb = mb.filter(b => b.t < 1.4);
   scene();
-  PP.text('FIREWORK SHOW', 160, 8, { a: 'c', s: 3, c: '#ffd23f', sh: '#5a2a1a' });
+  crowd9(.3); ART.title(['FIREWORK SHOW'], 8, ['#ffd23f'], mt, 3);
   for (let i = 0; i < SHOWS.length; i++) { const c = i % 5, r = Math.floor(i / 5), x = 12 + c * 60, y = 38 + r * 46, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 56, 43, { fill: op ? '#26306a' : '#181c34', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 28, y + 3, { a: 'c', c: '#fff' }); const nm = SHOWS[i].split(' '); PP.text(nm[0], x + 28, y + 15, { a: 'c', c: '#a8b8e0' }); if (nm[1]) PP.text(nm.slice(1).join(' '), x + 28, y + 23, { a: 'c', c: '#a8b8e0' }); for (let j = 0; j < 3; j++) PP.text('★', x + 18 + j * 10, y + 33, { a: 'c', c: j < st ? '#ffd23f' : '#141a3a' }); }
+    if (PP.button('', x, y, 56, 43, { fill: op ? '#c8b8ff' : '#8ad4ff', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 28, y + 4, { a: 'c', c: K }); const nm = SHOWS[i].split(' '); PP.text(nm[0], x + 28, y + 15, { a: 'c', c: '#4a2a9a' }); if (nm[1]) PP.text(nm.slice(1).join(' '), x + 28, y + 23, { a: 'c', c: '#4a2a9a' }); for (let j = 0; j < 3; j++) ART.star(x + 18 + j * 10, y + 33 + 3.4, j < st, 0.44); }
     else PP.text('LOCKED', x + 28, y + 16, { a: 'c', c: '#4a5070' }); }
   PP.text('TAP ROCKETS AT THEIR RINGS', 160, 134, { a: 'c', c: '#c8d8ff', sh: K });
 }
