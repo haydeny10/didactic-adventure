@@ -1,6 +1,10 @@
 /* Shadow Shapes - an original Pixel Pocket game */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a0f0c');
+const g = ART.start(W, H, '#3a1a4a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
 let S = PP.load('shadow-shapes', { open: 1, stars: {}, best: {}, tut: 0 });
 const save = () => PP.save('shadow-shapes', S);
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -147,7 +151,7 @@ const LV = [
     '##..###..###..',
     '.#..###..###..']]];
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const PAL = ['#e8a04a', '#6fb7d9', '#e86a6a', '#8fd16a', '#c58ae0', '#f2d45c', '#5ad1b0', '#f29ac0', '#9aa8f0', '#e0b890'];
+const PAL = ['#ff9a3a', '#4ab8ff', '#ff5a6a', '#7ae05a', '#c07aff', '#ffd83a', '#3ae0b8', '#ff8ac8', '#7a90ff', '#ffc898'];
 function partition(rows, lo, hi, seed) {
   const r = rng(seed), all = [];
   rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') all.push(x + ',' + y); }));
@@ -249,7 +253,7 @@ function checkWin() {
   const st = hints === 0 ? 3 : hints === 1 ? 2 : 1, k = 'l' + L;
   S.stars[k] = Math.max(S.stars[k] || 0, st); if (!S.best[k] || tm < S.best[k]) S.best[k] = Math.floor(tm);
   S.open = Math.max(S.open, Math.min(LV.length, L + 2)); save();
-  sil = document.createElement('canvas'); sil.width = GW * CS; sil.height = GH * CS; const c = sil.getContext('2d'); c.fillStyle = '#20140e';
+  sil = document.createElement('canvas'); sil.width = GW * CS; sil.height = GH * CS; const c = sil.getContext('2d'); c.fillStyle = '#3a1c48';
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (inShape[y][x]) c.fillRect(x * CS, y * CS, CS, CS);
 }
 
@@ -289,24 +293,19 @@ function menuUpd() {}
 
 function render() {
   if (state === 'menu') return renderMenu();
-  const g = PP.x;
+  
   // theatre backdrop
-  PP.rect(0, 0, W, H, '#1a0f0c');
-  // stage frame
-  PP.rect(2, 16, 188, 182, '#3a1010');
-  const fl = Math.sin(flick * 9) * 1.5 + Math.sin(flick * 23) * .8;
-  const gr = g.createRadialGradient(96, 100, 10, 96, 100, 130 + fl * 3);
-  gr.addColorStop(0, '#fff1c8'); gr.addColorStop(.6, '#f0cf8e'); gr.addColorStop(1, '#b8844a');
-  g.fillStyle = gr; g.fillRect(6, 20, 180, 174);
+  ART.pace(); const fl = Math.sin(flick * 9) * 1.5 + Math.sin(flick * 23) * .8; still('shst', c => { Q(c, 0, 0, 960, 600, '#3a1a4a'); Q(c, 3, 45, 570, 555, K); ART.sky(c, 18, 60, 540, 522, '#ffe8a8', '#ffc878', 6); el(c, 288, 310, 250, 240, '#fff0c0'); el(c, 288, 310, 180, 172, '#fff8dc');
+    Q(c, 570, 45, 390, 555, K); ART.sky(c, 576, 48, 384, 552, '#d8844a', '#a8562e', 5); for (let y = 48, r = 0; y < 600; y += 62, r++) { Q(c, 576, y, 384, 3, '#8a4228'); Q(c, 576, y + 3, 384, 3, '#f0a870'); Q(c, 700 + (r % 2) * 120, y, 3, 62, '#8a4228'); } });
+  const gr = g.createRadialGradient(96, 100, 10, 96, 100, 130 + fl * 3); gr.addColorStop(0, 'rgba(255,255,255,.35)'); gr.addColorStop(.6, 'rgba(255,220,140,.05)'); gr.addColorStop(1, 'rgba(180,70,40,.35)'); g.fillStyle = gr; g.fillRect(6, 20, 180, 174);
   // curtains
-  for (let i = 0; i < 4; i++) { PP.rect(2 + i * 2, 16, 2, 182, i % 2 ? '#7a1a1a' : '#a62a2a'); PP.rect(184 + i * 2 - 2, 16, 2, 182, i % 2 ? '#a62a2a' : '#7a1a1a'); }
-  for (let x = 2; x < 190; x += 6) { PP.rect(x, 16, 6, 4, '#a62a2a'); PP.rect(x + 1, 20, 4, 2, '#7a1a1a'); }
+  g.drawImage(art('cur', 570, 555, c => { for (const s of [0, 1]) for (let k = 0; k < 4; k++) { const x = s ? 566 - (k + 1) * 7 : 4 + k * 7; Q(c, x, 0, 7, 555, ['#e8405a', '#c02a48', '#ff6a7a', '#a82040'][k]); } Q(c, 32, 0, 3, 555, K); Q(c, 535, 0, 3, 555, K); for (let x = 3; x < 566; x += 47) { el(c, x + 23, 6, 25, 26, K); el(c, x + 23, 4, 22, 23, '#e8405a'); el(c, x + 14, 0, 7, 19, '#ff7a88'); el(c, x + 34, 0, 5, 17, '#b82848'); } for (let x = 3; x < 566; x += 47) { el(c, x, 14, 6, 6, K); el(c, x, 14, 4, 4, '#ffd23f'); } Q(c, 0, 0, 570, 6, '#ffd23f'); Q(c, 0, 6, 570, 3, K); }), 1, 15, 190, 185);
   // target shadow
   const showSeams = state === 'win' ? Math.max(0, 1 - wt * 1.5) : 1;
   if (!(state === 'win' && wt > .6)) {
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (inShape[y][x] && !occ[y][x]) {
-      PP.rect(BX + x * CS, BY + y * CS, CS, CS, 'rgba(90,56,30,.28)');
-      PP.rect(BX + x * CS + (CS >> 1), BY + y * CS + (CS >> 1), 1, 1, 'rgba(90,56,30,.5)');
+      PP.rect(BX + x * CS, BY + y * CS, CS, CS, 'rgba(120,60,90,.34)');
+      PP.rect(BX + x * CS, BY + y * CS, CS, .7, 'rgba(255,255,255,.35)'); PP.rect(BX + x * CS, BY + y * CS, .7, CS, 'rgba(255,255,255,.35)');
     }
     for (const p of pieces) if (p.st === 'board') shadowPiece(p, BX + p.gx * CS, BY + p.gy * CS, CS, showSeams);
   }
@@ -317,23 +316,19 @@ function render() {
     g.drawImage(sil, BX + slide, BY + bob + GH * CS * (1 - sq), GW * CS, GH * CS * sq); g.restore();
   }
   // candle
-  const cx = 96, cy = 196; PP.rect(cx - 3, cy - 8, 6, 8, '#f2e6c8'); PP.rect(cx - 1, cy - 12 - (fl > 0 ? 1 : 0), 2, 4, '#ffd23f'); PP.rect(cx, cy - 13, 1, 2, '#fff7d0');
+  const cx = 96, cy = 198; ART.glow(cx, cy - 12, 26 + fl * 2, '#ffd86a', .8); PP.rect(cx - 7, cy - 3, 14, 4, K); PP.rect(cx - 6, cy - 2, 12, 2.4, '#ffd23f'); PP.rect(cx - 3.6, cy - 10, 7.2, 8, K); PP.rect(cx - 2.6, cy - 9, 5.2, 7, '#fff4dc'); PP.rect(cx - 2.6, cy - 9, 1.6, 7, '#ffffff'); ART.flame(cx, cy - 9, .55, flick * .7);
   // table + tray
-  PP.rect(190, 16, 130, 184, '#5a3a24');
-  for (let y = 26; y < H; y += 22) PP.rect(190, y, 130, 1, '#4a2e1c');
-  for (let y = 16; y < H; y += 22) PP.rect(240 + (y % 44 ? 30 : 0), y, 1, 22, '#4a2e1c');
-  PP.rect(190, 16, 2, 184, '#2a1810');
   for (const p of pieces) if (p.st === 'tray') cardPiece(p, p.px, p.py, TS);
   // HUD
-  PP.rect(0, 0, W, 16, '#120a08'); PP.rect(0, 15, W, 1, '#3a2418');
-  PP.text('SHADOW ' + (L + 1), 6, 5, { c: '#ffd9a0' });
-  PP.text(PP.fmtTime(tm), 96, 5, { c: '#c9a070', a: 'c' });
+  PP.rect(0, 0, W, 16, K); PP.rect(0, 0, W, 15, '#24285c'); PP.rect(0, 0, W, 1.4, '#7a8ad8');
+  PP.text('SHADOW ' + (L + 1), 6, 5, { c: '#ffe95a' });
+  PP.text(PP.fmtTime(tm), 96, 5, { c: '#ffffff', a: 'c' });
   const left = pieces.filter(p => p.st !== 'board').length;
-  PP.text(left + ' LEFT', 150, 5, { c: '#c9a070', a: 'c' });
+  PP.text(left + ' LEFT', 150, 5, { c: '#ffffff', a: 'c' });
   if (state === 'play' && !tut) {
-    if (PP.button('HINT', 196, 2, 36, 12, { fill: '#6a4a8a' })) hint();
-    if (PP.button('RESET', 236, 2, 40, 12, { fill: '#8a6a3a' })) { for (const p of pieces) p.st = 'tray'; rebuildOcc(); layoutTray(); PP.sfx('pop'); }
-    if (PP.button('MENU', 280, 2, 36, 12, { fill: '#5a3a3a' })) { state = 'menu'; drag = null; }
+    if (PP.button('HINT', 196, 2, 36, 12, { fill: '#c8a4ff' })) hint();
+    if (PP.button('RESET', 236, 2, 40, 12, { fill: '#ffc27a' })) { for (const p of pieces) p.st = 'tray'; rebuildOcc(); layoutTray(); PP.sfx('pop'); }
+    if (PP.button('MENU', 280, 2, 36, 12, { fill: '#ff9a7a' })) { state = 'menu'; drag = null; }
   }
   // drag ghost + piece
   if (drag && drag.moved) {
@@ -356,66 +351,60 @@ function edges(p, x0, y0, sc, col) {
   }
 }
 function shadowPiece(p, x0, y0, sc, seam) {
-  for (const [x, y] of p.cells) PP.rect(x0 + x * sc, y0 + y * sc, sc, sc, '#2a1a12');
-  if (seam > 0) { PP.x.globalAlpha = seam; edges(p, x0, y0, sc, '#6a4830'); PP.x.globalAlpha = 1; }
+  for (const [x, y] of p.cells) PP.rect(x0 + x * sc, y0 + y * sc, sc, sc, '#3a1c48');
+  if (seam > 0) { PP.x.globalAlpha = seam; edges(p, x0, y0, sc, '#a868b0'); PP.x.globalAlpha = 1; }
 }
 function cardPiece(p, x0, y0, sc, lifted) {
   if (lifted) for (const [x, y] of p.cells) PP.rect(x0 + x * sc + 3, y0 + y * sc + 4, sc, sc, 'rgba(0,0,0,.3)');
-  for (const [x, y] of p.cells) { PP.rect(x0 + x * sc, y0 + y * sc, sc, sc, p.col); if (sc >= 5) PP.rect(x0 + x * sc + 1, y0 + y * sc + 1, sc - 2, 1, 'rgba(255,255,255,.35)'); }
-  edges(p, x0, y0, sc, '#2a1810');
+  for (const [x, y] of p.cells) PP.rect(x0 + x * sc, y0 + y * sc, sc, sc, p.col); const S9 = new Set(p.cells.map(c => c.join(','))), hi = ART.mix(p.col, '#ffffff', .55), lo = ART.mix(p.col, '#401050', .32), w9 = Math.max(.8, sc * .14); for (const [x, y] of p.cells) { const X = x0 + x * sc, Y = y0 + y * sc; if (!S9.has(x + ',' + (y + 1))) PP.rect(X, Y + sc - 1 - w9, sc, w9, lo); if (!S9.has((x + 1) + ',' + y)) PP.rect(X + sc - 1 - w9, Y, w9, sc, lo); if (!S9.has(x + ',' + (y - 1))) PP.rect(X, Y + 1, sc, w9, hi); if (!S9.has((x - 1) + ',' + y)) PP.rect(X + 1, Y, w9, sc, hi); if (sc >= 7 && (x + y) % 2) PP.rect(X + sc * .4, Y + sc * .4, sc * .2, sc * .2, hi); }
+  edges(p, x0, y0, sc, K);
 }
 function tutorial() {
-  PP.x.fillStyle = 'rgba(0,0,0,.6)'; PP.x.fillRect(0, 0, W, H);
-  PP.box(40, 40, 240, 120, '#3a2418', '#000', '#5a3a24');
-  PP.text('SHADOW THEATRE', 160, 50, { a: 'c', c: '#ffd9a0', s: 2 });
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.5)'); ART.panel(40, 40, 240, 120, '#24285c', '#ffd23f');
+  PP.text('SHADOW THEATRE', 160, 50, { a: 'c', c: '#ffe95a', s: 2 });
   const L1 = ['DRAG THE CUT-OUT PIECES FROM', 'THE TABLE ONTO THE SHADOW.', '', 'TAP A PIECE TO TURN IT.', '(OR PRESS R WHILE DRAGGING)', '', 'FILL THE WHOLE SHADOW TO', 'BRING THE PUPPET TO LIFE!'];
-  L1.forEach((s, i) => PP.text(s, 160, 72 + i * 9, { a: 'c', c: '#f2e6c8' }));
-  PP.text('TAP TO START', 160, 148, { a: 'c', c: Math.sin(flick * 5) > 0 ? '#ffd23f' : '#c9a070' });
+  L1.forEach((s, i) => PP.text(s, 160, 72 + i * 9, { a: 'c', c: '#ffffff' }));
+  PP.text('TAP TO START', 160, 148, { a: 'c', c: '#ffd23f' });
 }
 function winPanel() {
   const [name, verb] = LV[L];
-  if (wt > .8) PP.text('THE ' + name + ' ' + verb.toUpperCase() + '!', 96, 30, { a: 'c', c: '#3a2418' });
+  if (wt > .8) { const m9 = 'THE ' + name + ' ' + verb.toUpperCase() + '!', w9 = PP.tw(m9) + 12; ART.panel(96 - w9 / 2, 27, w9, 15, '#24285c', '#ffd23f'); PP.text(m9, 96, 31, { a: 'c', c: '#ffffff' }); }
   if (wt < 2.6) return;
-  PP.x.fillStyle = 'rgba(0,0,0,.45)'; PP.x.fillRect(190, 16, 130, 184);
-  PP.box(198, 44, 114, 120, '#3a2418', '#000', '#5a3a24');
-  PP.text(name, 255, 52, { a: 'c', c: '#ffd9a0', s: 2 });
+  PP.rect(192, 16, 128, 184, 'rgba(22,24,72,.45)'); ART.panel(198, 44, 114, 120, '#24285c'); PP.rect(199, 45, 112, 21, '#8ae06a'); PP.text(name, 255, 49, { a: 'c', c: K, s: 2 });
   const st = hints === 0 ? 3 : hints === 1 ? 2 : 1;
   for (let i = 0; i < 3; i++) star(231 + i * 24, 80, i < st);
-  PP.text('TIME ' + PP.fmtTime(tm), 255, 98, { a: 'c', c: '#f2e6c8' });
-  PP.text(hints ? hints + ' HINT' + (hints > 1 ? 'S' : '') : 'NO HINTS', 255, 108, { a: 'c', c: '#c9a070' });
-  if (L < LV.length - 1) { if (PP.button('NEXT', 210, 120, 90, 16, { fill: '#4a8a4a' }) || PP.hit('Enter')) start(L + 1); }
+  PP.text('TIME ' + PP.fmtTime(tm), 255, 98, { a: 'c', c: '#ffffff' });
+  PP.text(hints ? hints + ' HINT' + (hints > 1 ? 'S' : '') : 'NO HINTS', 255, 108, { a: 'c', c: '#c8d0ff' });
+  if (L < LV.length - 1) { if (PP.button('NEXT', 210, 120, 90, 16, { fill: '#8ae06a' }) || PP.hit('Enter')) start(L + 1); }
   else PP.text('ALL SHADOWS DONE!', 255, 126, { a: 'c', c: '#ffd23f' });
-  if (PP.button('REPLAY', 210, 140, 42, 14, { fill: '#8a6a3a' })) start(L);
-  if (PP.button('MENU', 258, 140, 42, 14, { fill: '#5a3a3a' })) state = 'menu';
+  if (PP.button('REPLAY', 210, 140, 42, 14, { fill: '#ffc27a' })) start(L);
+  if (PP.button('MENU', 258, 140, 42, 14, { fill: '#ff9a7a' })) state = 'menu';
 }
 const STAR = ['....#....', '...###...', '#########', '.#######.', '..#####..', '.###.###.', '.##...##.'];
 const SON = PP.sprite(STAR, { '#': '#ffd23f' }, 2), SOFF = PP.sprite(STAR, { '#': '#4a3a2a' }, 2);
 const SONs = PP.sprite(STAR, { '#': '#ffd23f' }, 1), SOFFs = PP.sprite(STAR, { '#': '#4a3a2a' }, 1);
-function star(x, y, on) { PP.x.drawImage(on ? SON : SOFF, x - 9, y - 7); }
-const minis = LV.map(([, , , , rows]) => { const w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w * 3; c.height = rows.length * 3; const x = c.getContext('2d'); x.fillStyle = '#2a1a12'; rows.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '#') x.fillRect(xx * 3, yy * 3, 3, 3); })); return c; });
+function star(x, y, on) { ART.star(x, y, on, 1); }
+const minis = LV.map(([, , , , rows]) => { const w = Math.max(...rows.map(r => r.length)), c = document.createElement('canvas'); c.width = w * 3; c.height = rows.length * 3; const x = c.getContext('2d'); x.fillStyle = '#3a1c48'; rows.forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '#') x.fillRect(xx * 3, yy * 3, 3, 3); })); return c; });
 function renderMenu() {
   const g = PP.x;
-  PP.rect(0, 0, W, H, '#1a0f0c');
-  for (let i = 0; i < 10; i++) { PP.rect(i * 3, 0, 3, H, i % 2 ? '#7a1a1a' : '#a62a2a'); PP.rect(W - 30 + i * 3, 0, 3, H, i % 2 ? '#a62a2a' : '#7a1a1a'); }
-  for (let x = 0; x < W; x += 8) { PP.rect(x, 0, 8, 6, '#a62a2a'); PP.rect(x + 1, 6, 6, 3, '#7a1a1a'); }
-  PP.text('SHADOW SHAPES', 160, 14, { a: 'c', s: 2, c: '#ffd9a0', sh: '#000' });
+  ART.pace(); still('shmn', c => { ART.sky(c, 0, 0, 960, 600, '#5a2a78', '#8a3a7a', 8); for (const s of [0, 1]) for (let k = 0; k < 9; k++) Q(c, s ? 960 - (k + 1) * 11 : k * 11, 0, 11, 600, ['#e8405a', '#c02a48', '#ff6a7a', '#a82040'][k % 4]); Q(c, 99, 0, 4, 600, K); Q(c, 857, 0, 4, 600, K); for (let x = 0; x < 960; x += 64) { el(c, x + 32, 0, 35, 26, K); el(c, x + 32, 0, 31, 22, '#e8405a'); el(c, x + 18, 0, 9, 17, '#ff7a88'); } for (let x = 0; x <= 960; x += 64) { el(c, x, 9, 8, 8, K); el(c, x, 9, 5, 5, '#ffd23f'); } });
+  PP.text('SHADOW SHAPES', 160, 12, { a: 'c', s: 2, c: '#ffe95a', sh: K });
   const tot = Object.values(S.stars).reduce((a, b) => a + b, 0);
-  PP.text(tot + ' / ' + LV.length * 3, 160, 30, { a: 'c', c: '#c9a070' });
-  PP.x.drawImage(SONs, 136 - (String(tot).length * 3), 29);
+  PP.text(tot + ' / ' + LV.length * 3, 164, 30, { a: 'c', c: '#ffffff', sh: K }); ART.star(160 - (String(tot).length * 3) - 20, 34, 1, .5);
   for (let i = 0; i < LV.length; i++) {
     const cx = 40 + (i % 4) * 62, cy = 42 + Math.floor(i / 4) * 52, open = i < S.open;
     const hov = open && PP.inRect(PP.ptr, cx, cy, 58, 48);
     if (open) {
-      const gr = g.createRadialGradient(cx + 29, cy + 22, 4, cx + 29, cy + 22, 40); gr.addColorStop(0, hov ? '#fff7dc' : '#fff1c8'); gr.addColorStop(1, '#c8944e');
-      PP.box(cx, cy, 58, 48, '#000', '#000'); g.fillStyle = gr; g.fillRect(cx + 1, cy + 1, 56, 46);
+      const gr = g.createRadialGradient(cx + 29, cy + 22, 4, cx + 29, cy + 22, 40); gr.addColorStop(0, hov ? '#fff7dc' : '#fff1c8'); gr.addColorStop(1, '#ffb868');
+      PP.rect(cx - .6, cy - .6, 59.2, 50.4, K); PP.rect(cx, cy, 58, 48, '#ffd23f'); g.fillStyle = gr; g.fillRect(cx + 1.4, cy + 1.4, 55.2, 45.2);
       const m = minis[i], sc = Math.min(1, 36 / m.height, 50 / m.width);
       const done = S.stars['l' + i];
       g.globalAlpha = done ? 1 : .3; g.drawImage(m, Math.round(cx + 29 - m.width * sc / 2), Math.round(cy + 20 - m.height * sc / 2), Math.round(m.width * sc), Math.round(m.height * sc)); g.globalAlpha = 1;
-      for (let k = 0; k < 3; k++) PP.x.drawImage(k < (done || 0) ? SONs : SOFFs, cx + 15 + k * 10, cy + 39);
-      PP.text(String(i + 1), cx + 4, cy + 3, { c: '#6a4830' });
+      for (let k = 0; k < 3; k++) ART.star(cx + 19 + k * 10, cy + 42, k < (done || 0), .42);
+      PP.text(String(i + 1), cx + 4, cy + 3, { c: '#7a3a6a' });
       if (PP.tapped(cx, cy, 58, 48)) { PP.sfx('click'); start(i); }
     } else {
-      PP.box(cx, cy, 58, 48, '#2a1810', '#000'); PP.text('?', cx + 29, cy + 16, { a: 'c', s: 2, c: '#5a3a24' });
+      PP.button('LOCKED', cx, cy, 58, 48, { disabled: true });
     }
   }
 }
