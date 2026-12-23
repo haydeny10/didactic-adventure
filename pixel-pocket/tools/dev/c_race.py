@@ -12,11 +12,13 @@ C={'times-table-quest': ('TIMES TABLE QUEST', (168, 120, 232)), 'fraction-pizzer
 import sys,json
 for q in sys.argv[1:]:  # ids not listed above get their own title and a stock glow colour
     if q not in C: C[q]=(json.load(open(os.path.dirname(os.path.abspath(__file__))+'/../../originals/'+q+'/meta.json'))['title'].upper(),[(255,154,60),(63,150,240),(120,220,90),(255,90,170),(255,210,63),(170,120,255)][sum(map(ord,q))%6])
+SH=json.loads(os.environ.get('SH','{}'))  # id -> fraction to slide the picture up, so a hero at the bottom clears the title
 OX=json.loads(os.environ.get('OX','{}'))  # id -> 0 left, 1 right, or a fraction between
 for s,(t,glow) in C.items():
     if sys.argv[1:] and s not in sys.argv[1:]: continue
     im=Image.open(B+s+'-0.png').convert('RGBA'); w,h=im.size
     if s=='rapids-rush': im=im.crop((255,262,705,600)); w,h=im.size  # tall game: zoom in on the kayak
+    if s in SH: dy=int(h*SH[s]); q=Image.new('RGBA',(w,h)); q.paste(im.crop((0,dy,w,h)),(0,0)); q.paste(im.resize((w,h)).filter(ImageFilter.GaussianBlur(60)).crop((0,h-dy,w,h)),(0,h-dy)); im=q
     if w/h>1.32:
         nw=int(h*4/3); ox=(w-nw) if s in ('star-hop','kayak-rapids') else 0 if s in ('broom-post','treetop-zipline') else (w-nw)//2; ox=int((w-nw)*OX[s]) if s in OX else ox; im=im.crop((ox,0,ox+nw,h))
     else:

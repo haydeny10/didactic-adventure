@@ -1,7 +1,9 @@
 /* Snow Plough - an original Pixel Pocket game */
 const W = 320, H = 180;
-PP.screen(W, H, '#c8d8ec');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#c8d8ec'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('snow-plough', { open: 1, stars: {} });
 const save = () => PP.save('snow-plough', S);
 const TOWNS = [
@@ -80,89 +82,59 @@ function update(dt) { PP.playSong(MUS_G);
 let queue = 0, qd = 0;
 /* ---------- drawing ---------- */
 const HC = [['#c84a3a', '#8a2a2a'], ['#3a7ac8', '#2a4a8a'], ['#e8b84a', '#a8782a'], ['#5aa85a', '#3a6a3a'], ['#a86ac8', '#6a4a8a']];
-function tileDraw(x, y) {
-  const c = grid[y][x], px = ox + x * TS, py = oy + y * TS;
-  if (c.road) {
-    PP.rect(px, py, TS, TS, '#5a5f6a');
-    // kerbs where there is no neighbouring road
-    if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 2, '#8a8f9a'); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 2, TS, 2, '#8a8f9a');
-    if (!isRoad(x - 1, y)) PP.rect(px, py, 2, TS, '#8a8f9a'); if (!isRoad(x + 1, y)) PP.rect(px + TS - 2, py, 2, TS, '#8a8f9a');
-    // centre markings
-    const h = isRoad(x - 1, y) || isRoad(x + 1, y), v = isRoad(x, y - 1) || isRoad(x, y + 1), m = Math.floor(TS / 2);
-    if (h && !v) for (let k = 2; k < TS - 2; k += 6) PP.rect(px + k, py + m - 1, 3, 1, '#e8d86a');
-    if (v && !h) for (let k = 2; k < TS - 2; k += 6) PP.rect(px + m - 1, py + k, 1, 3, '#e8d86a');
-    if (c.depot) { PP.rect(px + 2, py + 2, TS - 4, TS - 4, '#e86a2a'); PP.rect(px + 4, py + 4, TS - 8, TS - 8, '#5a5f6a'); PP.text('P', px + m, py + m - 3, { a: 'c', c: '#ffb08a' }); }
-    if (c.snow) { PP.rect(px, py, TS, TS, '#f6f9ff'); PP.rect(px + 3, py + 4, TS - 8, 2, '#ffffff'); PP.rect(px + 5, py + TS - 6, TS - 11, 1, '#dfe8f6'); PP.rect(px + TS - 8, py + 7, 3, 1, '#dfe8f6');
-      const kc = '#7a8290'; if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 2, kc); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 2, TS, 2, kc); if (!isRoad(x - 1, y)) PP.rect(px, py, 2, TS, kc); if (!isRoad(x + 1, y)) PP.rect(px + TS - 2, py, 2, TS, kc); }
-    else if (c.fresh > 0) { g.globalAlpha = c.fresh * 2; PP.rect(px, py, TS, TS, '#eef4fc'); g.globalAlpha = 1; }
-    if (!c.snow) { // snow banks pushed to the kerbs
-      if (!isRoad(x, y - 1)) PP.rect(px, py, TS, 3, '#f4f8ff'); if (!isRoad(x, y + 1)) PP.rect(px, py + TS - 3, TS, 3, '#e0eaf8');
-      if (!isRoad(x - 1, y)) PP.rect(px, py, 3, TS, '#f4f8ff'); if (!isRoad(x + 1, y)) PP.rect(px + TS - 3, py, 3, TS, '#e0eaf8'); }
-  } else {
-    PP.rect(px, py, TS, TS, '#b8c8dc'); PP.rect(px + 2, py + 2, TS - 4, TS - 4, '#d6e0ee'); PP.rect(px + 3, py + TS - 5, 4, 1, '#c4d2e4');
-    for (let k = 3; k < TS - 2; k += 4) { PP.rect(px + k, py + 1, 1, 3, '#8a6a4a'); PP.rect(px + k, py + TS - 4, 1, 3, '#8a6a4a'); } PP.rect(px + 2, py + 2, TS - 4, 1, '#8a6a4a'); PP.rect(px + 2, py + TS - 3, TS - 4, 1, '#8a6a4a');
-  }
-}
-function decoDraw(d) {
-  const px = ox + d.x * TS, py = oy + d.y * TS, s = TS;
-  if (d.t === 'house') { const [wc, rc] = HC[d.c], w = Math.round(s * .7), h = Math.round(s * .42), hx = px + Math.round((s - w) / 2), hy = py + s - h - 3;
-    PP.rect(hx + 1, hy + h, w, 2, 'rgba(60,80,120,.25)'); PP.rect(hx, hy, w, h, wc); PP.rect(hx - 2, hy - 2, w + 4, 3, rc); PP.rect(hx, hy - Math.round(s * .25), w, Math.round(s * .25) - 1, rc); PP.rect(hx + 1, hy - Math.round(s * .25), w - 2, 3, '#fff'); PP.rect(hx - 2, hy - 2, w + 4, 1, '#fff');
-    PP.rect(hx + Math.round(w / 2) - 2, hy + h - 6, 4, 6, '#5a3a2a'); const lit = Math.sin(clock * 2 + d.v * 9) > -.6; PP.rect(hx + 2, hy + 3, 3, 3, lit ? '#ffe08a' : '#4a5a7a'); PP.rect(hx + w - 5, hy + 3, 3, 3, '#ffe08a');
-    PP.rect(hx + w - 5, hy - Math.round(s * .25) - 4, 3, 5, '#7a5a4a'); if (Math.sin(clock * 3 + d.v * 7) > 0) PP.rect(hx + w - 5 + Math.round(Math.sin(clock * 2) * 2), hy - Math.round(s * .25) - 8 - Math.round((clock * 6 + d.v * 10) % 4), 2, 2, 'rgba(200,210,230,.8)'); }
-  else if (d.t === 'tree') { const cx = px + Math.floor(s / 2), b = py + s - 3; PP.rect(cx - 1, b - 4, 3, 4, '#6a4a2a'); for (let k = 0; k < 3; k++) { const w = Math.round(s * (.6 - k * .15)); PP.rect(cx - Math.floor(w / 2), b - 6 - k * 5, w, 5, '#2a6a4a'); PP.rect(cx - Math.floor(w / 2), b - 6 - k * 5, w, 2, '#fff'); } }
-  else { PP.rect(px + 3, py + s - 8, s - 6, 4, '#8a6a4a'); PP.rect(px + 3, py + s - 10, s - 6, 1, '#fff'); const cx = px + Math.floor(s / 2); PP.rect(cx - 3, py + s - 18, 6, 6, '#fff'); PP.rect(cx - 2, py + s - 22, 4, 4, '#fff'); PP.rect(cx - 1, py + s - 21, 1, 1, K); PP.rect(cx + 1, py + s - 21, 1, 1, K); PP.rect(cx, py + s - 20, 2, 1, '#ff8a3a'); PP.rect(cx - 3, py + s - 18, 6, 1, '#c83a3a'); }
-}
-function plough() {
-  const k = pl.t, x = ox + (pl.px + (pl.x - pl.px) * k) * TS + TS / 2, y = oy + (pl.py + (pl.y - pl.py) * k) * TS + TS / 2;
-  g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(pl.d * Math.PI / 2); const sc = Math.min(1.2, TS / 22); g.scale(sc, sc);
-  const R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
-  R(-8, -7, 3, 3, '#2a2a2a'); R(-8, 4, 3, 3, '#2a2a2a'); R(2, -7, 3, 3, '#2a2a2a'); R(2, 4, 3, 3, '#2a2a2a');
-  R(-9, -5, 14, 10, '#ff8a2a'); R(-9, -5, 14, 2, '#ffb05a'); R(-1, -4, 5, 8, '#ffb05a'); R(0, -3, 3, 6, '#8ac8f0');
-  R(6, -8, 3, 16, '#c8c8d0'); R(8, -8, 1, 16, '#8a8a92'); for (let k2 = -6; k2 < 7; k2 += 4) R(6, k2, 3, 1, '#ffd23f');
-  R(-6, -2, 3, 4, Math.sin(clock * 10) > 0 ? '#ffd23f' : '#c88a1a');
-  g.restore();
-}
+const spS = art('spsn', 192, 192, c => { Q(c, 0, 0, 192, 192, '#c4daf4'); const r = ART.rnd(5); for (let k = 0; k < 60; k++) { const x = r() * 180, y = r() * 186; Q(c, x, y, 5 + r() * 14, 2, k % 2 ? '#dcebfb' : '#aac6e8'); } });
+const spD = art('spdp', 96, 96, c => { const r = ART.rnd(15); Q(c, 0, 0, 96, 96, '#f8fcff'); for (let k = 0; k < 9; k++) { const x = 10 + r() * 76, y = 14 + r() * 74, w = 8 + r() * 12; el(c, x, y + 3, w, 5, '#c8dcf4'); el(c, x, y, w, 5, '#ffffff'); } for (let k = 0; k < 8; k++) Q(c, r() * 90, r() * 90, 2, 2, '#9ac4f0'); });
+const spR = art('sprd', 96, 96, c => { const r = ART.rnd(3); Q(c, 0, 0, 96, 96, '#6a7090'); for (let k = 0; k < 50; k++) Q(c, r() * 92, r() * 94, 3, 2, k % 2 ? '#7a80a2' : '#5a6080'); });
+function tileDraw(x, y) { const c = grid[y][x], px = ox + x * TS, py = oy + y * TS, U = isRoad(x, y - 1), D = isRoad(x, y + 1), L9 = isRoad(x - 1, y), R9 = isRoad(x + 1, y), m = TS / 2; if (!c.road) return;
+  g.drawImage(spR, px, py, TS + .3, TS + .3); const h = L9 || R9, v = U || D; if (h && !v) for (let k = 3; k < TS - 2; k += 7) PP.rect(px + k, py + m - .8, 4, 1.6, '#ffe27a'); if (v && !h) for (let k = 3; k < TS - 2; k += 7) PP.rect(px + m - .8, py + k, 1.6, 4, '#ffe27a');
+  if (c.depot) { PP.rect(px + 3, py + 3, TS - 6, TS - 6, '#ff9a3a'); PP.rect(px + 4.4, py + 4.4, TS - 8.8, TS - 8.8, '#5a6080'); PP.text('P', px + m + .5, py + m - 3, { a: 'c', c: '#ffd08a' }); }
+  if (c.snow) g.drawImage(spD, px, py, TS + .3, TS + .3); else if (c.fresh > 0) { g.globalAlpha = Math.min(1, c.fresh * 2); g.drawImage(spD, px, py, TS, TS); g.globalAlpha = 1; }
+  const bank = (a, b, w, h9, s) => { PP.rect(a, b, w, h9, K); }; const e = 3.2; if (!U) { PP.rect(px, py, TS + .3, e, '#ffffff'); PP.rect(px, py + e, TS + .3, .8, '#8aa4cc'); } if (!D) { PP.rect(px, py + TS - e, TS + .3, e, '#ffffff'); PP.rect(px, py + TS - e - .8, TS + .3, .8, '#a8c0e0'); } if (!L9) { PP.rect(px, py, e, TS + .3, '#ffffff'); PP.rect(px + e, py, .8, TS + .3, '#8aa4cc'); } if (!R9) { PP.rect(px + TS - e, py, e, TS + .3, '#ffffff'); PP.rect(px + TS - e - .8, py, .8, TS + .3, '#a8c0e0'); } }
+const hseA = i => art('sphs' + i, 90, 96, c => { const [wc, rc] = [['#f8d0a0', '#f0483e'], ['#a8d4ff', '#3f6ae0'], ['#ffe49a', '#d8803a'], ['#c0ecb0', '#2f9a5a'], ['#e0c4ff', '#8a4ac8']][i]; Q(c, 62, 10, 13, 24, K); Q(c, 64, 13, 9, 20, '#b86a5a'); Q(c, 60, 7, 17, 6, '#ffffff'); Q(c, 12, 44, 66, 49, K); Q(c, 15, 46, 60, 45, wc); Q(c, 15, 46, 60, 5, 'rgba(60,20,70,.22)'); tri(c, [[2, 50], [22, 16], [68, 16], [88, 50]], K); tri(c, [[7, 47], [24, 19], [66, 19], [83, 47]], rc); tri(c, [[14, 36], [24, 17], [66, 17], [76, 36], [66, 32], [56, 38], [44, 31], [32, 38], [22, 32]], '#ffffff'); Q(c, 3, 46, 84, 5, '#ffffff'); Q(c, 38, 62, 15, 30, K); Q(c, 40, 64, 11, 27, '#8a5434'); el(c, 48, 78, 1, 1, '#ffd23f'); [[20, 58], [58, 58]].forEach(([x, y]) => { Q(c, x, y, 13, 14, K); Q(c, x + 2, y + 2, 9, 10, '#ffe27a'); Q(c, x + 6, y, 2, 14, K); Q(c, x - 1, y + 13, 15, 3, '#ffffff'); }); });
+const smnA = art('spsm', 60, 84, c => { line(c, 12, 46, 0, 36, K, 3); line(c, 48, 46, 59, 34, K, 3); el(c, 30, 62, 21, 19, K); el(c, 30, 62, 18, 16, '#ffffff'); el(c, 38, 66, 8, 11, '#d4e4f8'); el(c, 30, 32, 16, 15, K); el(c, 30, 32, 13, 12, '#ffffff'); Q(c, 16, 14, 28, 5, K); Q(c, 20, 0, 20, 16, K); Q(c, 22, 2, 16, 10, '#4a4a74'); Q(c, 22, 9, 16, 4, '#f0483e'); el(c, 24, 29, 2, 2, K); el(c, 36, 29, 2, 2, K); tri(c, [[28, 32], [46, 36], [28, 37]], K); tri(c, [[29, 33], [42, 36], [29, 36]], '#ff8a2a'); Q(c, 16, 43, 28, 7, K); Q(c, 17, 44, 26, 5, '#f0483e'); Q(c, 37, 46, 8, 16, K); Q(c, 38, 47, 5, 13, '#f0483e'); [58, 68].forEach(y => el(c, 29, y, 2, 2, K)); });
+function decoDraw(d) { const px = ox + d.x * TS, py = oy + d.y * TS, k = TS / 30; ART.shade(px + TS / 2, py + TS - 2.6, TS * .38, 2, .16); if (d.t === 'house') { ART.base(hseA(d.c), px + TS / 2, py + TS - 2, .315 * k); for (let i = 0; i < 3; i++) { const u = (clock * .5 + i / 3 + d.v) % 1; ART.puff(px + TS / 2 + 8 * k + Math.sin(u * 5) * 2, py + TS - (30 + u * 9) * k, (1 + u * 2) * k, 'rgba(255,255,255,' + (.8 - u * .8) + ')'); } } else if (d.t === 'tree') ART.stand('fir', px + TS / 2, py + TS - 2, .62 * k); else ART.base(smnA, px + TS / 2, py + TS - 2, .3 * k); }
+const plA = art('sppl', 96, 84, c => { [[14, 6], [14, 66], [46, 6], [46, 66]].forEach(([x, y]) => { Q(c, x, y, 18, 13, K); Q(c, x + 3, y + 3, 12, 7, '#5a5a7a'); }); Q(c, 6, 14, 62, 56, K); Q(c, 9, 17, 56, 50, '#ff8a2a'); Q(c, 9, 17, 56, 8, '#ffb868'); Q(c, 9, 60, 56, 7, '#d8641a'); Q(c, 11, 26, 25, 32, K); Q(c, 13, 28, 21, 28, '#c8783a'); el(c, 23, 42, 8, 10, '#ffffff'); Q(c, 40, 23, 20, 38, K); Q(c, 42, 25, 16, 34, '#ffc27a'); Q(c, 52, 27, 7, 30, '#8ae0ff'); Q(c, 52, 27, 3, 30, '#ffffff'); Q(c, 68, 24, 8, 5, K); Q(c, 68, 55, 8, 5, K); tri(c, [[74, 2], [90, 8], [90, 76], [74, 82]], K); tri(c, [[77, 6], [87, 10], [87, 74], [77, 78]], '#ffd23f'); for (let k = 0; k < 5; k++) tri(c, [[77, 10 + k * 14], [87, 14 + k * 14], [87, 20 + k * 14], [77, 16 + k * 14]], K); Q(c, 87, 9, 3, 66, '#e8f0ff'); });
+function plough9(x, y, d, sc) { const on = Math.sin(clock * 7) > 0; g.save(); g.translate(x, y); ART.shade(1, 2, 13 * sc, 11 * sc, .22); ART.put(plA, 0, 0, .3 * sc, { rot: d * Math.PI / 2 }); g.rotate(d * Math.PI / 2); ART.glow(1 * sc, 0, 9 * sc, '#ffd23f', on ? .8 : .2); ART.puff(1 * sc, 0, 2.2 * sc, K); ART.puff(1 * sc, 0, 1.5 * sc, on ? '#fff0a0' : '#ff9a2a'); g.restore(); }
+function plough() { const k = pl.t, x = ox + (pl.px + (pl.x - pl.px) * k) * TS + TS / 2, y = oy + (pl.py + (pl.y - pl.py) * k) * TS + TS / 2; plough9(x, y, pl.d, Math.min(1.2, TS / 22) * .92); if (k < 1) for (let i = 0; i < 4; i++) ART.puff(x + Math.cos(pl.d * 1.571) * 13 + Math.sin(i * 9 + clock * 30) * 4, y + Math.sin(pl.d * 1.571) * 13 + Math.cos(i * 7 + clock * 30) * 4, 2, '#ffffff'); }
+const snowfall = () => { for (const f of flakes) ART.puff((f.x + Math.sin(clock + f.w) * 6 + W) % W, (f.y + clock * f.s) % H, .5 + (f.s % 3) * .3, '#ffffff'); };
 function render() {
   if (state === 'menu') return menu();
-  g.fillStyle = '#c8d8ec'; g.fillRect(0, 0, W, H);
+  ART.pace(); ART.tile(spS, 0, 0, W, H); for (let i = 0; i < 16; i++) { const L9 = i % 2, x = L9 ? 6 + (i * 13) % Math.max(8, ox - 14) : W - 6 - (i * 13) % Math.max(8, ox - 14); if (ox > 24) ART.stand('fir', x, 34 + i * 8.4, .5); } PP.rect(ox - 3, oy - 3, cols * TS + 6, rows * TS + 6, 'rgba(90,120,180,.22)'); PP.rect(ox - 2, oy - 2, cols * TS + 4, rows * TS + 4, '#d0e0f4');
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) tileDraw(x, y);
   for (const d of deco) decoDraw(d);
   plough();
-  for (const p of people) { const a = Math.sin(clock * 12) > 0; PP.rect(p.x - 1, p.y - 7, 3, 3, '#f0c090'); PP.rect(p.x - 2, p.y - 4, 5, 5, '#c83a3a'); PP.rect(p.x - 2, p.y - 8, 5, 2, '#3a5ac8'); PP.rect(a ? p.x - 4 : p.x + 3, p.y - 7, 1, 3, '#c83a3a'); }
+  for (const p of people) ART.kid({ c: '#f0483e', t: 'beanie', hc: '#3f6ae0' }, 2, p.x, p.y + 1 - Math.abs(Math.sin(clock * 9)) * 2, .55);
   PP.drawParts();
-  g.fillStyle = '#fff'; for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6 + W) % W, fy = (f.y + clock * f.s) % H; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
+  snowfall();
   // HUD
-  PP.rect(0, 0, W, 12, 'rgba(20,30,60,.85)');
+  ART.hud(12);
   PP.text((Lv + 1) + '. ' + T.n, 3, 3, { c: '#ffe066' });
   PP.text('SNOW ' + left, 170, 3, { c: '#fff' });
   PP.text('MOVES ' + moves + '/' + best, 226, 3, { c: moves > best ? '#ffb08a' : '#c8e8ff' });
-  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#3a4a6a' })) { state = 'menu'; return; }
+  if (PP.button('II', W - 20, 0, 20, 12, { fill: '#8ad4ff' })) { state = 'menu'; return; }
   if (!ended) {
-    if (PP.button('UNDO', 6, 160, 50, 16, { fill: '#5a6a8a', disabled: !hist.length })) undo();
-    if (PP.button('RESET', 60, 160, 50, 16, { fill: '#8a4a4a' })) reset();
+    if (PP.button('UNDO', 6, 160, 50, 16, { fill: '#8ad4ff', disabled: !hist.length })) undo();
+    if (PP.button('RESET', 60, 160, 50, 16, { fill: '#ff9a7a' })) reset();
   }
-  if (msgT > 0 && !ended) { PP.box(116, 160, 198, 16, 'rgba(20,30,60,.9)', '#ffe066'); PP.text('TAP A STREET TO DRIVE. CLEAR ALL SNOW!', 215, 165, { a: 'c', c: '#fff' }); }
-  else if (!ended) PP.text(moves > best ? 'TOO MANY MOVES FOR 3 STARS' : 'NEVER DRIVE THE SAME ROAD TWICE!', 215, 165, { a: 'c', c: moves > best ? '#a84a3a' : '#3a4a7a' });
+  if (msgT > 0 && !ended) { PP.box(114, 160, 202, 16, '#24285c', K, '#7a8ad8'); PP.text('TAP A STREET AND CLEAR THE SNOW!', 215, 165, { a: 'c', c: '#fff' }); }
+  else if (!ended) PP.text(moves > best ? 'TOO MANY MOVES FOR 3 STARS' : 'NEVER DRIVE THE SAME ROAD TWICE!', 215, 165, { a: 'c', c: moves > best ? '#b83a2a' : '#24285c' });
   if (ended && endT > .5) {
-    PP.box(60, 40, 200, 96, 'rgba(20,30,60,.94)', '#7ad05a');
-    PP.text('TOWN CLEARED!', 160, 48, { a: 'c', s: 2, c: '#fff', sh: K });
-    const st = moves <= best ? 3 : moves <= best + 4 ? 2 : 1; for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 66, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#3a4a6a', sh: K });
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(60, 38, 200, 100, '#24285c'); PP.rect(61, 39, 198, 22, '#8ae06a');
+    PP.text('TOWN CLEARED!', 160, 43, { a: 'c', s: 2, c: K });
+    const st = moves <= best ? 3 : moves <= best + 4 ? 2 : 1; for (let i = 0; i < 3; i++) ART.star(140 + i * 20, 66 + 6.8, i < st, 0.88);
     PP.text(st === 3 ? 'PERFECT ROUTE!' : moves + ' MOVES - BEST IS ' + best, 160, 90, { a: 'c', c: '#c8d8f0' });
-    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#4a6a8a' })) start(Lv);
-    if (PP.button('TOWNS', 132, 108, 56, 20, { fill: '#4a4a6a' })) state = 'menu';
-    if (Lv + 1 < TOWNS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#3a9a4a' })) start(Lv + 1);
+    if (PP.button('RETRY', 70, 108, 56, 20, { fill: '#8ad4ff' })) start(Lv);
+    if (PP.button('TOWNS', 132, 108, 56, 20, { fill: '#c4cce8' })) state = 'menu';
+    if (Lv + 1 < TOWNS.length && PP.button('NEXT', 194, 108, 56, 20, { fill: '#8ae06a' })) start(Lv + 1);
   }
 }
 function menu() {
-  clock += 1 / 60; g.fillStyle = '#c8d8ec'; g.fillRect(0, 0, W, H);
-  PP.rect(0, 150, W, 30, '#5a5f6a'); PP.rect(0, 150, W, 3, '#f4f8ff'); PP.rect(0, 177, W, 3, '#f4f8ff');
-  const mx = (clock * 50) % (W + 40) - 20; PP.rect(mx, 155, W + 40, 20, '#eef4fc');
-  g.save(); g.translate(Math.round(mx), 165); g.scale(1.4, 1.4); g.fillStyle = '#ff8a2a'; g.fillRect(-9, -5, 14, 10); g.fillStyle = '#8ac8f0'; g.fillRect(0, -3, 3, 6); g.fillStyle = '#c8c8d0'; g.fillRect(6, -8, 3, 16); g.fillStyle = '#2a2a2a'; g.fillRect(-8, -7, 3, 3); g.fillRect(-8, 4, 3, 3); g.fillRect(2, -7, 3, 3); g.fillRect(2, 4, 3, 3); g.restore();
-  PP.text('SNOW PLOUGH', 160, 8, { a: 'c', s: 3, c: '#ffffff', sh: '#3a5a8a' });
+  ART.pace(); clock += 1 / 60; ART.bg('spm', c => ART.sky(c, 0, 0, W, 60, '#6ab4f0', '#e0f2ff', 10)); ART.roll(ART.hills('spmh', '#a8c8ec', { y: 60, amp: 10, peaks: 4, snow: 1, min: 40, max: 70 }), 30, 14, 60); ART.tile(spS, 0, 56, W, H); for (let i = 0; i < 11; i++) { if (i % 3 === 1) ART.base(hseA(i % 5), 14 + i * 30, 151, .3); else ART.stand('fir', 14 + i * 30, 151, .7); }
+  PP.rect(0, 149, W, 31, K); for (let x = 0; x < W; x += 32) g.drawImage(spR, x, 151, 32, 28); PP.rect(0, 149, W, 4, '#ffffff'); PP.rect(0, 176, W, 4, '#ffffff'); const mx = (clock * 50) % (W + 40) - 20; for (let x = -((mx - 14) % 28 ? 0 : 0); x < W + 60; x += 23) g.drawImage(spD, mx + 14 + x, 153, 23.4, 23); for (let k = 0; k < 7; k++) PP.rect(k * 40 + 6, 163.6, 14, 1.8, k * 40 + 20 < mx ? '#ffe27a' : 'rgba(0,0,0,0)'); plough9(mx, 164, 0, 1.3); ART.title(['SNOW PLOUGH'], 9, ['#ffd23f'], clock, 3);
   for (let i = 0; i < TOWNS.length; i++) { const c = i % 6, r = Math.floor(i / 6), x = 14 + c * 50, y = 44 + r * 50, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 46, 44, { fill: op ? '#3a5a9a' : '#5a6a7a', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 23, y + 5, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) PP.text('★', x + 13 + j * 10, y + 30, { a: 'c', c: j < st ? '#ffd23f' : '#2a3a6a' }); }
+    if (PP.button('', x, y, 46, 44, { fill: op ? '#8ad4ff' : '#c4cce8', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 23, y + 5, { a: 'c', s: 2, c: '#fff', sh: K }); for (let j = 0; j < 3; j++) ART.star(x + 13 + j * 10, y + 30 + 3.4, j < st, 0.44); }
     else PP.text('LOCKED', x + 23, y + 19, { a: 'c', c: '#8a9aaa' }); }
-  g.fillStyle = '#fff'; for (const f of flakes) { const fx = (f.x + Math.sin(clock + f.w) * 6 + W) % W, fy = (f.y + clock * f.s) % H; g.fillRect(Math.round(fx), Math.round(fy), 1, 1); }
+  snowfall();
 }
 PP.loop(update, render);
