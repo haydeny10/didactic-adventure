@@ -69,6 +69,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 
 ## Sprite library (use this first for new games)
 - `originals/sprites.js` (`SPR`, add it to `uses`) holds 456 original pictures with 1067 frames in one matching style: people, animals, dinosaurs, monsters, birds, sea life, bugs, vehicles, buildings, nature, food, treasure and tools, music, sport, buttons, effects and 32x32 tiles. Works alone or with the other kits.
+- `originals/sprites2.js` adds 625 more (1081 pictures and 3682 frames in all). Load it after the first: `"uses": ["sprites.js","sprites2.js"]`, only when a game needs it (about 110 KB). It has 97 more people (3 in wheelchairs), 59 more animals (many Australian), and the categories Small animals, More vehicles, More buildings, More nature, Space, Planets, Explosions, Mining and Equipment.
+  - `planet...` pictures are globes with 8 frames that spin: `{ f: Math.floor(t * 6) % 8 }`. `boom...` pictures are explosions: play frames 0 to 7 once, then stop.
 - `SPR.put(g, 'castle', x, y, k, { f, flip, rot })`, `SPR.blit(g, SPR.hero('knight', 'walk', t * 7), x, y, k)`, `SPR.beast('horse', 'walk', f)`, `SPR.tile('grass')`. The full list is at the top of the file. Everything faces right; use whole-number sizes.
 - A new sprite is one short line of shapes; the outline and shading are added by themselves. Look at it on a sheet before using it.
 - Pictures of everything: `catalogue/index.html` (not on the live site). If sprites are added, update the owner's catalogue page too.
