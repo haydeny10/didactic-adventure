@@ -10,7 +10,7 @@ const ST = (() => {
   const T = { t: 0, snap: 0, L: 0, over: null }, K = '#1a1a2a'; let C, g, W, H, state = 'title', time = 0, fade = 1, page = 0, note = '', noteT = 0, tip = '', songs = {};
   const stars = () => T.S.st.reduce((a, b) => a + (b || 0), 0), open = i => i === 0 || (T.S.st[i - 1] || 0) > 0 || (T.S.st[i] || 0) > 0, per = () => C.n / C.worlds.length, wd = i => Math.floor(i / per()); T.world = () => wd(T.L); T.stars = stars;
   T.keep = () => PP.save(C.id, T.S); T.tell = (s, t = 2.4) => { note = s; noteT = t; };
-  T.go = i => { T.L = i; T.t = 0; T.over = null; PP.parts.length = 0; note = ''; noteT = 0; C.load(i); state = 'play'; fade = 1; tip = C.tips && C.tips[i] && !(T.S.st[i] > 0) ? C.tips[i] : ''; };
+  T.go = i => { T.sc = 0; T.L = i; T.t = 0; T.over = null; PP.parts.length = 0; note = ''; noteT = 0; C.load(i); state = 'play'; fade = 1; tip = C.tips && C.tips[i] && !(T.S.st[i] > 0) ? C.tips[i] : ''; };
   T.win = (n, why = '') => { if (T.over) return; T.over = { w: 1, n: PP.clamp(Math.round(n), 1, 3), why, t: 0, p: 0 }; const b = T.S.st[T.L] || 0; T.over.up = T.over.n > b; T.S.st[T.L] = Math.max(b, T.over.n); T.keep(); if (!T.quiet) PP.sfx('win'); };
   T.lose = (why = '') => { if (T.over) return; T.over = { w: 0, why, t: 0 }; if (!T.quiet) PP.sfx('lose'); };
   T.tick = dt => { T.t += dt; C.step(dt); };
