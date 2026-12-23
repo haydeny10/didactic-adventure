@@ -1,7 +1,11 @@
 /* Ant Colony - an original Pixel Pocket game */
 const W = 320, H = 180, TS = 6, GW = 54, GH = 30, SR = 5, ER = 6;
-PP.screen(W, H, '#3a2414');
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#a8643f'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+
+
 let S = PP.load('ant-colony', { open: 1, stars: {}, best: {} });
 const save = () => PP.save('ant-colony', S);
 // n, goal, rocks, clay, sugar, beetle gap (0=none), beetle hp, food rate, roots, par secs, seed
@@ -169,108 +173,85 @@ function step(dt) {
   if (!ended && pop() === 0 && eggs.length === 0 && food < 3) { ended = 'fail'; PP.sfx('lose'); }
 }
 // ---------- render ----------
-function dirtCol(c, r) { const d = (r - ER) / (GH - ER), v = seed[id(c, r)]; const b = [[150, 98, 58], [122, 78, 46], [96, 62, 38], [76, 48, 30]][Math.min(3, Math.floor(d * 4))]; const j = v < .15 ? -12 : v > .85 ? 10 : 0; return `rgb(${b[0] + j},${b[1] + j},${b[2] + j})`; }
+const DRT = ['#d8905c', '#c47c4e', '#aa6644', '#8c523e'];
+const lay = r => Math.min(3, Math.max(0, Math.floor((r - ER) / (GH - ER) * 4)));
+function dirtCol(c, r) { return DRT[lay(r)]; }
+/* the soil is one big picture; only squares that changed are painted again */
+const soilC = document.createElement('canvas'); soilC.width = 972; soilC.height = 540; const sx9 = soilC.getContext('2d'); let soilG = null, soilK = null;
+function soilCell(c, r) { const c9 = sx9, k = id(c, r), t = G[k], x = c * 18, y = r * 18, v = seed[k], at = (a, b) => inG(a, b) && b >= ER ? G[id(a, b)] : b < ER ? -1 : 1, same = (a, b) => at(a, b) === t || !inG(a, b); const q = DRT[Math.min(3, lay(r) + (v > .55 && lay(r) !== lay(r + 1) ? 1 : 0))];
+  if (t === 0) { Q(c9, x, y, 18, 18, '#5a3450'); if (v > .5) Q(c9, x + 5, y + 7, 6, 3, '#6a4060'); const u = r > ER && at(c, r - 1) > 0, d = at(c, r + 1) > 0, l = at(c - 1, r) > 0, R9 = at(c + 1, r) > 0; if (u) { Q(c9, x, y, 18, 4, K); Q(c9, x, y + 4, 18, 3, '#48284a'); } if (l) { Q(c9, x, y, 4, 18, K); } if (R9) { Q(c9, x + 14, y, 4, 18, K); } if (d) { Q(c9, x, y + 14, 18, 4, K); Q(c9, x, y + 11, 18, 3, '#7a4a62'); } return; }
+  Q(c9, x, y, 18, 18, t === 3 ? '#e87450' : q); if (t === 2) { Q(c9, x, y, 18, 18, '#98a0cc'); if (v > .5) Q(c9, x + 4, y + 6, 7, 4, '#b8c0e8'); if (!same(c, r - 1)) { Q(c9, x, y, 18, 4, K); Q(c9, x, y + 4, 18, 4, '#e8ecff'); } if (!same(c, r + 1)) { Q(c9, x, y + 14, 18, 4, K); Q(c9, x, y + 10, 18, 4, '#6a70a0'); } if (!same(c - 1, r)) Q(c9, x, y, 4, 18, K); if (!same(c + 1, r)) Q(c9, x + 14, y, 4, 18, K); return; }
+  if (t === 4) { Q(c9, x, y, 18, 18, q); Q(c9, x + 1, y, 16, 18, K); Q(c9, x + 4, y, 10, 18, '#c88a52'); Q(c9, x + 4, y, 4, 18, '#f0be84'); if (v > .6) Q(c9, x + 6, y + 8, 6, 3, '#a0683a'); return; }
+  const hi = ART.mix(t === 3 ? '#e87450' : q, '#ffffff', .22), lo = ART.mix(t === 3 ? '#e87450' : q, '#401040', .2); if (t === 3) { Q(c9, x, y + 5, 18, 3, lo); Q(c9, x, y + 13, 18, 2, hi); } if (v > .55) { const a = (v * 97 % 1) * 11, b = (v * 53 % 1) * 11; el(c9, x + 3 + a, y + 4 + b, 2.6, 2, v > .8 ? hi : lo); } if (v < .1) { el(c9, x + 9, y + 9, 5, 4, lo); el(c9, x + 8, y + 8, 4, 3, hi); }
+  if (r === ER) { Q(c9, x, y, 18, 7, '#4ab84a'); Q(c9, x + 3, y + 7, 4, 4, '#4ab84a'); Q(c9, x + 12, y + 7, 3, 3, '#4ab84a'); }
+  if (tre[k]) { tri(c9, [[x + 9, y + 1], [x + 17, y + 9], [x + 9, y + 17], [x + 1, y + 9]], K); tri(c9, [[x + 9, y + 4], [x + 14, y + 9], [x + 9, y + 14], [x + 4, y + 9]], '#ffffff'); tri(c9, [[x + 9, y + 9], [x + 14, y + 9], [x + 9, y + 14]], '#b8dcff'); } }
+function soil() { const all = soilG !== G; if (all) { soilG = G; soilK = new Int8Array(GW * GH).fill(-1); } const ch = new Set(); for (let r = ER; r < GH; r++) for (let c = 0; c < GW; c++) { const k = id(c, r), v = G[k] * 2 + (tre[k] ? 1 : 0); if (soilK[k] !== v) { soilK[k] = v; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (inG(c + a, r + b) && r + b >= ER) ch.add(id(c + a, r + b)); } } for (const k of ch) soilCell(k % GW, k / GW | 0); g.drawImage(soilC, 0, 0, 324, 180); }
+const aSky = () => still('asky', c => { ART.sky(c, 0, 0, 960, 540, '#4ab0ff', '#4ab0ff', 1); ART.sky(c, 0, 0, 960, 108, '#4ab0ff', '#d0f6ff', 7); for (const [x, y, k] of [[160, 34, 1], [660, 42, 1.1], [420, 24, .7], [880, 30, .8]]) for (const [a, b, r] of [[-24, 4, 13], [0, -4, 18], [24, 4, 14]]) el(c, x + a * k, y + b * k, r * 1.3 * k, r * .8 * k, '#ffffff'); for (let x = -20; x < 960; x += 74) { el(c, x, 112, 60, 34 + (x * 7) % 18, '#8ae0a0'); } for (let x = 0; x < 960; x += 6) { const h = 10 + ((x * 7) % 13); line(c, x + 3, 110, x + ((x * 5) % 9 - 4) + 3, 108 - h, x % 4 ? '#3aa84a' : '#6ad85a', 4); } });
+const flwA = i => art('afl' + i, 42, 60, c => { const q = ['#ff6a9a', '#ffd23f', '#ffffff', '#b88aff'][i]; line(c, 21, 60, 21, 24, K, 8); line(c, 21, 60, 21, 24, '#3aa84a', 4); el(c, 30, 46, 9, 5, K); el(c, 30, 46, 6, 3, '#6ad85a'); for (const [o, z] of [[3, K], [0, q]]) for (let k = 0; k < 5; k++) { const a = k * 1.257 - 1.57; el(c, 21 + Math.cos(a) * 9, 18 + Math.sin(a) * 9, 7 + o, 7 + o, z); } el(c, 21, 18, 6, 6, K); el(c, 21, 18, 4, 4, i === 1 ? '#ff8a3a' : '#ffd23f'); });
+const antA = (s, leg, cr) => art('ant' + s + leg + cr, 96, 78, c => { const q = s ? '#ff4a52' : '#ffb04a', l = ART.mix(q, '#ffffff', .45); for (const [x, d] of [[34, -1], [46, 1], [56, -1]]) for (const z of [[K, 8], [q, 4]]) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x, 52); c.lineTo(x + d * leg * 5 - 4, 62); c.lineTo(x + d * leg * 9, 73); c.stroke(); } el(c, 21, 48, 19, 15, K); el(c, 21, 48, 15, 11, q); el(c, 17, 43, 8, 4, l); el(c, 45, 50, 12, 10, K); el(c, 45, 50, 8, 6, q); for (const x of [66, 78]) for (const z of [[K, 7], [q, 3]]) { c.strokeStyle = z[0]; c.lineWidth = z[1]; c.beginPath(); c.moveTo(x, 26); c.quadraticCurveTo(x, 10, x + 10, 8); c.stroke(); } el(c, 69, 40, 21, 19, K); el(c, 69, 40, 17, 15, q); el(c, 63, 32, 8, 4, l); for (const x of [68, 81]) { el(c, x, 40, 5, 7, '#ffffff'); el(c, x + 1, 41, 3, 5, K); } if (s) { tri(c, [[86, 48], [96, 52], [86, 58]], K); Q(c, 52, 19, 34, 8, K); Q(c, 55, 21, 28, 4, '#ffd23f'); } else el(c, 62, 49, 4, 2.6, '#ff9ab0'); if (cr) { Q(c, 74, 2, 22, 20, K); Q(c, 77, 5, 16, 14, cr > 1 ? '#ffffff' : '#ffc860'); Q(c, 77, 5, 16, 4, cr > 1 ? '#d8f0ff' : '#fff0b0'); } });
+const quA = () => art('aqu', 156, 108, c => { for (const x of [62, 78, 92]) { line(c, x, 78, x - 6, 102, K, 9); line(c, x, 78, x - 6, 100, '#a85a8a', 4); } el(c, 38, 66, 37, 27, K); el(c, 38, 66, 33, 23, '#c86aa0'); for (const x of [24, 40, 56]) { c.strokeStyle = '#8a3a70'; c.lineWidth = 4; c.beginPath(); c.ellipse(x - 8, 66, 8, 21, 0, -1.4, 1.4); c.stroke(); } el(c, 30, 52, 16, 6, '#ffb0d8'); el(c, 82, 68, 18, 16, K); el(c, 82, 68, 14, 12, '#c86aa0'); el(c, 116, 56, 29, 26, K); el(c, 116, 56, 25, 22, '#c86aa0'); el(c, 107, 44, 12, 5, '#ffb0d8'); for (const x of [112, 130]) { el(c, x, 56, 7, 9, '#ffffff'); el(c, x + 1, 58, 4, 6, K); el(c, x, 54, 1.6, 1.6, '#fff'); } el(c, 106, 68, 6, 4, '#ff8ab0'); c.strokeStyle = K; c.lineWidth = 3; c.beginPath(); c.arc(122, 67, 5, .3, 2.8); c.stroke(); tri(c, [[92, 36], [88, 8], [103, 20], [116, 2], [129, 20], [144, 8], [140, 36]], K); tri(c, [[97, 32], [95, 17], [105, 26], [116, 10], [127, 26], [137, 17], [135, 32]], '#ffd23f'); el(c, 116, 27, 4, 4, '#ff4a5a'); });
+const btlA = leg => art('btl' + leg, 108, 84, c => { for (const x of [30, 48, 66]) { const d = (x / 18 % 2 < 1 ? 1 : -1) * leg * 5; line(c, x, 60, x + d, 80, K, 9); line(c, x, 60, x + d, 78, '#8a5ad8', 4); } el(c, 48, 46, 43, 33, K); el(c, 48, 46, 39, 29, '#7a4ae0'); el(c, 38, 30, 20, 8, '#c0a0ff'); line(c, 50, 18, 44, 74, K, 3); for (const [x, y] of [[28, 50], [66, 44], [60, 60]]) el(c, x, y, 6, 5, '#5a2ab0'); el(c, 88, 52, 19, 17, K); el(c, 88, 52, 15, 13, '#5a3a9a'); el(c, 92, 48, 6, 6, '#ffffff'); el(c, 94, 49, 3, 4, '#ff3a3a'); line(c, 82, 38, 98, 43, K, 4); tri(c, [[98, 58], [108, 62], [97, 67]], '#ffffff'); });
+const fdA = k => art('afd' + k, 60, 60, c => { if (k === 0) { tri(c, [[8, 44], [14, 24], [34, 16], [52, 28], [52, 46], [34, 54], [16, 54]], K); tri(c, [[13, 43], [18, 27], [34, 21], [47, 31], [47, 43], [33, 49], [18, 49]], '#ffc868'); tri(c, [[13, 43], [18, 27], [34, 21], [30, 32]], '#fff0b0'); } if (k === 1) { el(c, 30, 36, 22, 21, K); el(c, 30, 36, 18, 17, '#ff4a6a'); el(c, 23, 29, 6, 5, '#ffc0c8'); for (const [x, y] of [[34, 34], [26, 42], [38, 44]]) el(c, x, y, 2, 2.6, '#ffe27a'); tri(c, [[14, 18], [30, 8], [46, 18], [30, 26]], K); tri(c, [[20, 18], [30, 12], [40, 18], [30, 22]], '#5ad05a'); } if (k === 2) { tri(c, [[2, 28], [30, 14], [58, 28], [58, 48], [2, 48]], K); Q(c, 5, 36, 50, 9, '#ffe0a0'); Q(c, 5, 32, 50, 4, '#ff6a8a'); tri(c, [[6, 29], [30, 18], [54, 29], [54, 33], [6, 33]], '#ffffff'); el(c, 30, 15, 6, 6, K); el(c, 30, 15, 4, 4, '#ff3a5a'); } });
 function render() {
   if (state === 'menu') return menu();
   const lv = LV[L];
-  // sky
-  for (let y = 0; y < ER * TS; y += 3) { const t = y / (ER * TS); PP.rect(0, y, W, 3, `rgb(${120 + t * 60 | 0},${190 + t * 30 | 0},${240})`); }
-  PP.rect(40, 6, 22, 5, '#fff'); PP.rect(44, 3, 12, 4, '#fff'); PP.rect(200, 9, 28, 5, '#fff'); PP.rect(206, 5, 14, 5, '#fff');
-  // grass line
-  for (let c = 0; c < W; c += 2) { const h = 2 + ((c * 7) % 5 === 0 ? 2 : 0); PP.rect(c, ER * TS - h, 2, h, (c / 2) % 3 ? '#4aa83a' : '#3a8a2a'); }
-  for (let k = 0; k < 6; k++) { const x = 14 + k * 53 + (k * 17) % 11; if (Math.abs(x - cx(ec)) < 10) continue; PP.rect(x, ER * TS - 9, 1, 7, '#3a8a2a'); PP.rect(x - 2, ER * TS - 12, 5, 3, ['#ff6a8a', '#ffd23f', '#fff', '#b07aff'][k % 4]); PP.rect(x, ER * TS - 11, 1, 1, '#ffd23f'); }
-  // anthill mound
-  PP.rect(cx(ec) - 9, ER * TS - 3, 18, 3, '#9a6a3a'); PP.rect(cx(ec) - 6, ER * TS - 5, 12, 2, '#9a6a3a'); PP.rect(cx(ec) - 2, ER * TS - 4, 4, 4, '#2a1a10');
-  // soil
-  for (let r = ER; r < GH; r++) for (let c = 0; c < GW; c++) {
-    const k = id(c, r), t = G[k], x = c * TS, y = r * TS;
-    if (t === 0) { PP.rect(x, y, TS, TS, '#4e321e'); continue; }
-    if (t === 2) { PP.rect(x, y, TS, TS, dirtCol(c, r)); PP.rect(x, y, TS, TS, '#7a7a80'); PP.rect(x + 1, y + 1, 3, 2, '#9a9aa2'); PP.rect(x, y + 5, 6, 1, '#5a5a62'); continue; }
-    if (t === 4) { PP.rect(x, y, TS, TS, dirtCol(c, r)); PP.rect(x + 1, y, 4, TS, '#6a4a2a'); PP.rect(x + 2, y, 1, TS, '#8a6a3a'); continue; }
-    PP.rect(x, y, TS, TS, t === 3 ? '#a85a3a' : dirtCol(c, r));
-    if (seed[k] > .7) PP.rect(x + (seed[k] * 40 % 4 | 0), y + (seed[k] * 90 % 4 | 0), 1, 1, t === 3 ? '#c87a5a' : '#b88a5a');
-    if (t === 3) PP.rect(x, y + 2, 6, 1, '#8a4a2a');
-    if (tre[k]) { PP.rect(x + 1, y + 1, 4, 4, 'rgba(255,255,255,.5)'); PP.rect(x + 2, y + 2, 2, 2, 'rgba(255,255,255,.8)'); }
-    if (mark[k]) { const on = Math.sin(PP.time * 5 + c + r) > 0; g.strokeStyle = on ? '#ffe680' : '#c8a040'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, TS - 1, TS - 1); }
-  }
-  // tunnel edges
-  for (let r = ER; r < GH; r++) for (let c = 0; c < GW; c++) if (G[id(c, r)] === 0) { if (r > ER && G[id(c, r - 1)]) PP.rect(c * TS, r * TS, TS, 1, '#2a180c'); if (r + 1 < GH && G[id(c, r + 1)]) PP.rect(c * TS, r * TS + TS - 1, TS, 1, '#6a4a2e'); }
+  ART.pace(); aSky();
+  for (let k = 0; k < 6; k++) { const x = 14 + k * 53 + (k * 17) % 11; if (Math.abs(x - cx(ec)) < 14) continue; g.save(); g.translate(x, ER * TS + 1); g.rotate(Math.sin(PP.time * 1.5 + k) * .06); g.drawImage(flwA(k % 4), -5, -15, 10.5, 15); g.restore(); }
+  soil(); g.drawImage(art('mnd', 120, 42, c => { tri(c, [[2, 42], [24, 16], [48, 6], [72, 6], [96, 16], [118, 42]], K); tri(c, [[9, 42], [28, 19], [49, 10], [71, 10], [92, 19], [111, 42]], '#d8905c'); tri(c, [[9, 42], [28, 19], [49, 10], [52, 20], [34, 42]], '#f4be8a'); el(c, 60, 12, 13, 5, K); Q(c, 48, 13, 24, 30, K); }), cx(ec) - 20, ER * TS - 9, 40, 14);
+  g.lineWidth = 1; for (let k = 0; k < mark.length; k++) if (mark[k] && G[k]) { const x = k % GW * TS, y = (k / GW | 0) * TS; PP.rect(x, y, TS, TS, 'rgba(255,224,90,' + (.38 + Math.sin(PP.time * 5 + x + y) * .12) + ')'); PP.rect(x + 2, y + 2, 2, 2, '#fff8c0'); }
   // nest
-  g.globalAlpha = .25; g.fillStyle = '#ffb060'; g.beginPath(); g.arc(cx(qx), cy(qy), 14, 0, 7); g.fill(); g.globalAlpha = 1;
-  for (const e of eggs) { const x = cx(qx + e.dx), y = cy(qy) + 2; PP.rect(x - 1, y - 1, 3, 2, e.type ? '#ffd0b0' : '#fff8e8'); if (e.t < 1.5 && Math.sin(PP.time * 20) > 0) PP.rect(x, y - 2, 1, 1, '#fff'); }
+  ART.glow(cx(qx), cy(qy), 26, '#ffc86a', .6);
+  for (const e of eggs) { const x = cx(qx + e.dx), y = cy(qy) + 2; ART.put(art('aeg' + (e.type ? 1 : 0), 30, 36, c => { el(c, 15, 19, 14, 16, K); el(c, 15, 19, 10, 12, e.type ? '#ffb0a0' : '#fff8e8'); el(c, 11, 14, 3, 4, '#ffffff'); }), x, y - 1, .16, { rot: e.t < 1.5 ? Math.sin(PP.time * 20) * .25 : .15 }); }
   drawQueen();
   // food
-  for (const f of foods) { const x = cx(f.c), y = SR * TS + 4; if (f.kind === 0) { PP.rect(x - 2, y - 1, 4, 3, '#e8c87a'); PP.rect(x - 1, y - 2, 2, 1, '#f8e0a0'); } else if (f.kind === 1) { PP.rect(x - 2, y - 3, 5, 5, '#c82a4a'); PP.rect(x - 1, y - 2, 1, 1, '#ff8aa0'); PP.rect(x, y - 4, 1, 1, '#3a8a2a'); } else { PP.rect(x - 4, y - 2, 8, 4, '#f4f0e8'); PP.rect(x - 3, y - 3, 6, 1, '#fff'); PP.rect(x - 4, y + 1, 8, 1, '#c8c0b0'); } PP.text(String(f.amt), x, y - 12, { a: 'c', c: '#fff', sh: K }); }
+  for (const f of foods) { const x = cx(f.c), y = SR * TS + 4; ART.put(fdA(f.kind), x, y - [1, 1.6, 1.2][f.kind], [.15, .16, .2][f.kind], {}); PP.text(String(f.amt), x, y - 14, { a: 'c', c: '#fff', sh: K }); }
   for (const a of ants) drawAnt(a);
   for (const b of beetles) drawBeetle(b);
   PP.drawParts();
   hud();
-  if (msgT > 0) { PP.box(60, 70, 200, 40, 'rgba(20,12,6,.85)', '#c8a85a'); PP.text(lv.n, 160, 76, { a: 'c', s: 2, c: '#ffe680', sh: K }); PP.text('DRAG ON THE SOIL TO PLAN TUNNELS', 160, 92, { a: 'c', c: '#fff' }); PP.text('GROW TO ' + lv.goal + ' ANTS', 160, 101, { a: 'c', c: '#c8f0a0' }); }
+  if (msgT > 0) { ART.panel(60, 68, 200, 44, '#24285c', '#ffd23f'); PP.text(lv.n, 160, 76, { a: 'c', s: 2, c: '#ffe680', sh: K }); PP.text('DRAG ON THE SOIL TO PLAN TUNNELS', 160, 92, { a: 'c', c: '#fff' }); PP.text('GROW TO ' + lv.goal + ' ANTS', 160, 101, { a: 'c', c: '#c8f0a0' }); }
   if (ended && endT > .6) endPanel();
 }
 function drawQueen() {
-  const x = Math.round(cx(qx)), y = Math.round(cy(qy)) + 1, b = Math.sin(PP.time * 2) > 0 ? 1 : 0;
-  PP.rect(x - 7, y - 2, 6, 4, '#6a3a1a'); PP.rect(x - 6, y - 3, 4, 1, '#8a5a2a');
-  PP.rect(x - 1, y - 2, 3, 3, '#4a2a14'); PP.rect(x + 2, y - 3, 3, 3, '#4a2a14');
-  PP.rect(x + 5, y - 5, 1, 2, '#4a2a14'); PP.rect(x + 3, y - 5 - b, 1, 2, '#4a2a14');
-  PP.rect(x + 3, y - 2, 1, 1, '#fff'); PP.rect(x + 3, y - 6, 3, 1, '#ffd23f'); PP.rect(x + 3, y - 7, 1, 1, '#ffd23f'); PP.rect(x + 5, y - 7, 1, 1, '#ffd23f');
-  for (let i = 0; i < 3; i++) PP.rect(x - 4 + i * 3, y + 1, 1, 2, '#2a1a10');
-  if (qhp < 6) for (let i = 0; i < 6; i++) PP.rect(x - 6 + i * 2, y - 10, 1, 2, i < qhp ? '#ff5a4a' : '#3a2a2a');
+  const x = cx(qx), y = cy(qy) + 1, b = Math.sin(PP.time * 2.4); ART.put(quA(), x, y - 3.4, .125, { sy: 1 + b * .03, sx: 1 - b * .02 });
+  if (qhp < 6) for (let i = 0; i < 6; i++) ART.heart(x - 12 + i * 5, y - 13, i < qhp, .4);
 }
-function drawAnt(a) {
-  const x = Math.round(a.x), y = Math.round(a.y) + 1, f = a.face, s = a.type === 1, leg = (a.step * .6 | 0) % 2;
-  const col = s ? '#b8301a' : '#0a0604';
-  PP.rect(x - 3 * f - (f < 0 ? 1 : 0), y - 2, 2, 2, col); PP.rect(x - 1, y - 2, 2, 2, col); PP.rect(x + f * 2 - (f < 0 ? 1 : 0), y - 3, 2, 2, col);
-  if (s) PP.rect(x + f * 3 - (f < 0 ? 0 : 0), y - 3, 1, 1, '#ffd23f');
-  PP.rect(x + f * 3, y - 5, 1, 2, col);
-  PP.rect(x - 2, y, 1, 1, col); PP.rect(x + leg, y, 1, 1, col); PP.rect(x + 2 - leg, y, 1, 1, col);
-  if (a.carry) PP.rect(x + f * 3 - 1, y - 5, 3, 2, a.carry > 1 ? '#fff' : '#e8c87a');
-}
-function drawBeetle(b) {
-  const x = Math.round(b.x), y = Math.round(b.y) + 1, f = b.face, leg = (b.step * .5 | 0) % 2;
-  PP.rect(x - 4, y - 5, 8, 5, '#3a2a5a'); PP.rect(x - 3, y - 6, 6, 1, '#4a3a7a'); PP.rect(x, y - 5, 1, 5, '#2a1a3a'); PP.rect(x - 2, y - 5, 2, 1, '#8a7ac0');
-  PP.rect(x + f * 4 - (f < 0 ? 2 : 0), y - 4, 2, 3, '#2a1a3a'); PP.rect(x + f * 5 - (f < 0 ? 0 : -1) , y - 4, 1, 1, '#ff4a4a');
-  for (let i = 0; i < 3; i++) PP.rect(x - 3 + i * 3, y, 1, 1 + ((i + leg) % 2), '#2a1a3a');
-  if (b.hp < b.mx) { PP.rect(x - 4, y - 9, 8, 1, '#3a2a2a'); PP.rect(x - 4, y - 9, 8 * b.hp / b.mx, 1, '#ff5a4a'); }
-}
+function drawAnt(a) { const s = a.type === 1, mv = (a.path && a.path.length) || !a.path; ART.put(antA(s ? 1 : 0, mv && (a.step * .6 | 0) % 2 ? 1 : -1, a.carry ? (a.carry > 1 ? 2 : 1) : 0), a.x, a.y - .6 - (mv ? Math.abs(Math.sin(a.step * .9)) * .4 : 0), s ? .125 : .112, { flip: a.face < 0 }); }
+function drawBeetle(b) { ART.put(btlA((b.step * .5 | 0) % 2 ? 1 : -1), b.x, b.y - 1.6, .125, { flip: b.face < 0 }); if (b.hp < b.mx) { PP.rect(b.x - 6, b.y - 11, 12, 3, K); PP.rect(b.x - 5.2, b.y - 10.2, 10.4 * b.hp / b.mx, 1.4, '#ff5a4a'); } }
 function hud() {
   const lv = LV[L];
-  PP.rect(0, 0, W, 11, 'rgba(0,0,0,.45)');
+  PP.rect(0, 0, W, 13, K); PP.rect(0, 0, W, 12, '#24285c'); PP.rect(0, 0, W, 1.2, '#7a8ad8');
   PP.text('ANTS ' + pop() + '/' + lv.goal, 3, 3, { c: pop() >= lv.goal ? '#7aff8a' : '#fff' });
   PP.text('FOOD ' + food, 70, 3, { c: '#ffd23f' });
   PP.text('ROOM ' + cap(), 118, 3, { c: pop() + eggs.length >= cap() ? '#ff9a6a' : '#c8e8ff' });
   PP.text(PP.fmtTime(tm), 166, 3, { c: tm <= lv.par ? '#fff' : '#fcc' });
   if (!ended) {
-    if (PP.button(nextSoldier ? 'SOLDIER 6' : 'WORKER 3', 200, 0, 58, 11, { fill: nextSoldier ? '#8a3a2a' : '#4a5a3a' })) { nextSoldier = !nextSoldier; PP.sfx('click'); }
-    if (PP.button(fast ? '>>>' : '>', 260, 0, 26, 11, { fill: fast ? '#a07a1a' : '#445' })) fast = !fast;
-    if (PP.button('II', W - 32, 0, 30, 11, { fill: '#445' })) state = 'menu';
+    if (PP.button(nextSoldier ? 'SOLDIER 6' : 'WORKER 3', 200, 0, 58, 11, { fill: nextSoldier ? '#ff9a7a' : '#8ae06a' })) { nextSoldier = !nextSoldier; PP.sfx('click'); }
+    if (PP.button(fast ? '>>>' : '>', 260, 0, 26, 11, { fill: fast ? '#ffc27a' : '#c4cce8' })) fast = !fast;
+    if (PP.button('II', W - 32, 0, 30, 11, { fill: '#c4cce8' })) state = 'menu';
   }
   if (pop() + eggs.length >= cap() && food >= 3 && !ended && Math.sin(PP.time * 4) > -.3) PP.text('NEED MORE ROOM - DIG MORE TUNNELS', 160, 14, { a: 'c', c: '#ffb06a', sh: K });
 }
 function endPanel() {
   const w = ended === 'win', lv = LV[L];
-  PP.box(70, 40, 180, 104, '#2a1a10', '#c8a85a');
-  PP.text(w ? 'COLONY GROWN!' : 'COLONY LOST', 160, 48, { a: 'c', s: 2, c: w ? '#ffd23f' : '#ff9a8a', sh: K });
-  if (w) { const st = 1 + (tm <= lv.par ? 1 : 0) + (tm <= lv.par * .75 ? 1 : 0); for (let i = 0; i < 3; i++) PP.text('★', 140 + i * 20, 66, { a: 'c', s: 2, c: i < st ? '#ffd23f' : '#4a3a2a' }); PP.text('TIME ' + PP.fmtTime(tm), 160, 86, { a: 'c', c: '#fff' }); PP.text('3★ UNDER ' + PP.fmtTime(lv.par * .75), 160, 96, { a: 'c', c: '#c8b090' }); }
+  PP.rect(0, 0, W, H, 'rgba(22,24,72,.4)'); ART.panel(70, 38, 180, 106, '#24285c'); PP.rect(71, 39, 178, 21, w ? '#8ae06a' : '#ffb0a0'); PP.text(w ? 'COLONY GROWN!' : 'COLONY LOST', 160, 42.6, { a: 'c', s: 2, c: K });
+  if (w) { const st = 1 + (tm <= lv.par ? 1 : 0) + (tm <= lv.par * .75 ? 1 : 0); for (let i = 0; i < 3; i++) ART.star(136 + i * 24, 73, i < st, .95); PP.text('TIME ' + PP.fmtTime(tm), 160, 86, { a: 'c', c: '#fff' }); PP.text('THREE STARS UNDER ' + PP.fmtTime(lv.par * .75), 160, 96, { a: 'c', c: '#c8d0ff' }); }
   else PP.text(qhp <= 0 ? 'THE BEETLES REACHED THE QUEEN' : 'NO ANTS LEFT', 160, 76, { a: 'c', c: '#fff' });
   const nx = w && L + 1 < LV.length;
-  if (nx && PP.button('NEXT', 92, 106, 66, 16, { fill: '#3a8a4a' })) start(L + 1);
-  if (PP.button('RETRY', nx ? 162 : 92, 106, nx ? 66 : 136, 16, { fill: '#8a6a3a' })) start(L);
-  if (PP.button('GARDENS', 110, 126, 100, 14, { fill: '#5a3a5a' })) state = 'menu';
+  if (nx && PP.button('NEXT', 92, 106, 66, 16, { fill: '#8ae06a' })) start(L + 1);
+  if (PP.button('RETRY', nx ? 162 : 92, 106, nx ? 66 : 136, 16, { fill: '#ffc27a' })) start(L);
+  if (PP.button('GARDENS', 110, 126, 100, 14, { fill: '#c8a4ff' })) state = 'menu';
 }
 function menu() {
-  for (let y = 0; y < 60; y += 3) PP.rect(0, y, W, 3, `rgb(${120 + y},${190 + y / 3 | 0},240)`);
-  for (let c = 0; c < W; c += 2) PP.rect(c, 56, 2, 4, (c / 2) % 3 ? '#4aa83a' : '#3a8a2a');
-  for (let y = 60; y < H; y += 6) for (let x = 0; x < W; x += 6) PP.rect(x, y, 6, 6, ((x * 7 + y * 13) % 23) < 3 ? '#7a4e2e' : y > 120 ? '#6a4228' : '#8a5a36');
-  // decorative tunnel with marching ants
-  PP.rect(0, 160, W, 6, '#4e321e'); for (let i = 0; i < 9; i++) { const ax = (PP.time * 18 + i * 37) % (W + 20) - 10; drawAnt({ x: ax, y: 162, face: 1, type: i % 4 === 3 ? 1 : 0, step: PP.time * 30, carry: i % 3 === 0 ? 1 : 0 }); }
-  PP.text('ANT COLONY', 160, 10, { a: 'c', s: 3, c: '#fff', sh: '#5a3a1a' });
-  PP.text('DIG TUNNELS. GATHER FOOD. GROW YOUR COLONY.', 160, 36, { a: 'c', c: '#2a3a5a' });
+  ART.pace(); still('amn', c => { ART.sky(c, 0, 0, 960, 180, '#4ab0ff', '#d0f6ff', 8); for (const [x, y, k] of [[110, 60, 1.3], [840, 70, 1.4]]) for (const [a, b, r] of [[-24, 4, 13], [0, -4, 18], [24, 4, 14]]) el(c, x + a * k, y + b * k, r * 1.3 * k, r * .8 * k, '#ffffff'); for (let x = 0; x < 960; x += 6) { const h = 12 + ((x * 7) % 15); line(c, x + 3, 178, x + ((x * 5) % 9 - 4) + 3, 172 - h, x % 4 ? '#3aa84a' : '#6ad85a', 4); } for (let k = 0; k < 4; k++) { Q(c, 0, 174 + k * 92, 960, 100, DRT[k]); if (k) for (let x = 0; x < 960; x += 26) el(c, x, 176 + k * 92, 20, 7, DRT[k]); } Q(c, 0, 172, 960, 9, '#4ab84a'); for (let x = 0; x < 960; x += 34) Q(c, x, 180, 14, 6, '#4ab84a'); for (let k = 0; k < 90; k++) { const x = (k * 197) % 960, y = 196 + (k * 67) % 260, q = DRT[Math.min(3, Math.floor((y - 174) / 92))]; el(c, x, y, 6, 4, ART.mix(q, k % 2 ? '#ffffff' : '#401040', .2)); } Q(c, 0, 468, 960, 48, K); Q(c, 0, 473, 960, 38, '#5a3450'); Q(c, 0, 503, 960, 8, '#7a4a62'); });
+  for (let i = 0; i < 9; i++) { const ax = (PP.time * 18 + i * 37) % (W + 20) - 10; drawAnt({ x: ax, y: 164.4, face: 1, type: i % 4 === 3 ? 1 : 0, step: PP.time * 30, carry: i % 3 === 0 ? 1 : 0 }); }
+  ART.title(['ANT COLONY'], 8, ['#ffe95a'], PP.time, 3);
+  PP.text('DIG TUNNELS. GATHER FOOD. GROW YOUR COLONY.', 160, 37, { a: 'c', c: '#ffffff', sh: K });
   for (let i = 0; i < LV.length; i++) {
     const c = i % 4, r = Math.floor(i / 4), x = 30 + c * 66, y = 64 + r * 46, op = i < S.open, st = S.stars[i] || 0;
-    if (PP.button('', x, y, 62, 42, { fill: op ? '#4a2e18' : '#2a1a10', disabled: !op }) && op) start(i);
-    if (op) { PP.text(String(i + 1), x + 31, y + 4, { a: 'c', s: 1.5, c: '#ffe680' }); PP.wrap(LV[i].n, 60).forEach((s, k) => PP.text(s, x + 31, y + 16 + k * 8, { a: 'c', c: '#f0dcc0' }));
-      for (let k = 0; k < 3; k++) PP.text('★', x + 21 + k * 10, y + 32, { a: 'c', c: k < st ? '#ffd23f' : '#5a4030' }); }
-    else PP.text('LOCKED', x + 31, y + 18, { a: 'c', c: '#7a6050' });
+    if (PP.button('', x, y, 62, 42, { fill: '#ffe8c0', disabled: !op }) && op) start(i);
+    if (op) { PP.text(String(i + 1), x + 31, y + 4, { a: 'c', s: 1.5, c: K }); PP.wrap(LV[i].n, 60).forEach((s, k) => PP.text(s, x + 31, y + 16 + k * 8, { a: 'c', c: '#6a3a2a' }));
+      for (let k = 0; k < 3; k++) ART.star(x + 21 + k * 10, y + 35.4, k < st, .42); }
+    else PP.button('LOCKED', x, y, 62, 42, { disabled: true });
   }
 }
