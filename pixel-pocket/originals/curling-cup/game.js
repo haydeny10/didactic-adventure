@@ -1,7 +1,10 @@
 /* Curling Cup - an original Pixel Pocket game */
 const W = 320, H = 180, HACK = 22, HX = 268, HY = 96, HR = 28, SR = 5, HOG = 214, BACK = HX + HR + 4, TOPE = 52, BOTE = 140, ENDS = 4, PER = 4;
-PP.screen(W, H, '#dfeef8'); PP.wide = 'in';
-const g = PP.x, K = '#000';
+const g = ART.start(W, H, '#dfeef8'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+PP.wide = 'in';
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 let S = PP.load('curling-cup', { wins: [0, 0, 0], best: 0 });
 const save = () => PP.save('curling-cup', S);
 const FOES = [{ n: 'ROOKIE ROSA', ai: .02, ap: .15, c: '#ffd23f' }, { n: 'CLUB CARL', ai: .008, ap: .07, c: '#5ad0a0' }, { n: 'CHAMPION CHLOE', ai: .002, ap: .022, c: '#c88aff' }];
@@ -104,74 +107,63 @@ function finish() {
   if (ended === 'win') { S.wins[fi]++; S.best = Math.max(S.best, fi + 1); save(); PP.sfx('win'); } else PP.sfx('lose');
 }
 // ---------- drawing ----------
-function sheet() {
-  PP.rect(0, 0, W, H, '#b8c8d8'); PP.rect(0, TOPE - 4, W, BOTE - TOPE + 8, '#7a8a9a');
-  PP.rect(0, TOPE, W, BOTE - TOPE, '#eef6fc');
-  for (let i = 0; i < 40; i++) PP.rect((i * 67) % W, TOPE + 3 + (i * 29) % (BOTE - TOPE - 6), 6, 1, '#e0ecf6');
-  const ring = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(HX, HY, r, 0, 6.29); g.fill(); };
-  ring(HR, '#2a6ad8'); ring(HR * .68, '#eef6fc'); ring(HR * .4, '#e03a3a'); ring(HR * .12, '#eef6fc');
-  PP.rect(HOG, TOPE, 2, BOTE - TOPE, '#d84a4a'); PP.rect(HX, TOPE, 1, BOTE - TOPE, '#8a9aaa'); PP.rect(BACK, TOPE, 1, BOTE - TOPE, '#5a6a7a'); PP.rect(0, HY, W, 1, 'rgba(90,110,130,.25)');
-  PP.rect(HACK - 2, HY - 4, 4, 8, '#3a3a42');
-  // crowd boards
-  for (let x = 2; x < W; x += 10) { PP.rect(x, 18, 6, 8, ['#e05a5a', '#5a8ae0', '#ffd23f', '#5ad08a'][(x / 10) % 4 | 0]); PP.rect(x + 1, 14, 4, 4, '#f0c8a0'); }
-  for (let x = 6; x < W; x += 10) { PP.rect(x, 150, 6, 8, ['#8a5ae0', '#e08a3a', '#3ac0c0', '#e05ab0'][(x / 10) % 4 | 0]); PP.rect(x + 1, 146, 4, 4, '#c89a7a'); }
-}
-function stoneDraw(s, ghost) {
-  const col = s.team === 0 ? '#e83a3a' : foe.c, x = Math.round(s.x), y = Math.round(s.y);
-  if (ghost) g.globalAlpha = .4;
-  PP.rect(x - 4, y - 5, 8, 10, '#5a5a62'); PP.rect(x - 5, y - 4, 10, 8, '#5a5a62');
-  PP.rect(x - 3, y - 4, 6, 8, '#8a8a92'); PP.rect(x - 4, y - 3, 8, 6, '#8a8a92');
-  PP.rect(x - 2, y - 2, 4, 4, col); PP.rect(x - 1, y - 3, 2, 1, col); PP.rect(x + 1, y - 1, 3, 2, col);
-  g.globalAlpha = 1;
-}
+const brmA = art('ccbr', 42, 78, c => { Q(c, 18, 0, 7, 62, K); Q(c, 20, 2, 3, 58, '#ffd890'); Q(c, 4, 58, 34, 18, K); Q(c, 7, 60, 28, 7, '#f0483e'); for (let k = 0; k < 7; k++) Q(c, 7 + k * 4, 67, 3, 7, k % 2 ? '#fff4d0' : '#e8d090'); });
+const FAN = ['#f0483e', '#3f8af0', '#ffc22b', '#4ac85a', '#c08aff', '#ff8ab8', '#ff8a3a', '#3ac8c8'];
+function sheet() { ART.pace(); still('ccs', c => { const r = ART.rnd(7); ART.sky(c, 0, 0, 960, 156, '#2a3a8a', '#4a68c8', 8); Q(c, 0, 420, 960, 180, '#3a4a9a'); for (let k = 0; k < 3; k++) { Q(c, 0, 54 + k * 34, 960, 34, k % 2 ? '#3a4a9a' : '#4a5cb0'); Q(c, 0, 54 + k * 34, 960, 3, '#7a8ce0'); Q(c, 0, 436 + k * 34, 960, 3, '#7a8ce0'); }
+    for (const y of [138, 422]) { Q(c, 0, y, 960, 18, K); for (let x = 0; x < 960; x += 120) { Q(c, x + 2, y + 3, 116, 12, FAN[(x / 120 + (y > 200 ? 3 : 0)) % 8]); Q(c, x + 2, y + 3, 116, 4, 'rgba(255,255,255,.4)'); } }
+    ART.sky(c, 0, TOPE * 3, 960, (BOTE - TOPE) * 3, '#f4fcff', '#d0ecfc', 8); for (let k = 0; k < 150; k++) { const x = r() * 940, y = TOPE * 3 + 6 + r() * 250; Q(c, x, y, 6 + r() * 26, 2, k % 2 ? 'rgba(255,255,255,.95)' : 'rgba(120,180,226,.3)'); }
+    const X = HX * 3, Y = HY * 3; [[HR, '#1a4ab8'], [HR - .8, '#3f7af0'], [HR * .7, '#d0ecfc'], [HR * .68, '#f4fcff'], [HR * .42, '#b82a30'], [HR * .4, '#f0483e'], [HR * .13, '#ffffff']].forEach(([q, f]) => el(c, X, Y, q * 3, q * 3, f)); for (let k = 0; k < 30; k++) { const a = r() * 6.3, d = r() * HR * 2.8; Q(c, X + Math.cos(a) * d, Y + Math.sin(a) * d, 10, 2, 'rgba(255,255,255,.35)'); }
+    Q(c, HOG * 3, TOPE * 3, 9, (BOTE - TOPE) * 3, '#f0483e'); Q(c, X, TOPE * 3, 3, (BOTE - TOPE) * 3, 'rgba(60,80,140,.45)'); Q(c, BACK * 3, TOPE * 3, 3, (BOTE - TOPE) * 3, 'rgba(60,80,140,.7)'); Q(c, 0, Y, 960, 2, 'rgba(60,80,140,.25)'); Q(c, HACK * 3 - 8, Y - 14, 14, 28, K); Q(c, HACK * 3 - 6, Y - 12, 10, 11, '#4a4a6a'); Q(c, HACK * 3 - 6, Y + 2, 10, 10, '#4a4a6a'); });
+  const cheer = phase === 'score' && state === 'play'; for (let i = 0; i < 26; i++) { const j = cheer ? Math.abs(Math.sin(clock * 9 + i)) * 3 : 0; ART.kid({ c: FAN[(i * 5) % 8], t: ['beanie', 'short', 'pony', 'cap', 'curly'][i % 5], hc: FAN[(i * 3 + 1) % 8], h: ['#5a3420', '#e8a840', '#2a2030'][i % 3] }, cheer ? 2 : 0, 7 + i * 12.4, 47 - (i % 2) * 9 - j, .7); } for (let i = 0; i < 26; i++) ART.kid({ c: FAN[(i * 3 + 2) % 8], t: ['short', 'beanie', 'curly', 'cap', 'pony'][i % 5], hc: FAN[(i * 5 + 1) % 8], h: ['#2a2030', '#a04a2a', '#e8a840'][i % 3] }, 3, 7 + i * 12.4, 164 + (i % 2) * 9, .7); }
+const stnA = col => art('ccst' + col, 48, 48, c => { el(c, 24, 25, 19, 19, K); el(c, 24, 25, 16, 16, '#6a7294'); el(c, 23, 23, 15, 14, '#a8b0d0'); el(c, 19, 18, 7, 4, '#e8eeff'); const r = ART.rnd(4); for (let k = 0; k < 14; k++) { const a = r() * 6.3, d = 9 + r() * 6; Q(c, 24 + Math.cos(a) * d, 25 + Math.sin(a) * d, 2, 2, '#5a6288'); } el(c, 24, 24, 10, 10, K); el(c, 24, 24, 8, 8, col); el(c, 21, 20, 4, 2, 'rgba(255,255,255,.6)'); line(c, 24, 24, 38, 24, K, 7); line(c, 24, 24, 37, 24, '#ffffff', 3); });
+function stoneDraw(s, ghost) { const col = s.team === 0 ? '#f0483e' : foe.c; if (ghost) g.globalAlpha = .4; ART.shade(s.x + 1, s.y + 3, 6.5, 4, .25); ART.put(stnA(col), s.x, s.y - .5, .33, { rot: (s.spin || 0) * s.x * .05 }); g.globalAlpha = 1; }
 function render() {
   if (state === 'menu') return menu();
   sheet();
-  const c = counting(stones); for (const s of c.list) { PP.rect(s.x - 1, s.y - 9, 2, 2, '#fff'); }
+  const c = counting(stones); for (const s of c.list) { ART.star(s.x, s.y - 10, 1, .34); }
   for (const s of stones) if (!s.out) stoneDraw(s);
   if (phase === 'aim' || phase === 'power') {
     stoneDraw({ x: HACK + 8, y: HY, team: 0 });
-    for (let i = 1; i < 14; i++) { const f = i / 14; PP.rect(HACK + 8 + (HX - HACK - 8) * f, HY + (aimY - HY) * f + spin * f * f * 12, 1, 1, 'rgba(40,60,90,.5)'); }
-    PP.rect(HX - 1, aimY - 6, 2, 12, '#3a2a1a'); PP.rect(HX - 4, aimY - 8, 8, 3, '#ffd23f');
+    for (let i = 1; i < 14; i++) { const f = i / 14; PP.rect(HACK + 8 + (HX - HACK - 8) * f, HY + (aimY - HY) * f + spin * f * f * 12, 1.6, 1.6, 'rgba(240,72,62,.75)'); }
+    ART.put(brmA, HX, aimY - 8, .33); ART.man({ c: '#f0483e', t: 'beanie', hc: '#ffffff', p: '#2a3a7a' }, 7, HACK - 5, HY + 4, 1);
   }
-  if (phase === 'slide' && sweep && active) { const sx = active.x + 10; PP.rect(sx - 1, active.y - 8 + Math.sin(sweepAnim) * 3, 2, 6, '#3a2a1a'); PP.rect(sx - 3, active.y - 3 + Math.sin(sweepAnim) * 3, 6, 2, '#ffd23f'); PP.rect(sx + 3, active.y + 2 - Math.sin(sweepAnim) * 3, 2, 6, '#3a2a1a'); PP.rect(sx + 1, active.y + 7 - Math.sin(sweepAnim) * 3, 6, 2, '#ffd23f'); }
+  if (phase === 'slide' && sweep && active) { const o = Math.sin(sweepAnim) * 3; ART.put(brmA, active.x + 11, active.y - 9 + o, .3); ART.put(brmA, active.x + 15, active.y - 2 - o, .3); ART.man({ c: '#f0483e', t: 'beanie', hc: '#ffffff', p: '#2a3a7a' }, 12, active.x + 4, active.y - 8, .9); }
   PP.drawParts();
   // scoreboard
-  PP.rect(0, 0, W, 13, '#1a2a4a');
+  ART.hud(13);
   PP.text('YOU ' + score[0], 4, 3, { c: '#ff8a8a' }); PP.text(score[1] + ' ' + foe.n.split(' ')[1], 140, 3, { c: foe.c });
   PP.text('END ' + Math.min(end, 99) + '/' + ENDS, 222, 3, { c: '#fff' });
-  if (PP.button('II', W - 20, 0, 20, 13, { fill: '#2a3a6a' })) { state = 'menu'; return; }
+  if (PP.button('II', W - 20, 0, 20, 13, { fill: '#8ad4ff' })) { state = 'menu'; return; }
   // stones left
-  for (let t = 0; t < 2; t++) for (let i = 0; i < PER - thrown[t]; i++) PP.rect(t === 0 ? 4 + i * 7 : W - 9 - i * 7, 34, 5, 5, t === 0 ? '#e83a3a' : foe.c);
+  for (let t = 0; t < 2; t++) for (let i = 0; i < PER - thrown[t]; i++) ART.put(stnA(t === 0 ? '#f0483e' : foe.c), t === 0 ? 8 + i * 10 : W - 8 - i * 10, 20, .2);
   if (phase === 'aim') {
-    if (PP.button(spin > 0 ? 'CURL DOWN' : 'CURL UP', 4, 162, 56, 15, { fill: '#3a5a8a' })) spin = -spin;
-    if (PP.button('THROW', 256, 162, 60, 15, { fill: '#3a9a4a' })) { phase = 'power'; powT = 0; }
-    PP.text('DRAG ON THE ICE TO AIM', 160, 166, { a: 'c', c: '#3a4a6a' });
+    if (PP.button(spin > 0 ? 'CURL DOWN' : 'CURL UP', 4, 162, 56, 15, { fill: '#8ad4ff' })) spin = -spin;
+    if (PP.button('THROW', 256, 162, 60, 15, { fill: '#8ae06a' })) { phase = 'power'; powT = 0; }
+    PP.text('DRAG ON THE ICE TO AIM', 160, 166, { a: 'c', c: '#ffffff', sh: K });
   }
   if (phase === 'power') {
-    PP.rect(70, 163, 180, 12, '#1a2a4a'); PP.rect(72, 165, 176 * pow, 8, pow > .75 ? '#ff6a4a' : pow > .4 ? '#ffd23f' : '#7ad05a');
-    PP.rect(72 + 176 * .42, 163, 1, 12, '#fff'); PP.text('TAP TO RELEASE', 160, 154, { a: 'c', c: '#1a2a4a' });
+    ART.bar(70, 163, 180, 12, pow, pow > .75 ? '#ff6a4a' : pow > .4 ? '#ffd23f' : '#7ad05a');
+    PP.rect(72 + 176 * .42, 163, 1, 12, '#fff'); PP.text('TAP TO RELEASE', 160, 153, { a: 'c', c: '#ffffff', sh: K });
   }
-  if (phase === 'slide' && active && active.team === 0 && !ended) PP.text(sweep ? 'SWEEP! SWEEP!' : 'HOLD TO SWEEP', 160, 162, { a: 'c', c: sweep ? '#d83a3a' : '#3a4a6a', s: 1 });
-  if (phase === 'cpu') PP.text(foe.n + ' IS THINKING...', 160, 162, { a: 'c', c: '#3a4a6a' });
-  if (msgT > 0 && msg) { PP.box(90, 64, 140, 24, 'rgba(26,42,74,.9)', '#ffe066'); PP.text(msg, 160, 72, { a: 'c', c: '#fff' }); }
+  if (phase === 'slide' && active && active.team === 0 && !ended) PP.text(sweep ? 'SWEEP! SWEEP!' : 'HOLD TO SWEEP', 160, 162, { a: 'c', c: sweep ? '#ffd23f' : '#ffffff', sh: K });
+  if (phase === 'cpu') PP.text(foe.n + ' IS THINKING...', 160, 162, { a: 'c', c: '#ffffff', sh: K });
+  if (msgT > 0 && msg) { ART.panel(80, 62, 160, 26, '#24285c', '#ffd23f'); PP.text(msg, 160, 72, { a: 'c', c: '#fff' }); }
   if (ended && endT > .5) {
-    PP.box(50, 34, 220, 112, 'rgba(26,42,74,.95)', ended === 'win' ? '#7ad05a' : '#ff6a6a');
-    PP.text(ended === 'win' ? 'YOU WIN THE CUP!' : foe.n.split(' ')[1] + ' WINS', 160, 44, { a: 'c', s: 2, c: '#fff', sh: K });
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.45)'); ART.panel(50, 32, 220, 114, '#24285c'); PP.rect(51, 33, 218, 26, ended === 'win' ? '#8ae06a' : '#ffb0a0');
+    PP.text(ended === 'win' ? 'YOU WIN THE CUP!' : foe.n.split(' ')[1] + ' WINS', 160, 39, { a: 'c', s: 2, c: K });
     PP.text(score[0] + ' - ' + score[1], 160, 64, { a: 'c', s: 2, c: '#ffe066' });
     endPts.forEach((e, i) => { const x = 160 - endPts.length * 10 + i * 20 + 10; PP.text(String(i + 1), x, 84, { a: 'c', c: '#8a9aba' }); PP.text(String(e[0]), x, 94, { a: 'c', c: '#ff8a8a' }); PP.text(String(e[1]), x, 104, { a: 'c', c: foe.c }); });
-    if (PP.button('REMATCH', 66, 120, 88, 18, { fill: '#3a9a4a' })) newGame(fi);
-    if (PP.button('MENU', 166, 120, 88, 18, { fill: '#4a5a7a' })) state = 'menu';
+    if (PP.button('REMATCH', 66, 120, 88, 18, { fill: '#8ae06a' })) newGame(fi);
+    if (PP.button('MENU', 166, 120, 88, 18, { fill: '#8ad4ff' })) state = 'menu';
   }
 }
 function menu() {
   foe = FOES[0]; sheet();
   stoneDraw({ x: HX - 6, y: HY - 4, team: 0 }); stoneDraw({ x: HX + 12, y: HY + 10, team: 1 }); stoneDraw({ x: 150 + Math.sin(clock * .7) * 60, y: HY + Math.sin(clock * 1.3) * 6, team: 0 });
-  PP.box(60, 30, 200, 36, 'rgba(26,42,74,.9)', '#ffe066');
-  PP.text('CURLING CUP', 160, 36, { a: 'c', s: 2, c: '#fff', sh: '#2a6ad8' });
-  PP.text('PICK YOUR RIVAL', 160, 54, { a: 'c', c: '#ffe066' });
+  ART.title(['CURLING CUP'], 14, ['#ffd23f'], clock, 3.4);
+  PP.text('PICK YOUR RIVAL', 160, 60, { a: 'c', c: '#24285c' });
   FOES.forEach((f, i) => { const x = 14 + i * 100, open = i === 0 || S.wins[i - 1] > 0;
-    if (PP.button(open ? f.n : 'LOCKED', x, 112, 92, 20, { fill: open ? '#2a4a8a' : '#4a5a6a', disabled: !open }) && open) newGame(i);
-    PP.text(open ? 'WINS ' + S.wins[i] : 'BEAT ' + FOES[i - 1].n.split(' ')[1], x + 46, 136, { a: 'c', c: '#2a3a5a' }); });
+    if (PP.button(open ? f.n : 'LOCKED', x, 112, 92, 20, { fill: open ? '#8ad4ff' : '#c4cce8', disabled: !open }) && open) newGame(i);
+    PP.text(open ? 'WINS ' + S.wins[i] : 'BEAT ' + FOES[i - 1].n.split(' ')[1], x + 46, 135, { a: 'c', c: '#ffffff', sh: K }); });
 }
 PP.loop(update, render);

@@ -1,7 +1,9 @@
 /* Trampoline Tricks - an original Pixel Pocket bouncing game */
 const W = 320, H = 200;
-PP.screen(W, H, '#7ac8f8');
-const g = PP.x, K = '#1a1a2a', TY = 168, TX = 160;
+const g = ART.start(W, H, '#7ac8f8'), K = '#1a1a2a', { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
+const TY = 168, TX = 160;
 const VENUES = [
   { n: 'BACKYARD', grav: 420, len: 60, stars: [4000, 14000, 30000], tol: 0.62, sky: ['#6ab8f0', '#c8e8ff'] },
   { n: 'SCHOOL GYM', grav: 420, len: 60, stars: [5000, 16000, 33000], tol: 0.56, sky: ['#d8c8a8', '#e8dcc0'] },
@@ -48,53 +50,53 @@ function update(dt) { PP.playSong(MUS_G);
 }
 function end() { const st = V.stars.filter(s => score >= s).length; result = { score, st }; if (st) S.open = Math.max(S.open, vn + 2); if (!S.best[vn] || score > S.best[vn]) S.best[vn] = score; S.stars[vn] = Math.max(S.stars[vn] || 0, st); PP.save('trampoline-tricks', S); state = 'done'; PP.sfx(st ? 'win' : 'lose'); if (st === 3) PP.burst(160, 80, 40, ['#ffd23f', '#fff'], 120, 1, 60); }
 // ---------- drawing ----------
-function kid(x, yy, ang, pose, tk) { g.save(); g.translate(Math.round(x), Math.round(yy)); g.scale(1.7, 1.7); g.rotate(-ang);
-  const skin = '#f0c8a0', shirt = '#ff5a6a', pants = '#3a6ad8';
-  if (tk) { PP.rect(-5, -6, 10, 8, shirt); PP.rect(-4, 1, 8, 4, pants); PP.rect(-3, -12, 7, 6, skin); PP.rect(-3, -13, 7, 2, '#5a3a1a'); PP.rect(2, -10, 1, 1, K); PP.rect(-6, -2, 3, 3, skin); PP.rect(4, -2, 3, 3, skin); }
-  else if (pose) { PP.rect(-3, -9, 6, 9, shirt); PP.rect(-3, -15, 6, 6, skin); PP.rect(-3, -16, 6, 2, '#5a3a1a'); PP.rect(1, -13, 1, 1, K); PP.rect(-2, -12, 1, 1, K);
-    for (const sd of [-1, 1]) { g.fillStyle = skin; g.save(); g.translate(sd * 2.5, -8); g.rotate(sd * -2.3); g.fillRect(-1, 0, 2, 8); g.restore(); g.fillStyle = pants; g.save(); g.translate(sd * 1.5, 0); g.rotate(sd * -.45); g.fillRect(-1.5, 0, 3, 9); g.restore(); } PP.rect(-3, -9, 6, 9, shirt); PP.rect(-3, -15, 6, 6, skin); PP.rect(-3, -16, 6, 2, '#5a3a1a'); PP.rect(1, -13, 1, 1, K); PP.rect(-2, -12, 1, 1, K); }
-  else { PP.rect(-3, -9, 6, 9, shirt); PP.rect(-3, 0, 6, 4, pants); PP.rect(-3, 4, 2, 5, pants); PP.rect(1, 4, 2, 5, pants); PP.rect(-3, -15, 6, 6, skin); PP.rect(-3, -16, 6, 2, '#5a3a1a'); PP.rect(1, -13, 1, 1, K); PP.rect(-2, -12, 1, 1, K); PP.rect(-5, -9, 2, 6, skin); PP.rect(3, -9, 2, 6, skin); PP.rect(-3, 9, 2, 1, '#fff'); PP.rect(1, 9, 2, 1, '#fff'); }
-  g.restore(); }
-function scene() { const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, V.sky[0]); sky.addColorStop(1, V.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, W, H);
-  if (vn === 0) { g.fillStyle = '#ffffffcc'; for (const [cx, cy] of [[50, 30], [240, 50]]) { g.beginPath(); g.arc(cx, cy, 10, 0, 7); g.arc(cx + 12, cy - 4, 12, 0, 7); g.arc(cx + 24, cy, 9, 0, 7); g.fill(); }
-    PP.rect(230, 110, 70, 64, '#e8a878'); g.fillStyle = '#b85a3a'; g.beginPath(); g.moveTo(224, 112); g.lineTo(265, 84); g.lineTo(306, 112); g.fill(); PP.rect(244, 130, 14, 12, '#8ac8e8'); PP.rect(272, 140, 14, 34, '#7a4a2a');
-    PP.rect(36, 110, 8, 64, '#7a5a3a'); g.fillStyle = '#4aa84a'; for (const [cx, cy, r] of [[40, 100, 22], [26, 112, 14], [54, 112, 14]]) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); } g.fillStyle = '#5ab85a'; g.beginPath(); g.arc(34, 94, 9, 0, 7); g.fill();
-    for (let x = 0; x < W; x += 10) PP.rect(x, 150, 7, 24, '#f4ecd8'); PP.rect(0, 156, W, 2, '#d8ccb8'); PP.rect(0, 166, W, 2, '#d8ccb8'); PP.rect(0, 174, W, 26, '#5ab85a'); }
-  else if (vn === 1) { for (let x = 0; x < W; x += 20) PP.rect(x, 0, 2, 174, '#c8b898'); PP.rect(0, 40, W, 3, '#b8a888'); for (let x = 20; x < 120; x += 12) PP.rect(x, 60, 3, 100, '#a8783a'); for (let y2 = 64; y2 < 160; y2 += 10) PP.rect(20, y2, 99, 2, '#c8985a'); PP.rect(220, 70, 60, 34, '#3a6a3a'); PP.rect(222, 72, 56, 30, '#2a4a2a'); PP.text('GO TEAM', 250, 84, { a: 'c', c: '#fff' }); PP.rect(0, 174, W, 26, '#c89a5a'); for (let x = 0; x < W; x += 16) PP.rect(x, 174, 1, 26, '#a87a3a'); }
-  else if (vn === 2) { g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(260, 40, 18, 0, 7); g.fill(); for (let i = 0; i < 6; i++) { const x = 20 + i * 56; PP.rect(x, 120 - (i % 2) * 20, 30, 60 + (i % 2) * 20, '#8a6a7a'); for (let k = 0; k < 4; k++) PP.rect(x + 4 + (k % 2) * 14, 128 - (i % 2) * 20 + Math.floor(k / 2) * 14, 8, 8, '#ffd88a'); } PP.rect(0, 174, W, 26, '#4a9a4a'); for (const tx of [40, 280]) { PP.rect(tx - 2, 140, 4, 34, '#6a4a2a'); g.fillStyle = '#3a8a3a'; g.beginPath(); g.arc(tx, 134, 14, 0, 7); g.fill(); } }
-  else if (vn === 3) { g.fillStyle = '#fff4a0'; g.beginPath(); g.arc(60, 36, 16, 0, 7); g.fill(); PP.rect(0, 130, W, 30, '#2a8ad8'); for (let k = 0; k < 20; k++) PP.rect((k * 37 + clock * 10) % W, 134 + (k * 7) % 22, 6, 1, '#8ad0ff'); PP.rect(0, 160, W, 40, '#f0d890'); for (const px of [36, 284]) { PP.rect(px, 110, 4, 60, '#a87a4a'); g.fillStyle = '#3aa85a'; for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(px + 2 + Math.cos(k * 1.3) * 12, 110 + Math.sin(k * 1.3) * 4, 12, 4, k * 1.3, 0, 7); g.fill(); } } }
-  else if (vn === 4) { for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#c83a4a' : '#f4e8d8'; g.beginPath(); g.moveTo(160, -20); g.lineTo(i * 30 - 20, 200); g.lineTo(i * 30 + 10, 200); g.fill(); } g.fillStyle = 'rgba(40,10,30,.55)'; g.fillRect(0, 0, W, H); for (const sx of [70, 250]) { g.fillStyle = 'rgba(255,250,200,.18)'; g.beginPath(); g.moveTo(sx, 0); g.lineTo(TX - 30, 190); g.lineTo(TX + 30, 190); g.fill(); } PP.rect(0, 174, W, 26, '#7a3a2a'); for (let i = 0; i < 16; i++) PP.rect(i * 20 + 4, 150 + (i % 2) * 2, 12, 24, ['#e85a5a', '#5a8ae8', '#ffd23f', '#5ad87a'][i % 4] + '88'); }
-  else { for (let i = 0; i < 60; i++) PP.rect((i * 73) % W, (i * 41) % 170, 1, 1, '#fff'); g.fillStyle = '#3a8ae8'; g.beginPath(); g.arc(270, 50, 26, 0, 7); g.fill(); g.fillStyle = '#5ac85a'; g.beginPath(); g.arc(262, 44, 10, 0, 7); g.arc(278, 60, 7, 0, 7); g.fill(); PP.rect(0, 174, W, 26, '#5a5a6a'); for (let x = 0; x < W; x += 32) { PP.rect(x, 174, 30, 2, '#8a8a9a'); PP.rect(x + 12, 180, 6, 4, '#ff5a5a'); } PP.rect(0, 0, W, 6, '#8a8a9a'); } }
-function tramp() { const d = dip; PP.rect(TX - 46, TY + 2, 4, 6, '#3a3a4a'); PP.rect(TX + 42, TY + 2, 4, 6, '#3a3a4a'); PP.rect(TX - 50, TY - 2, 100, 4, '#3a6ad8');
-  g.fillStyle = '#1a1a22'; g.beginPath(); g.moveTo(TX - 44, TY - 1); g.quadraticCurveTo(TX, TY - 1 + d * 2, TX + 44, TY - 1); g.lineTo(TX + 44, TY + 1); g.quadraticCurveTo(TX, TY + 1 + d * 2, TX - 44, TY + 1); g.fill();
-  for (let k = -44; k <= 44; k += 8) PP.rect(TX + k, TY - 3, 2, 2, '#c8c8d8'); PP.rect(TX - 50, TY - 3, 100, 1, '#5a8ae8'); }
+const TRK = { c: '#ff5a6a', t: 'pony', h: '#8a4a20', p: '#3f6ae0', b: '#ffffff' };
+function kid(x, yy, ang, pose, tk) { g.save(); g.translate(x, yy); g.rotate(-ang); if (tk) { ART.man(TRK, 7, 0, 16, 1.65); } else if (pose) { ART.man(TRK, 8, 0, 18, 1.65); ART.man(TRK, 4, 0, 18, 1.65); [[-18, -14], [18, -14], [-20, 8], [20, 8]].forEach(([a, b], i) => ART.star(a, b, 1, .4, clock * 3 + i)); } else ART.kid(TRK, vy > 0 ? 2 : 0, 0, 18, 1.45); g.restore(); }
+const TS = [['#3a9cf0', '#d4f4ff'], ['#f0d8a8', '#fff0d0'], ['#f07a5a', '#ffe0a0'], ['#3ab4f0', '#d0f6ff'], ['#4a1a5a', '#a03a6a'], ['#0c0e34', '#2c2a70']];
+const trussA = art('trts', 640, 60, c => { Q(c, 0, 0, 640, 60, K); Q(c, 0, 4, 640, 52, '#5a6496'); Q(c, 0, 4, 640, 6, '#a8b4e0'); for (let x = 0; x < 640; x += 80) { Q(c, x, 4, 3, 52, K); Q(c, x + 14, 18, 52, 24, K); Q(c, x + 17, 21, 46, 18, x % 160 ? '#ffd23f' : '#6ae0ff'); el(c, x + 6, 10, 2, 2, K); el(c, x + 74, 10, 2, 2, K); } });
+function scene() { const Z = TS[vn]; ART.bg('tr' + vn, c => { ART.sky(c, 0, 0, W, 178, Z[0], Z[1], 16); if (vn === 5) { const r = ART.rnd(8); for (let i = 0; i < 110; i++) Q(c, r() * W, r() * 178, 1, 1, i % 4 ? '#8a8ad0' : '#ffffff'); } });
+  if (vn === 0) { ART.glow(40, 26, 60, '#fff8c0', .7); for (let i = 0; i < 3; i++) ART.stand('cloud', (i * 140 + clock * 3) % 400 - 40, 46 + i * 16, 1, { a: .95 }); ART.roll(ART.hills('tra', '#6ac09a', { y: 80, amp: 16, trees: 'tree', n: 18, size: .8 }), 20, 100, 90); }
+  if (vn === 2) { ART.glow(262, 60, 90, '#fff0a0', .9); ART.puff(262, 60, 18, '#fff4c0'); ART.roll(ART.hills('trc', '#b8607a', { y: 130, town: 16, min: 40, max: 110, lights: .5 }), 0, 64); ART.roll(ART.hills('trd', '#8a4468', { y: 140, town: 14, min: 20, max: 70, lights: .6 }), 60, 76); }
+  if (vn === 3) { ART.glow(60, 40, 70, '#fff8b0', .9); ART.puff(60, 40, 15, '#fffbd8'); for (let i = 0; i < 3; i++) ART.stand('cloud', (i * 120 + 120 + clock * 3) % 400 - 40, 50 + i * 14, .9); PP.rect(0, 128, W, 40, '#2a8ae0'); for (let k = 0; k < 26; k++) PP.rect((k * 37 + clock * 9) % (W + 20) - 14, 131 + (k * 7) % 28, 10, 1, k % 2 ? '#8ae0ff' : '#1a6ac0'); }
+  if (vn === 5) { ART.put(ART.planet(30, '#4a9af0', 2), 268, 54, .34); ART.put(ART.planet(10, '#c8c0d8', 0), 40, 46, .34); for (let i = 0; i < 6; i++) ART.twinkle(30 + i * 53, 20 + (i * 37) % 110, 1, clock + i); }
+  still('trf' + vn, c => { const r = ART.rnd(vn + 5); if (vn === 0) { c.save(); Q(c, 672, 330, 246, 200, K); Q(c, 678, 336, 234, 190, '#ffd8a8'); Q(c, 678, 336, 234, 14, '#d8986a'); tri(c, [[650, 342], [795, 240], [940, 342]], K); tri(c, [[668, 336], [795, 248], [922, 336]], '#f0584a'); for (let k = 1; k < 5; k++) Q(c, 795 - k * 25, 252 + k * 17, k * 50, 3, '#b83a3a'); [[702, 380], [846, 380]].forEach(([x, y]) => { Q(c, x, y, 54, 46, K); Q(c, x + 4, y + 4, 46, 38, '#8ae0ff'); Q(c, x + 25, y, 4, 46, K); Q(c, x, y + 21, 54, 4, K); }); Q(c, 772, 424, 48, 102, K); Q(c, 777, 429, 38, 100, '#4a7ad8'); el(c, 808, 480, 3, 3, '#ffd23f'); c.restore(); for (let x = 0; x < 960; x += 30) { tri(c, [[x, 456], [x + 13, 442], [x + 26, 456], [x + 26, 526], [x, 526]], K); tri(c, [[x + 3, 458], [x + 13, 447], [x + 23, 458], [x + 23, 526], [x + 3, 526]], '#fffaf0'); } Q(c, 0, 474, 960, 9, K); Q(c, 0, 476, 960, 5, '#e8dcc8'); Q(c, 0, 502, 960, 9, K); Q(c, 0, 504, 960, 5, '#e8dcc8'); }
+    if (vn === 1) { for (let y = 0; y < 522; y += 36) for (let x = -(y / 36 % 2) * 40; x < 960; x += 80) { Q(c, x, y, 78, 34, (x * 3 + y) % 7 < 2 ? '#fff4dc' : '#f4e0b8'); Q(c, x, y, 78, 3, '#ffffff'); } Q(c, 0, 400, 960, 122, '#3f8ae0'); Q(c, 0, 400, 960, 8, '#ffffff'); Q(c, 54, 150, 312, 372, K); for (let x = 60; x < 360; x += 42) { Q(c, x, 156, 9, 366, '#c8803a'); Q(c, x, 156, 3, 366, '#f0b070'); } for (let y = 170; y < 520; y += 34) { Q(c, 60, y, 300, 9, K); Q(c, 60, y + 1, 300, 6, '#f0b070'); } Q(c, 640, 180, 230, 130, K); Q(c, 648, 188, 214, 114, '#2a7a5a'); Q(c, 648, 188, 214, 8, '#1a5a44'); Q(c, 640, 306, 230, 12, '#c8803a'); }
+    if (vn === 4) { for (let i = 0; i < 14; i++) tri(c, [[480, -90], [i * 90 - 160, 524], [i * 90 - 70, 524]], i % 2 ? '#e0405a' : '#fff0d8'); c.globalAlpha = .45; Q(c, 0, 0, 960, 524, '#3a1048'); c.globalAlpha = 1; for (let x = -20; x < 960; x += 60) { oe(c, x + 30, 34, 34, 28, x / 60 % 2 ? '#ffd23f' : '#f0483e'); } Q(c, 0, 0, 960, 36, '#8a2a5a'); }
+    if (vn === 5) { Q(c, 0, 0, 960, 24, '#5a6496'); Q(c, 0, 20, 960, 5, K); for (let x = 0; x < 960; x += 96) { Q(c, x, 0, 4, 22, K); Q(c, x + 30, 6, 40, 8, '#6ae0ff'); } }
+    const F9 = [['#5ac04a', '#a4ec7a', '#3f9a3a'], ['#e8a860', '#ffd8a0', '#b87838'], ['#6ab84a', '#b0e87a', '#4a9038'], ['#f8dc98', '#fff4cc', '#e0ba74'], ['#c86a3a', '#f0a060', '#a04a2a'], ['#5a6496', '#a8b4e0', '#3a4270']][vn]; Q(c, 0, 520, 960, 80, K); Q(c, 0, 524, 960, 80, F9[0]); Q(c, 0, 524, 960, 5, F9[1]); if (vn === 1) for (let x = 0; x < 960; x += 54) Q(c, x, 529, 2, 80, F9[2]); else if (vn === 5) for (let x = 0; x < 960; x += 96) { Q(c, x, 529, 4, 80, F9[2]); Q(c, x + 34, 545, 28, 14, K); Q(c, x + 37, 548, 22, 8, x % 192 ? '#ff7a5a' : '#6ae0ff'); } else for (let k = 0; k < 130; k++) { const x = r() * 960, y = 532 + r() * 62; Q(c, x, y, vn === 3 ? 5 : 2, vn === 3 ? 2 : 5, k % 2 ? F9[1] : F9[2]); } });
+  if (vn === 1) PP.text('GO TEAM!', 251, 80, { a: 'c', c: '#ffffff' }); if (vn === 0) ART.stand('tree', 38, 178, 1.7); if (vn === 2) { ART.stand('tree', 34, 178, 1.2); ART.stand('tree', 290, 178, 1.3); } if (vn === 3) { ART.stand('palm', 34, 178, 1.5); ART.stand('palm', 292, 178, 1.4, { flip: true }); }
+  if (vn === 4) { for (const sx of [70, 250]) { const lg = g.createLinearGradient(0, 0, 0, 190); lg.addColorStop(0, 'rgba(255,250,190,.5)'); lg.addColorStop(1, 'rgba(255,250,190,.06)'); g.fillStyle = lg; g.beginPath(); g.moveTo(sx - 4, 0); g.lineTo(sx + 4, 0); g.lineTo(TX + 44, 186); g.lineTo(TX - 44, 186); g.fill(); } }
+  const C9 = ['#f0483e', '#3f8af0', '#ffc22b', '#4ac85a', '#c08aff', '#ff8ab8']; for (let i = 0; i < 10; i++) { const x = i < 5 ? 10 + i * 18 : 238 + (i - 5) * 18, j = combo > 1 && y > 60 ? Math.abs(Math.sin(clock * 8 + i)) * 3 : 0; ART.kid({ c: C9[(i * 5 + vn) % 6], t: vn === 5 ? 'helmet' : ['short', 'pony', 'cap', 'curly', 'beanie'][(i + vn) % 5], h: ['#5a3420', '#e8a840', '#2a2030'][i % 3], hc: '#ffffff' }, j ? 2 : 0, x, 197 - j, .85); } }
+function tramp() { const d = dip; ART.shade(TX, TY + 17, 56, 4, .3); for (const q of [-44, -16, 16, 44]) { PP.rect(TX + q - 2, TY, 5, 17, K); PP.rect(TX + q - 1, TY, 3, 16, '#a8b4d8'); } PP.rect(TX - 54, TY - 4, 108, 8, K); PP.rect(TX - 53, TY - 3, 106, 6, '#3f7af0'); PP.rect(TX - 53, TY - 3, 106, 2, '#9ac8ff');
+  g.fillStyle = '#1a1a22'; g.beginPath(); g.moveTo(TX - 44, TY - 1); g.quadraticCurveTo(TX, TY - 1 + d * 2, TX + 44, TY - 1); g.lineTo(TX + 44, TY + 2); g.quadraticCurveTo(TX, TY + 2.4 + d * 2, TX - 44, TY + 2); g.fill();
+  for (let k = -44; k <= 44; k += 8) PP.rect(TX + k, TY - 2.4, 2, 2.4, '#ffd23f'); }
 function render() {
   if (!V) V = VENUES[0];
-  scene(); tramp();
+  ART.pace(); scene(); tramp();
   if (state === 'menu') return menu();
   const cam = Math.max(0, y - 120); g.save(); g.translate(0, cam * .0);
   const ky = TY - 16 - Math.min(y, 140) * .85 + dip * 1.5; kid(TX, ky, bailT > 0 ? Math.sin(clock * 30) * .3 : a, posed && y > 8, tuck && y > 8);
   g.restore();
   
   // HUD
-  PP.rect(0, 0, W, 14, 'rgba(20,20,40,.6)'); PP.text(V.n, 4, 4, { c: '#fff' }); PP.text('SCORE ' + score, 120, 4, { c: '#ffd23f' }); PP.text(Math.ceil(Math.max(0, t)) + 'S', 316, 4, { a: 'r', c: t < 10 ? '#ff9a6a' : '#fff' });
+  ART.hud(14); PP.text(V.n, 4, 4, { c: '#fff' }); PP.text('SCORE ' + score, 120, 4, { c: '#ffd23f' }); PP.text(Math.ceil(Math.max(0, t)), 316, 4, { a: 'r', c: t < 10 ? '#ff9a6a' : '#fff' });
   if (combo > 1) PP.text('COMBO X' + combo, 220, 4, { c: '#5ad87a' });
-  const hh = Math.min(1, y / 136); PP.rect(310, 20, 5, 140, '#00000044'); PP.rect(310, 160 - 140 * hh, 5, 140 * hh, '#9fe0ff');
+  const hh = Math.min(1, y / 136); PP.rect(308, 19, 8, 142, K); PP.rect(309, 20, 6, 140, '#3a3a5c'); PP.rect(309, 160 - 140 * hh, 6, 140 * hh, '#5ad0ff'); PP.rect(309, 160 - 140 * hh, 2, 140 * hh, '#c4f0ff'); for (let q = 1; q < 5; q++) PP.rect(309, 20 + q * 28, 3, .8, '#ffffff99');
   popups.slice(-4).forEach((p, i) => PP.text(p.s, 6, 22 + i * 11 - (1.4 - p.t) * 4, { c: p.c, sh: K }));
   if (state === 'count') { PP.text(msg, W / 2, 50, { a: 'c', s: 2, c: '#fff', sh: K }); PP.text(PP.isTouch ? 'TAP BOUNCE AS YOU LAND - HOLD THE ARROWS TO FLIP' : 'SPACE AS YOU LAND TO BOUNCE HIGHER', W / 2, 76, { a: 'c', c: '#fff', sh: K }); if (!PP.isTouch) PP.text('LEFT AND RIGHT TO FLIP - UP FOR A STAR POSE', W / 2, 88, { a: 'c', c: '#fff', sh: K }); }
-  if (state === 'done') { g.fillStyle = 'rgba(20,20,40,.75)'; g.fillRect(0, 0, W, H); const r = result;
-    PP.text('TIME UP!', W / 2, 30, { a: 'c', s: 2, c: '#fff', sh: K }); PP.text('SCORE ' + r.score, W / 2, 56, { a: 'c', s: 2, c: '#ffd23f', sh: K });
-    for (let k = 0; k < 3; k++) { const sx = 136 + k * 24; g.fillStyle = k < r.st ? '#ffd23f' : '#3a3a5a'; g.beginPath(); for (let q = 0; q < 10; q++) { const an = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 4 : 9; g.lineTo(sx + Math.cos(an) * rr, 92 + Math.sin(an) * rr); } g.fill(); }
+  if (state === 'done') { PP.rect(0, 0, W, H, 'rgba(22,24,72,.6)'); const r = result;
+    ART.panel(30, 20, 260, 132, '#24285c'); PP.rect(31, 21, 258, 24, r.st ? '#8ae06a' : '#ffb0a0'); PP.text('TIME UP!', W / 2, 26, { a: 'c', s: 2, c: K }); PP.text('SCORE ' + r.score, W / 2, 56, { a: 'c', s: 2, c: '#ffd23f', sh: K });
+    for (let k = 0; k < 3; k++) { ART.star(136 + k * 24, 88, k < r.st, .85); }
     PP.text('STARS AT ' + V.stars.join('  '), W / 2, 106, { a: 'c', c: '#c8c8e8' });
     if (r.st && vn < VENUES.length - 1 && PP.button('NEXT VENUE', 40, 122, 76, 22, { fill: '#ffd23f' })) start(vn + 1);
     if (PP.button('AGAIN', r.st && vn < VENUES.length - 1 ? 122 : 82, 122, 76, 22, { fill: r.st ? '#f4f4f4' : '#ffd23f' })) start(vn); if (PP.button('VENUES', r.st && vn < VENUES.length - 1 ? 204 : 164, 122, 76, 22)) state = 'menu'; PP.drawParts(); }
   if ((state === 'play' || state === 'count') && PP.isTouch) PP.drawV();
 }
-function menu() { g.fillStyle = 'rgba(20,20,40,.45)'; g.fillRect(0, 0, W, H);
-  PP.text('TRAMPOLINE TRICKS', W / 2, 8, { a: 'c', s: 2, c: '#ffd23f', sh: K }); const my = 152 - Math.abs(Math.sin(clock * 2.2)) * 100; kid(TX, my, Math.max(0, Math.sin(clock * 2.2 - .4)) > .6 ? clock * 7 : 0, false, false);
+function menu() {
+  ART.title(['TRAMPOLINE TRICKS'], 8, ['#ffd23f'], clock, 2.2); const my = 152 - Math.abs(Math.sin(clock * 2.2)) * 100; kid(TX, my, Math.max(0, Math.sin(clock * 2.2 - .4)) > .6 ? clock * 7 : 0, false, false);
   VENUES.forEach((Vn, i) => { const x = i < 3 ? 8 : 228, y = 34 + (i % 3) * 46, open = i < S.open;
     if (PP.button(open ? '' : 'LOCKED', x, y, 84, 40, { disabled: !open, fill: '#9fe0ff' })) start(i);
-    if (open) { PP.text(Vn.n, x + 42, y + 6, { a: 'c', c: K }); for (let k = 0; k < 3; k++) PP.rect(x + 30 + k * 9, y + 17, 7, 7, k < (S.stars[i] || 0) ? '#ffd23f' : '#00000033'); PP.text(S.best[i] ? String(S.best[i]) : 'NEW', x + 42, y + 28, { a: 'c', c: '#2a4a6a' }); } });
+    if (open) { PP.text(Vn.n, x + 42, y + 6, { a: 'c', c: K }); for (let k = 0; k < 3; k++) ART.star(x + 30 - 2 + k * 14, y + 17 + 4, k < (S.stars[i] || 0), .5); PP.text(S.best[i] ? String(S.best[i]) : 'NEW', x + 42, y + 28, { a: 'c', c: '#2a4a6a' }); } });
 }
 PP.vbuttons([{ k: 'lt', x: 4, y: 150, w: 44, h: 46, label: 'BACK' }, { k: 'rt', x: 52, y: 150, w: 44, h: 46, label: 'FRONT' }, { k: 'pose', x: 210, y: 150, w: 46, h: 46, label: 'STAR' }, { k: 'bounce', x: 260, y: 150, w: 56, h: 46, label: 'BOUNCE' }]);
 PP.loop(update, render);

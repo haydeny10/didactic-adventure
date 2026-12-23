@@ -1,7 +1,9 @@
 /* Carnival Corks - an original Pixel Pocket shooting gallery */
 const W = 320, H = 200;
-PP.screen(W, H, '#1a1a3a');
-const g = PP.x, K = '#1a1a2a';
+const g = ART.start(W, H, '#1a1a3a'), K = '#1a1a2a';
+const { R: Q, el, oe, tri, line, art } = EDU;
+/* a still picture painted at full detail (3 painted pixels to a unit) */
+const still = (key, f) => g.drawImage(art(key, W * 3, H * 3, f), 0, 0, W, H);
 const STALLS = [
   { n: 'TIN CANS', d: 'KNOCK THE PYRAMIDS DOWN', c: '#e05050' },
   { n: 'DUCK PARADE', d: 'LEAD YOUR SHOTS - GOLD DUCKS = 50', c: '#ffd23f' },
@@ -88,77 +90,64 @@ function update(dt) { PP.playSong(MUS_G);
   tg = tg.filter(o => o.alive || (o.t === 'can' && o.y < H + 20) || (o.t === 'duck' && o.flip && o.flip <= 1) || o.t === 'wheel');
 }
 // ---------- drawing ----------
-function booth() {
-  g.fillStyle = '#1a1a3a'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 30; i++) PP.rect((i * 53) % W, 20 + (i * 31) % 120, 1, 1, '#4a4a7a');
-  g.fillStyle = '#2a2a50'; for (let x = 0; x < W; x += 20) g.fillRect(x, 18, 10, 170);
-  // tent top
-  for (let x = 0; x < W; x += 20) { PP.rect(x, 0, 10, 16, '#e03a3a'); PP.rect(x + 10, 0, 10, 16, '#f8f0e0'); g.fillStyle = x % 40 ? '#f8f0e0' : '#e03a3a'; g.beginPath(); g.arc(x + 10, 16, 10, 0, Math.PI); g.fill(); }
-  for (let x = 6; x < W; x += 16) { const on = (Math.floor(clock * 3) + x / 16) % 3 < 2; PP.rect(x, 26, 3, 3, on ? PP.pick ? ['#ffd23f', '#ff6a6a', '#5af0ff'][(x / 16 | 0) % 3] : '#fff' : '#4a4a5a'); PP.rect(x + 1, 24, 1, 2, '#3a3a3a'); }
-  g.strokeStyle = '#3a3a3a'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, 24 + Math.sin(x / 16 * Math.PI) * 1.5); g.stroke();
-}
-function shelves() { const k = STALLS[si].n; if (k === 'TIN CANS' || k === 'GRAND MIX') (k === 'TIN CANS' ? SHELF : [SHELF[0]]).forEach(y => { PP.rect(20, y, 280, 5, '#a0703a'); PP.rect(20, y, 280, 1, '#c8904a'); PP.rect(20, y + 5, 280, 2, '#5a3a1a'); });
-  if (k === 'DUCK PARADE') [52, 94, 136].forEach(y => { PP.rect(0, y + 8, W, 6, '#3a6ab0'); for (let x = (clock * 30) % 12 - 12; x < W; x += 12) PP.rect(x, y + 10, 6, 2, '#5a8ad0'); PP.rect(0, y + 14, W, 2, '#1a2a50'); });
-  if (k === 'GRAND MIX') { PP.rect(0, 58, W, 6, '#3a6ab0'); for (let x = (clock * 30) % 12 - 12; x < W; x += 12) PP.rect(x, 60, 6, 2, '#5a8ad0'); }
-}
-function drawT(o) {
-  if (o.t === 'can') { g.save(); g.translate(o.x, o.y + o.h / 2); if (o.fly) g.rotate(o.fly.r); PP.rect(-5, -7, 10, 14, '#8a8a9a'); PP.rect(-5, -4, 10, 8, o.col); PP.rect(-4, -7, 2, 14, 'rgba(255,255,255,.35)'); PP.rect(-5, -7, 10, 1, '#c8c8d8'); g.restore(); }
-  if (o.t === 'duck') { const sq = o.flip ? Math.max(0, 1 - o.flip) : 1, d = o.v > 0 ? 1 : -1, c = o.gold ? '#ffd23f' : '#f0f0f0', c2 = o.gold ? '#c89a20' : '#c8c8d0';
-    g.save(); g.translate(o.x, o.y + 8); g.scale(d, sq); PP.rect(-8, -8, 14, 8, c2); PP.rect(-8, -9, 13, 7, c); PP.rect(2, -15, 7, 7, c); PP.rect(8, -12, 4, 2, '#f0a030'); PP.rect(5, -13, 1, 1, K); PP.rect(-6, -7, 6, 3, c2); PP.rect(-2, 0, 4, 2, '#8a5a3a'); g.restore();
-    if (!o.flip) { PP.rect(o.x - 1, o.y + 8, 2, 2, '#5a3a1a'); } }
-  if (o.t === 'bal') { g.strokeStyle = '#c8c8c8'; g.beginPath(); g.moveTo(o.x, o.y + 9); g.lineTo(o.x + Math.sin(clock * 3 + o.ph) * 2, o.y + 22); g.stroke();
-    g.fillStyle = K; g.beginPath(); g.ellipse(o.x, o.y, 8, 10, 0, 0, 7); g.fill(); g.fillStyle = o.col; g.beginPath(); g.ellipse(o.x, o.y, 7, 9, 0, 0, 7); g.fill(); PP.rect(o.x - 4, o.y - 5, 2, 3, 'rgba(255,255,255,.6)'); PP.rect(o.x - 1, o.y + 9, 3, 2, o.col);
-    if (o.dud) { PP.rect(o.x - 3, o.y - 2, 2, 2, K); PP.rect(o.x + 2, o.y - 2, 2, 2, K); PP.rect(o.x - 2, o.y + 3, 5, 1, K); } }
-  if (o.t === 'wheel') { PP.rect(o.x - 1, o.y, 3, H - o.y - 30, '#6a4a2a');
-    o.plates.forEach((p, i) => { const a = o.a + i * Math.PI * 2 / o.plates.length, px = o.x + Math.cos(a) * o.r, py = o.y + Math.sin(a) * o.r; g.strokeStyle = '#c8a060'; g.lineWidth = 2; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(px, py); g.stroke();
-      if (p) { g.fillStyle = K; g.beginPath(); g.arc(px, py, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 6, 0, 7); g.fill(); g.fillStyle = '#e03a3a'; g.beginPath(); g.arc(px, py, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, 2, 0, 7); g.fill(); } else { PP.rect(px - 2, py - 2, 4, 4, '#6a6a7a'); } });
-    g.fillStyle = '#ffd23f'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = o.a * 2 + k * Math.PI / 5, rr = k % 2 ? 4 : 9; g.lineTo(o.x + Math.cos(a) * rr, o.y + Math.sin(a) * rr); } g.fill(); }
-}
+const awn = art('ccaw', 120, 84, c => { [0, 60].forEach((x, i) => { Q(c, x, 0, 60, 50, i ? '#fff4e0' : '#f0483e'); Q(c, x, 0, 60, 8, i ? '#ffffff' : '#ff8a7a'); el(c, x + 30, 50, 30, 26, K); el(c, x + 30, 48, 28, 24, i ? '#fff4e0' : '#f0483e'); Q(c, x, 0, 60, 48, i ? '#fff4e0' : '#f0483e'); Q(c, x, 0, 60, 6, i ? '#ffffff' : '#ff8a7a'); Q(c, x + 48, 0, 12, 48, i ? '#e8d4c0' : '#c02a38'); }); });
+function booth() { ART.pace(); still('ccb', c => { for (let x = 0; x < 960; x += 60) { Q(c, x, 0, 60, 600, x % 120 ? '#4a3a9a' : '#3a2c84'); Q(c, x, 0, 4, 600, '#5a4ab0'); } const r = ART.rnd(9); for (let k = 0; k < 46; k++) { const x = r() * 960, y = 80 + r() * 420, s = 5 + r() * 5; tri(c, [[x, y - s], [x + s * .3, y - s * .3], [x + s, y], [x + s * .3, y + s * .3], [x, y + s], [x - s * .3, y + s * .3], [x - s, y], [x - s * .3, y - s * .3]], '#6a5ac8'); } for (const x of [0, 936]) { Q(c, x, 0, 24, 600, K); Q(c, x + 3, 0, 18, 600, '#b8743a'); Q(c, x + 3, 0, 5, 600, '#e8a860'); } });
+  ART.glow(W / 2, 40, 180, '#ffb0f0', .25); for (let x = 0; x < W; x += 40) ART.put(awn, x + 20, 14, .3334); PP.rect(0, 0, W, 2, K);
+  for (let x = 6; x < W; x += 16) { const on = (Math.floor(clock * 3) + (x - 6) / 16) % 3 < 2, f = ['#ffd23f', '#ff7a6a', '#6af0ff'][((x - 6) / 16) % 3]; if (on) ART.glow(x + 1.5, 28, 9, f, .8); ART.puff(x + 1.5, 28, 2.8, K); ART.puff(x + 1.5, 28, 2, on ? f : '#6a6a9a'); if (on) PP.rect(x + .5, 26.8, 1, 1, '#fff'); } }
+const plank = y => { PP.rect(13, y + 6, 294, 5, 'rgba(10,4,40,.35)'); PP.rect(12, y - 1, 296, 9, K); PP.rect(13, y, 294, 6, '#d8904a'); PP.rect(13, y, 294, 1.6, '#ffcc8a'); PP.rect(13, y + 5, 294, 2, '#9a5a2a'); for (let x = 40; x < 300; x += 52) PP.rect(x, y + 1.6, .8, 4, '#9a5a2a'); };
+const water = (y, h) => { PP.rect(0, y - 1, W, h + 2, K); PP.rect(0, y, W, h, '#2f7ae0'); const o = (clock * 30) % 16; for (let x = -16; x < W; x += 16) { ART.puff(x + o + 8, y + 2.4, 5, '#5ab4ff'); } PP.rect(0, y + 3, W, h - 3, '#2f7ae0'); for (let x = -16; x < W; x += 16) PP.rect(x + o + 3, y + 5, 7, 1.2, '#8ad8ff'); };
+function shelves() { const k = STALLS[si].n; if (k === 'TIN CANS' || k === 'GRAND MIX') (k === 'TIN CANS' ? SHELF : [SHELF[0]]).forEach(plank); if (k === 'DUCK PARADE') [52, 94, 136].forEach(y => water(y + 8, 9)); if (k === 'GRAND MIX') water(58, 7); }
+const canA = col => art('ccan' + col, 36, 48, c => { Q(c, 1, 3, 34, 42, K); el(c, 18, 44, 17, 4, K); Q(c, 4, 4, 28, 38, '#c8d0e4'); el(c, 18, 42, 14, 3, '#8a94b8'); Q(c, 4, 12, 28, 23, col); Q(c, 4, 12, 28, 2, K); Q(c, 4, 34, 28, 2, K); el(c, 18, 23, 7, 7, '#ffffff'); tri(c, [[18, 17], [23, 24], [18, 29], [13, 24]], col); Q(c, 6, 6, 5, 36, 'rgba(255,255,255,.55)'); Q(c, 27, 6, 5, 36, 'rgba(20,10,60,.25)'); el(c, 18, 4, 17, 4, K); el(c, 18, 4, 14, 2, '#f4f8ff'); });
+const dukA = gd => art('ccdk' + gd, 72, 72, c => { const f = gd ? '#ffc22b' : '#ffe24a', l = gd ? '#fff0a0' : '#fff8b0', d = gd ? '#d8881a' : '#f0b02a'; tri(c, [[4, 34], [18, 42], [10, 54]], K); el(c, 32, 50, 27, 18, K); el(c, 32, 50, 24, 15, f); el(c, 48, 25, 18, 17, K); el(c, 48, 25, 15, 14, f); el(c, 30, 41, 16, 4, l); el(c, 43, 16, 7, 3, l); tri(c, [[7, 38], [18, 44], [14, 52]], f); el(c, 26, 50, 13, 8, d); el(c, 25, 48, 12, 7, l); tri(c, [[60, 22], [72, 28], [60, 34]], K); tri(c, [[60, 25], [69, 28], [60, 31]], '#ff7a2a'); el(c, 52, 23, 3, 4, K); Q(c, 51, 20, 2, 3, '#fff'); el(c, 46, 31, 3, 2, '#ff9a7a'); if (gd) { tri(c, [[36, 12], [36, 0], [42, 6], [48, 0], [54, 6], [60, 0], [60, 12]], K); tri(c, [[39, 10], [39, 5], [43, 8], [48, 3], [53, 8], [57, 5], [57, 10]], '#ffffff'); } });
+const balA = (col, dud) => art('ccbl' + col + dud, 60, 78, c => { const n = i => parseInt(col.slice(i, i + 2), 16), l = 'rgb(' + [1, 3, 5].map(i => Math.round(n(i) + (255 - n(i)) * .55)).join() + ')', d = 'rgb(' + [1, 3, 5].map(i => Math.round(n(i) * .72)).join() + ')'; tri(c, [[30, 60], [38, 72], [22, 72]], K); tri(c, [[30, 62], [35, 70], [25, 70]], col); el(c, 30, 32, 26, 31, K); el(c, 30, 32, 23, 28, d); el(c, 28, 30, 21, 25, col); el(c, 20, 17, 7, 9, l); el(c, 18, 14, 3, 4, '#ffffff'); if (dud) { for (const x of [21, 39]) { line(c, x - 4, 28, x + 4, 36, K, 3); line(c, x + 4, 28, x - 4, 36, K, 3); } line(c, 22, 47, 30, 43, K, 3); line(c, 30, 43, 38, 47, K, 3); } });
+const pltA = art('ccpl', 54, 54, c => { [[26, K], [23, '#ffffff'], [17, '#f0483e'], [11, '#ffffff'], [6, '#f0483e']].forEach(([r, f]) => el(c, 27, 27, r, r, f)); el(c, 18, 14, 6, 3, 'rgba(255,255,255,.8)'); });
+function drawT(o) { if (o.t === 'can') { ART.put(canA(o.col), o.x, o.y + o.h / 2, .335, { rot: o.fly ? o.fly.r : 0 }); }
+  if (o.t === 'duck') { const sq = o.flip ? Math.max(.02, 1 - o.flip) : 1, b = Math.sin(clock * 4 + o.x * .06) * .8; if (o.gold) ART.glow(o.x, o.y - 2, 20, '#ffe27a', .6); ART.put(dukA(o.gold ? 1 : 0), o.x, o.y + 9 - 11 * sq + b, .335, { flip: o.v < 0, sy: sq }); PP.rect(o.x - 11, o.y + 8, 22, 2.6, '#5ab4ff'); }
+  if (o.t === 'bal') { g.strokeStyle = '#e8ecff'; g.lineWidth = 1; g.beginPath(); g.moveTo(o.x, o.y + 11); g.quadraticCurveTo(o.x + 3, o.y + 17, o.x + Math.sin(clock * 3 + o.ph) * 3, o.y + 26); g.stroke(); ART.put(balA(o.col, o.dud ? 1 : 0), o.x, o.y + 2, .335); }
+  if (o.t === 'wheel') { PP.rect(o.x - 3.5, o.y, 7, H - o.y - 28, K); PP.rect(o.x - 2.5, o.y, 5, H - o.y - 28, '#b8743a'); PP.rect(o.x - 2.5, o.y, 1.6, H - o.y - 28, '#e8a860'); g.strokeStyle = K; g.lineWidth = 3.4; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); g.strokeStyle = '#ffd23f'; g.lineWidth = 1.8; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.stroke(); o.plates.forEach((p, i) => { const a = o.a + i * Math.PI * 2 / o.plates.length, px = o.x + Math.cos(a) * o.r, py = o.y + Math.sin(a) * o.r; for (const [f, w] of [[K, 4], ['#ffd8a0', 2]]) { g.strokeStyle = f; g.lineWidth = w; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(px, py); g.stroke(); } if (p) ART.put(pltA, px, py, .3, { rot: a }); else { ART.puff(px, py, 3.2, K); ART.puff(px, py, 2.2, '#8a94c0'); } }); ART.star(o.x, o.y, 1, .95, o.a * 2); } }
 function counter() {
-  PP.rect(0, H - 28, W, 28, '#7a4a2a'); PP.rect(0, H - 28, W, 3, '#a8703a'); for (let x = 0; x < W; x += 32) PP.rect(x, H - 25, 1, 25, '#5a3018');
+  PP.rect(0, H - 30, W, 30, K); ART.tile(ART.wallA('plank', '#a85a3a'), 0, H - 25, W, 25, 0, 0, .5); PP.rect(0, H - 29, W, 5, '#e8a05a'); PP.rect(0, H - 29, W, 1.6, '#ffd09a'); PP.rect(0, H - 24, W, 1, K);
   // popgun
-  const gx = 160, gy = H - 10, r = recoil > 0 ? -3 : 0; g.save(); g.translate(gx, gy); g.rotate(gunA); PP.rect(r, -3, 26, 6, '#5a3a1a'); PP.rect(r + 18, -3, 8, 6, '#3a3a4a'); PP.rect(r, -3, 26, 1, '#8a5a3a'); if (ammo > 0 && reload <= 0) PP.rect(r + 26, -2, 3, 4, '#d8a868'); g.restore();
-  PP.rect(gx - 8, gy - 2, 16, 12, '#4a2a18');
+  const gx = 160, gy = H - 10, r = recoil > 0 ? -3 : 0; g.save(); g.translate(gx, gy); g.rotate(gunA); if (ammo > 0 && reload <= 0) { PP.rect(r + 29, -3, 6, 6, K); PP.rect(r + 29, -2.2, 5, 4.4, '#f0c080'); } PP.rect(r - 1, -5, 33, 10, K); PP.rect(r, -4, 31, 8, '#3f8af0'); PP.rect(r, -4, 31, 2.4, '#a8d4ff'); PP.rect(r + 24, -5, 7, 10, K); PP.rect(r + 25, -4, 5, 8, '#ffd23f'); PP.rect(r + 8, -4, 3, 8, '#ffffff'); g.restore();
+  PP.rect(gx - 10, gy - 3, 20, 14, K); PP.rect(gx - 9, gy - 2, 18, 13, '#f0483e'); PP.rect(gx - 9, gy - 2, 18, 3, '#ff9a8a');
   // cork tray
-  PP.box(4, H - 25, 56, 22, '#5a3018', K); for (let i = 0; i < 6; i++) { const x = 8 + i * 8; if (i < ammo && reload <= 0) { PP.rect(x, H - 20, 6, 8, '#d8a868'); PP.rect(x, H - 20, 6, 2, '#f0c888'); } else PP.rect(x + 1, H - 14, 4, 2, '#3a2010'); }
-  if (reload > 0) PP.text('RELOAD', 32, H - 9, { a: 'c', c: '#ffd23f' }); else PP.text('TAP=LOAD', 32, H - 9, { a: 'c', c: '#c8a080' });
-  PP.box(W - 40, H - 25, 36, 22, '#5a3018', K); PP.text('X' + (1 + Math.min(3, Math.floor(combo / 3))), W - 22, H - 21, { a: 'c', c: combo >= 3 ? '#ffd23f' : '#c8a080', s: 1 }); PP.text('COMBO', W - 22, H - 11, { a: 'c', c: '#c8a080' });
+  PP.box(4, H - 26, 56, 23, '#24285c', K, '#7a8ad8'); for (let i = 0; i < 6; i++) { const x = 8 + i * 8; if (i < ammo && reload <= 0) { PP.rect(x - .4, H - 23.4, 7, 9.4, K); PP.rect(x + .4, H - 22.6, 5.4, 7.8, '#e0a868'); PP.rect(x + .4, H - 22.6, 5.4, 2.4, '#ffe0a8'); } else PP.rect(x + 1, H - 17, 4, 2, '#4a5288'); }
+  if (reload > 0) PP.text('RELOAD', 32, H - 12, { a: 'c', c: '#ffd23f' }); else PP.text('TAP=LOAD', 32, H - 12, { a: 'c', c: '#c8d0ff' });
+  PP.box(W - 40, H - 26, 36, 23, '#24285c', K, '#7a8ad8'); PP.text('X' + (1 + Math.min(3, Math.floor(combo / 3))), W - 22, H - 21, { a: 'c', c: combo >= 3 ? '#ffd23f' : '#c8d0ff', s: 1 }); PP.text('COMBO', W - 22, H - 12, { a: 'c', c: '#c8d0ff' });
 }
 function render() {
   if (state !== 'play') return menu();
-  booth(); shelves(); tg.forEach(drawT); corks.forEach(c => { const x = c.x0 + (c.x1 - c.x0) * c.t, y = c.y0 + (c.y1 - c.y0) * c.t, s = Math.max(1, 4 - c.t * 3); PP.rect(x - s / 2, y - s / 2, s, s, '#d8a868'); });
+  booth(); shelves(); tg.forEach(drawT); corks.forEach(c => { const x = c.x0 + (c.x1 - c.x0) * c.t, y = c.y0 + (c.y1 - c.y0) * c.t, s = Math.max(1, 4 - c.t * 3); ART.puff(x, y, s * .9 + .8, K); ART.puff(x, y, s * .9, '#f0c080'); });
   puffs.forEach(p => { g.fillStyle = 'rgba(220,210,190,' + p.t * 2 + ')'; g.beginPath(); g.arc(p.x, p.y, 4 + (.3 - p.t) * 12, 0, 7); g.fill(); });
   PP.drawParts(); counter();
-  PP.text(STALLS[si].n, 4, 32, { c: STALLS[si].c, sh: K }); PP.text('SCORE ' + score, W / 2, 32, { a: 'c', c: '#fff', sh: K }); PP.text(Math.ceil(time) + 'S', W - 4, 32, { a: 'r', c: time < 10 ? '#ff6a6a' : '#fff', sh: K });
+  PP.text(STALLS[si].n, 12, 34, { c: STALLS[si].c, sh: K }); PP.text('SCORE ' + score, W / 2, 34, { a: 'c', c: '#fff', sh: K }); PP.text(Math.ceil(time), W - 12, 34, { a: 'r', c: time < 10 ? '#ff6a6a' : '#fff', sh: K });
   if (msgT > 0) { PP.box(40, 150, 240, 16, 'rgba(20,20,40,.9)', STALLS[si].c); PP.text(msg, 160, 155, { a: 'c', c: '#fff' }); }
-  if (endT <= 0 && aim.y < H - 28) { const x = Math.round(aim.x), y = Math.round(aim.y); PP.rect(x - 7, y, 5, 1, '#fff'); PP.rect(x + 3, y, 5, 1, '#fff'); PP.rect(x, y - 7, 1, 5, '#fff'); PP.rect(x, y + 3, 1, 5, '#fff'); PP.rect(x, y, 1, 1, '#ff5a5a'); }
+  if (endT <= 0 && aim.y < H - 28) { const x = Math.round(aim.x), y = Math.round(aim.y); for (const [f9, w9] of [[K, 3.4], ['#ffffff', 1.6]]) { g.strokeStyle = f9; g.lineWidth = w9; g.beginPath(); g.arc(x, y, 7, 0, 7); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * 4, y + b * 4); g.lineTo(x + a * 10, y + b * 10); } g.stroke(); } ART.puff(x, y, 1.4, '#ff5a4a'); }
   if (endT > .5) { const st = score >= GOAL[si][2] ? 3 : score >= GOAL[si][1] ? 2 : score >= GOAL[si][0] ? 1 : 0;
-    PP.box(60, 40, 200, 110, 'rgba(20,20,40,.95)', STALLS[si].c); PP.text("TIME'S UP!", 160, 48, { a: 'c', s: 2, c: '#fff', sh: '#a03a3a' });
-    for (let i = 0; i < 3; i++) ticket(124 + i * 26, 68, i < st);
+    PP.rect(0, 0, W, H, 'rgba(22,24,72,.45)'); ART.panel(60, 38, 200, 112, '#24285c'); PP.rect(61, 39, 198, 24, st ? '#8ae06a' : '#ffb0a0'); PP.text("TIME'S UP!", 160, 44, { a: 'c', s: 2, c: K });
+    for (let i = 0; i < 3; i++) ticket(131 + i * 29, 70, i < st);
     PP.text('SCORE ' + score + '   BEST ' + (S.best[si] || 0), 160, 92, { a: 'c', c: '#ffd23f' }); PP.text('HITS ' + hits + '/' + shots, 160, 102, { a: 'c', c: '#c8d8ff' });
     PP.text(st < 3 ? 'NEXT TICKET AT ' + GOAL[si][st] : 'ALL 3 TICKETS!', 160, 112, { a: 'c', c: '#c8d8ff' });
-    if (PP.button('AGAIN', 76, 126, 80, 18, { fill: '#3a9a4a' })) start(si); if (PP.button('STALLS', 164, 126, 80, 18, { fill: '#4a5a7a' })) state = 'menu'; }
+    if (PP.button('AGAIN', 76, 126, 80, 18, { fill: '#8ae06a' })) start(si); if (PP.button('STALLS', 164, 126, 80, 18, { fill: '#8ad4ff' })) state = 'menu'; }
 }
-function ticket(x, y, on) { PP.rect(x - 10, y, 20, 12, on ? '#ffd23f' : '#3a3a5a'); PP.rect(x - 10, y + 5, 2, 2, '#1a1a3a'); PP.rect(x + 8, y + 5, 2, 2, '#1a1a3a'); PP.rect(x - 6, y + 2, 12, 8, on ? '#e8a020' : '#2a2a4a'); PP.text('★', x - 2, y + 3, { c: on ? '#fff' : '#4a4a6a' }); }
-function prize(n, x, y, on) {
-  const c = on ? 1 : 0, P = (px, py, w, h, col) => PP.rect(x + px, y + py, w, h, on ? col : '#2a2a40');
-  if (n === 'TEDDY') { P(-6, -14, 4, 4, '#a0703a'); P(2, -14, 4, 4, '#a0703a'); P(-5, -12, 10, 9, '#c08a4a'); P(-6, -3, 12, 10, '#c08a4a'); P(-3, -9, 2, 2, K); P(1, -9, 2, 2, K); P(-1, -6, 2, 2, '#5a3a1a'); P(-2, 0, 4, 4, '#e8c890'); }
-  if (n === 'BUNNY') { P(-4, -18, 3, 8, '#f0f0f0'); P(1, -18, 3, 8, '#f0f0f0'); P(-3, -16, 1, 5, '#ffaac8'); P(2, -16, 1, 5, '#ffaac8'); P(-5, -10, 10, 8, '#f0f0f0'); P(-6, -2, 12, 9, '#f0f0f0'); P(-3, -7, 2, 2, K); P(1, -7, 2, 2, K); P(-1, -4, 2, 1, '#ff8aa8'); }
-  if (n === 'ROCKET') { P(-3, -18, 6, 4, '#e03a3a'); P(-4, -14, 8, 16, '#e8e8f0'); P(-2, -10, 4, 4, '#5ab0ff'); P(-7, -2, 3, 6, '#e03a3a'); P(4, -2, 3, 6, '#e03a3a'); P(-2, 2, 4, 4, '#ffd23f'); }
-  if (n === 'DRAGON') { P(-7, -6, 12, 9, '#5ad87a'); P(2, -13, 7, 7, '#5ad87a'); P(6, -11, 1, 1, K); P(-8, -10, 5, 5, '#3aa85a'); P(-10, 0, 4, 3, '#5ad87a'); P(-5, 3, 3, 4, '#3aa85a'); P(1, 3, 3, 4, '#3aa85a'); P(-4, -4, 6, 5, '#e8f0a0'); }
-  if (n === 'UNICORN') { P(-7, -6, 12, 9, '#f8f0ff'); P(2, -13, 7, 7, '#f8f0ff'); P(5, -18, 2, 5, '#ffd23f'); P(6, -11, 1, 1, K); P(-1, -13, 3, 8, '#ff8ad8'); P(-9, -6, 3, 7, '#8ad8ff'); P(-5, 3, 2, 4, '#f8f0ff'); P(1, 3, 2, 4, '#f8f0ff'); }
-}
+const tikA = on => art('cctk' + on, 78, 48, c => { Q(c, 0, 0, 78, 48, K); Q(c, 3, 3, 72, 42, on ? '#ffc22b' : '#4a5288'); Q(c, 3, 3, 72, 6, on ? '#ffe88a' : '#6a74b0'); for (const x of [0, 78]) for (const y of [12, 24, 36]) el(c, x, y, 5, 4, K); Q(c, 13, 9, 52, 30, on ? '#f0803a' : '#3a4270'); Q(c, 15, 11, 48, 26, on ? '#ff9a4a' : '#404a80'); });
+function ticket(x, y, on) { ART.put(tikA(on), x, y + 7, .335); ART.star(x, y + 7, on, .42); }
+function prize(n, x, y, on) { const o = on ? {} : { a: .28 }, t9 = Math.sin(clock * 2 + x) * .06; if (on) ART.glow(x, y - 6, 20, '#ffe27a', .5); if (n === 'TEDDY') ART.face('bear', x, y - 6, 1.05, { ...o, rot: t9 }); else if (n === 'BUNNY') ART.face('bunny', x, y - 7, 1.05, { ...o, rot: t9 }); else if (n === 'ROCKET') ART.put(rokA, x, y - 7, .34, { ...o, rot: .3 + t9 }); else ART.put(n === 'DRAGON' ? drgA : uniA, x, y - 6, .34, { ...o, rot: t9 }); }
+const rokA = art('ccrk', 48, 72, c => { tri(c, [[2, 58], [12, 36], [12, 60]], K); tri(c, [[46, 58], [36, 36], [36, 60]], K); tri(c, [[5, 55], [12, 42], [12, 57]], '#3f8af0'); tri(c, [[43, 55], [36, 42], [36, 57]], '#3f8af0'); tri(c, [[16, 60], [32, 60], [24, 72]], '#ff9a2a'); el(c, 24, 36, 14, 27, K); el(c, 24, 36, 11, 24, '#ffffff'); tri(c, [[13, 24], [24, 6], [35, 24]], K); tri(c, [[16, 23], [24, 10], [32, 23]], '#f0483e'); oe(c, 24, 34, 6, 6, '#6ad4ff'); Q(c, 14, 50, 20, 4, '#f0483e'); });
+const headA = (nm, f, ex) => art(nm, 66, 66, c => { ex(c, 0); el(c, 33, 38, 22, 19, K); el(c, 33, 38, 19, 16, f); el(c, 27, 28, 9, 4, 'rgba(255,255,255,.5)'); el(c, 33, 47, 12, 7, 'rgba(255,255,255,.55)'); [-9, 9].forEach(q => { el(c, 33 + q, 37, 3, 4, K); Q(c, 31 + q, 34, 2, 3, '#fff'); el(c, 33 + q * 1.8, 45, 3, 2, '#ff8a9a'); }); Q(c, 29, 46, 2, 2, K); Q(c, 35, 46, 2, 2, K); ex(c, 1); });
+const drgA = headA('ccdr', '#5ad06a', (c, z) => { if (!z) { tri(c, [[14, 28], [8, 6], [26, 20]], K); tri(c, [[52, 28], [58, 6], [40, 20]], K); tri(c, [[15, 24], [11, 11], [23, 20]], '#fff0c0'); tri(c, [[51, 24], [55, 11], [43, 20]], '#fff0c0'); } else { tri(c, [[27, 22], [33, 10], [39, 22]], K); tri(c, [[29, 21], [33, 14], [37, 21]], '#ff9a3a'); } });
+const uniA = headA('ccun', '#fff4ff', (c, z) => { if (!z) { tri(c, [[14, 30], [11, 12], [25, 22]], K); tri(c, [[52, 30], [55, 12], [41, 22]], K); tri(c, [[16, 27], [14, 16], [23, 22]], '#ffb8dc'); tri(c, [[50, 27], [52, 16], [43, 22]], '#ffb8dc'); } else { tri(c, [[27, 24], [33, 0], [39, 24]], K); tri(c, [[29, 23], [33, 5], [37, 23]], '#ffd23f'); [['#ff7ab0', 18, 24], ['#ffd23f', 14, 32], ['#6ad4ff', 13, 42]].forEach(([f, x, y]) => oe(c, x, y, 6, 5, f)); } });
 function menu() {
   booth();
-  PP.text('CARNIVAL CORKS', W / 2, 34, { a: 'c', s: 2, c: '#ffd23f', sh: '#a03a3a' });
+  ART.title(['CARNIVAL CORKS'], 32, ['#ffd23f'], clock, 2);
   const tix = S.stars.reduce((a, b) => a + (b || 0), 0);
   STALLS.forEach((s, i) => { const y = 54 + i * 21, open = i === 0 || S.stars[i - 1];
     if (PP.button(open ? s.n : 'LOCKED', 14, y, 124, 18, { fill: open ? s.c : '#3a3a5a', disabled: !open }) && open) start(i);
-    for (let k = 0; k < 3; k++) PP.text('★', 148 + k * 10, y + 6, { c: k < (S.stars[i] || 0) ? '#ffd23f' : '#3a3a5a' }); });
-  PP.box(184, 52, 128, 104, 'rgba(10,10,30,.85)', '#a0703a'); PP.text('PRIZE SHELF', 248, 57, { a: 'c', c: '#ffd23f' }); PP.text('TICKETS ' + tix, 248, 67, { a: 'c', c: '#c8d8ff' });
-  PP.rect(190, 102, 116, 3, '#a0703a'); PP.rect(190, 144, 116, 3, '#a0703a');
-  PRIZES.forEach((p, i) => { const x = i < 3 ? 210 + i * 38 : 228 + (i - 3) * 40, y = i < 3 ? 96 : 138; prize(p.n, x, y, tix >= p.at); if (tix < p.at) PP.text(String(p.at), x, y - 6, { a: 'c', c: '#6a6a8a' }); });
-  PP.text('TAP TO SHOOT - TAP THE TRAY TO RELOAD', W / 2, 166, { a: 'c', c: '#a8a8c8' });
+    for (let k = 0; k < 3; k++) ART.star(148 + k * 10 + 3, y + 6 + 3.4, k < (S.stars[i] || 0), 0.44); });
+  ART.panel(186, 52, 122, 106, '#24285c'); PP.text('PRIZE SHELF', 248, 57, { a: 'c', c: '#ffd23f' }); PP.text('TICKETS ' + tix, 248, 67, { a: 'c', c: '#c8d8ff' });
+  for (const y of [102, 145]) { PP.rect(190, y - 1, 114, 6, K); PP.rect(191, y, 112, 4, '#d8904a'); PP.rect(191, y, 112, 1.3, '#ffcc8a'); }
+  PRIZES.forEach((p, i) => { const x = i < 3 ? 210 + i * 38 : 228 + (i - 3) * 40, y = i < 3 ? 96 : 138; prize(p.n, x, y, tix >= p.at); if (tix < p.at) PP.text(String(p.at), x, y - 8, { a: 'c', c: '#ffffff', sh: K }); });
+  PP.text('TAP TO SHOOT - TAP THE TRAY TO RELOAD', W / 2, 161, { a: 'c', c: '#ffffff', sh: K });
   counter();
 }
 PP.loop(update, render);

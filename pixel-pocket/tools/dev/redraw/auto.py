@@ -22,5 +22,7 @@ def auto(s):
     s=re.sub(r"PP\.rect\(0, 0, W, (1[0-9]|20), '(?:#000[0-9a-f]?|#000000[0-9a-f]{2}|rgba\([^']*\))'\)",r"ART.hud(\1)",s)
     s=re.sub(r"\.toFixed\((\d)\) \+ '[sS]'",r".toFixed(\1)",s)
     s=re.sub(r"(Math\.ceil\((?:[^()]|\([^()]*\))*\)\)?) \+ '[sS]'",r'\1',s)
+    s=re.sub(r"const sx = (\d+) \+ k \* 24; g\.fillStyle = k < r\.st \?.*?g\.fill\(\);",r"ART.star(\1 + k * 24, 88, k < r.st, .85);",s)
+    s=re.sub(r"PP\.rect\((x \+ \d+) \+ k \* 9, (y \+ \d+), 7, 7, k < \(S\.stars\[i\] \|\| 0\) \? '#ffd23f' : '#00000033'\)",r"ART.star(\1 - 2 + k * 14, \2 + 4, k < (S.stars[i] || 0), .5)",s)
     s=s.replace("sh: '#000'","sh: K")
     return s
