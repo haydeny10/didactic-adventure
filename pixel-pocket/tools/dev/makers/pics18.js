@@ -1,0 +1,12 @@
+// draws the batch 18 cover pictures into tools/dev/pics (run from pixel-pocket)
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log(e.message));
+const shot=async(id,js,out,w,h)=>{await p.goto('file://'+process.cwd()+'/site/games/'+id+'/index.html');await p.waitForTimeout(500);const d=await p.evaluate(([js,w,h])=>{PP.loop=()=>{};ART.glow=()=>{};const x=PP.x,fl=x.fill.bind(x);x.fill=()=>{if(!/rgba\(0, 0, 0, 0.(2|18)/.test(x.fillStyle))fl()};const cv=x.canvas,W=cv.width,H=cv.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);x.setTransform(3,0,0,3,0,0);x.translate(w/2,h/2);eval(js);const o=document.createElement('canvas');o.width=w*3;o.height=h*3;o.getContext('2d').drawImage(cv,0,0,w*3,h*3,0,0,w*3,h*3);return o.toDataURL()},[js,w,h]);fs.writeFileSync('tools/dev/pics/'+out+'.png',Buffer.from(d.split(',')[1],'base64'))};
+await shot('quilt-quest','[[-1,-1,0],[0,-1,1],[1,-1,2],[-1,0,3],[0,0,4],[1,0,5],[-1,1,6],[0,1,2],[1,1,0]].forEach(([a,b,k])=>patch(a*42-21,b*42-21,42,k,{b:!a&&!b}))','quiltart',134,134);
+await shot('quilt-quest','patch(-24,-24,48,3)','patchgreen',54,54);
+await shot('quilt-quest','patch(-24,-24,48,5)','patchorange',54,54);
+await shot('shuttle-swat','x.scale(3.4,3.4);birdie(2,0,.7)','shuttlecock',70,70);
+await shot('shuttle-swat','x.scale(2.4,2.4);F.ln(-14,14,-2,2,K,4.4);F.ln(-14,14,-2,2,"#e8c070",2.4);F.ring(5,-5,9.4,K,4);F.el(5,-5,8,8,"#ffffffb0");for(let i=-2;i<3;i++){F.ln(5+i*3,-12,5+i*3,2,"#9ab0d0",.7);F.ln(-2,-5+i*3,12,-5+i*3,"#9ab0d0",.7)}F.ring(5,-5,9,"#ff5a6a",2.2)','racketred',90,90);
+await shot('crossword-cottage','const w=[["W",0,0],["O",1,0],["R",2,0],["D",3,0],["O",1,1],["W",1,2],["L",1,3]];w.forEach(([c,a,b],i)=>{const X=-62+a*31,Y=-62+b*31;F.box(X,Y,31,31,i%3?"#fffdf6":"#ffe88a",K);PP.text(c,X+16.4,Y+8,{a:"c",s:2.4,c:"#2a2a44"})})','crossart',134,134);
+await shot('glass-garden','F.box(-54,-54,108,108,"#6a5a4a",K,"#a89080");x.imageSmoothingEnabled=true;x.drawImage(art(4),-48,-48,96,96);for(const q of [-16,16]){PP.rect(q-.7,-48,1.4,96,K);PP.rect(-48,q-.7,96,1.4,K)}','glassfly',114,114);
+await shot('glass-garden','F.box(-54,-54,108,108,"#6a5a4a",K,"#a89080");x.imageSmoothingEnabled=true;x.drawImage(art(0),-48,-48,96,96);for(const q of [-16,16]){PP.rect(q-.7,-48,1.4,96,K);PP.rect(-48,q-.7,96,1.4,K)}','glasssun',114,114);
+await b.close()})()
