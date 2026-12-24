@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (565 games, 366 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (570 games, 371 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -129,6 +129,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 1: Outback Rider (horse riding with bosses), Boss Bash (18 boss fights, four heroes), Stocking Stuffer (Christmas packing puzzle), Costume Corner (dress up from photo, memory and riddles), Core Driller (dig, sell, upgrade).
 - Batch 2: Salty Crew (drag pirates between ship jobs), Dino Joust (rhythm, aim, block), Zoo Beats (copy a beat by ear and eye, plus a music studio), Bush Vet (eight gentle animal care jobs), Little League Boss (football manager with watchable matches).
 - Batch 3: Little Gulper (eat smaller fish and grow), Rune Scribe (draw shapes to cast spells), Dojo Dash (two-button strikes), Rescue Radio (emergency control room with road finding), Dolphin Daze (one-button leaping; a ghost swim lays out every ring, so all can be reached).
+- Batch 4: Nibble Trail (growing caterpillar puzzles, solver-made), Boo Brigade (you are the ghost), Bargain Bazaar (haggling by reading faces), Sniff Squad (dog follows smell trails, colour and shape), Puddle Pals (virtual pet with 12 grown-ups; its own screens, not `stage.js` levels; `raise(kind, way)` tests how it grows up).
+- `covers.txt` can use `img=name` for a picture in `tools/dev/pics/`, for art only one game has. For drawings that stretch and wobble, use real curves (see the top of `puddle-pals/game.js`): `F.el` leaves stripes when stretched.
 - Test with quick real taps on a phone screen, not only mouse drags: a fast tap can set `PP.ptr.hit` without `PP.ptr.down` ever being seen.
 - These use the sprite library straight on `stage.js`: `"uses": ["learn.js","art.js","stage.js","sprites.js","sprites2.js","sprites3.js","places.js","sounds.js"]`. Copy one to begin. On a 320x180 screen, 48 px sprites look right at size 2/3 and bosses at 1.
 - Each has a `bot` flag. Run a bot over every level before release; give things that move towards the player extra room, or two can arrive at once.

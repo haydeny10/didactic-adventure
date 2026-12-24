@@ -9,6 +9,7 @@ RANK = {'a': 'ace', 'k': 'king', 'q': 'queen', 'j': 'jack'}
 def name(t):
     n = re.split(r'[:*@~#]', t)[0]
     if n.startswith('tile='): return 'letter tiles' if n[5].isalpha() or n[5] == '?' else 'number tiles'
+    if n.startswith('img=pal'): return 'wobbly %s puddle pal' % n[7:]
     n = n.replace('face=', '')
     if n in SAY: return SAY[n]
     m = re.fullmatch(r'card(10|[2-9akqj])(hearts|spades|clubs|diamonds)', n)

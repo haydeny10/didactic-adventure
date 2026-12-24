@@ -1,5 +1,6 @@
 import json,re,sys
-P='/home/user/didactic-adventure/pixel-pocket/'
+import os
+P=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..'))+'/'
 H=P+'site/index.html'; s=open(H).read()
 G=json.load(open(sys.argv[1]))
 ent=''
