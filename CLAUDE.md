@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (610 games, 411 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (615 games, 416 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -137,6 +137,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 10: Firefly Fields (idle, draw a line through one colour; each colour has its own mark), Monkey Mangoes (idle, slide a cart to catch), Dizzy Tops (spinning tops: launch, lean, dash), Paper Dragon (shooter; the tail is the power and tears off where it is hit), Gloop Leap (sticky leaps; `SEED` holds dice seeds with the fewest leaps from its `solve`, so any change to `room` or `fly` means finding them again).
 - Batch 11: Buttercup Dairy (idle, tug left and right in time), Treasure Tides (idle, draw a route for the ship), Hocus Hats (follow the hat; `choose` and `ask`), Star Strider (run round little planets; `MAPS` comes from `tools/dev/makers/star-strider.js`, so don't hand-edit), Quack Quest (lead ducklings home past foxes). Cover pictures drawn by code are in `tools/dev/makers/pics11.js`: copy it for the next batch.
 - Batch 12: Hatch Hill (idle, flip gates to roll eggs into the nest with their mark), Grapple Galaxy (idle, swinging hook), Regatta Bay (sailing; `polar` is the speed at each angle to the wind, `heading` is the sailor's brain for rivals and tests), Dice Walker (`MAPS` comes from `tools/dev/makers/dice-walker.js`, so don't hand-edit), Jump Rope Jam (tap to hop, hold to leap). A new `img=` cover picture needs its words in `PICS` in `cover_words.py`.
+- Batch 13: Piggy Shake (idle, drag to shake), Fizz Fountain (idle, hold to pour to a line), Pillow Fort (three-lane battle; `choose` is the brain for both sides, `rate` sets the difficulty), Tigers and Goats (Bagh Chal, on `duel.js`; the player is the goats in odd rounds), Letter Ladder (words, pictures and proved ladders come from `tools/dev/makers/letter-ladder.js`). `ST.start({ typing: true })` stops the R key restarting a level in games where you type.
 - Song names must be in `SND.songs` (adventure, beachday, bedtime, castle, cavern, circus, citystreets, cooking, farmyard, jungle, outbackroad, outerspace, pirates, puzzle, racing, robots, shopping, sneaky, snowday, spooky, sports, thinking, underwater...). A wrong name used to mean silence; `mogul.js` now makes a tune up instead.
 - After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
 - Mole Patrol (number clues, `logic` proves no lawn needs a guess) went live on 24 Dec 2026: the owner chose to have both it and the third-party Minesweeper.
