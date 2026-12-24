@@ -316,8 +316,9 @@ def head(title, desc, url, image, ld, alt='', size=(960, 720)):
 
 def foot():
     links = ' · '.join(f'<a href="/{slug}/">{e(label)} games</a>' for slug, label, *_ in LIVE_HUBS)
-    return f"""<footer><p>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a> · <a href="/all-games/">All games A–Z</a> · <a href="/guides/">Game guides</a></p>
+    return f"""<footer><p>Pixel Pocket · Free games in your browser · <a href="/">pixelpocketgames.com</a> · <a href="/all-games/">All games A–Z</a> · <a href="/guides/">Game guides</a> · <a href="/privacy/">Privacy</a></p>
 <p style="margin-top:8px">{links}</p></footer>
+<script src="/account.js" defer></script>
 """
 
 
@@ -465,6 +466,35 @@ if (ec) ec.addEventListener('click', async () => {{ const t = document.getElemen
   try {{ await navigator.clipboard.writeText(t.value); ec.textContent = 'Copied!'; }} catch (err) {{ document.execCommand('copy'); ec.textContent = 'Copied!'; }} }});
 </script>
 </body>
+</html>
+"""
+
+
+def privacy_page():
+    """What the site keeps about people. Change this whenever worker/index.js or site/account.js keeps something new."""
+    parts = [
+        ('The short version', ['You can play every game without an account.', 'We never sell anything about players, and there are no ads that follow you around.',
+                               'If a grown-up signs in to save games, we keep as little as we can.']),
+        ('If you just play', ['Your scores, levels and favourites are kept in your own browser, on your own device. They are not sent to us.',
+                              'Like every website, our host (Cloudflare) sees your internet address for a moment so it can send you the page, and gives us simple counts of visits.',
+                              'Our lettering comes from Google Fonts, so Google sees that a page was opened.']),
+        ('If a grown-up signs in', ['Signing in is only for people aged 18 or over. They can then add players, with made-up nicknames, for their family.',
+                                    'We keep: the account number Google gives us, the nicknames and pictures you choose, the saved games, and the last day you visited.',
+                                    'Google also sends us your name, email address and photo when you sign in. We do not keep them.',
+                                    'We use one cookie to remember that you are signed in and one to show the right button. Nothing is used for ads.',
+                                    'Saved games are kept by Cloudflare for us, and may be stored outside your country.']),
+        ('For kids', ['Please ask a grown-up before signing in, and never use your real name as a nickname.', 'Nicknames are only seen by people signed in to your family\'s account. There is no chat and no public player list.']),
+        ('Seeing and deleting it', ['In the account window, a grown-up can delete a player, or the whole account, straight away. Backup copies are gone within 30 days.',
+                                    'Accounts nobody has used for two years are deleted by themselves.',
+                                    'To ask anything, or to have something looked at or removed, email hello@pixelpocketgames.com.'])]
+    url = f'{SITE}/privacy/'
+    body = ''.join(f'<section class="card"><h2>{e(h)}</h2><ul>' + ''.join(f'<li>{e(x)}</li>' for x in li) + '</ul></section>' for h, li in parts)
+    return head('Privacy – Pixel Pocket', 'What Pixel Pocket keeps about players, in plain words: nothing if you just play, and very little if a grown-up signs in to save games.', url, f'{SITE}/store-thumb.png', [crumbs_ld([('Pixel Pocket', '/'), ('Privacy', '/privacy/')])]) + f"""<main>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › Privacy</nav>
+  <h1>Privacy</h1><p class="by">In plain words, for kids and grown-ups</p>
+  <div style="max-width:760px">{body}</div>
+</main>
+{foot()}</body>
 </html>
 """
 
@@ -644,6 +674,7 @@ def main():
         (STORE / 'guides' / i).mkdir(parents=True, exist_ok=True)
         (STORE / 'guides' / i / 'index.html').write_text(guide_page(byid[i], today), encoding='utf-8')
     (STORE / 'guides' / 'index.html').write_text(guides_index(), encoding='utf-8')
+    (STORE / 'privacy').mkdir(exist_ok=True); (STORE / 'privacy' / 'index.html').write_text(privacy_page(), encoding='utf-8')
     u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>{today}</lastmod>{extra}</url>'
     urls = [u('/'), u('/all-games/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + [u('/guides/')] + [u(f'/guides/{i}/') for i in GUIDES] + \
            [u(f'/{g["id"]}/', f'<image:image><image:loc>{SITE}{path(g)}cover.png</image:loc></image:image>') for g in GAMES]
