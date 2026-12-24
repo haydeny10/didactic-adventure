@@ -8,7 +8,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Pushing to branch `claude/hello-qryvxm` deploys it live in about 90–150 s.
 - Commit on the session's own `claude/...` branch, push it, then also push `HEAD:claude/hello-qryvxm` (the owner allows this).
 - Before each commit, run `git checkout -- pixel-pocket/tools/__pycache__`.
-- Check it's live afterwards: wait about 170 s, then `curl https://pixelpocketgames.com/<id>/?v=N` (expect 200), or grep the game file at `/games/<id>/`.
+- Check it's live afterwards: wait about 170 s, then open `https://pixelpocketgames.com/<id>/` with WebFetch (the shell can no longer reach the site).
 - No pull requests unless asked. No subagents unless asked. Never put model names in commits.
 
 ## Hard rules (owner's standing instructions)
@@ -104,6 +104,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - In: fields, flowers, berries, fruit trees, 7 animals, bees, 13 makers, orders, visitors, stall, river boat (level 12), land, barn and silo, morning check-in with 30 projects, weekly show, farm book, 42 quests, 12 goals with three stars, honesty box coins while away.
 - Added on Christmas night 2026 (`story.js` holds the words and numbers, `more.js` the code, drawn models in `art/m_more.js`): fishing off the jetty (19 kinds, worms, 3 rods), the old town over the road (10 buildings, 3 jobs each, then a train), 48 letters from 16 friends (hearts), a daily surprise (6 kinds), 7 pets, breeding with 21 rare colours, hats, roof, barn and fence colours, names, rain and snow (crops grow 30% faster), seasons that change every Monday (this week, 21 Dec 2026, is summer), night lights, photo button.
 - `tester.py` makes `Wattlebrook_all_unlocked.html` from the built game: level 60, everything open, own save, extra test buttons (clock, and seasons, rain, night under the weather button). Update both artifacts together.
+- **Unlisted page (owner said yes, 25 Dec 2026): https://pixelpocketgames.com/wattlebrook-farm/** so he can show people. Made by `python3 drafts/wattlebrook/site_page.py` (from `pixel-pocket`) after `build.py`. It is not in the store, menus or sitemap and has `noindex`. Keep it that way until he says to list it, and keep its saves working.
 - `real2.js` tests all of the above with real taps. Test pages must run in late morning (the time zone trick at the top), or the day changes half way.
 - Not done: other farms to visit (kids' privacy), special holiday events.
 
