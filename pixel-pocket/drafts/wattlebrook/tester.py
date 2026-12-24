@@ -3,7 +3,7 @@ s=open('/home/claude/farm/Wattlebrook_Farm.html').read()
 def r(a,b):
   global s
   assert s.count(a)==1,(s.count(a),a);s=s.replace(a,b)
-r("KEY = 'wattlebrook-farm-save-v1'","KEY = 'wattlebrook-farm-tester-v1'")
+r("KEY = 'wattlebrook-farm-save-v1'","KEY = 'wattlebrook-farm-tester-v2'")
 r("<title>Wattlebrook Farm</title>","<title>Wattlebrook Farm, everything unlocked</title>")
 r("<p>Free. Nothing to buy. Your farm waits for you.</p>","<p>Test farm: level 60 with everything unlocked.<br>Tap the clock to jump ahead one hour.</p>")
 r("const known = load(); setup();","""const known = load(); setup(); if (S.skew) skew = S.skew; function allOpen() { S.lv = 60; S.coins = 5e6; S.acorns = 999; S.q = QU.length; S.day = day(); S.stamps = 12; S.barn = 90; S.silo = 90; S.st.days = 12; S.stall = Array(10).fill(null); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) S.land[x + ',' + y] = 1; for (const k in WILD) { const [x, y] = k.split(',').map(Number); if ((x * 7 + y * 3) % 9) S.gone[k] = 1; } S.ob = []; regrid();
