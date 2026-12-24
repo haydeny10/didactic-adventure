@@ -84,6 +84,10 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Don't let new games all look the same: change colours, sizes, backgrounds and mix in game-specific art.
 - Never draw a red cross on white (a protected emblem): medical things use a green cross. Keep characters away from famous ones.
 
+### Realistic sprites (24 Dec 2026)
+- `originals/real.js` (`REAL`, about 340 KB) holds 100 finer, softly lit pictures the owner asked for ("more realistic and clearer"): 26 people, 26 animals, 18 trees, 14 rocks, 16 houses. `REAL.put(g, 'horse', x, y, k, { flip })` stands one on a point. One pose each. Don't mix them with `SPR` in one scene.
+- They are small 3D models in `pixel-pocket/realart/` (`people.js`, `animals.js`, `trees.js`, `rocks.js`, `houses.js`, drawn by `engine.js`). `node build.js animals horse` draws a test sheet to `/tmp/real.png`; `node build.js all && python3 pack.py` remakes `real.js`, the labelled sheet and the zip. New poses only need new joint positions.
+
 ## Fernwood Carbon Canopy (draft, NOT in the store)
 - The owner's own lumber tractor game, redesigned for him on 24 Dec 2026 (same game, new pixel art and fixes). It lives in `pixel-pocket/drafts/fernwood/`: edit `game.src.html`, `rigs.js` (the five aerial tractors, trailer and saw; `show.js` draws them side by side) and `bake.js`, run `node build.js`, test with `real.js` (real taps), `monkey.js` and `bot.js`. `goals.json` comes from `bot.js set`. Don't put it on the site until he says yes, and don't make another lumber game. Trees are solid and hitting an animal costs a quarter of the load (his requests). The Modern Tractor is the main one (his pick); the other four are saved as gem unlocks. `saws()` sets the blades: one, two from saw level 4, three from level 8.
 
