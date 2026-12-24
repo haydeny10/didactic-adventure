@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (620 games, 421 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (625 games, 426 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -142,6 +142,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 12: Hatch Hill (idle, flip gates to roll eggs into the nest with their mark), Grapple Galaxy (idle, swinging hook), Regatta Bay (sailing; `polar` is the speed at each angle to the wind, `heading` is the sailor's brain for rivals and tests), Dice Walker (`MAPS` comes from `tools/dev/makers/dice-walker.js`, so don't hand-edit), Jump Rope Jam (tap to hop, hold to leap). A new `img=` cover picture needs its words in `PICS` in `cover_words.py`.
 - Batch 13: Piggy Shake (idle, drag to shake), Fizz Fountain (idle, hold to pour to a line), Pillow Fort (three-lane battle; `choose` is the brain for both sides, `rate` sets the difficulty), Tigers and Goats (Bagh Chal, on `duel.js`; the player is the goats in odd rounds), Letter Ladder (words, pictures and proved ladders come from `tools/dev/makers/letter-ladder.js`). `ST.start({ typing: true })` stops the R key restarting a level in games where you type.
 - Batch 14: Splashy Seals (idle, tap to keep balls up), Merry Mall (idle, pick what the shopper wants off the shelf), Noon and Moon (`MAPS` comes from `tools/dev/makers/noon-and-moon.js`) and Gaps Solitaire (`DEAL` seeds from `tools/dev/makers/gaps-solitaire.js`), so don't hand-edit either; Flag Dash (capture the flag; `brain` plays every animal, and the circle round each flag that defenders keep out of stops 0-0 draws). When adding ids to `ROWS`, match the whole row line: a loose match once broke a game's tag.
+- Batch 15: Glow Jellies (idle, draw a ring round things), Cosmic Radio (idle, slide a dial until the wave is clear), Tilty Turtles (`MAPS` from `tools/dev/makers/tilty-turtles.js`) and Disc Grove (`MAPS` from `tools/dev/makers/disc-grove.js`, which borrows the flight rules between `/*<*/` and `/*>*/`, so a change there means making the holes again), Mancala Safari (`think` is the brain for both sides).
 - Song names must be in `SND.songs` (adventure, beachday, bedtime, castle, cavern, circus, citystreets, cooking, farmyard, jungle, outbackroad, outerspace, pirates, puzzle, racing, robots, shopping, sneaky, snowday, spooky, sports, thinking, underwater...). A wrong name used to mean silence; `mogul.js` now makes a tune up instead.
 - After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
 - Mole Patrol (number clues, `logic` proves no lawn needs a guess) went live on 24 Dec 2026: the owner chose to have both it and the third-party Minesweeper.
