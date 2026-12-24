@@ -54,6 +54,7 @@ for(const [k,n] of [['baker','baker'],['carpenter','builder'],['teacher','teache
 for(const n of ['builder','gardener','mechanic','builderwoman','stockman'])try{add('w_'+n+'0',SPR.hero(n,'idle',0));add('w_'+n+'1',SPR.hero(n,'walk',0));add('w_'+n+'2',SPR.hero(n,'walk',2))}catch(e){miss.push(n)}
 for(const n of ['kangaroo','wombat','echidna','arcticfox','reindeer','penguinfull','emu','dingo','bilby','cassowary','redpanda','tortoise'])for(const f of [0,1])try{add('a_'+n+f,SPR.beasts.includes(n)?SPR.beast(n,'walk',f*2):SPR.get(n,f))}catch(e){miss.push(n)}
 // trim and pack
+for(let i=pics.length-1;i>=0;i--)if(SKIP.includes(pics[i][0])||/^(h_|w_|a_|b_|y_|d_)|_(s|m|l)(_g)?$/.test(pics[i][0])&&pics[i][0]!=='sap_m')pics.splice(i,1);
 const list=pics.map(([k,cv])=>{const g=cv.getContext('2d'),d=g.getImageData(0,0,cv.width,cv.height).data;let x0=1e9,y0=1e9,x1=-1,y1=-1;for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++)if(d[(y*cv.width+x)*4+3]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0){miss.push('empty '+k);x0=y0=0;x1=y1=1}return{k,cv,x0,y0,w:x1-x0+1,h:y1-y0+1,ax:Math.round(cv.width/2)-x0}}).sort((a,b)=>b.h-a.h);
 const W=1024;let x=0,y=0,row=0;const at={};for(const s of list){if(x+s.w>W){x=0;y+=row+1;row=0}s.x=x;s.y=y;x+=s.w+1;row=Math.max(row,s.h)}const H=y+row;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');for(const s of list){g.drawImage(s.cv,s.x0,s.y0,s.w,s.h,s.x,s.y,s.w,s.h);at[s.k]=[s.x,s.y,s.w,s.h,s.ax,s.h]}
 return{at,png:c.toDataURL(),miss,w:W,h:H}})()

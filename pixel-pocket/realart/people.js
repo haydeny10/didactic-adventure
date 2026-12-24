@@ -2,7 +2,7 @@
 const { ell, cap, box, cyl, planes, wheel, warp, cut, mix, col, hash, noise, fbm } = require('./engine');
 const SK = { a: '#f0c8a4', b: '#e0ac84', c: '#c08858', d: '#94603c', e: '#6a4028' }, HR = { k: '#241c1c', n: '#4a3020', b: '#7a5030', y: '#cfa058', r: '#9a4a24', g: '#a8a4a0', w: '#e0dcd4' };
 function person(o) { const sk = SK[o.skin || 'a'], hr = HR[o.hair || 'n'], s = [], dec = [], F = !!o.f, top = o.top || '#4a6a9a', leg = o.leg || '#3a4460', shoe = o.shoe || '#2e2622', sh = F ? 8.6 : 10.4, w = o.fat ? 1.28 : 1, sl = o.sleeve ?? 1; const T = o.topf || (() => top), TT = (x, y, z) => T(x, y, z) || top;
-  const st = o.stride || 0; /* legs */
+  const st = (o.stride || 0) + (global.STRIDE || 0); /* legs */
   for (const q of [-1, 1]) { const f = q * st, hip = [q * 4 * w, 41, 0], kn = [q * 4.7 * w, 22, 1 + f * 5], an = [q * 4.9 * w, 5.4, f * 9 - (f < 0 ? 1 : 0)], lm = (x, y) => o.shorts && y < (o.shorts === 1 ? 24 : 15) ? sk : typeof leg === 'function' ? leg(x, y) : leg; if (!o.sit) { s.push(cap(hip, kn, 4.6 * w, 3.5, lm, 1.5), cap(kn, an, 3.5, o.boots ? 3.1 : 2.7, o.boots ? (x, y) => y < 15 ? shoe : lm(x, y) : lm, 1.5), ell([an[0] + q * .3, 2.4, an[2] + 2.2], [2.9, 2.5, 5.2], (x, y) => y < 1.2 ? '#d8d0c4' : shoe, 1)); } }
   /* body */
   const by = o.sit ? -14 : 0, bm = (x, y, z) => { const Y = y - by; if (o.belt && Y > 42 && Y < 44.6) return abs(x) < 1.6 && z > 0 ? '#d8b860' : o.belt; if (Y < 43 && !o.long) return typeof leg === 'function' ? leg(x, Y) : leg; return TT(x, Y, z); }; const abs = Math.abs;

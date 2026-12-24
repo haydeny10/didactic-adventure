@@ -17,9 +17,9 @@ const wheel = (c, R, r, m) => ({ m, k: 0, f: (x, y, z) => { x -= c[0]; y -= c[1]
 const warp = (s, g) => ({ ...s, f: (x, y, z) => s.f(x, y, z) + g(x, y, z) });
 const cut = (s, t) => ({ ...s, f: (x, y, z) => max(s.f(x, y, z), -t.f(x, y, z)) });
 /* o: { s: shapes, yaw, pitch, z: size, dec: [[point, [[dx, dy, colour]]]], leaves: [...], seedy } -> { w, h, d: rgba, ax, ay } */
-const N = 200, LV = [.34, .5, .68, .86, 1.02, 1.17, 1.3];
+const LV = [.34, .5, .68, .86, 1.02, 1.17, 1.3];
 const tone = (c, l, st) => { let i = clamp(floor(l * 7), 0, 6); const f = LV[i], cool = i < 3 ? (3 - i) * .07 : 0, warm = i > 4 ? (i - 4) * .05 : 0; let r = c[0] * f, g = c[1] * f, b = c[2] * f; r += (40 - r) * cool; g += (38 - g) * cool; b += (78 - b) * cool; r += (255 - r) * warm; g += (246 - g) * warm; b += (214 - b) * warm; return [r, g, b]; };
-function render(o) { const S = o.s, z0 = o.z || 1, cy = cos(o.yaw || 0), sy = sin(o.yaw || 0), cp = cos(o.pitch ?? .22), sp = sin(o.pitch ?? .22), buf = new Array(N * N).fill(null), zb = new Float32Array(N * N).fill(-1e9), base = N - 24;
+function render(o) { const N = o.N || 200, S = o.s, z0 = o.z || 1, cy = cos(o.yaw || 0), sy = sin(o.yaw || 0), cp = cos(o.pitch ?? .22), sp = sin(o.pitch ?? .22), buf = new Array(N * N).fill(null), zb = new Float32Array(N * N).fill(-1e9), base = N - 24;
   const inv = (x, y, z) => { const Y = y * cp + z * sp, Z = -y * sp + z * cp; return [x * cy + Z * sy, Y, -x * sy + Z * cy]; }, fwd = (x, y, z) => { const X = x * cy - z * sy, Z = x * sy + z * cy; return [X, y * cp - Z * sp, y * sp + Z * cp]; };
   let mt; const map = (x, y, z, w) => { let d = 1e9, b = 1e9; for (const s of S) { const e = s.f(x, y, z); if (w && e < b) { b = e; mt = s; } if (s.k) { const h = max(s.k - abs(d - e), 0) / s.k; d = min(d, e) - h * h * s.k * .25; } else if (e < d) d = e; } return d; };
   const l = [-.46, .72, .52], dir = inv(0, 0, -1), li = inv(...l), R = o.r || 90;

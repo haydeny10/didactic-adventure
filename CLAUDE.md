@@ -91,6 +91,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Fernwood Carbon Canopy (draft, NOT in the store)
 - The owner's own lumber tractor game, redesigned for him on 24 Dec 2026 (same game, new pixel art and fixes). It lives in `pixel-pocket/drafts/fernwood/`: edit `game.src.html`, `rigs.js` (the five aerial tractors, trailer and saw; `show.js` draws them side by side) and `bake.js`, run `node build.js`, test with `real.js` (real taps), `monkey.js` and `bot.js`. `goals.json` comes from `bot.js set`. Don't put it on the site until he says yes, and don't make another lumber game. Trees are solid and hitting an animal costs a quarter of the load (his requests). The Modern Tractor is the main one (his pick); the other four are saved as gem unlocks. `saws()` sets the blades: one, two from saw level 4, three from level 8.
 
+- **Fernwood now uses the realistic style for its whole world (owner's request, 24 Dec 2026).** `realbake.js` draws its trees, giants, animals (two steps), people, yard buildings and ground plants with the `realart/` engine and writes `real_sheet.png` + `real_at.json`; squash the sheet to `real_q.png` (256 colours, Pillow FASTOCTREE), then `node build.js`. `bake.js` only draws the menu pictures now. Still not on the site.
+- The owner's catalogue page (`catalogue/index.html`) lets him copy and paste: Copy picture, Save picture, Copy all frames, whole sets as one picture, and lists of names. When it changes, update his artifact "Pixel Pocket art catalogue" (same files, without `../originals/`).
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
