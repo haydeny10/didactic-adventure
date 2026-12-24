@@ -63,7 +63,7 @@ const S = {
   'drawing-games': ['classroom', 400, '', '', 'easel artist:hit paintset crayons kidgreen:cheer'],
   'music-games': ['nightcity', 420, '', '', 'rockstar:hit popsinger:cheer drumtoy electricguitar dj:dance ^notedouble'],
   'hidden-object-games': ['bedroom', 220, '', '', 'detective:point magnifier toychest bookstack catblack ^question'],
-  'marble-games': ['livingroom', 460, '', '', 'marblesbag kidpurple:point tokenblue spinningtop crystalblue'],
+  'marble-games': ['livingroom', 460, '', '', 'marblesbag kidpurple:point toyblocks spinningtop yoyo'],
   'knight-games': ['kingdom', 420, '', '', 'knight+horse castle princess:wave dragonred paladin:hit'],
   'phone-games': ['suburb', 160, '', '', 'phonesmart kidcap:cheer mum:wave gamepad catorange'],
   'all-games': ['fairground', 520, '', '', 'kidpurple:cheer trex knight+horse robotguy:cheer pirate:cheer ^airballoon'],
