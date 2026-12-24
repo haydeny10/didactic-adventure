@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (590 games, 391 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (595 games, 396 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -133,6 +133,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 6 also had Dandelion Day (one-tap chain reactions; `GOAL` comes from its test player) and Silk Spinner (walk every line once; webs come from a solver, so don't hand-edit them).
 - Batch 7: Dusty Museum (idle, rub dirt off treasures), Candy Cascade (idle, drop sweets through pegs), Ricochet Ranch (bounce shots; `SEED` holds dice seeds proved by its `solve`, so don't hand-edit), Fanorona (on `duel.js`).
 - Batch 8: Whirly Town (idle, spin a wheel in circles), Cloud Keeper (idle, drag a cloud between the sea and the plants), Joey Toss (on `plat.js`; throw the joey onto buttons; `est` and `guess` help `PL.solve`, and all 15 levels were proved with every gem), Zorp Talk (work out an alien language; `known` proves every word can be worked out), Tumble Twigs (pick-up sticks with rescue levels).
+- Batch 9: Puff Parade (idle, pump up and down, let go in time), Hungry Hollow (idle, slingshot snacks), Twinkle Tangle (untangle wires; a new solvable tangle every try), Castaway Cay (island survival; `PAR` is the test player's day plus one, so run it again if anything about gathering changes), Comet Bender (gravity; `make` builds every level from a flight that works, by seed, so any change to it changes the levels).
+- After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
 - Mole Patrol (number clues, `logic` proves no lawn needs a guess) went live on 24 Dec 2026: the owner chose to have both it and the third-party Minesweeper.
 - To check a game TYPE against the store, print all names from `site/index.html`, not just a search of the words: third-party games such as Minesweeper sit outside `site/games/`.
 - `covers.txt` can use `img=name` for a picture in `tools/dev/pics/`, for art only one game has. For drawings that stretch and wobble, use real curves (see the top of `puddle-pals/game.js`): `F.el` leaves stripes when stretched.
