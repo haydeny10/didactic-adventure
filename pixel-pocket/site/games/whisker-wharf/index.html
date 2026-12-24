@@ -637,6 +637,7 @@ const IDLE = (() => {
   I.list = (key, rows, top = 0, rowH = 32) => {
     const y0 = PANEL_Y + top, h = PANEL_H - top, total = rows.length * rowH, max = Math.max(0, total - h + 4);
     scroll[key] = PP.clamp(scroll[key] || 0, 0, max);
+    /* first, so that even the quickest tap counts */ if (PP.ptr.hit && PP.inRect(PP.ptr, 0, y0, W, h)) drag = { key, y: PP.ptr.y, s: scroll[key], moved: false };
     lastKey = key; const g = PP.x; g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip();
     rows.forEach((r, i) => {
       const y = y0 + 2 + i * rowH - scroll[key]; if (y > H || y + rowH < y0) return;
@@ -658,7 +659,6 @@ const IDLE = (() => {
     });
     g.restore();
     if (max > 0) { const sh = h * h / (total + 4); PP.rect(W - 3, y0 + (h - sh) * (scroll[key] / max), 2, sh, 'rgba(0,0,0,.35)'); }
-    if (PP.ptr.hit && PP.inRect(PP.ptr, 0, y0, W, h)) drag = { key, y: PP.ptr.y, s: scroll[key], moved: false };
     if (drag && drag.key === key && PP.ptr.down) { const dy = PP.ptr.y - drag.y; if (Math.abs(dy) > 4) drag.moved = true; if (drag.moved) scroll[key] = drag.s - dy; }
   };
   addEventListener('wheel', e => { const k = curKey(); if (k && !modal) scroll[k] = (scroll[k] || 0) + e.deltaY * .3; }, { passive: true });

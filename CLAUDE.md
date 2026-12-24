@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (570 games, 371 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (575 games, 376 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -138,6 +138,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Shop (idle) games
 - 14 shop games use `originals/idle.js` (`"uses": ["learn.js","art.js","idle.js"]`). It smooths the 8x8 letter icons by itself, draws the menus, and shrinks text that would run under a button. Each game only draws its own `scene()` (240x164).
 - `IDLE.close()` shuts the welcome box in tests; `tools/dev/redraw/idlecover.js` photographs just the scene for covers.
+
+### Big-scene idle games (mogul kit, 24 Dec 2026)
+- The owner wants more idle games now that saves follow the player: animals that make coins, eggs and dinosaurs that upgrade, houses that grow into malls, space mining.
+- `originals/mogul.js` (`MO.start`, options at the top) gives a big living scene, mission strip, buy list, levelled upgrades, places, starting again for stars, daily gift, a bonus visitor and pay while away (60%, up to 12 hours). `MO.ladder` is a tested price list for ten things. Saved coins are `MO.S.c`, a game's own things `MO.S.x`.
+- `MO.sim(seconds, skill, 0)` plays by itself and lists the minutes to each milestone. Aim for a first new start (`star.min`) after 20 to 35 minutes of bot time.
+- Used so far: Hen Haven (scoop eggs, 14 eggs), Coin Critters (swipe coins, fill orders), Asteroid Crew (tap cracks, giants, forge), Dino Double (merging), Tent to Tower (streets of buildings). Give the next ones a new main action too.
 
 ## Art upgrades
 - To make an older game look nicer without changing how it plays, use `originals/art.js` (`"uses": ["learn.js","art.js"]`): `ART.start` gives a 3x finer picture, `EDU.art` + `ART.put` draw sprites, `ART.bg` caches a background. Leave the update and physics code alone and only replace the drawing.
