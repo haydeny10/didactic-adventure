@@ -15,11 +15,11 @@ const both=f=>{f(1);f(-1)};
 function tyre(g,x,y,l,w,s,f){RR(g,'#15161c',x-l/2-1,y-w/2-1,l+2,w+2,5);RR(g,'#2b2d35',x-l/2,y-w/2,l,w,4);for(let i=-l/2+(f?1:4);i<l/2-1;i+=6)PG(g,'#474a55',x+i,y-w/2+1,x+i+3,y-w/2+1,x+i+5,y,x+i+3,y+w/2-1,x+i,y+w/2-1,x+i+2,y);R(g,'#1d1f26',x-l/2+1,y-0.6,l-2,1.2);R(g,'#565a66',x-l/2+3,y-s*(w/2-0.5)-0.5,l-6,1)}
 const light=(g,x,y,w=4,h=5)=>{R(g,'#3a3d48',x-1,y-h/2-1,w+2,h+2);R(g,'#fff6cc',x,y-h/2,w,h)};
 const RIGS=[
- ['modern','Modern Tractor','Glass cab, long nose'],
- ['classic','Old Classic','Open seat, vintage lines'],
- ['skidder','Log Skidder','Caged cab, four big tyres'],
- ['harvester','Forest Harvester','Six wheels and a crane boom'],
- ['dozer','Crawler','Steel tracks, built tough']];
+ ['modern','Modern Tractor','Glass cab, long nose',0],
+ ['classic','Old Classic','Open seat, vintage lines',15],
+ ['skidder','Log Skidder','Caged cab, four big tyres',25],
+ ['harvester','Forest Harvester','Six wheels and a crane boom',35],
+ ['dozer','Crawler','Steel tracks, built tough',35]];
 const RIG={
 modern(g,[b,h,d],f){R(g,'#23252d',-26,-24,10,48);R(g,'#23252d',28,-20,8,40);both(s=>{tyre(g,-22,s*31,44,17,s,f);tyre(g,33,s*24,29,11,s,f)});
  R(g,'#33363f',-44,-9,16,18);R(g,'#1b1d24',-47,-3,8,6);
@@ -57,8 +57,12 @@ dozer(g,[b,h,d],f){both(s=>{const y=s*29;RR(g,'#15161c',-47,y-9,94,18,7);RR(g,'#
  PG(g,d,8,-15,44,-13,50,-10,50,10,44,13,8,15);PG(g,b,10,-13,43,-11,48,-9,48,9,43,11,10,13);R(g,h,12,-3,32,2);both(s=>{for(let i=0;i<5;i++)R(g,'#1b1d24',18+i*4.6,s*7.4-2,2.4,4)});R(g,'#23252d',48,-9,4,18);for(let i=0;i<5;i++)R(g,'#7c8290',49,-8+i*3.6,2,1.4);
  RR(g,'#15202a',-20,-17,32,34,3);R(g,'#5f8ea6',7,-14,4,28);R(g,'#a9cfdf',7,-12,3,9);R(g,'#39586a',-18,-16,24,2.4);R(g,'#39586a',-18,13.6,24,2.4);RR(g,d,-18,-13,24,26,3);RR(g,b,-17,-12,22,24,2);RR(g,d,-11,-6,11,12,1.5);RR(g,h,-15,-10,18,2,1);both(s=>{light(g,3,s*9,2.6,4);light(g,-19,s*9,2.6,4)});
  C(g,'#23252d',17,11,3.4);C(g,'#8f97a6',17,11,2.2);C(g,'#15161c',17,11,1.2);C(g,f?'#ffd070':'#ff9a30',-14,0,1.9);both(s=>LN(g,'#cfd4dc',2.4,28,s*17,54,s*11))}};
-/* arms that hold the saw out in front */
-function armsArt(g,d,[b,h,dk]){both(s=>{LN(g,'#15161c',7,40,s*13,d-9,s*6,d,0);LN(g,dk,4.6,40,s*13,d-9,s*6,d,0);LN(g,b,2,41,s*13,d-9,s*6);LN(g,'#cfd4dc',1.6,46,s*7.4,d-14,s*3)});C(g,'#15161c',d,0,7)}
+/* the frame that holds the saws out in front: one, two or three of them */
+function armsArt(g,bl,[b,h,dk]){const rod=(...p)=>{LN(g,'#15161c',8,...p);LN(g,dk,5.6,...p);LN(g,b,2.4,...p)},hub=(x,y,r)=>{C(g,'#15161c',x,y,Math.max(8,r*0.27));C(g,dk,x,y,Math.max(6,r*0.21));C(g,b,x,y,Math.max(4,r*0.14));C(g,'#cfd4dc',x,y,2)},n=bl.length;
+ if(n===1){const [x,,r]=bl[0];both(s=>{rod(38,s*13,x-14,s*8,x,0);LN(g,'#cfd4dc',2,46,s*7,x-18,s*3)});hub(x,0,r);return}
+ const w=Math.max(...bl.map(q=>Math.abs(q[1]))),bx=Math.min(...bl.map(q=>q[0]))-bl[0][2]*0.55;
+ both(s=>{rod(36,s*13,bx,s*20);LN(g,'#cfd4dc',2.4,44,s*6,bx,s*9)});R(g,'#15161c',bx-6,-w-7,12,w*2+14);R(g,dk,bx-5,-w-6,10,w*2+12);R(g,b,bx-5,-w-6,6,w*2+12);R(g,h,bx-4,-w-5,1.6,w*2+10);for(let y=-w;y<=w;y+=14)PG(g,'#1b1d24',bx+1.4,y,bx+5,y,bx+5,y+6,bx+1.4,y+6);both(s=>light(g,bx+1,s*(w+3),4,4));
+ for(const [x,y,r] of bl){rod(bx,y,x,y);hub(x,y,r)}}
 function bladeArt(g,r,cols){const n=22;g.beginPath();for(let i=0;i<n;i++){const a=i/n*TAU,s=TAU/n;g.lineTo(Math.cos(a)*r,Math.sin(a)*r);g.lineTo(Math.cos(a+s*0.35)*r*0.98,Math.sin(a+s*0.35)*r*0.98);g.lineTo(Math.cos(a+s*0.55)*r*0.87,Math.sin(a+s*0.55)*r*0.87);g.lineTo(Math.cos(a+s*0.9)*r*0.87,Math.sin(a+s*0.9)*r*0.87)}g.closePath();g.fillStyle=cols[1];g.fill();
  C(g,cols[0],0,0,r*0.84);C(g,cols[1],0,0,r*0.62);C(g,cols[0],0,0,r*0.58);for(let i=0;i<5;i++){g.save();g.rotate(i*TAU/5);LN(g,'#3d414d',Math.max(1.4,r*0.05),r*0.5,0,r*0.66,r*0.14,r*0.78,r*0.16);g.restore()}
  g.fillStyle='rgba(255,255,255,.55)';for(const q of [0.5,0.5+Math.PI]){g.beginPath();g.moveTo(0,0);g.arc(0,0,r*0.82,q,q+0.38);g.fill()}
@@ -79,9 +83,9 @@ const cast=(k,s,x,y)=>{ctx.globalAlpha=0.3;fine(shade(k,s),x+3,y+4);ctx.globalAl
 const cabPic=(rig,pk,pc,f,a)=>pixels(['c',rig,pk,f,a].join(),136,136,g=>{g.rotate(a/DIRS*TAU);RIG[rig](g,pc,f)});
 function drawRig(o,main,X,Y,time){const pc=main?PAINTS.find(p=>p[0]===S.paint).slice(3):HP,pk=main?S.paint:'h',rig=main?S.rig:'skidder',st=main?(S.up.trailer>=9?2:S.up.trailer>=4?1:0):0,c=main?cap():20,b=n=>Math.ceil(n/c*16),v=main?Math.hypot(P.vx,P.vy):100,
  lb=b(o.logs),gb=main?b(P.planks):0,ms=millStage(),t=snap(o.ta),a=snap(o.a),f=v>20&&Math.floor(time*14)%2?1:0,j=v>20&&Math.floor(time*16)%2?0.5:0;
- const tx=X(o.tx),ty=Y(o.ty),x=X(o.x),y=Y(o.y),A=a/DIRS*TAU,r=main?26+Math.round(S.up.saw*2.3):25,k=main?BLADES.find(q=>q[0]===S.blade):BLADES[0],q=Math.floor(P.sawSpin*3)%4,d=main?38+S.up.saw*0.6:37,bx=x+Math.cos(A)*d,by=y+Math.sin(A)*d;
- const tk=['t',st,lb,gb,gb?ms:0,t].join(),tr=pixels(tk,176,176,g=>{g.rotate(t/DIRS*TAU);trailerArt(g,st,lb,gb,ms)}),ck=['c',rig,pk,f,a].join(),cp=cabPic(rig,pk,pc,f,a),bk=['b',r,k[0],q].join(),bl=pixels(bk,r*2+6,r*2+6,g=>{g.rotate(q/4*TAU/22);bladeArt(g,r,[k[4],k[5]])}),ak=['a',pk,Math.round(d*2),a].join(),ar=pixels(ak,190,190,g=>{g.rotate(A);armsArt(g,d*2,pc)});
- cast(tk,tr,tx,ty);cast(ck,cp,x,y);cast(bk,bl,bx,by);
- const cab=()=>{fine(bl,bx,by);fine(ar,x,y);fine(cp,x,y-j)};
+ const tx=X(o.tx),ty=Y(o.ty),x=X(o.x),y=Y(o.y),A=a/DIRS*TAU,bls=main?saws():HSAW,r=bls[0][2],k=main?BLADES.find(q=>q[0]===S.blade):BLADES[0],q=Math.floor(P.sawSpin*3)%4,at=bls.map(b=>[x+(Math.cos(A)*b[0]-Math.sin(A)*b[1])/2,y+(Math.sin(A)*b[0]+Math.cos(A)*b[1])/2]);
+ const tk=['t',st,lb,gb,gb?ms:0,t].join(),tr=pixels(tk,176,176,g=>{g.rotate(t/DIRS*TAU);trailerArt(g,st,lb,gb,ms)}),ck=['c',rig,pk,f,a].join(),cp=cabPic(rig,pk,pc,f,a),bk=['b',r,k[0],q].join(),bl=pixels(bk,r*2+6,r*2+6,g=>{g.rotate(q/4*TAU/22);bladeArt(g,r,[k[4],k[5]])}),big=2*Math.ceil(Math.max(...bls.map(b=>Math.hypot(b[0]+10,Math.abs(b[1])+16))))+8,ak=['a',main?S.up.saw:'h',pk,a].join(),ar=pixels(ak,big,big,g=>{g.rotate(A);armsArt(g,bls,pc)});
+ cast(tk,tr,tx,ty);cast(ck,cp,x,y);at.forEach(p=>cast(bk,bl,p[0],p[1]));cast(ak,ar,x,y);
+ const cab=()=>{at.forEach(p=>fine(bl,p[0],p[1]));fine(ar,x,y);fine(cp,x,y-j)};
  const trail=()=>{fine(tr,tx,ty);if(main&&S.up.crane){const z=snap(craneA),kk='k'+z,p=pixels(kk,116,116,g=>{g.rotate(z/DIRS*TAU);C(g,'#15161c',0,0,10);C(g,'#5a5f6b',0,0,8);PG(g,'#15161c',-6,-6,42,-4,42,4,-6,6);PG(g,'#e0a520',-5,-4.4,41,-2.6,41,2.6,-5,4.4);PG(g,'#ffd566',-4,-3.4,40,-1.8,40,-0.4,-4,-1);LN(g,'#cfd4dc',2,4,5.6,28,4.6);both(s=>{LN(g,'#15161c',4.6,42,0,48,s*8,55,s*5);LN(g,'#9aa2b0',2.6,42,0,48,s*8,55,s*5)});C(g,'#3d414d',42,0,3.4)}),B=o.ta,q2=[X(o.tx+Math.cos(B)*(trailerLen()-2)),Y(o.ty+Math.sin(B)*(trailerLen()-2))-2];cast(kk,p,q2[0],q2[1]);fine(p,q2[0],q2[1])}};
  if(Math.sin(o.a)<-0.25){cab();trail()}else{trail();cab()}}

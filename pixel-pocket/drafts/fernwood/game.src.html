@@ -155,7 +155,7 @@ const BLADES=[['steel','Steel Blade','The trusty one',0,'#cfd6e0','#7c8798'],['c
 /* coins needed for each level, set from test runs so the pace stays steady */
 const GOALS=@@GOALS@@;
 const LEVEL_GOAL=l=>GOALS[clamp(l,1,20)-1];
-function freshState(){return{v:5,coins:0,gems:0,level:1,at:1,levelCoins:0,starPaid:0,up:{saw:0,trailer:0,engine:0,price:0,crane:0,helper:0,farm:0,factory:0},carbon:0,muted:false,cut:0,sold:0,total:0,giants:0,ordersDone:0,met:{},paint:'red',rig:'modern',blade:'steel',own:{red:1,steel:1,modern:1,classic:1,skidder:1,harvester:1,dozer:1},order:null,done:false,boost:0,load:[0,0],lastSeen:Date.now()}}
+function freshState(){return{v:5,coins:0,gems:0,level:1,at:1,levelCoins:0,starPaid:0,up:{saw:0,trailer:0,engine:0,price:0,crane:0,helper:0,farm:0,factory:0},carbon:0,muted:false,cut:0,sold:0,total:0,giants:0,ordersDone:0,met:{},paint:'red',rig:'modern',blade:'steel',own:{red:1,steel:1,modern:1},order:null,done:false,boost:0,load:[0,0],lastSeen:Date.now()}}
 let S=freshState();
 const num=(v,d=0)=>Number.isFinite(+v)?+v:d;
 function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;const d=JSON.parse(raw);if(!d||typeof d!=='object')return null;const f=freshState(),s=freshState();
@@ -166,7 +166,11 @@ function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null
 let noSave=false;
 function save(){if(noSave)return;S.lastSeen=Date.now();S.load=[P.logs,P.planks];try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 const cap=()=>30+S.up.trailer*25;
-const sawR=()=>46+S.up.saw*6;
+/* the saws in front: [ahead, across, size]. A second one arrives at level 4 and a third at level 8 */
+const sawCount=l=>l>=8?3:l>=4?2:1;
+let sawKey=-1,sawList=[];
+function saws(){const l=S.up.saw;if(l===sawKey)return sawList;sawKey=l;for(const k in FR)if(/^~?a,/.test(k))delete FR[k];const n=sawCount(l),z=n===1?42+l*4:n===2?38+(l-4)*3:40+(l-8)*2.5,x=(n===1?46:58)+z*0.9;return sawList=n===1?[[x,0,z]]:n===2?[[x,-z*0.98,z],[x,z*0.98,z]]:[[x+z*0.34,0,z],[x,-z*1.72,z],[x,z*1.72,z]]}
+const HSAW=[[78,0,34]];
 const cutRate=()=>(1.6+S.up.saw*0.55)*(S.blade==='copper'?1.2:1);
 const speed=()=>235+S.up.engine*24;
 const priceMul=()=>(1+S.up.price*0.25)*(1+S.carbon*0.15)*(1+(S.level-1)*0.12)*PL().mul;
@@ -336,7 +340,7 @@ const trunk=t=>t.big?34:8+t.s*5, solid=t=>t.state==='tree'&&t.g>0.45;
 let nearT=[];
 function pushOut(x,y,rad,list){let dx=0,dy=0;for(const t of list){if(!solid(t))continue;const R=rad+trunk(t),ax=x+dx-t.x,ay=y+dy-t.y,d=Math.hypot(ax,ay);if(d<R){const k=(R-d)/(d||1);dx+=(d?ax:1)*k;dy+=(d?ay:0)*k}}return[dx,dy]}
 function collide(){nearT=trees.filter(t=>Math.abs(t.x-P.x)<230&&Math.abs(t.y-P.y)<230);
- for(let n=0;n<3;n++)for(const [f,rad] of [[0,24],[54,13]]){const q=pushOut(P.x+Math.cos(P.a)*f,P.y+Math.sin(P.a)*f,rad,nearT),m=Math.hypot(q[0],q[1]);if(m>0){P.x=clamp(P.x+q[0],50,W-50);P.y=clamp(P.y+q[1],90,H-40);const nx=q[0]/m,ny=q[1]/m,vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=vn*nx;P.vy-=vn*ny}}}}
+ for(let n=0;n<3;n++)for(const [f,o,rad] of [[0,0,24],...saws().map(b=>[b[0]-b[2]*0.45,b[1],9])]){const q=pushOut(P.x+Math.cos(P.a)*f-Math.sin(P.a)*o,P.y+Math.sin(P.a)*f+Math.cos(P.a)*o,rad,nearT),m=Math.hypot(q[0],q[1]);if(m>0){P.x=clamp(P.x+q[0],50,W-50);P.y=clamp(P.y+q[1],90,H-40);const nx=q[0]/m,ny=q[1]/m,vn=P.vx*nx+P.vy*ny;if(vn<0){P.vx-=vn*nx;P.vy-=vn*ny}}}}
 function update(dt){gameT+=dt;if(S.boost>0){S.boost=Math.max(0,S.boost-dt);if(!S.boost)toast('Double pay has finished');hud()}
  const iv=P.stun>0?{x:0,y:0}:inputVec(),sp=speed();P.stun-=dt;
  P.vx=lerp(P.vx,iv.x*sp,1-Math.pow(0.0018,dt));P.vy=lerp(P.vy,iv.y*sp,1-Math.pow(0.0018,dt));
@@ -347,12 +351,12 @@ function update(dt){gameT+=dt;if(S.boost>0){S.boost=Math.max(0,S.boost-dt);if(!S
  if(v>60&&Math.random()<dt*7)particles.push({x:P.x+Math.cos(P.a)*10-Math.sin(P.a)*20,y:P.y+Math.sin(P.a)*10+Math.cos(P.a)*20-20,vx:-P.vx*0.15,vy:-34,life:0.8,t:0,c:'#d2dae4',r:2,up:1});
  cam.x=lerp(cam.x,P.x,1-Math.pow(0.002,dt));cam.y=lerp(cam.y,P.y,1-Math.pow(0.002,dt));
  // saw
- const sx=P.x+Math.cos(P.a)*66,sy=P.y+Math.sin(P.a)*66,sr=sawR(),full=P.logs+P.planks>=cap();
+ const co=Math.cos(P.a),si=Math.sin(P.a),SW=saws().map(b=>[P.x+co*b[0]-si*b[1],P.y+si*b[0]+co*b[1],b[2]+5]),full=P.logs+P.planks>=cap();
  isCutting=false;const rr0=regrowRate()*dt;
  for(const t of trees){
   if(t.state==='tree'){
-   if(t.g>0.45){const R=sr+(t.big?34:16*t.s),d2=Math.min(dist2(sx,sy,t.x,t.y),dist2(P.x,P.y,t.x,t.y)*(R/46)**2);
-    if(d2<R*R){
+   if(t.g>0.45){const pad=t.big?34:16*t.s;let hitB=null;for(const b of SW)if(dist2(b[0],b[1],t.x,t.y)<(b[2]+pad)**2){hitB=b;break}if(!hitB&&dist2(P.x+co*30,P.y+si*30,t.x,t.y)<50*50)hitB=SW[0];
+    if(hitB){const sx=hitB[0],sy=hitB[1];
      if(t.big&&S.up.saw<2){if(gameT>fullToastT){fullToastT=gameT+4;toast('This giant needs a Level 2 saw')}t.shake=0.05}
      else{if(full&&gameT>fullToastT){fullToastT=gameT+7;toast('Trailer full! Extra logs stay on the ground')}isCutting=true;t.shake=0.12;t.hp-=cutRate()*dt/(t.big?7:0.7+t.s*0.6);
       if(Math.random()<dt*30)burst(sx,sy,2,['#f2d38a','#e8c98a','#c99a5b'],95);
@@ -519,21 +523,22 @@ function renderShop(){document.querySelectorAll('[data-tab]').forEach(b=>b.class
  $('info').innerHTML=tab==='up'?'<span>Coins <b>'+fmt(S.coins)+'</b></span><span>Log <b>'+fmt(logPrice())+'</b></span>'+(zoneUnlocked('factory')?'<span>'+goods()[0].toUpperCase()+goods().slice(1)+' <b>'+fmt(plankPrice())+'</b></span>':''):'<span>Gems <b>'+S.gems+'</b></span><span>Find them in golden trees, giants, stars and orders</span>';
  let h='';
  if(tab==='up'){for(const u of UPGRADES){const lv=S.up[u.id],maxed=lv>=u.max,lock=S.level<(u.lvl||1);
-   const next=u.id==='factory'&&lv<6?(lv<3?'Level 3 builds a bigger mill':'Level 6 makes furniture'):u.desc;
+   const next=u.id==='saw'&&lv<8?(lv<4?'Bigger blade. Level 4 adds a second saw!':'Bigger blades. Level 8 adds a third saw!'):u.id==='factory'&&lv<6?(lv<3?'Level 3 builds a bigger mill':'Level 6 makes furniture'):u.desc;
    h+='<div class="up"><div class="em">'+img(u.ic)+'</div><div><h4>'+u.name+'</h4><p>'+(lock?'Opens at Level '+u.lvl:next)+'</p><div class="pips">'+Array.from({length:u.max},(_,i)=>'<i class="'+(i<lv?'on':'')+'"></i>').join('')+'</div></div><button class="b" data-up="'+u.id+'"'+(lock||!canBuy(u)?' disabled':'')+'>'+(maxed?'MAX':lock?'Locked':img('coinbig')+fmt(upCost(u)))+'</button></div>'}
   const g=carbonGain();h+='<div class="up"><div class="em">'+img('leafgreen')+'</div><div><h4>Carbon Credits: '+S.carbon+'</h4><p>'+(S.level<6?'Opens at Level 6':'Start your coins and upgrades again. Each credit adds 15% to every price forever.'+(S.carbon?' Now +'+S.carbon*15+'%.':''))+'</p></div><button class="b y" data-up="carbon"'+(g<1?' disabled':'')+'>'+(askCarbon?'Sure?':'+'+g)+'</button></div>'}
- else{h+='<div class="up"><div class="em">'+img('moneybag')+'</div><div><h4>Double pay</h4><p>Everything pays double for 3 minutes</p></div><button class="b" id="boostBtn"'+(S.gems<12?' disabled':'')+'>'+img('gem')+'12</button></div><div class="sub">Tractor</div>';for(const p of RIGS)h+=gemRow(p[0],p[1],p[2],0,rigIcon(p[0]),'rig');h+='<div class="sub">Paint</div>';for(const p of PAINTS)h+=gemRow(p[0],p[1],'New paint',p[2],paintIcon(p),'paint');h+='<div class="sub">Saw blades</div>';for(const b of BLADES)h+=gemRow(b[0],b[1],b[2],b[3],bladeIcon(b),'blade')}
+ else{h+='<div class="up"><div class="em">'+img('moneybag')+'</div><div><h4>Double pay</h4><p>Everything pays double for 3 minutes</p></div><button class="b" id="boostBtn"'+(S.gems<12?' disabled':'')+'>'+img('gem')+'12</button></div><div class="sub">Tractor</div>';for(const p of RIGS)h+=gemRow(p[0],p[1],p[2],p[3],rigIcon(p[0]),'rig');h+='<div class="sub">Paint</div>';for(const p of PAINTS)h+=gemRow(p[0],p[1],'New paint',p[2],paintIcon(p),'paint');h+='<div class="sub">Saw blades</div>';for(const b of BLADES)h+=gemRow(b[0],b[1],b[2],b[3],bladeIcon(b),'blade')}
  $('body').innerHTML=h;
  if($('boostBtn'))$('boostBtn').onclick=()=>{if(S.gems<12)return;S.gems-=12;S.boost+=180;sfx.gem();toast('Double pay is on!');save();hud();renderShop()};$('body').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>buy(b.dataset.up));$('body').querySelectorAll('[data-gem]').forEach(b=>b.onclick=()=>gemBuy(b.dataset.kind,b.dataset.gem))}
 const gemRow=(id,n,d,cost,src,kind)=>'<div class="up"><div class="em'+(kind==='blade'?'':' wide')+'"><img src="'+src+'" alt=""></div><div><h4>'+n+'</h4><p>'+d+'</p></div><button class="b '+(S[kind]===id?'y':'')+'" data-kind="'+kind+'" data-gem="'+id+'"'+(S[kind]===id||(!S.own[id]&&S.gems<cost)?' disabled':'')+'>'+(S[kind]===id?'In use':S.own[id]?'Use':img('gem')+cost)+'</button></div>';
 const pic=(rig,p)=>pixels(['i',rig,p[0]].join(),112,90,g=>RIG[rig](g,p.slice(3),0)).toDataURL(),paintIcon=p=>pic(S.rig,p),rigIcon=n=>pic(n,PAINTS.find(p=>p[0]===S.paint)),bladeIcon=b=>pixels('ib'+b[0],80,80,g=>bladeArt(g,36,[b[4],b[5]])).toDataURL();
-function gemBuy(kind,id){const it=(kind==='paint'?PAINTS:kind==='rig'?RIGS:BLADES).find(q=>q[0]===id),cost=kind==='rig'?0:kind==='paint'?it[2]:it[3];if(!S.own[id]){if(S.gems<cost)return sfx.no();S.gems-=cost;S.own[id]=1;sfx.gem()}else sfx.buy();S[kind]=id;save();hud();renderShop()}
+function gemBuy(kind,id){const it=(kind==='paint'?PAINTS:kind==='rig'?RIGS:BLADES).find(q=>q[0]===id),cost=kind==='paint'?it[2]:it[3];if(!S.own[id]){if(S.gems<cost)return sfx.no();S.gems-=cost;S.own[id]=1;sfx.gem()}else sfx.buy();S[kind]=id;save();hud();renderShop()}
 let askCarbon=false;
 function buy(id){
  if(id==='carbon'){const gain=carbonGain();if(gain<1)return;if(!askCarbon){askCarbon=true;renderShop();toast('This resets your coins and upgrades. Tap again to do it.');setTimeout(()=>{if(askCarbon){askCarbon=false;if(!$('drawer').hidden)renderShop()}},4000);return}
   askCarbon=false;S.carbon+=gain;S.coins=0;S.sold=0;S.up=freshState().up;P.logs=P.planks=0;S.order=null;syncHelpers();paintGround();closeAll();banner('+'+gain+' carbon credits','Everything now pays '+S.carbon*15+'% more, forever');sfx.level();save();hud();return}
  const u=UPGRADES.find(u=>u.id===id);if(!u||!canBuy(u))return;const st=millStage();
  S.coins-=upCost(u);S.up[id]++;sfx.buy();syncHelpers();repriceOrder();
+ if(id==='saw'&&(S.up.saw===4||S.up.saw===8)){closeAll();banner(S.up.saw===4?'Twin saws!':'Triple saws!',S.up.saw===4?'Two blades cut twice as wide':'Three blades. Nothing stands in your way!');sfx.level()}
  if(id==='factory'&&millStage()!==st){paintGround();toast(millStage()===2?'Furniture factory built! Logs now become chairs.':'A bigger sawmill! Logs now become beams.')}
  save();hud();if(!$('drawer').hidden)renderShop()}
 function openLevels(){openOv('levelsOv');let h='';PLACES.forEach((p,i)=>{const open=S.level>i*5;h+='<div class="place"><div class="bn" style="background:'+(open?'linear-gradient('+['#8adcff,#d8f4ff 55%','#9ac0f0,#e8f4ff 55%','#ffb870,#ffe8b0 55%','#5ac8b0,#c8f4c0 55%'][i]+','+p.g[0]+' 55%)':'#8a90a0')+'">'+img(p.trees[0]+'_m',open?'':'no')+'<b>'+(open?p.name:'Level '+(i*5+1))+'</b>'+img(p.trees[p.trees.length-1]+'_m',open?'':'no')+'</div><div class="row">';

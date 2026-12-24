@@ -85,7 +85,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Never draw a red cross on white (a protected emblem): medical things use a green cross. Keep characters away from famous ones.
 
 ## Fernwood Carbon Canopy (draft, NOT in the store)
-- The owner's own lumber tractor game, redesigned for him on 24 Dec 2026 (same game, new pixel art and fixes). It lives in `pixel-pocket/drafts/fernwood/`: edit `game.src.html`, `rigs.js` (the five aerial tractors, trailer and saw; `show.js` draws them side by side) and `bake.js`, run `node build.js`, test with `real.js` (real taps), `monkey.js` and `bot.js`. `goals.json` comes from `bot.js set`. Don't put it on the site until he says yes, and don't make another lumber game. Trees are solid and hitting an animal costs a quarter of the load (his requests).
+- The owner's own lumber tractor game, redesigned for him on 24 Dec 2026 (same game, new pixel art and fixes). It lives in `pixel-pocket/drafts/fernwood/`: edit `game.src.html`, `rigs.js` (the five aerial tractors, trailer and saw; `show.js` draws them side by side) and `bake.js`, run `node build.js`, test with `real.js` (real taps), `monkey.js` and `bot.js`. `goals.json` comes from `bot.js set`. Don't put it on the site until he says yes, and don't make another lumber game. Trees are solid and hitting an animal costs a quarter of the load (his requests). The Modern Tractor is the main one (his pick); the other four are saved as gem unlocks. `saws()` sets the blades: one, two from saw level 4, three from level 8.
 
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
