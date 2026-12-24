@@ -145,7 +145,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Never flash a whole sprite white over and over (harsh, and bad for photosensitive players); use a small wobble.
 - After a redraw, run old and new `update()` with the same seeded dice and keys and check the results match. Empty lists of random snow, clouds or stars first, because they can use up dice before the seed is set, and make `PP.hit` fire at random moments as well as holding keys.
 
-## Player login (branch `claude/player-login`, NOT live until the owner says so)
+## Player login (live since 24 Dec 2026)
 - Google sign-in for grown-ups, up to 6 players by nickname, saves follow the player. Playing never needs it.
 - `worker/index.js` answers `/api/*` (Cloudflare D1), `site/account.js` is the window and the save swapping, `/privacy/` comes from `privacy_page()` in `build_pages.py`. If either starts keeping something new, change the privacy page too.
 - Off until the ids are filled in: `GOOGLE_ID` in `account.js`, and the two ids in `wrangler.jsonc`, which then replaces `wrangler.jsonc`. Run `build_pages.py` at the same time so every page loads `account.js`.
@@ -203,4 +203,5 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Email Routing.
 
 ### Login status (24 Dec 2026)
-- Branch `claude/login-live`: both ids are filled in, wording says "no sign-up needed", all tests pass. Goes live only with the owner's yes: merge it into the work branch and push. After that, press the real Google button once on the live site.
+- LIVE since 24 Dec 2026 with the owner's yes. To switch it off fast: set `GOOGLE_ID = ''` in `site/account.js` and push.
+- Still to do by the owner: sign in once for real, Google app set to "In production", and a kids' privacy check by someone who knows Australian rules.
