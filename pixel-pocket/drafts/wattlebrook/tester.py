@@ -1,0 +1,21 @@
+"""Makes the everything-unlocked farm for the owner to look around. It keeps its own save, so his real farm is never touched."""
+s=open('/home/claude/farm/Wattlebrook_Farm.html').read()
+def r(a,b):
+  global s
+  assert s.count(a)==1,(s.count(a),a);s=s.replace(a,b)
+r("KEY = 'wattlebrook-farm-save-v1'","KEY = 'wattlebrook-farm-tester-v1'")
+r("<title>Wattlebrook Farm</title>","<title>Wattlebrook Farm, everything unlocked</title>")
+r("<p>Free. Nothing to buy. Your farm waits for you.</p>","<p>Test farm: level 60 with everything unlocked.<br>Tap the clock to jump ahead one hour.</p>")
+r("const known = load();","""const known = load(); if (S.skew) skew = S.skew; function allOpen() { S.lv = 60; S.coins = 5e6; S.acorns = 999; S.q = QU.length; S.day = day(); S.stamps = 12; S.barn = 90; S.silo = 90; S.st.days = 12; S.stall = Array(10).fill(null); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) S.land[x + ',' + y] = 1; for (const k in WILD) { const [x, y] = k.split(',').map(Number); if ((x * 7 + y * 3) % 9) S.gone[k] = 1; } S.ob = []; regrid();
+const A = (k, x, y, o) => { const q = { i: nid++, k, x, y, ...o }, n = sizeOf(q); for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) S.gone[(x + a) + ',' + (y + b)] = 1; if (free(x, y, n)) { S.ob.push(q); regrid(); return 1; } console.log('no room', k, JSON.stringify(o)); return 0; }, tn = now();
+A('house', 10, 25, {}); A('barn', 16, 25, {}); A('silo', 21, 25, {}); Object.keys(MAKERS).forEach((m, i) => A('make', 9 + i % 5 * 3, 14 + Math.floor(i / 5) * 3, { m, sl: 9, q: i % 2 ? [{ r: Object.keys(MAKERS[m][5])[0], e: tn - 5 }] : [{ r: Object.keys(MAKERS[m][5])[0], e: tn + 900 }] }));
+Object.keys(ANIMALS).forEach((a, i) => A('home', [25, 30, 35][i % 3], [25, 30, 35][Math.floor(i / 3)], { a, l: Array.from({ length: 5 }, (_, j) => ({ t: j % 3 ? 1 : tn })) }));
+Object.keys(CROPS).forEach((c, i) => { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) A('plot', 9 + i % 6 * 2 + (i % 6 > 2 ? 1 : 0) + a, 29 + Math.floor(i / 6) * 3 + b, { c, t: b && a ? tn - CROPS[c][4] * .3 : 1 }); });
+Object.keys(TREES).forEach((q, i) => { for (const a of [0, 1, 2]) A('tree', 1 + a * 2, 25 + i * 2, { r: q, t: a === 2 ? tn : 1 }); }); A('hive', 7, 27, { t: 1 }); A('hive', 7, 30, { t: 1 });
+const sp = []; for (let y = 1; y < 22; y += 4) for (let x = 25; x < 38; x += 4) sp.push([x, y]); for (let y = 1; y < 22; y += 4) for (const x of [1, 5]) sp.push([x, y]); PROJECTS.forEach((P, i) => { A('proj', ...sp[i], { p: P[0] }); S.projs.push(P[0]); });
+const dc = Object.keys(DECOR).filter(d => !['path', 'stone', 'fence', 'hedge'].includes(d)), ds = []; for (let y = 0; y < 12; y += 4) for (let x = 9; x < 22; x += 4) ds.push([x, y]); sp.slice(30).concat(ds, [[23, 28], [23, 31], [23, 34], [23, 37], [7, 35], [7, 33]]); const big = dc.filter(d => DECOR[d][5] > 1), sm = dc.filter(d => DECOR[d][5] === 1), ss = []; for (const [x, y] of [[8, 13], [23, 13], [8, 23], [15, 28], [14, 26], [20, 27], [23, 28], [23, 30], [23, 32], [23, 34], [23, 36], [8, 33], [8, 36], [7, 23], [15, 24]]) ss.push([x, y]); big.forEach((d, i) => A('deco', ...ds[i], { d })); sm.forEach((d, i) => A('deco', ...ss[i], { d })); for (let x = 8; x < 24; x++) { A('deco', x, 24, { d: 'stone' }); A('deco', x, 12, { d: 'hedge' }); } for (let y = 14; y < 24; y++) A('deco', 24, y, { d: 'path' }); for (let y = 24; y < 40; y++) A('deco', 24, y, { d: 'stone' }); for (let x = 26; x < 39; x++) A('deco', x, 24, { d: 'fence' });
+for (const k in ITEMS) { S.inv[k] = 40; S.got[k] = 60; } S.boat = null; newBoat(); S.vis = []; for (let i = 0; i < 3; i++) newVisitor(); S.orders = []; for (let i = 0; i < 9; i++) newOrder(); S.wk = week(); for (const q of SHOW) S.wkB[q[0]] = q[2][1]; for (const q of GOALS) S.qb[q[0]] = q[3][1]; } if (!known) allOpen();""")
+r("""aria-label="Sound on or off">""","""aria-label="Sound on or off" id="sndB">""")
+r("""${img(muted ? 'btnmute' : 'btnsound')}</button>`; };""","""${img(muted ? 'btnmute' : 'btnsound')}</button><button class="sq" data-z="t" aria-label="Jump ahead one hour">${img('ic_clock')}</button>`; };""")
+r("if (z === 'm') {","if (z === 't') { skew += 3600; S.skew = skew; tick(); toast('One hour later'); hudT = 0; save(); return; } if (z === 'm') {")
+open('/home/claude/farm/Wattlebrook_all_unlocked.html','w').write(s)
