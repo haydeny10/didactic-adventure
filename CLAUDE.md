@@ -148,7 +148,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Player login (branch `claude/player-login`, NOT live until the owner says so)
 - Google sign-in for grown-ups, up to 6 players by nickname, saves follow the player. Playing never needs it.
 - `worker/index.js` answers `/api/*` (Cloudflare D1), `site/account.js` is the window and the save swapping, `/privacy/` comes from `privacy_page()` in `build_pages.py`. If either starts keeping something new, change the privacy page too.
-- Off until the ids are filled in: `GOOGLE_ID` in `account.js`, and the two ids in `wrangler.login.jsonc`, which then replaces `wrangler.jsonc`. Run `build_pages.py` at the same time so every page loads `account.js`.
+- Off until the ids are filled in: `GOOGLE_ID` in `account.js`, and the two ids in `wrangler.jsonc`, which then replaces `wrangler.jsonc`. Run `build_pages.py` at the same time so every page loads `account.js`.
 - `localStorage` keys starting `ppc-` stay on the device; every other key is a save and travels.
 - Tests are in `tools/dev/login/`.
 - At go-live, change "no sign-up" wording on the site to "no sign-up needed".
@@ -201,3 +201,6 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Search Console: resubmit the sitemap and "Validate fix";
   - Cloudflare "Always Use HTTPS";
   - Email Routing.
+
+### Login status (24 Dec 2026)
+- Branch `claude/login-live`: both ids are filled in, wording says "no sign-up needed", all tests pass. Goes live only with the owner's yes: merge it into the work branch and push. After that, press the real Google button once on the live site.

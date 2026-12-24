@@ -2,7 +2,7 @@
    Does nothing at all until GOOGLE_ID is filled in. Nothing is loaded from Google until a grown-up ticks the box. */
 (() => {
   'use strict';
-  const GOOGLE_ID = '', DEMO = window.PP_DEMO;            // DEMO: used only by the test page
+  const GOOGLE_ID = '230169356726-nd3lq1gcg88b83mjue77sskj4at7h3c9.apps.googleusercontent.com', DEMO = window.PP_DEMO;            // DEMO: used only by the test page
   if ((!GOOGLE_ID && !DEMO) || (!DEMO && (window.top !== window || window.claude))) return;
   const FACES = ['Fox', 'Cat', 'Dog', 'Panda', 'Frog', 'Penguin', 'Lion', 'Rabbit', 'Koala', 'Tiger', 'Owl', 'Pig'];
   const STATE = 'ppc-state', FAVS = 'pixelpocket-saved', CHUNK = 7e5, BIGGEST = 9e5;

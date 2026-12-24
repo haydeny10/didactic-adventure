@@ -202,9 +202,9 @@ def P(ids):
     o = ids.split(); f = lambda g: g['id'] in o
     f.order = o; return f
 HUBS = [
-    ('learning-games', 'Learning', T('Learning'), 'Free learning games for kids: times tables, fractions, spelling, telling the time, maps, flags, history, science and money. No ads and no sign-up. Missed questions come back later, and a grown-ups page shows what needs practice.'),
+    ('learning-games', 'Learning', T('Learning'), 'Free learning games for kids: times tables, fractions, spelling, telling the time, maps, flags, history, science and money. No ads and no sign-up needed. Missed questions come back later, and a grown-ups page shows what needs practice.'),
     ('trivia-games', 'Trivia and quiz', L('Trivia'), 'Free trivia and quiz games for kids and families: animals, dinosaurs, oceans, science, music, sport, myths, Australia, riddles and general knowledge. Tap, throw, catch, run and spin your way through nearly 1000 questions.'),
-    ('puzzle-games', 'Puzzle', T('Puzzle'), 'Free puzzle games to play in your browser: logic grids, sliding blocks, word puzzles, maths puzzles and clever little brain teasers from game jams. No download, no sign-up and no ads.'),
+    ('puzzle-games', 'Puzzle', T('Puzzle'), 'Free puzzle games to play in your browser: logic grids, sliding blocks, word puzzles, maths puzzles and clever little brain teasers from game jams. No download, no sign-up needed and no ads.'),
     ('logic-puzzles', 'Logic', T('Logic'), 'Sudoku, nonograms, Kakuro, Star Battle, Slitherlink and dozens more pure logic puzzles, plus prize-winning puzzle games that teach their own rules. Every puzzle can be solved by thinking, never guessing.'),
     ('arcade-games', 'Arcade', T('Arcade'), 'Quick, fun arcade games for a spare minute or a long session: shooters, runners, reflex games and retro classics. They load in seconds and play right in your browser.'),
     ('strategy-games', 'Strategy', T('Strategy'), 'Plan ahead in free strategy games: tower defense, deck builders, idle empires, island survival and classic board games against the computer.'),
@@ -227,7 +227,7 @@ HUBS = [
     ('animal-games', 'Animal', L('Animal'), 'Games with animals: cats, bees, moles, fish, unicorns and more. Cute, free and fun for all ages.'),
     ('3d-games', '3D', L('3D'), 'Free 3D games that run right in your browser: platformers, space racing, puzzle boxes and arena fights, each small enough to load in seconds.'),
     ('brain-games', 'Brain', L('Brain'), 'Free brain games to keep your mind sharp: logic grids, number puzzles, word games, memory tests and clever puzzle games that make you think. Play in your browser with no download.'),
-    ('kids-games', 'Kids', lambda g: any(t in g['tl'] for t in ('Cute', 'Easy', 'Animal', 'Relaxing', 'Cat')) and not any(t in g['tl'] for t in ('Gun', 'Zombie', 'Horde Survival', 'War', 'Difficult', 'Fighting')) and 'Shooter' not in g['tags'] and g['id'] not in ('putt-till-you-die', 'afterlife'), 'Friendly, cute games for kids and families: animals, colouring, gentle puzzles and cosy management games. No ads, no chat, no sign-up and nothing scary, just safe free games in the browser.'),
+    ('kids-games', 'Kids', lambda g: any(t in g['tl'] for t in ('Cute', 'Easy', 'Animal', 'Relaxing', 'Cat')) and not any(t in g['tl'] for t in ('Gun', 'Zombie', 'Horde Survival', 'War', 'Difficult', 'Fighting')) and 'Shooter' not in g['tags'] and g['id'] not in ('putt-till-you-die', 'afterlife'), 'Friendly, cute games for kids and families: animals, colouring, gentle puzzles and cosy management games. No ads, no chat, no sign-up needed and nothing scary, just safe free games in the browser.'),
     ('car-games', 'Car', L('Car'), 'Free car games: race through traffic, drift round corners, drag race, deliver pizzas and smash cars in a demolition derby. Play on a computer or phone with no download.'),
     ('ball-games', 'Ball', L('Ball'), 'Free ball games: basketball, pool, bowling, mini golf, volleyball, pinball, air hockey and more. Quick to learn and fun to master.'),
     ('jumping-games', 'Jumping', L('Jumping', 'Platform'), 'Jump, hop and leap through free jumping games: pixel platformers, one-button hoppers, parkour runs and tough jump-and-run challenges.'),
@@ -343,7 +343,7 @@ def faq(g):
              f"It is best on a computer: {g['name']} {'needs a keyboard' if g['needs'] == 'kb' else 'needs a mouse'}.")
     made = ('It is an original game made for Pixel Pocket.' if g.get('own') else
             f"{g['name']} was made by {g['by']} and is shared under the {g['lic']}. The source code is public at {g['src']}.")
-    q = [(f"Is {g['name']} free?", 'Yes. It is completely free to play in your browser, with no download, no sign-up and no ads.'),
+    q = [(f"Is {g['name']} free?", 'Yes. It is completely free to play in your browser, with no download, no sign-up needed and no ads.'),
          (f"Can I play {g['name']} on my phone?", phone),
          (f"How do you play {g['name']}?", g['how']),
          (f"Who made {g['name']}?", made)]
@@ -397,7 +397,7 @@ def page(g):
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in qs]}
     devices = 'Phone, tablet and computer' if not g['needs'] else 'Computer (' + ('keyboard' if g['needs'] == 'kb' else 'mouse') + ')'
     facts = [('Genre', kind(g) + ' · ' + ', '.join(g['tags'])), ('Players', '1 or 2 players' if friends(g) else '1 player'), ('Devices', devices),
-             ('Controls', controls(g)), ('Made by', 'Pixel Pocket (original game)' if g.get('own') else f"{g['by']} · {g['lic']}"), ('Price', 'Free, no ads, no sign-up')]
+             ('Controls', controls(g)), ('Made by', 'Pixel Pocket (original game)' if g.get('own') else f"{g['by']} · {g['lic']}"), ('Price', 'Free, no ads, no sign-up needed')]
     facts_html = '<dl class="facts">' + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in facts) + '</dl>'
     embed_code = (f'<iframe src="{SITE}{path(g)}index.html" width="800" height="600" style="border:0;max-width:100%" '
                   f'allow="fullscreen; autoplay; gamepad" title="{e(g["name"])}"></iframe>'
@@ -423,7 +423,7 @@ def page(g):
     <div>
       <section class="card"><h2>How to play {e(g['name'])}</h2><p>{e(g['how'])}</p>{guide_link(g)}</section>
       <section class="card"><h2>Game details</h2>{facts_html}</section>
-      <section class="card"><h2>About {e(g['name'])}</h2><p>{e(g['text'])}</p><p style="margin-top:8px">{phone} No download, no sign-up and no ads.</p>
+      <section class="card"><h2>About {e(g['name'])}</h2><p>{e(g['text'])}</p><p style="margin-top:8px">{phone} No download, no sign-up needed and no ads.</p>
         <div class="tags">{tag_html}</div></section>
       <section class="card faq"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in qs)}</section>
       {embed_html}
@@ -522,7 +522,7 @@ def hub_page(slug, label, games, intro):
     trail = [('Pixel Pocket', '/'), (f'{label} games', f'/{slug}/')]
     top = ', '.join(g['name'] for g in games[:3])
     phones = sum(1 for g in games if not g['needs'])
-    hq = [(f'Are these {label.lower()} games free?', f'Yes. All {len(games)} {label.lower()} games on Pixel Pocket are free to play in your browser, with no download, no sign-up and no ads.'),
+    hq = [(f'Are these {label.lower()} games free?', f'Yes. All {len(games)} {label.lower()} games on Pixel Pocket are free to play in your browser, with no download, no sign-up needed and no ads.'),
           (f'Can I play {label.lower()} games on my phone?', f'Yes, {phones} of them work on phones and tablets with touch controls. Look for games without the keyboard badge.'),
           (f'What are the best {label.lower()} games here?', f'Popular picks include {top}. Every game is played and checked before it goes in the store.')]
     faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
@@ -606,7 +606,7 @@ def az_page():
     body = ''.join(f'<h2>{e(k)}</h2><ul>' + ''.join(f'<li><a href="/{g["id"]}/">{e(g["name"])}</a> · {e(kind(g).lower())}</li>' for g in v) + '</ul>'
                    for k, v in sorted(groups.items(), key=lambda kv: (kv[0] != '0–9', kv[0])))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS)
-    intro = f'Every game on Pixel Pocket, A to Z: {len(GAMES)} free browser games with no ads, no downloads and no sign-up.'
+    intro = f'Every game on Pixel Pocket, A to Z: {len(GAMES)} free browser games with no ads, no downloads and no sign-up needed.'
     return head(f'All {len(GAMES)} Free Games A–Z | Pixel Pocket', intro, url, f"{SITE}/store-thumb.png",
                 [crumbs_ld([('Pixel Pocket', '/'), ('All games', '/all-games/')])]) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › All games</nav>
