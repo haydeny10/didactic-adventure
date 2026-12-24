@@ -154,6 +154,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Store tags in use: Learning, Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
 - Collection ("hub") pages are defined in `HUBS` in `tools/build_pages.py`.
 - 15 theme pages (tycoon, dinosaur, train, fishing, football, golf, physics, robot, spooky, flying, drawing, music, hidden object, marble, knight) use `P('ids...')` in `HUBS`: hand-picked, shown in that order. **When you add a game, add its id to every theme list it fits** (also winter, cooking, water, farm and so on). The "Pick a theme" cards on the front page are written by `build_pages.py` (`IC`).
+- **Every category has a cover picture** in `site/thumbs/cat/` (wide, small `-s` and share `.jpg`), drawn by `node pixel-pocket/tools/dev/catcovers.js [slugs]`. A new category needs one line in that file; run it before `build_pages.py`. The front page's own categories find theirs through `COVER` in `site/index.html`.
 - How-to pages live at `/guides/<id>/`. The words are in `tools/guides.py` (12 games so far) and `build_pages.py` builds them. Take every number from the game's code, and update the guide if the rules change. Keep tables to about 3 columns so they fit a phone.
 - When a cover changes, rewrite that game's `alt` in `site/index.html` to match it, then rebuild the pages.
 

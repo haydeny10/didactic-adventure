@@ -94,6 +94,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .intro{max-width:760px;color:var(--soft);font-size:17px;margin:6px 0 18px}
 .hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .hub a{display:block;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.hubpic{display:block;width:100%;height:auto;aspect-ratio:320/108;object-fit:cover;border-radius:18px;margin:0 0 14px;background:#D9ECF7}
 .hub img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;display:block}
 .hub b{display:block;padding:8px 12px 0;font-size:16px}.hub small{display:block;padding:2px 12px 12px;color:var(--soft);font-size:13px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}
@@ -278,7 +279,7 @@ def picture(base, alt, w, h, lazy=True, prio=False):
             + (' loading="lazy"' if lazy else '') + (' fetchpriority="high"' if prio else '') + '>')
 
 
-def head(title, desc, url, image, ld, alt=''):
+def head(title, desc, url, image, ld, alt='', size=(960, 720)):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -295,8 +296,8 @@ def head(title, desc, url, image, ld, alt=''):
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{image}">
-<meta property="og:image:width" content="960">
-<meta property="og:image:height" content="720">
+<meta property="og:image:width" content="{size[0]}">
+<meta property="og:image:height" content="{size[1]}">
 <meta property="og:image:alt" content="{e(alt or title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(title)}">
@@ -473,6 +474,11 @@ def blurb(g):
     return t if len(t) <= 110 else t[:107].rsplit(' ', 1)[0] + '…'
 
 
+# cover pictures for the categories: drawn by tools/dev/catcovers.js
+def has_cover(slug): return (STORE / 'thumbs' / 'cat' / f'{slug}.webp').exists()
+def banner(slug): return f'<img class="hubpic" src="/thumbs/cat/{slug}.webp" alt="" width="960" height="324">\n  ' if has_cover(slug) else ''
+
+
 def hub_page(slug, label, games, intro):
     url = f"{SITE}/{slug}/"
     lab = ' '.join(w[:1].upper() + w[1:] for w in label.split())
@@ -494,9 +500,10 @@ def hub_page(slug, label, games, intro):
     cards = ''.join(f'<a href="/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(blurb(g))}</small></a>'
                     for i, g in enumerate(games))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS if s != slug)
-    return head(title, desc, url, f"{SITE}/thumbs/c/{games[0]['id']}.jpg", [item_ld, crumbs_ld(trail), faq_ld]) + f"""<main>
+    cov = has_cover(slug)
+    return head(title, desc, url, f"{SITE}/thumbs/cat/{slug}.jpg" if cov else f"{SITE}/thumbs/c/{games[0]['id']}.jpg", [item_ld, crumbs_ld(trail), faq_ld], **({'alt': f'Pixel art cover for the {label.lower()} games on Pixel Pocket', 'size': (960, 504)} if cov else {})) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(label)} games</nav>
-  <h1>Free {e(label.lower())} games</h1>
+  {banner(slug)}<h1>Free {e(label.lower())} games</h1>
   <p class="intro">{e(intro)}</p>
   <div class="hub">{cards}</div>
   <section class="card faq" style="margin-top:26px"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in hq)}</section>
@@ -573,7 +580,7 @@ def az_page():
     return head(f'All {len(GAMES)} Free Games A–Z | Pixel Pocket', intro, url, f"{SITE}/store-thumb.png",
                 [crumbs_ld([('Pixel Pocket', '/'), ('All games', '/all-games/')])]) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › All games</nav>
-  <h1>All games A–Z</h1>
+  {banner('all-games')}<h1>All games A–Z</h1>
   <p class="intro">{e(intro)}</p>
   <div class="chips" style="margin:0 0 10px">{chips}</div>
   <div class="az">{body}</div>
@@ -620,7 +627,7 @@ def main():
     IC = {'tycoon-games': '🏗️', 'dinosaur-games': '🦖', 'train-games': '🚂', 'fishing-games': '🎣', 'football-games': '⚽', 'golf-games': '⛳', 'physics-games': '🧱', 'robot-games': '🤖', 'spooky-games': '👻', 'flying-games': '✈️',
           'drawing-games': '🎨', 'music-games': '🎵', 'hidden-object-games': '🔎', 'marble-games': '🔮', 'knight-games': '🐉', 'winter-games': '❄️', 'cooking-games': '🍳', 'farm-games': '🚜', 'cat-games': '🐱', 'pirate-games': '🏴‍☠️'}
     BG = ['#DDEEFF', '#FFE3DF', '#FFF0C7', '#D9F5EA']; live = {s: (l, sum(1 for g in GAMES if t(g))) for s, l, t, _ in LIVE_HUBS}
-    cards = ''.join(f'<a class="cat" href="/{s}/" style="background:{BG[i % 4]}"><span class="big" aria-hidden="true">{ic}</span><b>{e(live[s][0])}</b><small>{live[s][1]} games</small></a>' for i, (s, ic) in enumerate(x for x in IC.items() if x[0] in live))
+    cards = ''.join(f'<a class="cat" href="/{s}/" style="background:{BG[i % 4]}">{f'<img src="/thumbs/cat/{s}-s.webp" alt="" width="384" height="288" loading="lazy">' if has_cover(s) else f'<span class="big" aria-hidden="true">{ic}</span>'}<b>{e(live[s][0])}</b><small>{live[s][1]} games</small></a>' for i, (s, ic) in enumerate(x for x in IC.items() if x[0] in live))
     a, b = h.index('<!--themes-->') + len('<!--themes-->'), h.index('<!--/themes-->')
     home.write_text(h[:a] + cards + h[b:], encoding='utf-8')
     hp = STORE / '_headers'; hs = hp.read_text(encoding='utf-8')
