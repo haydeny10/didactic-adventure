@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (595 games, 396 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (600 games, 401 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -134,6 +134,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 7: Dusty Museum (idle, rub dirt off treasures), Candy Cascade (idle, drop sweets through pegs), Ricochet Ranch (bounce shots; `SEED` holds dice seeds proved by its `solve`, so don't hand-edit), Fanorona (on `duel.js`).
 - Batch 8: Whirly Town (idle, spin a wheel in circles), Cloud Keeper (idle, drag a cloud between the sea and the plants), Joey Toss (on `plat.js`; throw the joey onto buttons; `est` and `guess` help `PL.solve`, and all 15 levels were proved with every gem), Zorp Talk (work out an alien language; `known` proves every word can be worked out), Tumble Twigs (pick-up sticks with rescue levels).
 - Batch 9: Puff Parade (idle, pump up and down, let go in time), Hungry Hollow (idle, slingshot snacks), Twinkle Tangle (untangle wires; a new solvable tangle every try), Castaway Cay (island survival; `PAR` is the test player's day plus one, so run it again if anything about gathering changes), Comet Bender (gravity; `make` builds every level from a flight that works, by seed, so any change to it changes the levels).
+- Batch 10: Firefly Fields (idle, draw a line through one colour; each colour has its own mark), Monkey Mangoes (idle, slide a cart to catch), Dizzy Tops (spinning tops: launch, lean, dash), Paper Dragon (shooter; the tail is the power and tears off where it is hit), Gloop Leap (sticky leaps; `SEED` holds dice seeds with the fewest leaps from its `solve`, so any change to `room` or `fly` means finding them again).
+- Song names must be in `SND.songs` (adventure, beachday, bedtime, castle, cavern, circus, citystreets, cooking, farmyard, jungle, outbackroad, outerspace, pirates, puzzle, racing, robots, shopping, sneaky, snowday, spooky, sports, thinking, underwater...). A wrong name used to mean silence; `mogul.js` now makes a tune up instead.
 - After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
 - Mole Patrol (number clues, `logic` proves no lawn needs a guess) went live on 24 Dec 2026: the owner chose to have both it and the third-party Minesweeper.
 - To check a game TYPE against the store, print all names from `site/index.html`, not just a search of the words: third-party games such as Minesweeper sit outside `site/games/`.
