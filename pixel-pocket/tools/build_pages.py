@@ -412,7 +412,7 @@ def page(g):
   <p class="by">A free {e(kind(g).lower().replace('australia', 'Australia'))} game by {e(g['by'])} · play in your browser</p>
   <div class="stage" id="stage">
     {picture('/thumbs/c/' + g['id'], g['alt'], 960, 720, lazy=False, prio=True)}
-    <button class="go" id="go" type="button" aria-label="Play {e(g['name'])}">▶ Play</button>
+    <button class="go" id="go" type="button"{' style="top:80%"' if g.get("own") else ""} aria-label="Play {e(g['name'])}">▶ Play</button>
     <div class="fsbar"><span>{e(g['name'])}</span><button id="fsx" type="button">✕ Close</button></div>
   </div>
   {f'<p class="need">{NEED[g["needs"]][0]} {NEED[g["needs"]][1]}</p>' if g['needs'] else ''}

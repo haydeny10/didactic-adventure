@@ -142,7 +142,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `node pixel-pocket/tools/dev/touch.js 3 [ids]` taps and drags randomly in every original on a phone screen and lists crashes (about a minute; `W=844 H=340` for sideways).
 - `node pixel-pocket/tools/dev/pad.js [ids]` presses the phone pad and buttons for real in every game that has them.
 - `node pixel-pocket/tools/dev/home.js` checks the home page loads (port 8771).
-- Covers: put a 960×600 screenshot at `$SHOTS/rc_<id>-0.png`, add the id to the dict `C` in `tools/dev/c_race.py`, then run `SHOTS=/tmp/pp-shots python3 pixel-pocket/tools/dev/c_race.py <ids>`.
+- **Covers of our own games are drawn, not screenshots** (owner's request, 24 Dec 2026). Every new game needs one line in `tools/dev/covers.txt` (one big star, a few things beside it, a place, a lettering look), then `node pixel-pocket/tools/dev/covers.js <ids>`, `python3 -B pixel-pocket/tools/dev/cover_words.py` (writes the matching `alt`), `build_thumbs.py` and `build_pages.py`. Look at it before it goes live: the name must read clearly at phone size and the picture must match the game.
+- Old way, for third-party games only: put a 960×600 screenshot at `$SHOTS/rc_<id>-0.png`, add the id to the dict `C` in `tools/dev/c_race.py`, then run `SHOTS=/tmp/pp-shots python3 pixel-pocket/tools/dev/c_race.py <ids>`.
 
 ## Adding games to the store
 1. Write a batch file: `[{id,name,tags[2],tl[10],kw,alt,text,how,pick:0,kb:0}]`.
