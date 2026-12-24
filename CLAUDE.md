@@ -145,6 +145,14 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Never flash a whole sprite white over and over (harsh, and bad for photosensitive players); use a small wobble.
 - After a redraw, run old and new `update()` with the same seeded dice and keys and check the results match. Empty lists of random snow, clouds or stars first, because they can use up dice before the seed is set, and make `PP.hit` fire at random moments as well as holding keys.
 
+## Player login (branch `claude/player-login`, NOT live until the owner says so)
+- Google sign-in for grown-ups, up to 6 players by nickname, saves follow the player. Playing never needs it.
+- `worker/index.js` answers `/api/*` (Cloudflare D1), `site/account.js` is the window and the save swapping, `/privacy/` comes from `privacy_page()` in `build_pages.py`. If either starts keeping something new, change the privacy page too.
+- Off until the ids are filled in: `GOOGLE_ID` in `account.js`, and the two ids in `wrangler.login.jsonc`, which then replaces `wrangler.jsonc`. Run `build_pages.py` at the same time so every page loads `account.js`.
+- `localStorage` keys starting `ppc-` stay on the device; every other key is a save and travels.
+- Tests are in `tools/dev/login/`.
+- At go-live, change "no sign-up" wording on the site to "no sign-up needed".
+
 ## Testing helpers (`pixel-pocket/tools/dev/`)
 - `PORT=8400 W=960 H=600 OUT=/tmp/pp-shots node pixel-pocket/tools/dev/play.js pixel-pocket/site/games <id> <name> '<json actions>'`
   - Actions are `["s"]` (screenshot), `["e", js]` (run code in the game) and `["w", ms]` (wait).
