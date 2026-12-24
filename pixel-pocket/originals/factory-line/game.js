@@ -28,7 +28,7 @@ const ups = [];
 const UN = { press: ['Oiled Gears', 'Steel Dies', 'Turbo Press'], saw: ['Sharp Blades', 'Laser Guides', 'Diamond Saw'], paint: ['Bright Paint', 'Spray Bots', 'Rainbow Mix'], weld: ['Hot Tips', 'Clean Seams', 'Plasma Torch'], arm: ['Grippers', 'Extra Joints', 'Arm Swarm'], chip: ['Clean Room', 'Tiny Wires', 'Quantum Chips'], oven: ['Fire Bricks', 'Hot Air', 'Star Kiln'], robot: ['Bolts', 'Smart Code', 'Robot Pals'], rocket: ['Fins', 'Big Boosters', 'Moon Fuel'], mega: ['Night Shift', 'Mega Belts', 'World Plant'] };
 gens.forEach(g => UN[g.id].forEach((n, i) => { const need = [10, 25, 50][i]; ups.push({ id: g.id + i, name: n, desc: g.name + ' x2', gen: g.id, x: 2, cost: g.cost * [12, 60, 400][i] * Math.pow(1.15, need), req: S => IDLE.owned(g.id) >= need }); }));
 [['Work Gloves', 50, 2], ['Crate Hook', 600, 2], ['Magnet Hand', 8000, 2], ['Power Glove', 120000, 3], ['Golden Gloves', 3e6, 3]].forEach(([n, c, x], i) => ups.push({ id: 'tap' + i, name: n, desc: 'Crate taps x' + x, tap: x, cost: c, icon: ICON.crate, req: S => S.taps >= [0, 30, 100, 250, 500][i] }));
-[['Belt Grease', 500, 'Belt runs faster'], ['Twin Belts', 50000, 'More crates on the belt'], ['Golden Crates', 5e6, 'Gold crates come more often']].forEach(([n, c, d], i) => ups.push({ id: 'belt' + i, name: n, desc: d, cost: c, icon: ICON.belt, req: S => S.tot > c / 4 }));
+[['Belt Grease', 500, 'Faster belt, more crates'], ['Twin Belts', 50000, 'More crates on the belt'], ['Golden Crates', 5e6, 'Gold crates come more often']].forEach(([n, c, d], i) => ups.push({ id: 'belt' + i, name: n, desc: d, cost: c, icon: ICON.belt, req: S => S.tot > c / 4 }));
 [['Safety Signs', 5e4, 1.1], ['Lean Lines', 5e6, 1.15], ['Smart Factory', 5e8, 1.2], ['Dream Plant', 5e10, 1.25]].forEach(([n, c, x], i) => ups.push({ id: 'all' + i, name: n, desc: 'All output +' + Math.round((x - 1) * 100) + '%', all: x, cost: c, icon: ICON.gear, req: S => S.tot > c / 5 }));
 /* contracts: deliver N units of a product (= seconds of that machine's output) */
 const unlocked = S => gens.filter(g => IDLE.owned(g.id) > 0);
@@ -42,11 +42,11 @@ function update(dt, S) { PP.playSong(MUS_G);
   C.forEach(c => { if (c && c.got < c.need && IDLE.owned(c.g) > 0) c.got = Math.min(c.need, c.got + dt * (1 + IDLE.owned(c.g) * .05)); });
   /* belt */
   const sp = 26 * (IDLE.has('belt0') ? 1.5 : 1); belt.off = (belt.off + sp * dt) % 12;
-  belt.t -= dt; if (belt.t <= 0) { belt.t = PP.rnd(1.2, 2.4) / (IDLE.has('belt1') ? 1.8 : 1); const u = unlocked(S), it = u.length ? PP.pick(u).id : 'press', gold = Math.random() < (IDLE.has('belt2') ? .1 : .04); belt.items.push({ x: -10, it, gold }); }
+  belt.t -= dt; if (belt.t <= 0) { belt.t = PP.rnd(1.2, 2.4) / (IDLE.has('belt1') ? 1.8 : 1) / (IDLE.has('belt0') ? 1.7 : 1); const u = unlocked(S), it = u.length ? PP.pick(u).id : 'press', gold = Math.random() < (IDLE.has('belt2') ? .1 : .04); belt.items.push({ x: -10, it, gold }); }
   belt.items.forEach(i => i.x += sp * dt); belt.items = belt.items.filter(i => i.x < 250 && !i.dead);
-  arm.t += dt;
+  arm.t += dt; skipT = Math.max(0, skipT - dt);
 }
-const belt = { off: 0, t: 1, items: [] }, arm = { t: 0 };
+const belt = { off: 0, t: 1, items: [] }, arm = { t: 0 }; let skipT = 0;
 const BY = 112;
 function tap(x, y, S) {
   const hit = belt.items.find(i => Math.abs(i.x - x) < 12 && Math.abs(BY - 8 - y) < 14);
@@ -76,8 +76,8 @@ const conTab = {
     const S = IDLE.S(); const rows = S.x.con.map((c, i) => {
       if (!c) return { icon: ICON.clip, title: 'No order yet', sub: 'Buy a machine first.' };
       const g = IDLE.gen(c.g), done = c.got >= c.need, pay = Math.max(50, IDLE.rate() * 20 * c.pay) * (1 + S.x.cdone * .02);
-      return { icon: g.icon, title: c.need + ' × ' + g.name, sub: done ? 'Ready to ship!' : 'Made ' + Math.floor(c.got) + '/' + c.need + '  Pays ' + PP.fmt(pay), bar: c.got / c.need, btn: done ? PP.fmt(pay) : 'SKIP', btnc: done ? '#5fd35f' : '#9e9e9e',
-        act: () => { if (done) { IDLE.earn(pay); S.x.cdone++; PP.sfx('win'); IDLE.toast('Order shipped! +' + PP.fmt(pay), '#5fd35f'); } else PP.sfx('tick'); S.x.con[i] = newContract(S, i); } };
+      return { icon: g.icon, title: c.need + ' × ' + g.name, sub: done ? 'Ready to ship!' : 'Made ' + Math.floor(c.got) + '/' + c.need + '  Pays ' + PP.fmt(pay), bar: c.got / c.need, btn: done ? PP.fmt(pay) : skipT > 0 ? 'SKIP ' + Math.ceil(skipT) : 'SKIP', dis: !done && skipT > 0, btnc: done ? '#5fd35f' : '#9e9e9e',
+        act: () => { if (done) { IDLE.earn(pay); S.x.cdone++; PP.sfx('win'); IDLE.toast('Order shipped! +' + PP.fmt(pay), '#5fd35f'); } else { PP.sfx('tick'); skipT = 20; } S.x.con[i] = newContract(S, i); } };
     });
     rows.push({ icon: ICON.gear, title: 'More machines = faster orders', sub: 'Every order shipped pays', sub2: '2% more than the last.' });
     IDLE.list('orders', rows, 0);
@@ -85,7 +85,7 @@ const conTab = {
 };
 const goals = [
   { t: 'Buy a toy press', test: S => IDLE.owned('press') >= 1, r: 20 },
-  { t: 'Tap 20 crates', test: S => S.taps >= 20, r: 100 },
+  { t: 'Tap 20 times', test: S => S.taps >= 20, r: 100 },
   { t: 'Ship an order', test: S => S.x.cdone >= 1, r: 300 },
   { t: 'Own 10 toy presses', test: S => IDLE.owned('press') >= 10, r: 1000 },
   { t: 'Build a paint booth', test: S => IDLE.owned('paint') >= 1, r: 3000 },
@@ -102,5 +102,6 @@ IDLE.start({
   gens, ups, goals, tabs: [conTab], state: { con: [null, null, null], cdone: 0 },
   pres: { name: 'Retool the factory', btn: 'RETOOL', cur: 'blueprints', icon: ICON.clip, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ cdone: S.x.cdone, con: [null, null, null] }),
+  onReset: () => { belt.items = []; skipT = 0; },
   scene, tapScene: tap, update,
 });

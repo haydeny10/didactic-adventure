@@ -269,7 +269,7 @@ const PP = (() => {
     requestAnimationFrame(f);
   };
   /* ---------- save ---------- */
-  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); const d = JSON.parse(JSON.stringify(def === undefined ? null : def)); return v ? d === null ? JSON.parse(v) : Object.assign(d, JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
   P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
   /* ---------- maths ---------- */
   P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);

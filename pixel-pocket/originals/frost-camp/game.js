@@ -113,5 +113,6 @@ IDLE.start({
   mult: S => (1 + Math.floor(S.x.pop) * .05) * stormMult(S),
   pres: { name: 'Find new lands', btn: 'TREK', cur: 'aurora shards', icon: ICON.aurora, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ storms: S.x.storms, hares: S.x.hares }),
+  offline: (S, secs) => IDLE.rate() / stormMult(S) * (1 - STORM_LEN / STORM_EVERY * (1 - Math.min(1, .25 + S.x.shelter * .15))) * secs, /* storms come and go while you are away */
   scene, tapScene: tap, update,
 });

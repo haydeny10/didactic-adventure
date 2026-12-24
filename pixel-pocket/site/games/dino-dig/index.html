@@ -285,7 +285,7 @@ const PP = (() => {
     requestAnimationFrame(f);
   };
   /* ---------- save ---------- */
-  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); const d = JSON.parse(JSON.stringify(def === undefined ? null : def)); return v ? d === null ? JSON.parse(v) : Object.assign(d, JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
   P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
   /* ---------- maths ---------- */
   P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -617,6 +617,7 @@ function startDig(s) { site = s; const S = SITES[s]; grid = []; for (let y = 0; 
 function exposed(x, y) { if (y === 0) return true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = grid[y + dy] && grid[y + dy][x + dx]; if (c && c.open) return true; } return false; }
 const VAL = { AMBER: 30, AMMONITE: 45, GEM: 80, COIN: 20 };
 function dig(x, y) { const c = grid[y][x]; if (c.open) return; if (!exposed(x, y)) { msg = 'DIG FROM THE TOP DOWN'; msgT = 1.2; PP.sfx('tick'); return; } if (energy <= 0) return;
+  if (c.t === 'rock' && tool === 'brush') { msg = 'TOO HARD - USE THE PICKAXE'; msgT = 1.2; PP.sfx('tick'); return; }
   energy--; const px = x * TS + 8, py = GY + y * TS + 8; hit = { x, y, t: .15 };
   let dmg = tool === 'pick' ? (c.t === 'rock' ? (save.up.pick ? 3 : 2) : 2) : (c.t === 'rock' ? 0 : c.t === 'dirt' && save.up.brush ? 2 : 1);
   if (c.t === 'rock' && tool === 'brush') { msg = 'TOO HARD - USE THE PICKAXE'; msgT = 1.2; PP.sfx('tick'); return; }

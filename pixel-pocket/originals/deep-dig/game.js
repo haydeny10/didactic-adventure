@@ -83,7 +83,7 @@ function tap(x, y, S) {
     if (boulder.hp <= 0) { const v = Math.max(IDLE.rate() * 45, IDLE.tapValue() * 20); IDLE.earn(v, 120, 120); S.x.boulders++; boulder = null; boulderT = PP.rnd(35, 70); PP.sfx('boom'); PP.shake(5); PP.burst(120, 140, 30, ['#9e9e9e', '#ffd23f', '#616161'], 90); IDLE.toast('Boulder smashed! +' + PP.fmt(v), '#ffd23f'); }
     return;
   }
-  IDLE.earn(IDLE.tapValue(), x, y + 20); S.x.depth += .3 * (1 + S.x.bit * .3); PP.sfx('tick'); PP.tone({ n: 1, f: 900, e: 200, d: .06, v: .15 });
+  IDLE.earn(IDLE.tapValue(), x, y + 20); const was = layerOf(S.x.depth); S.x.depth += .3 * (1 + S.x.bit * .3); if (layerOf(S.x.depth) > was) { IDLE.toast('Reached ' + LAYERS[layerOf(S.x.depth)].n + '! Ore x1.4', '#ffd23f'); PP.sfx('win'); } PP.sfx('tick'); PP.tone({ n: 1, f: 900, e: 200, d: .06, v: .15 });
   const L = LAYERS[layerOf(S.x.depth)]; for (let i = 0; i < 4; i++) debris.push({ x: 120 + PP.rnd(-8, 8), y: 116, v: -PP.rnd(30, 80), c: Math.random() < .3 ? L.o : L.c });
 }
 const cl9 = (x, y, k) => ART.stand('cloud', x, y, k);
@@ -118,5 +118,6 @@ IDLE.start({
   mult: S => Math.pow(1.4, layerOf(S.x.depth)),
   pres: { name: 'Start a new mine', btn: 'NEW MINE', cur: 'fossils', icon: ICON.fossil, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ boulders: S.x.boulders, bit: S.x.bit }),
+  onReset: () => { boulder = null; boulderT = 25; },
   scene, tapScene: tap, update,
 });

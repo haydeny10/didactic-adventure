@@ -68,7 +68,7 @@ const brewTab = {
 };
 const I_name = id => (gens.find(g => g.id === id) || {}).name || '';
 function brew(S) {
-  const c = brewCost(S); if (sel.length < 2 || !IDLE.spend(c)) return;
+  const c = brewCost(S); if (sel.length < 2) return; if (!sel.every(i => ingOpen(S, i))) { sel = []; return; } if (!IDLE.spend(c)) return;
   const i = findPotion(sel[0], sel[1]); brewFx = 1.2;
   if (i >= 0 && !S.x.found.includes(i)) { S.x.found.push(i); PP.sfx('win'); IDLE.toast('NEW: ' + POTIONS[i].n + '!', '#c98cff'); PP.burst(120, 120, 30, ['#c98cff', '#7fe3ff', '#ffd23f'], 90); lastBrew = 'NEW!'; }
   else if (i >= 0) { IDLE.earn(c * .5); PP.sfx('coin'); IDLE.toast('Already known: half refund', '#fff'); lastBrew = 'KNOWN'; }
@@ -126,5 +126,6 @@ IDLE.start({
   mult: S => 1 + found(S) * .15,
   pres: { name: 'Start a new tower', btn: 'NEW TOWER', cur: 'wisdom', icon: ICON.star, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ found: S.x.found, pops: S.x.pops }),
+  onReset: () => { sel = []; },
   scene, tapScene: tap, update,
 });

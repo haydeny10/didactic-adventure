@@ -285,7 +285,7 @@ const PP = (() => {
     requestAnimationFrame(f);
   };
   /* ---------- save ---------- */
-  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); const d = JSON.parse(JSON.stringify(def === undefined ? null : def)); return v ? d === null ? JSON.parse(v) : Object.assign(d, JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
   P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
   /* ---------- maths ---------- */
   P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -637,7 +637,7 @@ const IDLE = (() => {
   I.list = (key, rows, top = 0, rowH = 32) => {
     const y0 = PANEL_Y + top, h = PANEL_H - top, total = rows.length * rowH, max = Math.max(0, total - h + 4);
     scroll[key] = PP.clamp(scroll[key] || 0, 0, max);
-    const g = PP.x; g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip();
+    lastKey = key; const g = PP.x; g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip();
     rows.forEach((r, i) => {
       const y = y0 + 2 + i * rowH - scroll[key]; if (y > H || y + rowH < y0) return;
       ART.panel(3, y, W - 6, rowH - 4, r.locked ? '#c4c8dc' : r.hi ? '#ffe88a' : (cfg.rowColor || '#fff4dc'));
@@ -661,7 +661,7 @@ const IDLE = (() => {
     if (PP.ptr.hit && PP.inRect(PP.ptr, 0, y0, W, h)) drag = { key, y: PP.ptr.y, s: scroll[key], moved: false };
     if (drag && drag.key === key && PP.ptr.down) { const dy = PP.ptr.y - drag.y; if (Math.abs(dy) > 4) drag.moved = true; if (drag.moved) scroll[key] = drag.s - dy; }
   };
-  addEventListener('wheel', e => { const k = curKey(); if (k) scroll[k] = (scroll[k] || 0) + e.deltaY * .3; }, { passive: true });
+  addEventListener('wheel', e => { const k = curKey(); if (k && !modal) scroll[k] = (scroll[k] || 0) + e.deltaY * .3; }, { passive: true });
   let lastKey = null; const curKey = () => lastKey;
   /* ---------- standard tabs ---------- */
   const tabBuild = () => {
@@ -675,8 +675,8 @@ const IDLE = (() => {
       if (!vis) { if (!lockShown) { rows.push({ title: '???', sub: 'Keep building to unlock', locked: true }); lockShown = true; } return; }
       if (g.need && !g.need(S)) { rows.push({ icon: g.icon, title: g.name, sub: g.needText || 'Locked', locked: true }); return; }
       const n = buyN === 0 ? Math.max(1, I.maxBuy(g)) : buyN, c = I.cost(g, n), nm = I.nextMile(g);
-      rows.push({ icon: g.icon, title: g.name + '  ' + I.owned(g.id), sub: g.rate ? '+' + PP.fmt(g.rate * I.genMult(g) * I.allMult()) + ' ' + (cfg.unit || '/s') + ' each' : (g.desc || ''), sub2: nm ? 'x2 at ' + nm : 'MAX', bar: nm ? I.owned(g.id) / nm : 1,
-        btn: (n > 1 ? 'X' + n + ' ' : '') + PP.fmt(c), dis: S.c < c, act: () => { if (I.spend(c)) { S.g[g.id] = I.owned(g.id) + n; PP.sfx('coin'); if (cfg.onBuy) cfg.onBuy(g, n, S); if (MILES.includes(I.owned(g.id))) I.toast(g.name + ' output x2!', '#ffd23f'); } } });
+      rows.push({ icon: g.icon, title: g.name + '  ' + I.owned(g.id), sub: g.rate ? '+' + PP.fmt(g.rate * I.genMult(g) * I.allMult()) + ' ' + (cfg.unit || '/s') + ' each' + (g.desc ? ' - ' + g.desc : '') : (g.desc || ''), sub2: nm ? 'x2 at ' + nm : 'MAX', bar: nm ? I.owned(g.id) / nm : 1,
+        btn: (n > 1 ? 'X' + n + ' ' : '') + PP.fmt(c), dis: S.c < c, act: () => { if (I.spend(c)) { const had = I.owned(g.id); S.g[g.id] = had + n; PP.sfx('coin'); if (cfg.onBuy) cfg.onBuy(g, n, S); if (MILES.some(m => m > had && m <= had + n)) I.toast(g.name + ' output x2!', '#ffd23f'); } } });
     });
     I.list('build', rows, 15);
   };
@@ -701,8 +701,8 @@ const IDLE = (() => {
     const pr = cfg.pres, rows = [];
     if (pr) {
       const gain = pr.gain(S);
-      rows.push({ icon: pr.icon, title: pr.name, sub: 'Have ' + S.pp + ' ' + pr.cur + ': +' + Math.round(S.pp * (pr.per || .1) * 100) + '% to all', sub2: gain > 0 ? 'Reset now for +' + gain + ' ' + pr.cur : 'Earn ' + PP.fmt(pr.min) + ' this run to unlock', btn: gain > 0 ? pr.btn : 'LOCKED', dis: gain <= 0, bw: 70,
-        act: () => I.modal(pr.name + '?', ['You will start over with', 'nothing built, but keep', gain + ' new ' + pr.cur + ' (+' + Math.round(gain * (pr.per || .1) * 100) + '% to all).'], [{ t: 'YES', f: () => { const keep = { pp: S.pp + gain, life: S.life, resets: S.resets + 1, t: S.t, taps: S.taps, goal: S.goal }; const x = cfg.keepX ? cfg.keepX(S) : {}; S = Object.assign(deflt(), keep); Object.assign(S.x, x); PP.sfx('win'); PP.shake(4); if (cfg.onReset) cfg.onReset(S); I.save(); } }, { t: 'NO' }]) });
+      rows.push({ icon: pr.icon, title: pr.name, sub: 'Have ' + S.pp + ' ' + pr.cur + ': +' + Math.round(S.pp * (pr.per || .1) * 100) + '% to all', sub2: gain > 0 ? 'Reset now for +' + gain + ' ' + pr.cur : pr.lock || 'Earn ' + PP.fmt(pr.min) + ' this run to unlock', btn: gain > 0 ? pr.btn : 'LOCKED', dis: gain <= 0, bw: 70,
+        act: () => I.modal(pr.name + '?', ['You will start over with', 'nothing built, but you gain', gain + ' ' + pr.cur + ' (+' + Math.round(gain * (pr.per || .1) * 100) + '% to all).'], [{ t: 'YES', f: () => { const keep = { pp: S.pp + gain, life: S.life, resets: S.resets + 1, t: S.t, taps: S.taps, goal: S.goal }; const x = cfg.keepX ? cfg.keepX(S) : {}; S = Object.assign(deflt(), keep); Object.assign(S.x, x); PP.sfx('win'); PP.shake(4); if (cfg.onReset) cfg.onReset(S); I.save(); } }, { t: 'NO' }]) });
     }
     rows.push({ title: 'Sound: ' + (PP.muted ? 'OFF' : 'ON'), sub: 'Press M to switch', btn: PP.muted ? 'TURN ON' : 'TURN OFF', act: () => PP.toggleMute() });
     rows.push({ title: 'Earned in total', sub: PP.fmt(S.life) + ' ' + cfg.cur });
@@ -718,8 +718,9 @@ const IDLE = (() => {
     I.tabs = tabs;
     if (c.init) c.init(S);
     const away = Math.min((Date.now() - S.last) / 1000, (c.offlineCap || 8) * 3600);
-    if (away > 60 && I.rate() > 0 && (!c.offline || c.offline(S, away) > 0)) { const v = c.offline ? c.offline(S, away) : I.rate() * away * (c.offlinePct || 1); setTimeout(() => I.modal('Welcome back!', ['While you were away for', Math.floor(away / 3600) + 'h ' + Math.floor(away / 60 % 60) + 'm, you earned', PP.fmt(v) + ' ' + c.cur + '.'], [{ t: 'COLLECT', f: () => { I.earn(v); PP.sfx('coin'); } }]), 50); }
+    if (away > 60 && I.rate() > 0 && (!c.offline || c.offline(S, away) > 0)) { const v = c.offline ? c.offline(S, away) : I.rate() * away * (c.offlinePct || 1); /* paid straight away, so closing the page can't lose it */ I.earn(v); setTimeout(() => I.modal('Welcome back!', ['While you were away for', Math.floor(away / 3600) + 'h ' + Math.floor(away / 60 % 60) + 'm, you earned', PP.fmt(v) + ' ' + c.cur + '.'], [{ t: 'COLLECT', f: () => PP.sfx('coin') }]), 50); }
     else if (!S.tot && c.intro) setTimeout(() => I.modal(c.title, c.intro, [{ t: "LET'S GO" }]), 50);
+    if (c.away && away > 60) c.away(S, away); if (away > 60) I.save();
     addEventListener('pagehide', I.save); document.addEventListener('visibilitychange', () => { if (document.hidden) I.save(); });
     PP.loop(dt => {
       if (modal) { return; }
@@ -728,7 +729,7 @@ const IDLE = (() => {
       saveT += dt; if (saveT > 5) { saveT = 0; I.save(); }
       toasts.forEach(t => t.life -= dt); toasts = toasts.filter(t => t.life > 0);
     }, () => {
-      const g = PP.x; ART.pace(); g.imageSmoothingEnabled = false;
+      const g = PP.x; ART.pace(); g.imageSmoothingEnabled = false; const live = PP.ptr.hit; if (modal) PP.ptr.hit = false; /* nothing behind a pop-up can be pressed */
       /* scene */
       g.save(); g.beginPath(); g.rect(0, TOP, W, SCENE_H); g.clip(); g.translate(0, TOP);
       c.scene(g, W, SCENE_H, S);
@@ -754,8 +755,9 @@ const IDLE = (() => {
         if (badge) { ART.puff(x + tw - 5, TAB_Y + 4 + Math.sin(PP.time * 6) * .8, 3.4, '#1a1a2a'); ART.puff(x + tw - 5, TAB_Y + 4 + Math.sin(PP.time * 6) * .8, 2.4, '#ff4a5a'); }
         if (!modal && PP.tapped(x, TAB_Y, tw, 16)) { tab = i; PP.sfx('click'); }
       });
-      if (!modal) { lastKey = ['build', 'ups', 'goals', 'more'][tab] || tabs[tab].n; tabs[tab].f(); } else { const h = PP.ptr.hit, u = PP.ptr.up, d = PP.ptr.down; PP.ptr.hit = PP.ptr.up = PP.ptr.down = false; tabs[tab].f(); PP.ptr.hit = h; PP.ptr.up = u; PP.ptr.down = d; }
+      if (!modal) tabs[tab].f(); else { const h = PP.ptr.hit, u = PP.ptr.up, d = PP.ptr.down; PP.ptr.hit = PP.ptr.up = PP.ptr.down = false; tabs[tab].f(); PP.ptr.hit = h; PP.ptr.up = u; PP.ptr.down = d; }
       /* modal */
+      PP.ptr.hit = live;
       if (modal) {
         PP.rect(0, 0, W, H, 'rgba(22,24,72,.55)');
         const lines = modal.lines.flatMap(l => PP.wrap(l, 190)), h = 50 + lines.length * 10, y = (H - h) / 2;
@@ -820,7 +822,7 @@ const HIVE = [
   { id: 'gold', n: 'Golden Seeds', d: 'Golden flowers more often', base: 5000, each: 1, k: 'gold' },
 ];
 const lvl = (S, id) => S.x.hive[id] || 0;
-const hcost = (h, S) => h.base * Math.pow(6, lvl(S, h.id));
+const hcost = (h, S) => h.base * Math.pow(4, lvl(S, h.id));
 const mult = S => { const s = season(S); let m = s.m; if (s.n === 'WINTER') m += lvl(S, 'wax') * .15; if (s.n === 'SPRING' || s.n === 'SUMMER') m *= 1 + lvl(S, 'field') * .1; return m * (1 + lvl(S, 'jelly') * .05); };
 const hiveTab = {
   n: 'HIVE', badge: S => HIVE.some(h => S.c >= hcost(h, S) && lvl(S, h.id) < 20),
@@ -863,10 +865,9 @@ function update(dt, S) { PP.playSong(MUS_G);
   snow.forEach(s => { s.y += s.v * dt; s.x += Math.sin(PP.time + s.v) * .2; }); snow = snow.filter(s => s.y < 164);
 }
 function tap(x, y, S) {
-  let best = null, bd = 18; FLOWERS.forEach(f => { const d = Math.hypot(x - f.x, y - f.y + 6); if (d < bd) { bd = d; best = f; } });
+  let best = null, bd = 18; FLOWERS.forEach(f => { const d = Math.hypot(x - f.x, y - f.y + 6) - (f.gold > 0 ? 9 : 0); if (d < bd) { bd = d; best = f; } });
   if (best && best.gold > 0) { const v = Math.max(IDLE.rate() * 60, IDLE.tapValue() * 25); best.gold = 0; S.x.golds++; IDLE.earn(v, best.x, best.y + 6); PP.sfx('win'); PP.burst(best.x, best.y + 20, 24, ['#ffd23f', '#fff'], 80); IDLE.toast('Golden flower! +' + PP.fmt(v), '#ffd23f'); return; }
   let v = IDLE.tapValue(); if (best && best.wilt <= 0) { v *= 2; best.wilt = 3; PP.burst(best.x, best.y + 20, 6, [best.c, '#ffd23f'], 30); }
-  if (season(S).n === 'WINTER') v *= .5;
   IDLE.earn(v, x, y + 20); PP.sfx('pop'); if (bees.length < 40) bees.push({ x, y, f: best || PP.pick(FLOWERS), st: 0, t: 0 });
 }
 const cl9 = (x, y, k) => ART.stand('cloud', x, y, k);
@@ -896,6 +897,8 @@ IDLE.start({
   gens, ups, goals, tabs: [hiveTab], state: { st: 0, hive: {}, golds: 0 }, mult,
   pres: { name: 'Start a new hive', btn: 'SWARM', cur: 'royal jelly', icon: ICON.jelly, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ golds: S.x.golds, st: S.x.st }),
+  offline: (S, secs) => { const st = S.x.st, now = mult(S); let sum = 0; for (let k = 0; k < 4; k++) { S.x.st = k * SEASON_LEN; sum += mult(S); } S.x.st = st; return IDLE.rate() / now * sum / 4 * secs; }, /* the seasons keep turning while you are away */
+  away: (S, secs) => { S.x.st += secs % (SEASON_LEN * 4); },
   scene, tapScene: tap, update,
 });
 

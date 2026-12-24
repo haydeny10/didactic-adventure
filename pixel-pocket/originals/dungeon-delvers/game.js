@@ -31,12 +31,12 @@ const gens = [
 const ups = [];
 const UN = { squire: ['Wooden Shields', 'Iron Swords', 'Brave Hearts'], archer: ['Sharp Arrows', 'Long Bows', 'Fire Arrows'], cleric: ['Holy Water', 'Blessings', 'Divine Light'], knight: ['Plate Armour', 'War Horses', 'Royal Oath'], mage: ['Fireballs', 'Ice Storms', 'Lightning'], ranger: ['Wolf Friends', 'Twin Blades', 'Hunter Eyes'], paladin: ['Sun Hammers', 'Faith Shields', 'Holy Charge'], ninja: ['Smoke Bombs', 'Shadow Step', 'Thousand Stars'], wizard: ['Star Staff', 'Time Stop', 'Meteor Rain'], rider: ['Dragon Scales', 'Sky Dive', 'Dragon Fire'] };
 gens.forEach(g => UN[g.id].forEach((n, i) => { const need = [10, 25, 50][i]; ups.push({ id: g.id + i, name: n, desc: g.name + ' damage x2', gen: g.id, x: 2, cost: g.cost * [12, 60, 400][i] * Math.pow(1.15, need), req: S => IDLE.owned(g.id) >= need }); }));
-[['Leather Gloves', 50, 2], ['Steel Gauntlets', 600, 2], ['Power Strike', 8000, 2], ['Critical Eye', 120000, 3], ['Hero Fist', 3e6, 3]].forEach(([n, c, x], i) => ups.push({ id: 'tap' + i, name: n, desc: 'Tap damage x' + x, tap: x, cost: c, icon: ICON.sword, req: S => S.taps >= [0, 50, 200, 500, 1000][i] }));
+[['Leather Gloves', 50, 2], ['Steel Gauntlets', 600, 2], ['Power Strike', 8000, 2], ['Critical Eye', 120000, 3], ['Hero Fist', 3e6, 3]].forEach(([n, c, x], i) => ups.push({ id: 'tap' + i, name: n, desc: 'Tap damage x' + x + (i === 3 ? ', some hits x5' : ''), tap: x, cost: c, icon: ICON.sword, req: S => S.taps >= [0, 50, 200, 500, 1000][i] }));
 [['Battle Cry', 2e5, .01], ['Team Spirit', 5e7, .02]].forEach(([n, c, p], i) => ups.push({ id: 'tp' + i, name: n, desc: 'Taps deal +' + p * 100 + '% of party DPS', tapPct: p, cost: c, icon: ICON.sword, req: S => S.tot > c / 4 }));
 [['War Banner', 5e4, 1.1], ['Guild Hall', 5e6, 1.15], ['Hero Statues', 5e8, 1.2], ['Kingdom Fame', 5e10, 1.25]].forEach(([n, c, x], i) => ups.push({ id: 'all' + i, name: n, desc: 'All damage +' + Math.round((x - 1) * 100) + '%', all: x, cost: c, icon: ICON.crown, req: S => S.tot > c / 5 }));
 /* monsters */
 const isBoss = f => f % 5 === 0;
-const monHP = f => Math.ceil(8 * Math.pow(1.42, f - 1) * (isBoss(f) ? 6 : 1));
+const monHP = f => Math.ceil(8 * Math.pow(1.42, Math.min(f, 30) - 1) * Math.pow(1.3, Math.max(0, f - 30)) * (isBoss(f) ? 6 : 1));
 const monGold = f => Math.ceil((1.5 + monHP(f) * .13) * (isBoss(f) ? 3 : 1));
 let mon = null, hitFlash = 0, bossT = 0, dmgNums = [], swing = 0;
 function newMon(S) { const f = S.x.floor, hp = monHP(f); mon = { f, hp, max: hp, kind: isBoss(f) ? 6 : (f * 7 + S.x.kills) % 6, col: MCOL[(Math.floor(f / 5) + S.x.kills) % MCOL.length], y: 0, dead: 0 }; if (isBoss(f)) { bossT = 30; IDLE.toast('BOSS! Beat it in 30 seconds', '#ff7a5a'); } }
@@ -124,7 +124,7 @@ IDLE.start({
   gens, ups, goals, state: { floor: 1, wave: 0, kills: 0, max: 1, farm: 0 },
   autoEarn: false, unit: 'DPS', rateLabel: 'damage / sec', buildName: 'HEROES',
   offline: (S, secs) => { const f = Math.max(1, S.x.floor - (isBoss(S.x.floor) ? 1 : 0)), kills = IDLE.rate() * secs / monHP(f); return Math.min(kills, secs / .5) * monGold(f) * .5; },
-  pres: { name: 'Retire your party', btn: 'RETIRE', cur: 'legend', icon: ICON.crown, min: 1e7, per: .1, gain: S => S.x.max >= 30 ? Math.floor(Math.pow(S.x.max - 25, 1.3) / 4) : 0 },
+  pres: { name: 'Retire your party', btn: 'RETIRE', cur: 'legend', icon: ICON.crown, min: 1e7, lock: 'Reach floor 30 to unlock', per: .1, gain: S => S.x.max >= 30 ? Math.floor(Math.pow(S.x.max - 25, 1.3) / 4) : 0 },
   keepX: S => ({ kills: S.x.kills, max: S.x.max }),
   onReset: S => { S.x.floor = 1; S.x.wave = 0; S.x.farm = 0; mon = null; },
   scene, tapScene: tap, update,

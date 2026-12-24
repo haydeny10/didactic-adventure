@@ -17,7 +17,7 @@ const SPECIES = [
   { n: 'SEAHORSE', sh: 'seahorse', c: '#ffb04a', c2: '#ff7a3a', cost: 800, rate: 12, val: 50 },
   { n: 'BLUE TANG', sh: 'long', c: '#3a6ae0', c2: '#ffd23f', cost: 1200, rate: 10, val: 70 },
   { n: 'RAINBOW KOI', sh: 'long', c: '#ffffff', c2: '#ff5a5a', cost: 2500, rate: 9, val: 140, rainbow: 1 } ];
-const DECOR = [{ n: 'SEAWEED', cost: 30, hap: 1 }, { n: 'CORAL', cost: 80, hap: 1 }, { n: 'BUBBLER', cost: 150, hap: 2 }, { n: 'CASTLE', cost: 300, hap: 3 }, { n: 'TREASURE CHEST', cost: 600, hap: 3 }, { n: 'SHIPWRECK', cost: 1200, hap: 5 }];
+const DECOR = [{ n: 'SEAWEED', cost: 30, hap: 1 }, { n: 'CORAL', cost: 80, hap: 1 }, { n: 'BUBBLER', cost: 150, hap: 2 }, { n: 'CASTLE', cost: 300, hap: 3 }, { n: 'CHEST', cost: 600, hap: 3 }, { n: 'WRECK', cost: 1200, hap: 5 }];
 let S = PP.load('aquarium-life', null);
 if (!S || !S.fish) S = { coins: 50, fish: [{ s: 0, age: 1 }, { s: 0, age: .4 }], decor: [{ d: 0, x: 40 }], dirt: [], book: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], tank: 0 };
 if (!S.dirt.length) for (let i = 0; i < DGW * DGH; i++) S.dirt.push(0);
@@ -51,8 +51,8 @@ function update(dt) { PP.playSong(MUS_G); saveT += dt; if (saveT > 5) { saveT = 
   eggs = eggs.filter(e => !e.got); }
 function updPanel() { if (PP.hit('Escape') || PP.tapped(panel === 'shop' ? 250 : 130, panel === 'shop' ? 180 : 178, 60, 16)) { panel = null; return; }
   if (panel === 'shop') { SPECIES.forEach((s, i) => { const x = 14 + (i % 2) * 150, y = 22 + Math.floor(i / 2) * 22; if (PP.tapped(x + 96, y, 46, 18) && S.coins >= s.cost && fish.length < maxFish()) { S.coins -= s.cost; const f = mkFish(i, .35); f.x = PP.rnd(40, 280); f.y = 30; fish.push(f); S.book[i] = 1; PP.sfx('coin'); persist(); } });
-    DECOR.forEach((d, i) => { const x = 14 + (i % 3) * 100, y = 136 + Math.floor(i / 3) * 0; if (i < 3 && PP.tapped(x + 54, 144, 42, 16) && S.coins >= d.cost) buyDecor(i); if (i >= 3 && PP.tapped(x - 300 + 54, 160, 42, 16) && S.coins >= d.cost) buyDecor(i); });
-    if (S.tank < 3 && PP.tapped(250, 2, 66, 12) && S.coins >= tankCost()) { S.coins -= tankCost(); S.tank++; PP.sfx('power'); persist(); } } }
+    DECOR.forEach((d, i) => { const x = 14 + (i % 3) * 100, y = 136 + Math.floor(i / 3) * 0; if (i < 3 && PP.tapped(x + 54, 144, 42, 16) && S.coins >= d.cost) buyDecor(i); if (i >= 3 && PP.tapped(x + 54, 160, 42, 16) && S.coins >= d.cost) buyDecor(i); });
+    if (S.tank < 3 && PP.tapped(210, 2, 106, 12) && S.coins >= tankCost()) { S.coins -= tankCost(); S.tank++; PP.sfx('power'); persist(); } } }
 const tankCost = () => 400 * (S.tank + 1) * (S.tank + 1);
 function buyDecor(i) { S.coins -= DECOR[i].cost; S.decor.push({ d: i, x: PP.rnd(20, 300) }); S.decor.sort((a, b) => DECOR[b.d].hap - DECOR[a.d].hap); PP.sfx('power'); persist(); }
 /* ---------- drawing ---------- */

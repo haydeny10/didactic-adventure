@@ -97,5 +97,6 @@ IDLE.start({
   offline: (S, secs) => IDLE.rate() / fireMult(S) * .5 * secs,
   pres: { name: 'Light a new fire', btn: 'NEW FIRE', cur: 'sunstones', icon: ICON.sunstone, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ nights: S.x.nights, banished: S.x.banished }),
+  onReset: () => { shadows = []; spawnT = 6; },
   scene, tapScene: tap, update,
 });

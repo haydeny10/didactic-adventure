@@ -47,7 +47,7 @@ const HIVE = [
   { id: 'gold', n: 'Golden Seeds', d: 'Golden flowers more often', base: 5000, each: 1, k: 'gold' },
 ];
 const lvl = (S, id) => S.x.hive[id] || 0;
-const hcost = (h, S) => h.base * Math.pow(6, lvl(S, h.id));
+const hcost = (h, S) => h.base * Math.pow(4, lvl(S, h.id));
 const mult = S => { const s = season(S); let m = s.m; if (s.n === 'WINTER') m += lvl(S, 'wax') * .15; if (s.n === 'SPRING' || s.n === 'SUMMER') m *= 1 + lvl(S, 'field') * .1; return m * (1 + lvl(S, 'jelly') * .05); };
 const hiveTab = {
   n: 'HIVE', badge: S => HIVE.some(h => S.c >= hcost(h, S) && lvl(S, h.id) < 20),
@@ -90,10 +90,9 @@ function update(dt, S) { PP.playSong(MUS_G);
   snow.forEach(s => { s.y += s.v * dt; s.x += Math.sin(PP.time + s.v) * .2; }); snow = snow.filter(s => s.y < 164);
 }
 function tap(x, y, S) {
-  let best = null, bd = 18; FLOWERS.forEach(f => { const d = Math.hypot(x - f.x, y - f.y + 6); if (d < bd) { bd = d; best = f; } });
+  let best = null, bd = 18; FLOWERS.forEach(f => { const d = Math.hypot(x - f.x, y - f.y + 6) - (f.gold > 0 ? 9 : 0); if (d < bd) { bd = d; best = f; } });
   if (best && best.gold > 0) { const v = Math.max(IDLE.rate() * 60, IDLE.tapValue() * 25); best.gold = 0; S.x.golds++; IDLE.earn(v, best.x, best.y + 6); PP.sfx('win'); PP.burst(best.x, best.y + 20, 24, ['#ffd23f', '#fff'], 80); IDLE.toast('Golden flower! +' + PP.fmt(v), '#ffd23f'); return; }
   let v = IDLE.tapValue(); if (best && best.wilt <= 0) { v *= 2; best.wilt = 3; PP.burst(best.x, best.y + 20, 6, [best.c, '#ffd23f'], 30); }
-  if (season(S).n === 'WINTER') v *= .5;
   IDLE.earn(v, x, y + 20); PP.sfx('pop'); if (bees.length < 40) bees.push({ x, y, f: best || PP.pick(FLOWERS), st: 0, t: 0 });
 }
 const cl9 = (x, y, k) => ART.stand('cloud', x, y, k);
@@ -123,5 +122,7 @@ IDLE.start({
   gens, ups, goals, tabs: [hiveTab], state: { st: 0, hive: {}, golds: 0 }, mult,
   pres: { name: 'Start a new hive', btn: 'SWARM', cur: 'royal jelly', icon: ICON.jelly, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ golds: S.x.golds, st: S.x.st }),
+  offline: (S, secs) => { const st = S.x.st, now = mult(S); let sum = 0; for (let k = 0; k < 4; k++) { S.x.st = k * SEASON_LEN; sum += mult(S); } S.x.st = st; return IDLE.rate() / now * sum / 4 * secs; }, /* the seasons keep turning while you are away */
+  away: (S, secs) => { S.x.st += secs % (SEASON_LEN * 4); },
   scene, tapScene: tap, update,
 });

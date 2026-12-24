@@ -179,6 +179,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Star Quarry keeps its original cover** (owner's choice, 24 Dec 2026: he tried a drawn one and preferred the old). Don't redraw it. Ask before redrawing Space Junk Co, Nugget Gully, Isle of Ember or Last Bastion.
 - When a cover changes, rewrite that game's `alt` in `site/index.html` to match it, then rebuild the pages.
 
+### Bug list fixed on 24 Dec 2026
+- `PP.load(key, null)` works now: six games (aquarium, block builder, dragons, monster tamer, farm, town) had never loaded their saves. After any kit change, save, reload and check the numbers match.
+- `idle.js`: money earned while away is paid at once, and nothing behind a pop-up can be pressed. A game can give `away(S, secs)` to move its own clock on. Money is `S.c`.
+- `tycoon.js`: stock, passengers and loose cash are kept between visits (`inv`, `pile`). U, G and Esc work. `calm` (Gem Hollow 1.7) makes customers more patient.
+- Looked at and left alone: Kayak Rapids gold times, Library Lane prices, one harmless line in Garden Grove.
+
 ## Status and ideas (Dec 2026)
 - Upgraded so far:
   - Tank Treads: 36 arenas, 3 worlds, Iron King bosses, music.

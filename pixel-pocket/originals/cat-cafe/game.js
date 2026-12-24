@@ -185,6 +185,6 @@ IDLE.start({
   tap: S => 1, mult: S => 1 + catsOwned(S) * .25,
   pres: { name: 'Open a new café', btn: 'OPEN', cur: 'stars', icon: ICON.star, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ cats: S.x.cats, pets: S.x.pets, yarns: S.x.yarns }),
-  init: S => syncCats(S), onReset: S => { custs = []; syncCats(S); },
+  init: S => syncCats(S), onReset: S => { custs = []; purr = 0; yarn = null; yarnT = 70; syncCats(S); },
   scene: drawCafe, tapScene: tap, update,
 });

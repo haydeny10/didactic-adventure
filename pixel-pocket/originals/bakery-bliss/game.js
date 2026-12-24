@@ -55,7 +55,7 @@ const goals = [
   { t: 'Build a cloud bakery', test: S => IDLE.owned('sky') >= 1, r: 1e11 },
 ];
 /* ---------- oven minigame ---------- */
-let oven = { p: 0, burnt: 0 }, streak = 0, special = null, specT = 0, sparkle = 0;
+let oven = { p: 0, burnt: 0 }, streak = 0, special = null, specT = 90, sparkle = 0;
 const OX = 92, OY = 34, OW = 56, OH = 52;
 const zone = () => { const w = .1 + (IDLE.has('ov0') ? .04 : 0) + (IDLE.has('ov1') ? .05 : 0); return [.82 - w / 2, .82 + w / 2]; };
 const breadCol = p => p < .3 ? '#f7e7c4' : p < .6 ? '#f2d08a' : p < zone()[0] ? '#e8a54b' : p <= zone()[1] ? '#c9781f' : p < 1 ? '#8a4b1f' : '#3a2416';
@@ -107,5 +107,6 @@ IDLE.start({
   genMult: (g, S) => special && special.id === g.id ? 3 : 1,
   pres: { name: 'Open a new bakery', btn: 'OPEN', cur: 'whisks', icon: ICON.whisk, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ perfect: S.x.perfect, best: S.x.best, specials: S.x.specials }),
+  onReset: () => { special = null; specT = 90; streak = 0; oven = { p: 0, burnt: 0 }; },
   scene, tapScene: tap, update,
 });

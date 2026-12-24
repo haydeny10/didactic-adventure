@@ -52,7 +52,7 @@ function update(dt) { PP.playSong(MUS_G);
   if (bot) bot(dt);
   else { for (let i = 0; i < 7; i++) if (PP.hit('Digit' + (i + 1))) addIng(i); if (PP.hit('Enter', 'Space')) serve(); if (PP.hit('Backspace', 'KeyX')) { tray = []; PP.sfx('tick'); } }
   spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = DAYS[day].spawn * (.7 + Math.random() * .6) * (cust.filter(Boolean).length < 2 ? .5 : 1); }
-  plates.forEach(p => { p.s += BELT_V * dt; p.age += dt; });
+  plates.forEach(p => { p.s += BELT_V * dt; p.age += dt; }); plates = plates.filter(p => { if (p.age < 40) return true; const [x, y] = at(p.s); PP.floatText('TOO OLD', x, y - 8, '#c8d0e8'); PP.sfx('tick'); return false; });
   // customers grab plates as they pass
   cust.forEach((c, i) => { if (!c) return; c.t += dt;
     if (c.st === 'wait') { c.pat -= dt; if (c.pat <= 0) { c.st = 'angry'; c.t = 0; angry++; combo = 0; PP.sfx('lose'); PP.floatText('X', SEATS[i].x, SEATS[i].y - 8, '#ff5a5a'); return; }

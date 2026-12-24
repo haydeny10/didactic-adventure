@@ -85,7 +85,7 @@ const garageTab = {
   n: 'GARAGE', badge: S => PARTS.some(p => S.c >= pcost(S, p)),
   f: () => {
     const S = IDLE.S(); PP.rect(0, IDLE.PANEL_Y, 240, 14, '#24285c'); PP.text('RATING ' + rating(S) + '  ' + LEAGUES[S.x.league] + ' LEAGUE', 6, IDLE.PANEL_Y + 4, { c: '#ffd23f' });
-    const rows = PARTS.map(p => { const c = pcost(S, p); return { icon: p.i, title: p.n + '  LV ' + plv(S, p.id), sub: 'Car rating +1', btn: PP.fmt(c), dis: S.c < c, act: () => { if (IDLE.spend(c)) { S.x.parts[p.id] = plv(S, p.id) + 1; PP.sfx('power'); } } }; });
+    const rows = PARTS.map(p => { const c = pcost(S, p); return { icon: p.i, title: p.n + '  LV ' + plv(S, p.id), sub: race ? 'Rating +1 from next race' : 'Car rating +1', btn: PP.fmt(c), dis: S.c < c, act: () => { if (IDLE.spend(c)) { S.x.parts[p.id] = plv(S, p.id) + 1; PP.sfx('power'); } } }; });
     rows.push({ icon: ICON.cup, title: 'Win 3 of 5 races', sub: 'to move up a league.', sub2: 'Higher leagues pay x3 more!' });
     IDLE.list('garage', rows, 15);
   }
@@ -110,6 +110,6 @@ IDLE.start({
   mult: S => 1 + S.x.league * .5,
   pres: { name: 'Start a new team', btn: 'NEW TEAM', cur: 'trophies', icon: ICON.cup, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ races: S.x.races, wins: S.x.wins }),
-  onReset: S => { race = null; wait = 6; },
+  onReset: S => { nitro = nitroCd = 0; race = null; wait = 6; },
   scene, tapScene: tap, update,
 });

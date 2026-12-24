@@ -285,7 +285,7 @@ const PP = (() => {
     requestAnimationFrame(f);
   };
   /* ---------- save ---------- */
-  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); return v ? Object.assign(JSON.parse(JSON.stringify(def)), JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
+  P.load = (k, def) => { try { const v = localStorage.getItem('pp-' + k); const d = JSON.parse(JSON.stringify(def === undefined ? null : def)); return v ? d === null ? JSON.parse(v) : Object.assign(d, JSON.parse(v)) : JSON.parse(JSON.stringify(def)); } catch (e) { return JSON.parse(JSON.stringify(def)); } };
   P.save = (k, v) => { try { localStorage.setItem('pp-' + k, JSON.stringify(v)); } catch (e) {} };
   /* ---------- maths ---------- */
   P.rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -631,7 +631,7 @@ const MUS_G = PP.genSong('dragon-hatchery', false);
 function update(dt) { PP.playSong(MUS_G); if (msgT > 0) msgT -= dt; saveT += dt; if (saveT > 5) { saveT = 0; persist(); } enT += dt; if (enT > 15) { enT = 0; S.d.forEach(d => { if (d.en < 5) d.en++; }); }
   if (state === 'race') return updRace(dt); if (state === 'result') { if (PP.tapped(110, 160, 100, 20)) { state = 'nest'; PP.sfx('click'); } return; }
   if (state === 'league') { LEAGUES.forEach((L, i) => { if (PP.tapped(40, 40 + i * 30, 240, 26)) { if (dr().st === 0) return flash('HATCH IT FIRST!'); if (dr().en < 2) return flash('TOO TIRED - LET IT REST'); if (i > 0 && !S.cups[i - 1]) return flash('WIN ' + LEAGUES[i - 1].n + ' FIRST'); startRace(i); } }); if (PP.tapped(130, 176, 60, 18)) state = 'nest'; return; }
-  if (shop) { TYPES.forEach((T, i) => { const x = 10 + (i % 3) * 102, y = 30 + Math.floor(i / 3) * 70; if (PP.tapped(x + 6, y + 46, 88, 16) && S.coins >= T.cost && S.d.length < 4) { S.coins -= T.cost; S.d.push({ t: i, st: 0, warm: 0, s: [0, 0, 0], fed: 0, en: 5, name: NAMES[(S.d.length * 5 + i * 3 + Math.floor(Math.random() * 16)) % NAMES.length] }); S.sel = S.d.length - 1; shop = false; PP.sfx('coin'); persist(); } }); if (PP.tapped(130, 176, 60, 18)) shop = false; return; }
+  if (shop) { TYPES.forEach((T, i) => { const x = 10 + (i % 3) * 102, y = 30 + Math.floor(i / 3) * 70; if (PP.tapped(x + 46, y + 40, 46, 16) && S.coins >= T.cost && S.d.length < 4) { S.coins -= T.cost; S.d.push({ t: i, st: 0, warm: 0, s: [0, 0, 0], fed: 0, en: 5, name: NAMES[(S.d.length * 5 + i * 3 + Math.floor(Math.random() * 16)) % NAMES.length] }); S.sel = S.d.length - 1; shop = false; PP.sfx('coin'); persist(); } }); if (PP.tapped(130, 176, 60, 18)) shop = false; return; }
   S.d.forEach((d, i) => { if (PP.tapped(6 + i * 40, 160, 36, 36)) { S.sel = i; PP.sfx('click'); } }); if (S.d.length < 4 && PP.tapped(6 + S.d.length * 40, 160, 36, 36)) { shop = true; PP.sfx('click'); }
   const d = dr();
   if (d.st === 0) { if (PP.tapped(130, 50, 100, 90)) { d.warm += 8; PP.sfx('tick'); PP.burst(180, 110, 3, ['#ffd23f', '#ff8a3a'], 30, .5, -40); if (d.warm >= 100) { d.st = 1; PP.sfx('win'); PP.burst(180, 100, 30, ['#fff', TYPES[d.t].c, TYPES[d.t].c2], 90, .9, 60); flash(d.name + ' HATCHED!'); persist(); } } return; }

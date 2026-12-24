@@ -32,6 +32,7 @@ gens.forEach(g => UN[g.id].forEach((n, i) => { const need = [10, 25, 50][i]; ups
 const WX = [{ n: 'RAINY', i: 3, sky: '#7a8a9a' }, { n: 'CLOUDY', i: 5, sky: '#a9c4d8' }, { n: 'SUNNY', i: 7, sky: '#9fd3ff' }, { n: 'HOT', i: 9, sky: '#ffc98a' }];
 const DAY = 45;
 const fit = S => { const w = WX[S.x.wx[0]], r = S.x.price / w.i; return r * r * Math.exp(2 * (1 - r)); };
+const avgFit = S => WX.reduce((a, w) => { const r = S.x.price / w.i; return a + r * r * Math.exp(2 * (1 - r)); }, 0) / WX.length;
 const mult = S => 2 * fit(S) * (IDLE.has('wx1') && fit(S) > .995 ? 1.2 : 1);
 const goals = [
   { t: 'Squeeze 15 lemons', test: S => S.taps >= 15, r: 30 },
@@ -50,7 +51,7 @@ const goals = [
 let peeps = [], drops = [];
 const MUS_G = PP.genSong('lemon-stand', true);
 function update(dt, S) { PP.playSong(MUS_G);
-  S.x.dt += dt; if (S.x.dt >= DAY) { S.x.dt = 0; S.x.days++; if (fit(S) > .995) S.x.perfect++; S.x.wx.shift(); S.x.wx.push(PP.ri(0, 3)); IDLE.toast('New day: ' + WX[S.x.wx[0]].n + '! Best price $' + (S.x.days < 3 ? WX[S.x.wx[0]].i : '?'), '#ffe14a'); PP.sfx('power'); }
+  S.x.dt += dt; if (fit(S) > .995) S.x.pf = (S.x.pf || 0) + dt; if (S.x.dt >= DAY) { S.x.dt = 0; S.x.days++; if (S.x.pf > DAY * .4) S.x.perfect++; S.x.pf = 0; S.x.wx.shift(); S.x.wx.push(PP.ri(0, 3)); IDLE.toast('New day: ' + WX[S.x.wx[0]].n + '! Best price $' + (S.x.days < 3 ? WX[S.x.wx[0]].i : '?'), '#ffe14a'); PP.sfx('power'); }
   if (Math.random() < dt * (.6 + S.x.wx[0] * .4)) peeps.push({ x: Math.random() < .5 ? -10 : 250, y: PP.rnd(126, 150), col: PP.pick(['#e0503a', '#3f7ad9', '#5fd35f', '#ff9eb5', '#9c7ad9']), buy: Math.random() < fit(S), st: 0 });
   peeps.forEach(p => { const dir = p.x < 120 ? 1 : -1; if (p.buy && p.st === 0 && Math.abs(p.x - 120) < 4) { p.st = 1; p.t = 1; } if (p.st === 1) { p.t -= dt; if (p.t <= 0) { p.st = 2; p.cup = 1; PP.burst(120, 26 + 120, 3, ['#ffe14a'], 20); } } else p.x += (p.dx || (p.dx = p.x < 0 ? 1 : -1)) * 28 * dt; });
   peeps = peeps.filter(p => p.x > -20 && p.x < 260);
@@ -96,5 +97,6 @@ IDLE.start({
   gens, ups, goals, state: { price: 5, dt: 0, days: 0, wx: [2, 1, 3], perfect: 0, changed: 0 }, mult, topExtra,
   pres: { name: 'Move to a new town', btn: 'MOVE', cur: 'gold lemons', icon: ICON.lemon, min: 1e7, per: .1, gain: S => S.tot >= 1e7 ? Math.floor(Math.sqrt(S.tot / 1e7)) : 0 },
   keepX: S => ({ days: S.x.days, perfect: S.x.perfect, changed: S.x.changed }),
+  offline: (S, secs) => IDLE.rate() / mult(S) * 2 * avgFit(S) * secs, /* the weather keeps changing while you are away */
   scene, tapScene: tap, update,
 });

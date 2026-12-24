@@ -276,7 +276,7 @@ body.shot .play{display:grid;grid-template-columns:1fr;grid-template-rows:1fr;pl
           <div class="rowx"><span>Star Charts you'd gain</span><span class="num" id="pGain"></span></div>
           <div class="rowx"><span>Next chart when this planet has earned</span><span class="num" id="pNext"></span></div>
           <button id="prestigeBtn">Prestige</button>
-          <p class="note">Resets only this planet's mines and lift. You keep your credits and every other planet. Star Charts come from everything this planet has ever earned, so you only get new charts for new earnings. Each one adds +5% income on every planet, forever.</p>
+          <p class="note">Resets only this planet's mines and lift. You keep your credits, your gems and every other planet. Star Charts come from everything this planet has ever earned, so you only get new charts for new earnings. Each one adds +5% income on every planet, forever.</p>
         </div>
         <div class="box">
           <div class="rowx"><h3>Research lab</h3><span class="num" id="rpTxt"></span></div>
@@ -1283,12 +1283,12 @@ $("launchBtn").onclick=()=>{
 };
 $("prestigeBtn").onclick=()=>{
   const g=chartsGain();
-  modal(`Prestige ${PLANETS[S.cur][0]}?`,`<p class="note">This planet goes back to 1 mine and a level 0 crew.<br>You keep your credits, and other planets are not touched.<br><br>You gain <b class="num">+${g}</b> Star Charts, which add +${g*5}% income on every planet, permanently.</p>`,
+  modal(`Prestige ${PLANETS[S.cur][0]}?`,`<p class="note">This planet goes back to 1 mine and a level 0 crew.<br>You keep your credits and any gems you found, and other planets are not touched.<br><br>You gain <b class="num">+${g}</b> Star Charts, which add +${g*5}% income on every planet, permanently.</p>`,
    [["Cancel","",close],["Prestige","btn-accent",()=>{close();Sound.play("prestige");S.charts+=g;const o=cur();
-     S.planets[S.cur]=Object.assign(newPlanet(),{mastered:o.mastered,life:o.life,claimed:(o.claimed||0)+g,prestiges:(o.prestiges||0)+1,overseer:o.overseer||0});shown=-1;scene.reset(true);renderOrbit();save();render();}]]);
+     S.planets[S.cur]=Object.assign(newPlanet(),{mastered:o.mastered,life:o.life,claimed:(o.claimed||0)+g,prestiges:(o.prestiges||0)+1,overseer:o.overseer||0,gems:o.gems||[0,0,0,0,0]});shown=-1;scene.reset(true);renderOrbit();save();render();}]]);
 };
 $("reset").onclick=()=>modal("Reset all progress?","<p class='note'>This wipes your save and starts again on Rustmoon. It can't be undone.</p>",[["Cancel","",close],["Reset","btn-accent",()=>{close();S=fresh();Platform.clear(KEY);goPlanet(0);}]]);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("scrim").hidden)close();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("scrim").hidden){if(claimDue)claimDue();else close();}});
 
 /* ===================== SCENE ===================== */
 const cv=$("scene"), ctx=cv.getContext("2d");
@@ -1883,6 +1883,7 @@ function makeScene(){
 }
 
 /* ===================== OFFLINE EARNINGS ===================== */
+let claimDue=null;
 function offline(since){   // since = the save's "last seen" time, read before anything else could save
   const away=Math.min(offlineCap(),Math.max(0,(Date.now()-since)/1000)), rate=offlineRate();
   if(away<30)return;
@@ -1890,7 +1891,8 @@ function offline(since){   // since = the save's "last seen" time, read before a
   const got=base*away*rate; if(got<=0)return;
   // the comet keeps mining while you're away too, in comet credits (only if it's still the same comet)
   if(S.comet&&cometOpen()&&S.comet.week===cometWeek()){const c=incomeOf(EVP,true)*away*rate;S.comet.cash+=c;S.comet.life+=c;}
-  const claim=x=>{S.cash+=got*x;S.planets.forEach((pl,p)=>{pl.life=(pl.life||0)+incomeOf(p,true)*away*rate*x;});close();Sound.play("chime");save();render();};
+  const claim=x=>{claimDue=null;S.cash+=got*x;S.planets.forEach((pl,p)=>{pl.life=(pl.life||0)+incomeOf(p,true)*away*rate*x;});close();Sound.play("chime");save();render();};
+  claimDue=()=>claim(1);   // Escape collects too, so the earnings can't be lost
   const acts=[["Collect","",()=>claim(1)]];
   if(passOn())acts.push(["Collect 2× (Pass)","btn-accent",()=>claim(2)]);
   else if(FEATURES.ads&&!Platform.adsOff)acts.push(["▶ Watch ad: collect 2×","btn-accent",()=>{close();watchAd(()=>claim(2));}]);
