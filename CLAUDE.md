@@ -94,6 +94,15 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Fernwood now uses the realistic style for its whole world (owner's request, 24 Dec 2026).** `realbake.js` draws its trees, giants, animals (two steps), people, yard buildings and ground plants with the `realart/` engine and writes `real_sheet.png` + `real_at.json`; squash the sheet to `real_q.png` (256 colours, Pillow FASTOCTREE), then `node build.js`. `bake.js` only draws the menu pictures now. Still not on the site.
 - The owner's catalogue page (`catalogue/index.html`) lets him copy and paste: Copy picture, Save picture, Copy all frames, whole sets as one picture, and lists of names. When it changes, update his artifact "Pixel Pocket art catalogue" (same files, without `../originals/`).
 
+## Wattlebrook Farm (draft, the owner's marquee game, NOT in the store yet)
+- Asked for on 24 Dec 2026: a farm game in the spirit of Hay Day (our own art, characters and name), old sprite library, a big angled map to drag around, something to come back to daily and keep track of. It comes before batches of small games.
+- Lives in `pixel-pocket/drafts/wattlebrook/`: `items.js` (all crops, animals, makers, decorations, projects), `game.js` (engine), `style.css`, `index.src.html`; `python3 build.py` makes `Wattlebrook_Farm.html` (its work copy was /home/claude/farm; the font path in build.py points at /tmp, use the woff2 beside it). Its own page and canvas, not `kit.js`. Save key `wattlebrook-farm-save-v1`: keep old saves working, he is already playing it.
+- Tests: `node real.js` (real finger swipes), `node monkey.js`, and `bot.js` (`(40,4,5)` = 40 days, 4 visits a day, 5 minutes; prints the level reached). `skew` moves the clock.
+- Rules: nothing dies, a missed day costs nothing, streaks never reset, nothing to buy.
+- In: fields, flowers, berries, fruit trees, 7 animals, bees, 13 makers, orders, visitors, stall, river boat (level 12), land, barn and silo, morning check-in with 30 projects, weekly show, farm book, 42 quests.
+- Promised but not built yet: farm pets, breeding rare colours, swamps, fishing, the old town to repair, seasons.
+- `drafts/batch16/`: Dough Re Mi, half finished (its scene uses the save before it exists; start `sheet()` from `init`). The other four ideas were Paint Pot Town (idle, mix colours), Wobble Zoo (balance puzzle), Lap Legends (swimming), Sevens Street (card game).
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
