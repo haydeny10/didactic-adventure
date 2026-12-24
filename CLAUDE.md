@@ -108,6 +108,13 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `real2.js` tests all of the above with real taps. Test pages must run in late morning (the time zone trick at the top), or the day changes half way.
 - Not done: other farms to visit (kids' privacy), special holiday events.
 
+## Vailani Falls (draft, second flagship, NOT in the store yet)
+- Asked for on 25 Dec 2026: an island village life game "based on" a classic he likes, but all our own: names, art, puzzles, words, music, code. His brief: better graphics, a larger island, a map you can move around. Private until he says yes.
+- Lives in `pixel-pocket/drafts/vailani/` (work copy /home/claude/vai); its `README.md` explains every file, the art steps and the tests. `python3 build.py` makes `Vailani_Falls.html`, one file. Save key `vailani-falls-v1`: keep old saves working once he has played.
+- Avoid the older game's own words and people (no gong, golden child, Isola, Esteemed Elder, Trainee/Adept/Master). Ours: Koko the gecko, Beginner/Capable/Skilled/Expert, Island Keeper, 16 puzzles in `data.js`.
+- Rules: nobody goes hungry while away, away time counts up to 24 hours, nothing to buy, villagers always say why not, the lesson can be skipped.
+- An object under a dropped villager beats a person standing by it (`dropOn` in `sim.js` and `what` in `view.js` must agree). The bot in `simtest.js` finishes all 16 puzzles in about 3 hours.
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
