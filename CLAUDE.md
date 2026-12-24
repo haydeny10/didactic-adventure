@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (630 games, 431 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (635 games, 436 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -165,6 +165,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 14: Splashy Seals (idle, tap to keep balls up), Merry Mall (idle, pick what the shopper wants off the shelf), Noon and Moon (`MAPS` comes from `tools/dev/makers/noon-and-moon.js`) and Gaps Solitaire (`DEAL` seeds from `tools/dev/makers/gaps-solitaire.js`), so don't hand-edit either; Flag Dash (capture the flag; `brain` plays every animal, and the circle round each flag that defenders keep out of stops 0-0 draws). When adding ids to `ROWS`, match the whole row line: a loose match once broke a game's tag.
 - Batch 15: Glow Jellies (idle, draw a ring round things), Cosmic Radio (idle, slide a dial until the wave is clear), Tilty Turtles (`MAPS` from `tools/dev/makers/tilty-turtles.js`) and Disc Grove (`MAPS` from `tools/dev/makers/disc-grove.js`, which borrows the flight rules between `/*<*/` and `/*>*/`, so a change there means making the holes again), Mancala Safari (`think` is the brain for both sides).
 - Batch 16: Dough Re Mi (idle, pack biscuits onto dough), Paint Pot Town (idle, mix real colours), Wobble Zoo (see-saw balance; `make` builds every level by seed and `solve` proves it), Lap Legends (swimming; `sloppy` sets how good the test swimmer is), Sevens Street (the card game Sevens; `sly` is how clever the rivals are).
+- Batch 17: Soggy Socks (idle, find the matching pair), Dragon Draughts (draughts/checkers on `duel.js`), Free Cell (`DEAL` comes from `tools/dev/makers/free-cell.js`, which borrows the rules between `/*<*/` and `/*>*/`), Word Meadow (word search; a new grid every time, `NO` keeps rude words out of the filler letters), Critter Cue (pool; `think` is the brain, `ERR` how far off rivals aim, `sloppy` the same for the test player).
 - **Releasing a batch in one go:** `NODE_PATH=/opt/npm-tools/node_modules python3 -B tools/dev/release.py batch.json` from `pixel-pocket` adds the games, front page row, theme pages, covers, descriptions, thumbnails and pages. The extra fields are at the top of the file; `--again` redoes only the covers and pages. Code-drawn `img=` pictures are 3 times size, so 0.33 to 0.5 fits a cover.
 - Song names must be in `SND.songs` (adventure, beachday, bedtime, castle, cavern, circus, citystreets, cooking, farmyard, jungle, outbackroad, outerspace, pirates, puzzle, racing, robots, shopping, sneaky, snowday, spooky, sports, thinking, underwater...). A wrong name used to mean silence; `mogul.js` now makes a tune up instead.
 - After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
