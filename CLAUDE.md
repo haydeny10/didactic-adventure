@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (550 games, about 350 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (555 games, 356 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -121,6 +121,13 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Levels proved by solvers, so don't hand-edit them without solving again: Fair Slice (`SOL`), Cinema Seats (`SEED`), Toybox Tactics, Summit Trek and all `plat.js` pieces.
 - Star targets in Little Planet (`PARS`) come from its test gardener.
 - All tunes in Music Box Mender and all poems in Rhyme Rowers were written for the site. Keep it that way.
+
+### Road to 500 originals (owner's goal, 24 Dec 2026)
+- The owner wants 500 of our own games (the count on the front page's "Pixel Pocket originals" card). Build in small batches, each tested, none like a game we already have.
+- The owner said yes (24 Dec 2026, "keep ticking them on, no need to keep asking me") to putting each new batch of our own games live once it is tested. This covers new games only: ask before replacing or removing things already on the site.
+- Batch 1: Outback Rider (horse riding with bosses), Boss Bash (18 boss fights, four heroes), Stocking Stuffer (Christmas packing puzzle), Costume Corner (dress up from photo, memory and riddles), Core Driller (dig, sell, upgrade).
+- These use the sprite library straight on `stage.js`: `"uses": ["learn.js","art.js","stage.js","sprites.js","sprites2.js","sprites3.js","places.js","sounds.js"]`. Copy one to begin. On a 320x180 screen, 48 px sprites look right at size 2/3 and bosses at 1.
+- Each has a `bot` flag. Run a bot over every level before release; give things that move towards the player extra room, or two can arrive at once.
 
 ## Shop (idle) games
 - 14 shop games use `originals/idle.js` (`"uses": ["learn.js","art.js","idle.js"]`). It smooths the 8x8 letter icons by itself, draws the menus, and shrinks text that would run under a button. Each game only draws its own `scene()` (240x164).
