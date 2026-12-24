@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (575 games, 376 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (580 games, 381 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -130,6 +130,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 2: Salty Crew (drag pirates between ship jobs), Dino Joust (rhythm, aim, block), Zoo Beats (copy a beat by ear and eye, plus a music studio), Bush Vet (eight gentle animal care jobs), Little League Boss (football manager with watchable matches).
 - Batch 3: Little Gulper (eat smaller fish and grow), Rune Scribe (draw shapes to cast spells), Dojo Dash (two-button strikes), Rescue Radio (emergency control room with road finding), Dolphin Daze (one-button leaping; a ghost swim lays out every ring, so all can be reached).
 - Batch 4: Nibble Trail (growing caterpillar puzzles, solver-made), Boo Brigade (you are the ghost), Bargain Bazaar (haggling by reading faces), Sniff Squad (dog follows smell trails, colour and shape), Puddle Pals (virtual pet with 12 grown-ups; its own screens, not `stage.js` levels; `raise(kind, way)` tests how it grows up).
+- Batch 6 also had Dandelion Day (one-tap chain reactions; `GOAL` comes from its test player) and Silk Spinner (walk every line once; webs come from a solver, so don't hand-edit them).
 - `covers.txt` can use `img=name` for a picture in `tools/dev/pics/`, for art only one game has. For drawings that stretch and wobble, use real curves (see the top of `puddle-pals/game.js`): `F.el` leaves stripes when stretched.
 - Test with quick real taps on a phone screen, not only mouse drags: a fast tap can set `PP.ptr.hit` without `PP.ptr.down` ever being seen.
 - These use the sprite library straight on `stage.js`: `"uses": ["learn.js","art.js","stage.js","sprites.js","sprites2.js","sprites3.js","places.js","sounds.js"]`. Copy one to begin. On a 320x180 screen, 48 px sprites look right at size 2/3 and bosses at 1.
@@ -143,7 +144,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - The owner wants more idle games now that saves follow the player: animals that make coins, eggs and dinosaurs that upgrade, houses that grow into malls, space mining.
 - `originals/mogul.js` (`MO.start`, options at the top) gives a big living scene, mission strip, buy list, levelled upgrades, places, starting again for stars, daily gift, a bonus visitor and pay while away (60%, up to 12 hours). `MO.ladder` is a tested price list for ten things. Saved coins are `MO.S.c`, a game's own things `MO.S.x`.
 - `MO.sim(seconds, skill, 0)` plays by itself and lists the minutes to each milestone. Aim for a first new start (`star.min`) after 20 to 35 minutes of bot time.
-- Used so far: Hen Haven (scoop eggs, 14 eggs), Coin Critters (swipe coins, fill orders), Asteroid Crew (tap cracks, giants, forge), Dino Double (merging), Tent to Tower (streets of buildings). Give the next ones a new main action too.
+- Used so far: Hen Haven (scoop eggs, 14 eggs), Coin Critters (swipe coins, fill orders), Asteroid Crew (tap cracks, giants, forge), Dino Double (merging), Tent to Tower (streets of buildings). Then Anvil Alley (hit when the rings meet), Blast Off Hamster (hold, let go, steer), Parcel Planet (flick to match). Give the next ones a new main action too.
+- `MO.steps` gives a tab where one thing gets better and better (recipes, towns) and doubles everything each time.
 
 ## Art upgrades
 - To make an older game look nicer without changing how it plays, use `originals/art.js` (`"uses": ["learn.js","art.js"]`): `ART.start` gives a 3x finer picture, `EDU.art` + `ART.put` draw sprites, `ART.bg` caches a background. Leave the update and physics code alone and only replace the drawing.
