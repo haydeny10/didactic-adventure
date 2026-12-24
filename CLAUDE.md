@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (584 games, 385 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (589 games, 390 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -132,6 +132,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 4: Nibble Trail (growing caterpillar puzzles, solver-made), Boo Brigade (you are the ghost), Bargain Bazaar (haggling by reading faces), Sniff Squad (dog follows smell trails, colour and shape), Puddle Pals (virtual pet with 12 grown-ups; its own screens, not `stage.js` levels; `raise(kind, way)` tests how it grows up).
 - Batch 6 also had Dandelion Day (one-tap chain reactions; `GOAL` comes from its test player) and Silk Spinner (walk every line once; webs come from a solver, so don't hand-edit them).
 - Batch 7: Dusty Museum (idle, rub dirt off treasures), Candy Cascade (idle, drop sweets through pegs), Ricochet Ranch (bounce shots; `SEED` holds dice seeds proved by its `solve`, so don't hand-edit), Fanorona (on `duel.js`).
+- Batch 8: Whirly Town (idle, spin a wheel in circles), Cloud Keeper (idle, drag a cloud between the sea and the plants), Joey Toss (on `plat.js`; throw the joey onto buttons; `est` and `guess` help `PL.solve`, and all 15 levels were proved with every gem), Zorp Talk (work out an alien language; `known` proves every word can be worked out), Tumble Twigs (pick-up sticks with rescue levels).
 - **Mole Patrol is finished in `originals/mole-patrol` but NOT in the store**: it plays like the third-party Minesweeper already there. Only add it if the owner says so (perhaps in place of that one). Cover line: `mole-patrol | farm 60 | jungle | g | boulder*2@278,236 shovel*2.4@44,236 img=mole*0.78@160,240`.
 - To check a game TYPE against the store, print all names from `site/index.html`, not just a search of the words: third-party games such as Minesweeper sit outside `site/games/`.
 - `covers.txt` can use `img=name` for a picture in `tools/dev/pics/`, for art only one game has. For drawings that stretch and wobble, use real curves (see the top of `puddle-pals/game.js`): `F.el` leaves stripes when stretched.
