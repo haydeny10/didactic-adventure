@@ -115,6 +115,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Rules: nobody goes hungry while away, away time counts up to 24 hours, nothing to buy, villagers always say why not, the lesson can be skipped.
 - An object under a dropped villager beats a person standing by it (`dropOn` in `sim.js` and `what` in `view.js` must agree). The bot in `simtest.js` finishes all 16 puzzles in about 3 hours.
 
+## Solmarea (draft, third flagship, NOT in the store yet)
+- Asked for on 26 Dec 2026: a 3D water city builder, "like" a clip he sent (tap the sea and a town rises) with a layered economy like a classic he named. All our own: engine, models, name, words, music. Private until he says yes.
+- Lives in `pixel-pocket/drafts/solmarea/` (work copy /home/claude/sol); its `README.md` explains every file and test. `python3 build.py` makes `Solmarea.html`. Save key `solmarea-save-v1`: keep old saves working. Never change `grid.js`: saved towns use its plot numbers.
+- Rules: nobody leaves for good, nothing breaks, nothing to buy, higher folk can do lower jobs, missing planks can always be bought with coins.
+- Two ways to play: story (four kinds of folk, 18 goods, ships, orders, voyages, 29 goals) and free building.
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
