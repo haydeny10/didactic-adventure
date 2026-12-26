@@ -144,6 +144,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/kookaburra-mowing/` (work copy /home/claude/kmc); see its `README.md`. Save key `kookaburra-mowing-v1`. Never change a garden's `seed` or the map size: half-mown lawns are saved by square.
 - Page: https://claude.ai/artifact/UsPA9YpgerYhVeBnm5SbA7 (slug e1af9666-21a8-4374-9c83-f2bbdb6401c0).
 
+- **Art style test (26 Dec 2026):** he asked for other art styles for the mowing game. `drafts/mowing-looks/` draws it six ways with buttons to swap (Real, Cartoon, Clay, Low poly, Storybook, Pixel). Waiting for his pick, then put that look into the real game.
+
 ## Big Shade (draft, NOT in the store yet)
 - Asked for on 26 Dec 2026 "like" a clip of a giant-tree chopping game. All our own: wombat crew, name, engine, art. Ten storeys up, then the trunk comes down; animals to carry to a basket, tool stall, crew of five. A test wombat finishes in about 29 minutes. Private until he says yes.
 - Lives in `pixel-pocket/drafts/big-shade/` (work copy /home/claude/shade); see its `README.md`. Save key `big-shade-save-v1`.
