@@ -164,7 +164,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Twelve islands, spread well apart (his request, 26 Dec 2026): six of ours to settle, two trader towns (routes and loans with interest), the pirates' fort, and three computer lords who become friends or enemies (`lords.js`). Ships follow taps, many at once: he asked for the hand steering to be removed, so never bring it back. Settling needs a ship loaded with everything on the list. Gentle: nobody is hurt, fleets can be switched off. `grown()` moves old saves to the bigger map.
 - Medieval look (his request, 26 Dec 2026): houses, a castle that grows twice, walls drawn by finger or wrapped round the town, gates where roads cross. **He wants the first designs kept for other games: they are in `drafts/tidewick/original-look/`.**
 - Suggested to him, not built: guided start, proving the last goals, moving up many homes at once, a "What's wrong?" list, free building mode.
-- Unlocked test copy (he asked, 26 Dec 2026): `python3 tester.py` after `build.py`; page https://claude.ai/artifact/P7BtJtGaLwJDuy1riy8MFR (slug b3063895-5f79-443e-97c5-bcbd1172fd8c). Update both pages together.
+- Unlocked test copy (he asked, 26 Dec 2026): `python3 tester.py` after `build.py`; page https://claude.ai/artifact/P7BtJtGaLwJDuy1riy8MFR (slug b3063895-5f79-443e-97c5-bcbd1172fd8c). Update all three pages together.
+- Finished kingdom, fully upgraded (he asked, 26 Dec 2026): `fulltown.js` plans it, `tester.py` builds it; page https://claude.ai/artifact/E4MAHnd6UiMbAig7wHThyU (slug 69be7541-8c30-4430-ab57-e483a2892d3b).
 - Page: https://claude.ai/artifact/9M85g2VXJbmbAmztB7qrdA (slug 43985925-de03-4b57-943e-41eff6b80d75). Solmarea stays as it is.
 
 ## Clearer graphics for all originals (live 26 Dec 2026, he said yes)

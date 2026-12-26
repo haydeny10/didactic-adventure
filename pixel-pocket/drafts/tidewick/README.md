@@ -38,3 +38,4 @@ Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.h
 - The map is 480 squares and has 12 islands. `ISLES` holds where the first six used to be and `MOVED` where they went; each keeps its exact shape so old towns fit. `grown()` moves 192 and 288 square saves across. Never change `N`, `ISLES`, `MOVED` or `PORTS`.
 - Tests: `lordtest.js [old save]` (no screen), `castletest.js` (real taps, `W=844 H=390` for sideways), `sheetm.js [names]` (a picture of every building).
 - The test player in `bot.js` never finds room for a castle because it keeps its street grid clear, so its goals stop there.
+- `fulltown.js` plans the finished kingdom (great castle in the middle, six walled islands, 12 ships, two allies) and writes `full_town.json`; `tester.py` then makes `Tidewick_finished_kingdom.html` as well (own save `tidewick-full-v1`; workshops there never run short of hands). Run it again after any change to `land.js` places or building sizes.
