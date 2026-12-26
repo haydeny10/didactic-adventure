@@ -527,7 +527,7 @@ def blurb(g):
 
 # cover pictures for the categories: drawn by tools/dev/catcovers.js
 def has_cover(slug): return (STORE / 'thumbs' / 'cat' / f'{slug}.webp').exists()
-def banner(slug): return f'<img class="hubpic" src="/thumbs/cat/{slug}.webp" alt="" width="960" height="324">\n  ' if has_cover(slug) else ''
+def banner(slug): return f'<img class="hubpic" src="/thumbs/cat/{slug}.webp?v=3" alt="" width="960" height="324">\n  ' if has_cover(slug) else ''
 
 
 def hub_page(slug, label, games, intro):
@@ -678,7 +678,7 @@ def main():
     IC = {'tycoon-games': '🏗️', 'dinosaur-games': '🦖', 'train-games': '🚂', 'fishing-games': '🎣', 'football-games': '⚽', 'golf-games': '⛳', 'physics-games': '🧱', 'robot-games': '🤖', 'spooky-games': '👻', 'flying-games': '✈️',
           'drawing-games': '🎨', 'music-games': '🎵', 'hidden-object-games': '🔎', 'marble-games': '🔮', 'knight-games': '🐉', 'winter-games': '❄️', 'cooking-games': '🍳', 'farm-games': '🚜', 'cat-games': '🐱', 'pirate-games': '🏴‍☠️'}
     BG = ['#DDEEFF', '#FFE3DF', '#FFF0C7', '#D9F5EA']; live = {s: (l, sum(1 for g in GAMES if t(g))) for s, l, t, _ in LIVE_HUBS}
-    cards = ''.join(f'<a class="cat" href="/{s}/" style="background:{BG[i % 4]}">{f'<img src="/thumbs/cat/{s}-s.webp" alt="" width="384" height="288" loading="lazy">' if has_cover(s) else f'<span class="big" aria-hidden="true">{ic}</span>'}<b>{e(live[s][0])}</b><small>{live[s][1]} games</small></a>' for i, (s, ic) in enumerate(x for x in IC.items() if x[0] in live))
+    cards = ''.join(f'<a class="cat" href="/{s}/" style="background:{BG[i % 4]}">{f'<img src="/thumbs/cat/{s}-s.webp?v=3" alt="" width="384" height="288" loading="lazy">' if has_cover(s) else f'<span class="big" aria-hidden="true">{ic}</span>'}<b>{e(live[s][0])}</b><small>{live[s][1]} games</small></a>' for i, (s, ic) in enumerate(x for x in IC.items() if x[0] in live))
     a, b = h.index('/*kinds*/') + 9, h.index('/*/kinds*/')
     h = h[:a] + ','.join(json.dumps(g['id']) + ':' + json.dumps(kind(g), ensure_ascii=False) for g in GAMES if g['id'] in KW) + h[b:]
     a, b = h.index('<!--themes-->') + len('<!--themes-->'), h.index('<!--/themes-->')
