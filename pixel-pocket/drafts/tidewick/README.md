@@ -39,3 +39,8 @@ Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.h
 - Tests: `lordtest.js [old save]` (no screen), `castletest.js` (real taps, `W=844 H=390` for sideways), `sheetm.js [names]` (a picture of every building).
 - The test player in `bot.js` never finds room for a castle because it keeps its street grid clear, so its goals stop there.
 - `fulltown.js` plans the finished kingdom (great castle in the middle, six walled islands, 12 ships, two allies) and writes `full_town.json`; `tester.py` then makes `Tidewick_finished_kingdom.html` as well (own save `tidewick-full-v1`; workshops there never run short of hands). Run it again after any change to `land.js` places or building sizes.
+
+## New game screen (27 Dec 2026)
+- `setup.js`: `S.no` (islands left out), `S.diff` (0 Peaceful, 1 Easy, 2 Normal, 3 Hard; the numbers are in `DIFF`), `S.free` (free building). Old saves have none of these and play as Normal with every island. `setIsles` sinks islands and brings them back; use `isOn(i)` before showing or using any island, lord or trader. `GNEED` skips goals that make no sense in a game.
+- Tidewick and Marrow Cay are always in. The screen itself is `setupBox` in `ui.js`. Free building has its own save (the story key plus `-free`), so it never touches the story.
+- Test: `setuptest.js` (real taps, `W=844 H=390` for sideways).

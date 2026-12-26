@@ -1,1 +1,1 @@
-cd "$(dirname "$0")"; cat gfx.js land.js data.js scene.js models.js castle.js sim.js walls.js fleet.js lords.js life.js audio.js things.js sea.js ui.js > /tmp/all.js; node --check /tmp/all.js 2>&1 | grep -v "^    at\|^$\|Node.js" | cut -c1-300
+cd "$(dirname "$0")"; cat gfx.js land.js data.js scene.js models.js castle.js setup.js sim.js walls.js fleet.js lords.js life.js audio.js things.js sea.js ui.js > /tmp/all.js; node --check /tmp/all.js 2>&1 | grep -v "^    at\|^$\|Node.js" | cut -c1-300
