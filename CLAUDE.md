@@ -68,9 +68,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Hand-written songs use the format `{sc:[midi scale], m:['16-char bars, digits index sc, . = rest'], b:[bass root per bar], w, st, tr, v, drums}`.
 - Build: `cd pixel-pocket/originals && python3 ../tools/build_originals.py <ids>`. This writes `site/games/<id>/index.html` with the kit inlined.
 - Kit font gotchas:
-  - No ':' or ',' and no °, ✓, ↺, ↻. '←' works.
-  - Its 'S' looks like '5', so write "TIME 42", not "42S".
-  - Glyphs are 6 px wide and about 7 px tall.
+  - No °, ✓. '←' works. (Since 26 Dec 2026 the letters are round and clear, ':' and ',' work.)
+  - A letter takes 6 px across and about 7 px down.
 - Never name a JS function `draw(...)` and never declare a global named `top`.
 - `setTimeout` doesn't fire in synchronous test sims, so use in-game timers instead.
 - Quality bar:
@@ -158,9 +157,15 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Page: https://claude.ai/artifact/12C98VqrjvucnsbEPK2v5U (slug 002a9bf0-6cfc-4a17-a2a5-f2b7d78650bf).
 - Android: he asked on 26 Dec 2026 how hard it is. Told: add to home screen works now; Google Play needs his own account (US$25), 12 testers for 14 days, and may show his legal name. Waiting for him to say if he wants an app made.
 
-## Clearer graphics for all originals (sample made 26 Dec 2026, NOT live, waiting for his yes)
-- He asked for clearer picture, writing and graphics in every original. `tools/dev/clear/` holds the sample: `clear.js` (round letters, smooth pixel edges) and `patch.py` (puts it into copies of `kit.js` and `sprites.js` under /tmp/cp). Text keeps its old width, so layouts do not move.
-- Still to do before going live: phone pad labels (`pxText`), smooth `places.js` backgrounds, letter-by-letter titles, speed on old phones, `touch.js` and `levels.js` over every game.
+## Clearer graphics for all originals (live 26 Dec 2026, he said yes)
+- He asked for clearer picture, writing, graphics and characters in every original. It is all in the shared kits, so new games get it by themselves.
+- **Writing**: `PP.text` draws round letters (font built into `kit.js`) at the old width, so layouts do not move. ':' ',' and lower case input are fine now, all shown as capitals. Per-letter titles place letters with `PP.lx(word, k, size)`.
+- **Characters and things**: `SPR` pictures are lists of shapes, so `makeFine` in `sprites.js` paints them again with true curves when shown big. `EDU.art` and `ART.bg` pictures are painted again the same way (`el`, `tri`, `line` draw true curves when the context has `.hd`). `PP.redo(canvas, f)` gives any picture a finer twin; `PP.still(canvas)` marks a dot picture whose steps may be rounded off; `PP.round(canvas)` does it once; `PP.soft` is a box with soft corners.
+- In an `EDU.art` painter use only the `c` it is given, with relative moves (no `setTransform`, no pixel reading), because it can run twice.
+- **Sharpness**: the picture is 6 times the game's size on sharp phones, 3 otherwise (`PP.best`). `PP.tuner` drops it when a phone is slow and puts it back if that did not help. `ppc-lite` in storage remembers a slow phone.
+- `tools/dev/clear/` holds `clear.js` and `patch.py`, which made the change. They are history: do NOT run `patch.py` again, edit the kits.
+- Balloon Kaboom and Bubble Pop Blast have their own painters (`paintF`, `orb`) with true round balloons.
+- He may next want step 2: livelier backgrounds, light, shadows, bigger wins, and using the empty space round wide games on phones, most popular first; then redrawing the weakest few.
 
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
