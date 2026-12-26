@@ -9,6 +9,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Commit on the session's own `claude/...` branch, push it, then also push `HEAD:claude/hello-qryvxm` (the owner allows this).
 - Before each commit, run `git checkout -- pixel-pocket/tools/__pycache__`.
 - Check it's live afterwards: wait about 170 s, then open `https://pixelpocketgames.com/<id>/` with WebFetch (the shell can no longer reach the site).
+- If the site does not change after a push, look at the "Workers Builds" check: `gh api repos/OWNER/REPO/commits/<sha>/check-runs`. On 26 Dec 2026 it refused a release because `site/_redirects` had over 100 rules after the first one with a star. Plain rules go first, star rules last.
 - No pull requests unless asked. No subagents unless asked. Never put model names in commits.
 
 ## Hard rules (owner's standing instructions)
