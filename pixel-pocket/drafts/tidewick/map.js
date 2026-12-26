@@ -1,0 +1,2 @@
+/* node map.js save.json: the whole island as letters */
+require('./simtest.js'); new Function('F', SRC + `;load(JSON.parse(F));const L={home:'h',market:'M'};let o='';for(let j=40;j<166;j++){for(let i=18;i<184;i++){const c=j*N+i,b=OCC[c]&&byId.get(OCC[c]);o+=b?(b.t==='home'?'1234'[b.lv-1]:b.t==='market'?'M':b.t==='depot'?'D':'#'):ROAD[c]?(DW[c]<1e8?'+':'?'):FLD[c]?'f':WOOD[c]&&LAND[c]>1?(LAND[c]===3?'^':'t'):' ,._~'[LAND[c]]}o+='\\n'}console.log(o)`)(require('fs').readFileSync(process.argv[2], 'utf8'));

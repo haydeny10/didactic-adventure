@@ -157,6 +157,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Page: https://claude.ai/artifact/12C98VqrjvucnsbEPK2v5U (slug 002a9bf0-6cfc-4a17-a2a5-f2b7d78650bf).
 - Android: he asked on 26 Dec 2026 how hard it is. Told: add to home screen works now; Google Play needs his own account (US$25), 12 testers for 14 days, and may show his legal name. Waiting for him to say if he wants an app made.
 
+## Tidewick (draft, fourth flagship, NOT in the store yet)
+- Asked for on 26 Dec 2026: "high quality", based on an island city game he named and a beginners' video of it. All our own: land, engine, models, name, words, music. Roads, about 48 buildings, 27 goods, four kinds of folk (Settlers, Crafters, Merchants, Notables), carts, ships, a second island (Marrow Cay), 36 goals. Private until he says yes.
+- Lives in `pixel-pocket/drafts/tidewick/` (work copy /home/claude/tide); its `README.md` explains every file and test. `python3 build.py` makes `Tidewick.html`. Save key `tidewick-save-v1`: keep old saves working. Never change the numbers in `land.js`: saves use its squares.
+- Rules: nobody leaves for good, nothing burns, nothing to buy, an empty purse gets a gift.
+- Page: https://claude.ai/artifact/9M85g2VXJbmbAmztB7qrdA (slug 43985925-de03-4b57-943e-41eff6b80d75). Solmarea stays as it is.
+
 ## Clearer graphics for all originals (live 26 Dec 2026, he said yes)
 - He asked for clearer picture, writing, graphics and characters in every original. It is all in the shared kits, so new games get it by themselves.
 - **Writing**: `PP.text` draws round letters (font built into `kit.js`) at the old width, so layouts do not move. ':' ',' and lower case input are fine now, all shown as capitals. Per-letter titles place letters with `PP.lx(word, k, size)`.
