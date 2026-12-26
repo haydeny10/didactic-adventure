@@ -5,5 +5,11 @@ const L=[["marble-serpent","for(let i=0;i<10;i++){const X=-96+i*18.5,Y=Math.sin(
 ["slime-spread","[[1,-68,4],[1,-34,-4],[2,34,-4],[2,68,4],[1,0,8]].forEach(([w,X,Y],i)=>slime(w,X,Y+4,1.9+(i>3?.3:0),i))","slimebattle",200,64],
 ["berry-burst","[[1,-44,8],[2,44,8],[4,-26,-14],[3,28,-14],[0,0,10],[0,2,-26]].forEach(([k,X,Y])=>berry(k,X,Y+6,19,0))","jamberries",140,84],
 ["cake-tower","F.oe(0,54,84,8,'#fff');for(let k=3;k>=0;k--)layer(k,0,52-(3-k)*24,24,52+k*30,0,k===0)","layercake",176,136],
-["sleepy-snake","n=6;const p=[12,6,0,1,2,8,14,15,16,10,4,5];ST.world=()=>0;for(let c=0;c<18;c++){PP.rect(-102+c%6*34,-51+Math.floor(c/6)*34,34.3,34.3,(c%6+Math.floor(c/6))%2?'#f4dca0':'#ecd090')}snake(p,e=>p.includes(e),34,0,12,5,c=>[-85+c%6*34,-34+Math.floor(c/6)*34],1)","coiledsnake",212,116]];
+["sleepy-snake","n=6;const p=[12,6,0,1,2,8,14,15,16,10,4,5];ST.world=()=>0;for(let c=0;c<18;c++){PP.rect(-102+c%6*34,-51+Math.floor(c/6)*34,34.3,34.3,(c%6+Math.floor(c/6))%2?'#f4dca0':'#ecd090')}snake(p,e=>p.includes(e),34,0,12,5,c=>[-85+c%6*34,-34+Math.floor(c/6)*34],1)","coiledsnake",212,116],
+["popcorn-blast","for(let i=0;i<9;i++)kernel(-52+i*13,(i%2?-8:6)-(i===4?10:0),11,i)","popcornpile",140,60],
+["bounce-busters","ice=0;ball({s:4,x:-34,y:0,c:3,sq:0},0);g.save();g.scale(1.1,1.1);ball({s:3,x:12,y:8,c:0,sq:0},0);ball({s:2,x:42,y:-10,c:1,sq:0},0);ball({s:2,x:38,y:16,c:2,sq:0},0);g.restore()","bounceballs",130,64],
+["blob-drop","[[1,-60],[2,-20],[3,20],[4,60]].forEach(([k,X],i)=>blob(X,(i%2)*8-4,19,k,i))","jellyblobs",170,60],
+["bowls-club","g.save();g.scale(2.6,2.6);wood({x:-12,y:1,vx:0,vy:0,me:1,on:1,roll:1},0);wood({x:12,y:3,vx:0,vy:0,me:0,on:1,roll:1},0);F.oe(0,-5,JR,JR,'#fff');g.restore()","bowlsjack",120,70],
+["paddle-pals","bat(-30,-10,2,'#e83a4a',-.5);bat(34,-6,2,'#3a5ae0',.5);F.oe(2,-22,8,8,'#fff');F.el(-1,-25,3,2,'#fff')","crossedbats",150,110],
+["paint-hopper","wd=0;[[0,-34,1],[-16,-10,2],[16,-10,1],[-32,14,0],[0,14,1],[32,14,2]].forEach(([X,Y,v])=>cube(X,Y,v,0))","paintblocks",110,90]];
 for(const a of L)if(!process.argv[2]||process.argv.includes(a[2]))await shot(...a);await b.close()})();
