@@ -14,10 +14,12 @@ SHIM = ("<script>/* store copy: the store's frame blocks browser storage, so kee
  "(function(){try{window.localStorage.getItem('x')}catch(e){var m={},s={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},"
  "setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null}};"
  "Object.defineProperty(s,'length',{get:function(){return Object.keys(m).length}});try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(e2){}}})();</script>")
+AROUND = {i: l.split(':')[0] for l in open(os.path.join(SRC, 'around.txt'), encoding='utf-8') if l[:1] not in '#\n' for i in l.split(':')[1].split()}
 def build(gid):
     d = os.path.join(SRC, gid)
     meta = json.load(open(os.path.join(d, 'meta.json'), encoding='utf-8'))
     parts = [open(os.path.join(SRC, 'kit.js'), encoding='utf-8').read()]
+    parts.append(open(os.path.join(SRC, 'live.js'), encoding='utf-8').read() + "\nLIVE.theme = '" + AROUND.get(gid, 'dream') + "';")
     for u in meta.get('uses', []):
         parts.append(open(os.path.join(SRC, u), encoding='utf-8').read())
     parts.append(open(os.path.join(d, 'game.js'), encoding='utf-8').read())

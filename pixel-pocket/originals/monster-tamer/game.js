@@ -186,6 +186,7 @@ function draw() { PP.pad(state === 'world' && !panel && { grid: 1, move: 'WALK' 
   if (trainer) { person(trainer.x, trainer.y, trainer.beaten ? 'S' : 'W', Z.tr.c, '#3a3a5a'); if (!trainer.beaten) { const b = Math.abs(Math.sin(PP.time * 4)) * 2; PP.text('!', trainer.x * TS + 8, MY + trainer.y * TS - 9 - b, { a: 'c', c: '#ffd23f', sh: K }); } }
   person(pl.mx, pl.my, pl.dir, '#d04a4a', '#3a6ad0');
   if (pathQ.length) { const [tx, ty] = pathQ[pathQ.length - 1]; g.lineWidth = 1.4; g.strokeStyle = '#ffffff'; g.strokeRect(tx * TS + 1.5, MY + ty * TS + 1.5, TS - 3, TS - 3); }
+  LIVE.air(['clouds', 'clouds', 'dust', 'embers', 'clouds'][zone]); if (zone < 2) LIVE.air(zone ? 'leaves' : 'petals'); if (zone === 4) LIVE.air('snow'); LIVE.theme = ['day', 'sea', 'cave', 'lava', 'snow'][zone]; LIVE.bg = ['#4a9a48', '#2f8ab8', '#5a4e98', '#6a2a2a', '#6a86c0'][zone];
   PP.rect(0, 0, W, MY + 1.6, K); PP.rect(0, 0, W, MY + .8, '#24285c'); PP.text(Z.n, 2, 1, { c: '#ffd23f' }); PP.text('$' + save.coins + '  ORBS ' + save.orbs, 120, 1, { c: '#fff' }); PP.text('TEAM', W - 50, 1, { c: '#8ae0ff' }); PP.text('DEX', W - 20, 1, { c: '#8ae0ff' });
   if (panel) drawPanel(); if (msgT > 0) { ART.panel(60, 150, 200, 18, '#fff6e0'); PP.text(msg, W / 2, 156, { a: 'c', c: K }); }
   if (flash > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(.6, flash * 1.4)})`; g.fillRect(0, 0, W, H); } }

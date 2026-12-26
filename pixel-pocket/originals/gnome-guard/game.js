@@ -176,7 +176,7 @@ function render() { ART.pace(); PP.pad(state === 'play' && !ended && !cards && {
   for (const s of shots) { const a = Math.atan2(s.vy, s.vx); PP.rect(s.x - Math.cos(a) * 9, s.y - Math.sin(a) * 9, 1.4, 1.4, '#a8e8ff'); PP.rect(s.x - Math.cos(a) * 6, s.y - Math.sin(a) * 6, 2, 2, '#7ad4ff'); ART.put(spr('drop'), s.x, s.y, P.dmg > 1 ? 1.25 : 1, { rot: a }); }
   rings.forEach(r => { r[2] += dt * 4; g.strokeStyle = 'rgba(190,240,255,' + Math.max(0, 1 - r[2]) + ')'; g.lineWidth = 1.5; g.beginPath(); g.arc(r[0], r[1], 2 + r[2] * r[3], 0, 7); g.stroke(); }); rings = rings.filter(r => r[2] < 1);
   if (!cards && !ended) { g.save(); g.strokeStyle = 'rgba(220,246,255,.4)'; g.lineWidth = 1; g.setLineDash([4, 5]); g.lineDashOffset = -clock * 6; g.beginPath(); g.arc(P.x, P.y, P.range, 0, 6.29); g.stroke(); g.restore(); }
-  flutter(); mood(); PP.drawParts();
+  flutter(); if (wave < 11) { LIVE.air('clouds'); LIVE.air('petals'); } mood(); PP.drawParts();
   // HUD
   PP.rect(0, 0, W, TOP + 1, K); PP.rect(0, 0, W, TOP, '#6a4226'); PP.rect(0, 0, W, 1, '#a8744a'); PP.rect(0, TOP - 1, W, 1, '#4a2c18');
   PP.text('WAVE ' + wave + '/12', 4, 3, { c: '#ffe066', sh: K }); const tot = 6 + wave * 3, left = spawnQ.length + pests.length; PP.rect(72, 3, 52, 6, K); PP.rect(73, 4, 50, 4, '#3a2414'); PP.rect(73, 4, 50 * Math.max(0, Math.min(1, 1 - left / Math.max(tot, left))), 4, '#7ae05a'); PP.rect(73, 4, 50 * Math.max(0, Math.min(1, 1 - left / Math.max(tot, left))), 1, '#d0ffb0');

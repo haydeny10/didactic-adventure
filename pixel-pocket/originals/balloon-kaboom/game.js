@@ -1,6 +1,6 @@
 /* Balloon Kaboom - an original Pixel Pocket game */
 const W = 240, H = 280, K = '#1a1a2a', R = 8.86, D = R * 2, RH = 15.4, COLS = 13, BY = 29, DX = 120, DY = 240, PV = 252, NL = 48;
-PP.screen(W, H, '#1c2440'); PP.wide = 'free';
+PP.screen(W, H, '#1c2440'); LIVE.bg = '#5a3a9a'; PP.wide = 'free';
 const g = PP.x;
 /* the picture is drawn three times finer than the pixel art, so things glide instead of jumping a whole pixel */
 let Z = 3, slow = 0, last = 0, bgs = {}; function detail(z) { Z = z; bgs = {}; PP.c.width = W * Z; PP.c.height = H * Z; g.setTransform(Z, 0, 0, Z, 0, 0); g.imageSmoothingEnabled = false; } detail(PP.best(W, H));

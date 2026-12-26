@@ -163,6 +163,7 @@ function draw() {
   for (const b of boxes) if (b.t <= 0) { ART.shade(b.x, b.y + 4.4, 4.6, 1.8, .3); ART.put(boxA, b.x, b.y - 1 + Math.sin(PP.time * 4 + b.x), .27, { rot: Math.sin(PP.time * 3 + b.y) * .12 }); }
   for (const t of traps) { ART.shade(t.x, t.y + 3.4, 4.6, 1.8, .3); ART.put(yarnA, t.x, t.y, .28); }
   karts.slice().sort((a, b) => a.y - b.y).forEach(drawKart);
+  LIVE.theme = ['grass', 'sea', 'snow'][trackI]; LIVE.bg = ['#3f8a34', '#2f8ac8', '#8ab0e0'][trackI]; for (const b of boxes) if (b.t <= 0) LIVE.glow(b.x, b.y, 11, '#ffe27a', .3 + .12 * Math.sin(PP.time * 4 + b.x)); LIVE.air('clouds'); LIVE.air(['leaves', 'dust', 'snow'][trackI]);
   PP.drawParts();
   /* hud */
   ART.hud(14);

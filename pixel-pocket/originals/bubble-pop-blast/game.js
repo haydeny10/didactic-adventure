@@ -1,6 +1,6 @@
 /* Bubble Pop Blast - an original Pixel Pocket game */
 const W = 240, H = 320, K = '#1a1a2a', COLS = 14, R = W / 28, D = R * 2, RH = D * .866, TOP = 19, LINE = 246, SX = 120, SY = 270, VIS = 9, MAXR = 64, LIM = 1.42, BR = 25, NL = 48;
-PP.screen(W, H, '#1c2440'); PP.wide = 'free';
+PP.screen(W, H, '#1c2440'); LIVE.bg = '#3a8ad8'; PP.wide = 'free';
 const g = PP.x;
 /* the picture is drawn three times finer than the pixel art, so things glide instead of jumping a whole pixel */
 let Z = 3, slow = 0, last = 0, bgs = {}; function detail(z) { Z = z; bgs = {}; PP.c.width = W * Z; PP.c.height = H * Z; g.setTransform(Z, 0, 0, Z, 0, 0); g.imageSmoothingEnabled = false; } detail(PP.best(W, H));

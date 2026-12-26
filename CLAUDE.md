@@ -165,7 +165,14 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Sharpness**: the picture is 6 times the game's size on sharp phones, 3 otherwise (`PP.best`). `PP.tuner` drops it when a phone is slow and puts it back if that did not help. `ppc-lite` in storage remembers a slow phone.
 - `tools/dev/clear/` holds `clear.js` and `patch.py`, which made the change. They are history: do NOT run `patch.py` again, edit the kits.
 - Balloon Kaboom and Bubble Pop Blast have their own painters (`paintF`, `orb`) with true round balloons.
-- He may next want step 2: livelier backgrounds, light, shadows, bigger wins, and using the empty space round wide games on phones, most popular first; then redrawing the weakest few.
+- Step 3, redrawing the weakest few, is not started.
+
+## Livelier games (step 2, built 26 Dec 2026, he said yes to building it)
+- `originals/live.js` (`LIVE`) goes into every original by itself, right after `kit.js`. It draws a moving scene in the empty space round the game (28 kinds), confetti and rays on `PP.sfx('win')`, a darker mood on `'lose'`, a soft rim and glowing sparks.
+- **Every new game needs its id in `originals/around.txt`** (one line per scene). Without it the game gets the plain "dream" scene.
+- In a game: `LIVE.theme = 'snow'` and `LIVE.bg = '#8ab0e0'` change the scene while playing; `LIVE.air('clouds', camX, camY)` (also shafts, dust, leaves, petals, embers, snow, fireflies, stars) goes in render before the score bar; `LIVE.shadow`, `LIVE.glow`, `LIVE.cheer()`.
+- It has its own dice, so solver and bot results do not change. A slow phone gets slower scenery first; only then does `PP.tuner` make the game coarser (`LIVE.fair`). `ppc-scene` in storage remembers it.
+- The most popular kit games got their own light and weather, Tank Treads got round tanks, and Little Knight got sprite characters, real flames and moonlight. Star Quarry has its own page and none of this.
 
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.

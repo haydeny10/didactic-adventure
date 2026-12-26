@@ -110,6 +110,7 @@ function render() { PP.pad(state === 'play' && {});
   [...foes].sort((a, b) => a.y - b.y).forEach(blob); hero();
   bul.forEach(b => { g.save(); g.translate(b.x, b.y); g.rotate(Math.atan2(b.vy, b.vx)); PP.rect(-7, -.9, 8, 1.8, 'rgba(90,220,255,.6)'); PP.rect(-2.6, -1.4, 5.4, 2.8, '#5ae8ff'); PP.rect(-1, -.7, 3.4, 1.4, '#fff'); g.restore(); });
   goo.forEach(o => { const z = 2.4 + Math.sin(clock * 14 + o.x) * .4; ART.glow(o.x, o.y, 8, '#8aff5a', .5); el(g, o.x, o.y, z + .9, z + .9, K); el(g, o.x, o.y, z, z, '#7ae04a'); el(g, o.x - .8, o.y - .8, .8, .7, '#f0ffe0'); });
+  LIVE.glow(me.x, me.y, 46, '#9ad8ff', .22); PILLARS.forEach(([x, y, w, h], i) => LIVE.glow(x + w / 2, y + h / 2 - 3, 16, '#ffc22b', .28 + .14 * Math.sin(clock * 2 + i))); bul.forEach(b => LIVE.glow(b.x, b.y, 8, '#5ae8ff', .5)); LIVE.air('dust');
   PP.drawParts();
   ART.hud(13); for (let i = 0; i < me.max; i++) ART.heart(8 + i * Math.min(10, 100 / me.max), 6.6, i < me.hp, .42);
   PP.text('WAVE ' + wave + '/15', W / 2, 3, { a: 'c', c: '#ffd23f' }); PP.text(String(score), W - 4, 3, { a: 'r', c: '#fff' });

@@ -207,7 +207,7 @@ function render() {
   for (const f of foods) { const x = cx(f.c), y = SR * TS + 4; ART.put(fdA(f.kind), x, y - [1, 1.6, 1.2][f.kind], [.15, .16, .2][f.kind], {}); PP.text(String(f.amt), x, y - 14, { a: 'c', c: '#fff', sh: K }); }
   for (const a of ants) drawAnt(a);
   for (const b of beetles) drawBeetle(b);
-  PP.drawParts();
+  LIVE.air('dust'); PP.drawParts();
   hud();
   if (msgT > 0) { ART.panel(60, 68, 200, 44, '#24285c', '#ffd23f'); PP.text(lv.n, 160, 76, { a: 'c', s: 2, c: '#ffe680', sh: K }); PP.text('DRAG ON THE SOIL TO PLAN TUNNELS', 160, 92, { a: 'c', c: '#fff' }); PP.text('GROW TO ' + lv.goal + ' ANTS', 160, 101, { a: 'c', c: '#c8f0a0' }); }
   if (ended && endT > .6) endPanel();

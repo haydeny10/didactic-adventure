@@ -112,7 +112,7 @@ function drawSprite(img, sc, sx, sy, off, clip, ww) {
   if (img === LAMP && dw > 3 && !ch) ART.glow(x + dw / 2, y + dh * .1, dw * 1.1, '#7fe3ff', .5); g.drawImage(img, 0, 0, img.width, img.height * (1 - ch / dh), x, y, dw, dh - ch);
 }
 function draw() {
-  drawSky();
+  drawSky(); { const i = THEMES.indexOf(theme); LIVE.theme = ['city', 'city', 'desert', 'space'][i]; LIVE.bg = ['#3a1058', '#12307a', '#8a3a2a', '#0e4a4a'][i]; g.save(); g.beginPath(); g.rect(0, 0, W, 66); g.clip(); LIVE.air('stars'); g.restore(); }
   if (state === 'title') return drawTitle();
   const base = findSeg(pos), bp = (pos % SEG) / SEG, py = ease2(base.p1.y, base.p2.y, bp) + CAMH;
   let maxy = H, x = 0, dx = -(base.curve * bp);

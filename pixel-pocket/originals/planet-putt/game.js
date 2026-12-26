@@ -73,7 +73,7 @@ function render() { ART.pace(); const N = [['#3a4a9a', '#5a9ad8'], ['#8a3a6a', '
   const pl = planets(T);
   (hole.bh || []).forEach(h => { ART.glow(h.x, h.y, h.r * 4, '#a05aff', .6); for (let k = 0; k < 5; k++) { g.save(); g.translate(h.x, h.y); g.rotate(clock * (2.2 - k * .3) + k * 1.3); g.lineWidth = 1.8 - k * .2; g.strokeStyle = ['#fff0c0', '#ffb0e8', '#d08aff', '#9a6aff', '#6a5ae0'][k]; g.globalAlpha = .95 - k * .15; for (let q = 0; q < 2; q++) { g.beginPath(); g.arc(0, 0, h.r + 1.6 + k * 2.6, q * 3.14, q * 3.14 + 2.1); g.stroke(); } g.restore(); } el(g, h.x, h.y, h.r, h.r, '#05030f'); });
   hole.pl.forEach((p0, i) => { if (p0.orbit) { const c = hole.pl[p0.orbit.i]; g.strokeStyle = 'rgba(200,220,255,.4)'; g.lineWidth = 1; g.setLineDash([3, 5]); g.beginPath(); g.arc(c.x, c.y, p0.orbit.d, 0, 7); g.stroke(); g.setLineDash([]); } });
-  pl.forEach(p => planetDraw(p));
+  pl.forEach(p => { planetDraw(p); LIVE.glow(p.x - p.r * .4, p.y - p.r * .45, p.r * .8, '#ffffff', .28); });
   // tee and cup
   const tp = surf(pl, hole.tee, 0), ta = hole.tee.a; g.save(); g.translate(tp.x, tp.y); g.rotate(ta + 1.571); PP.rect(-6, -1, 12, 3, K); PP.rect(-5, -.4, 10, 1.6, '#8ae06a'); g.restore();
   const cp = cupPos(pl), ca = hole.cup.a; ART.glow(cp.x, cp.y, 13, '#ffe27a', .45 + Math.sin(clock * 4) * .2); g.save(); g.translate(cp.x, cp.y); g.rotate(ca + 1.571); g.imageSmoothingEnabled = false; g.scale(1, 1 + Math.sin(clock * 5) * .02); g.drawImage(flagS, -5, -21.6, 16, 23); g.restore();

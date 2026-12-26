@@ -114,6 +114,7 @@ function world() { ART.pace();
   dust.forEach(d => { g.globalAlpha = Math.min(.7, d.l); g.fillStyle = d.c; g.beginPath(); g.arc(d.x - ox, d.y - oy, d.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
   carSprite(car.x - ox, car.y - oy, car.a, '#ff4a4a');
   items.filter(o => o.y >= car.y).forEach(o => decoDraw(o, o.x - ox, o.y - oy));
+  const k = STAGES[st].t; LIVE.theme = { desert: 'desert', forest: 'grass', canyon: 'desert', snow: 'snow' }[k]; LIVE.bg = { desert: '#e0a050', forest: '#4aa040', canyon: '#c8603a', snow: '#8ab0e0' }[k]; LIVE.air('clouds', ox, oy); LIVE.air({ desert: 'dust', forest: 'leaves', canyon: 'dust', snow: 'snow' }[k], ox, oy);
 }
 function fmt(s) { if (s == null) return '--'; const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(2); }
 function minimap(x0, y0, w, h) { let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9; path.forEach(([x, y]) => { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); });

@@ -4,9 +4,9 @@ const PP = (() => {
   /* ---------- canvas ---------- */
   P.W = 320; P.H = 180;
   /* the picture is drawn three times finer than the pixel art, so things glide and turn smoothly */
-  let Z = 3, slow = 0; /* big sharp phones get a picture twice as fine again, unless this phone found it too much before */ P.best = (w, h) => { try { if (localStorage.getItem('ppc-lite')) return 3; } catch (e) {} return Math.min(innerWidth / w, innerHeight / h) * Math.min(3, window.devicePixelRatio || 1) >= 4.2 && w * h <= 80000 ? 6 : 3; }; /* a phone that cannot keep up gets a coarser, faster picture; if that does not help (low power mode), the fine one comes back */ P.tuner = (z, put) => { let slow = 0, avg = 17, was = 0, prev = 0, n = 0, done = false; return ms => { if (done || ms > 200 || ++n < 60) return; avg += (ms - avg) * .05; if (was) { if (n > 160) { if (avg > was * .85) { done = true; z = prev; put(z); try { localStorage.removeItem('ppc-lite'); } catch (e) {} } was = 0; slow = 0; n = 60; } return; } slow = Math.max(0, slow + (ms > 21 ? 1 : -1)); if (slow > 70 && z > 2) { prev = z; was = avg; n = 60; z = z > 3 ? 3 : 2; if (prev > 3) try { localStorage.setItem('ppc-lite', '1'); } catch (e) {} put(z); } }; }; let tune = null; const fine = v => Math.round(v * Z) / Z, detail = z => { Z = z; P.c.width = P.W * Z; P.c.height = P.H * Z; P.x.setTransform(Z, 0, 0, Z, 0, 0); P.x.imageSmoothingEnabled = false; P.x.hd = 1; };
+  let Z = 3, slow = 0; /* big sharp phones get a picture twice as fine again, unless this phone found it too much before */ P.best = (w, h) => { try { if (localStorage.getItem('ppc-lite')) return 3; } catch (e) {} return Math.min(innerWidth / w, innerHeight / h) * Math.min(3, window.devicePixelRatio || 1) >= 4.2 && w * h <= 80000 ? 6 : 3; }; /* a phone that cannot keep up gets a coarser, faster picture; if that does not help (low power mode), the fine one comes back */ P.tuner = (z, put) => { let slow = 0, avg = 17, was = 0, prev = 0, n = 0, done = false; return ms => { if (done || ms > 200 || (typeof LIVE !== 'undefined' && !LIVE.fair()) || ++n < 60) return; avg += (ms - avg) * .05; if (was) { if (n > 160) { if (avg > was * .85) { done = true; z = prev; put(z); try { localStorage.removeItem('ppc-lite'); } catch (e) {} } was = 0; slow = 0; n = 60; } return; } slow = Math.max(0, slow + (ms > 21 ? 1 : -1)); if (slow > 70 && z > 2) { prev = z; was = avg; n = 60; z = z > 3 ? 3 : 2; if (prev > 3) try { localStorage.setItem('ppc-lite', '1'); } catch (e) {} put(z); } }; }; let tune = null; const fine = v => Math.round(v * Z) / Z, detail = z => { Z = z; P.c.width = P.W * Z; P.c.height = P.H * Z; P.x.setTransform(Z, 0, 0, Z, 0, 0); P.x.imageSmoothingEnabled = false; P.x.hd = 1; };
   P.screen = (w, h, bg) => {
-    P.W = w; P.H = h;
+    P.W = w; P.H = h; P.bgc = bg || '#111';
     document.body.style.cssText = 'margin:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:' + (bg || '#111') + ';touch-action:none;user-select:none;-webkit-user-select:none';
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     c.style.cssText = 'display:block;touch-action:none';
@@ -125,7 +125,7 @@ const PP = (() => {
     tick: () => P.tone({ f: 1200, d: .03, v: .08, w: 'sine' }),
     engine: (p) => P.tone({ f: 60 + p * 80, d: .06, v: .05, w: 'sawtooth' }),
   };
-  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); };
+  P.sfx = (name, arg) => { if (SFX[name]) SFX[name](arg); if (typeof LIVE !== 'undefined') { if (name === 'win') LIVE.cheer(); else if (name === 'lose') LIVE.sigh(); } };
   /* ---------- input ---------- */
   const held = {}, hits = {}, ups = {}; P.keysHeld = held;
   addEventListener('keydown', e => { if (!held[e.code]) hits[e.code] = 1; held[e.code] = 1; audio(); if (e.code === 'KeyM' && !P.noMuteKey) P.toggleMute(); if (/Arrow|Space/.test(e.code)) e.preventDefault(); });
@@ -258,10 +258,10 @@ const PP = (() => {
   P.floatText = (s, x, y, c = '#fff') => P.parts.push({ x, y, vx: 0, vy: -30, t: .9, c, g: 0, txt: s });
   const updParts = (dt) => { for (const p of P.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; if (p.l0 === undefined) p.l0 = p.t + dt; } P.parts = P.parts.filter(p => p.t > 0); };
   /* sparks shrink away and tumble; words pop up, hold, then fade */
-  P.drawParts = () => { const g = P.x; for (const p of P.parts) { const l = p.l0 || p.t, k = Math.min(1, p.t / l), age = l - p.t;
+  P.drawParts = () => { const g = P.x; if (typeof LIVE !== 'undefined' && P.parts.length < 160) { let n = 0; for (const p of P.parts) if (!p.txt && /^#/.test(p.c) && n++ < 44) LIVE.glow(p.x, p.y, 2.5 + (p.sz || p.s || 1) * 2.2, p.c, .4 * Math.min(1, p.t / (p.l0 || p.t))); } for (const p of P.parts) { const l = p.l0 || p.t, k = Math.min(1, p.t / l), age = l - p.t;
     if (p.txt) { const sc = age < .1 ? .5 + age * 8 : age < .18 ? 1.3 - (age - .1) * 3.75 : 1, w = P.tw(p.txt) / 2 + 2, x = w * 2 < P.W ? Math.max(w, Math.min(P.W - w, p.x)) : p.x; g.save(); g.globalAlpha *= Math.min(1, p.t * 4); g.translate(x, p.y + 3.5); g.scale(sc, sc); for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1.6], [-1, 1.6]]) P.text(p.txt, a * .8, -3.5 + b * .8, { a: 'c', c: '#000' }); P.text(p.txt, 0, -3.5, { a: 'c', c: p.c }); g.restore(); continue; }
     const z = ((p.sz || p.s || 1) + .9) * (k > .6 ? 1 : .25 + k * 1.25); g.fillStyle = p.c; if ((p.sz || p.s) > 1) { g.fillRect(fine(p.x - z / 2), fine(p.y - z * .22), z, z * .44); g.fillRect(fine(p.x - z * .22), fine(p.y - z / 2), z * .44, z); g.fillRect(fine(p.x - z * .34), fine(p.y - z * .34), z * .68, z * .68); } else g.fillRect(fine(p.x - z / 2), fine(p.y - z / 2), z, z); } };
-  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); };
+  let shk = 0; P.shake = (a) => { shk = Math.max(shk, a); if (typeof LIVE !== 'undefined') LIVE.bump(a); };
   /* ---------- loop ---------- */
   P.time = 0;
   /* ---------- music: P.playSong({sc:[midi scale], m:['16-step bars, digits index sc, . rest'], b:[bass root per bar], w, st, tr, v, drums}) ---------- */
@@ -286,9 +286,9 @@ const PP = (() => {
       const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000)); last = now;
       updV(); update(dt); musTick(dt); updParts(dt); P.time += dt; shk = Math.max(0, shk - dt * 20);
       const g = P.x; g.save(); if (shk > 0) g.translate(fine((Math.random() - .5) * shk), fine((Math.random() - .5) * shk));
-      draw(); g.restore();
+      draw(); if (typeof LIVE !== 'undefined') LIVE.pre(); g.restore();
       /* a quick dip to dark when a menu opens or closes */ const st = stateNow(); if (st !== wasSt) { if (wasSt !== undefined && (MENU.test(st) || MENU.test(wasSt))) dip = 1; wasSt = st; } if (dip > 0) { g.fillStyle = 'rgba(16,16,30,' + dip * .85 + ')'; g.fillRect(0, 0, P.W, P.H); dip = Math.max(0, dip - dt * 5.5); }
-      /* a phone that can't keep up gets a coarser, faster picture */ if (P.rect === plainRect) { tune = tune || P.tuner(Z, detail); tune(now - was); } else if (P.pace) P.pace(now - was); was = now; showDeck(); showGuide();
+      /* a phone that can't keep up gets a coarser, faster picture */ if (P.rect === plainRect) { tune = tune || P.tuner(Z, detail); tune(now - was); } else if (P.pace) P.pace(now - was); if (typeof LIVE !== 'undefined') LIVE.frame(dt, now - was); was = now; showDeck(); showGuide();
       for (const k in hits) delete hits[k]; for (const k in ups) delete ups[k]; vhits = {}; P.ptr.hit = false; P.ptr.up = false; P.taps.length = 0;
       requestAnimationFrame(f);
     };

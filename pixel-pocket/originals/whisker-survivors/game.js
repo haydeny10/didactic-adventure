@@ -229,6 +229,7 @@ function draw() { PP.pad(state === 'play' && {});
     if (s.k === 'poof') { const k = 1 - s.t / .22; g.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) { const a = i * 1.257 + s.x, r = s.r * (.4 + k * 1.2), q = 4 - k * 3; PP.rect(s.x - cx + Math.cos(a) * r - q / 2, s.y - cy + Math.sin(a) * r - q / 2, q, q, '#ffffff'); } g.globalAlpha = 1; }
   }
   for (const b of bad) { const x = Math.round(b.x - cx), y = Math.round(b.y - cy); PP.rect(x - 3, y - 3, 6, 6, '#ff5a5a66'); g.drawImage(NUT, x - 2, y - 2); }
+  if (!MAPS[MAP].night) LIVE.air('clouds', cam.x, cam.y); if (MAP === 0) LIVE.air('petals', cam.x, cam.y); LIVE.theme = ['grass', 'snow', 'city'][MAP]; LIVE.bg = ['#2f6a2e', '#7a9ac8', '#2a2c50'][MAP]; for (const gm of gems) if ((gm.x | 0) % 2) LIVE.glow(gm.x - cx, gm.y - cy, 7, '#fff0a8', .3);
   drawAir(); PP.drawParts(); g.drawImage(vig(), 0, 0);
   if (flashT > 0) { g.fillStyle = 'rgba(255,255,255,' + Math.min(.7, flashT * 3) + ')'; g.fillRect(0, 0, W, H); }
   if (hurtT > 0 || P.hp < P.max * .25) { const a = hurtT > 0 ? hurtT * 2 : .16 + Math.sin(PP.time * 6) * .1; g.fillStyle = 'rgba(255,30,50,' + a + ')'; g.fillRect(0, 0, W, 5); g.fillRect(0, H - 5, W, 5); g.fillRect(0, 0, 5, H); g.fillRect(W - 5, 0, 5, H); g.fillStyle = 'rgba(255,30,50,' + a * .3 + ')'; g.fillRect(0, 0, W, H); }

@@ -107,10 +107,12 @@ function scene(g, W, H, S) {
     for (let k = 0; k < 5; k++) { const w = 11 - k * 2.3; tri(g, [[120 - w - 1, 110 + k * 3], [120 + w + 1, 110 + k * 3], [120 + w - 1.6, 114.4 + k * 3], [120 - w + 1.6, 114.4 + k * 3]], K); } for (let k = 0; k < 5; k++) { const w = 11 - k * 2.3, u = (PP.time * 4 + k * .3) % 1; tri(g, [[120 - w, 110.8 + k * 3], [120 + w, 110.8 + k * 3], [120 + w - 2, 113.4 + k * 3], [120 - w + 2, 113.4 + k * 3]], '#a8b4dc'); PP.rect(120 - w + 1 + u * (w * 2 - 4), 110.8 + k * 3, Math.max(1, w * .5), 2, '#ffffff'); } }
   debris.forEach(p => { PP.rect(p.x - .6, p.y - .6, 4.2, 4.2, K); PP.rect(p.x, p.y, 3, 3, ART.mix(hx9(p.c), '#ffffff', .25)); });
   if (boulder) { ART.put(art('bou', 126, 102, c => { const P = [[10, 60], [22, 22], [56, 4], [98, 14], [120, 50], [108, 88], [66, 98], [24, 92]]; tri(c, P, K); tri(c, P.map(([x, y]) => [63 + (x - 63) * .92, 51 + (y - 51) * .9]), '#8a90b8'); tri(c, [[24, 56], [32, 28], [58, 13], [84, 20], [58, 34], [44, 58]], '#c0c8e8'); tri(c, [[104, 52], [100, 82], [66, 91], [80, 66]], '#5a6090'); ln(c, 62, 40, 72, 60, K, 3); ln(c, 72, 60, 62, 78, K, 3); }), 120, 130 + Math.sin(PP.time * 30) * .2, .3334, { rot: 0 }); ART.bar(98, 148, 44, 6, boulder.hp / boulder.max, '#ff5a5a'); }
+  { g.save(); g.beginPath(); g.rect(0, Math.max(0, surfY), W, H); g.clip(); LIVE.glow(120, 108, 60 + Math.sin(PP.time * 3) * 2, '#ffd08a', .3); LIVE.air(layerOf(d) >= 9 ? 'embers' : 'dust'); g.restore(); if (surfY > 60) LIVE.air('leaves'); }
   /* depth gauge */
   const L = layerOf(d); PP.box(4, 4, 96, 20, '#24285c', K, '#7a8ad8'); PP.text(Math.floor(d) + ' M', 52, 7, { a: 'c', c: '#ffd23f' }); PP.text(LAYERS[L].n, 52, 15, { a: 'c', c: LAYERS[L].o === '#111' ? '#c0c8e8' : LAYERS[L].o });
   if (S.taps < 3) { const b = Math.sin(PP.time * 5) * 2; PP.box(140, 60 + b, 90, 14, '#fff', '#2b1d14'); PP.text('TAP TO DIG!', 185, 64 + b, { a: 'c', c: '#2b1d14' }); }
 }
+LIVE.bg = '#8a5230';
 IDLE.start({
   key: 'deep-dig', title: 'DEEP DIG', cur: 'ore', curIcon: ICON.ore, color: '#ffd23f', bg: '#1a1410', barColor: '#a8562e', panelColor: '#6a4a2a', goalIcon: ICON.ore, upIcon: ICON.pick,
   intro: ['Tap to dig down. Every new', 'layer of rock makes your ore', 'worth more. Smash boulders', 'and upgrade your drill bit', 'to reach the planet core!'],
