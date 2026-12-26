@@ -127,6 +127,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - He then asked for it to look like an actual rocket: `real.js` draws every piece as real hardware (the default); the houses are still there under Menu, Rocket style. Page: https://claude.ai/artifact/G9V6dxCnh8bHvfDbpTqW1E (slug 7aa85877-39fc-4b56-a6d3-905dd7aacb21).
 - Lives in `pixel-pocket/drafts/rocket-riviera/` (work copy /home/claude/rok); see its `README.md`. Save key `rocket-riviera-save-v1`. The store also has the older 2D Rocket Builder: ask him before replacing it.
 
+## Kookaburra Mowing Co (draft, NOT in the store yet)
+- Asked for on 26 Dec 2026 "like" a first-person mowing clip. All our own: engine, art, names. Eight gardens, push mower, trimmer, ride-on, lost things, tool shed. Private until he says yes. The older 2D Mower Mayhem stays.
+- Lives in `pixel-pocket/drafts/kookaburra-mowing/` (work copy /home/claude/kmc); see its `README.md`. Save key `kookaburra-mowing-v1`. Never change a garden's `seed` or the map size: half-mown lawns are saved by square.
+- Page: https://claude.ai/artifact/UsPA9YpgerYhVeBnm5SbA7 (slug e1af9666-21a8-4374-9c83-f2bbdb6401c0).
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
