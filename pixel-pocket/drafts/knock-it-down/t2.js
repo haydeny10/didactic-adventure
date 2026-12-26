@@ -1,0 +1,1 @@
+const P=require('./phys.js'),C=require('./castles.js');const g=()=>1;C.LEVELS.forEach((L,n)=>{const w=new P.World(g,0),f=C.raise(w,L.ps);const bad=[];for(let i=0;i<90;i++){w.step(1/60)}const m=w.b.filter(b=>b.st!==0);if(m.length)console.log(n+1,L.n,m.length,[...new Set(m.map(b=>w.parts[b.p].name+b.p+' c'+b.c+' '+b.look+' hold'+b.hold.toFixed(2)))].slice(0,6).join(' | '))});

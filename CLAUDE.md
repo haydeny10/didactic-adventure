@@ -355,3 +355,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ### Login status (24 Dec 2026)
 - LIVE since 24 Dec 2026 with the owner's yes. To switch it off fast: set `GOOGLE_ID = ''` in `site/account.js` and push.
 - Still to do by the owner: sign in once for real, Google app set to "In production", and a kids' privacy check by someone who knows Australian rules.
+
+## Marquee games (his picks, 27 Dec 2026)
+- From a list of 20 he picked nine to build in the Tidewick 3D style, for the front page one day: Skyhold (floating islands with weight), River Kingdom (real flowing water), Castle Siege (design by day, defend by night), Knock It Down (catapults, castles that crumble stone by stone, castle builder), Pirate Captain, Dragon Rider, Giant at the Gate, The Long Road (caravan), Beast Keeper. The tenth spot is open: Walking City (a town on a giant turtle) was suggested. Village in a Bottle was not picked, so it is on hold.
+- One at a time, each finished and tested, each private with its own page until he says yes. Knock It Down first (work copy /home/claude/knock), then Castle Siege on the same stone engine.
+- **Knock It Down** (built 27 Dec 2026, private): `pixel-pocket/drafts/knock-it-down/`, see its `README.md`. 40 castles, castle of the day, castle builder with share codes. Save key `knock-it-down-save-v1`. Page: https://claude.ai/artifact/9JimFYxUYsyc5DobySe2wU (slug 43427d9e-8344-4482-9bec-957cc938fa53). `phys.js` and `stones.js` are the crumbling stone engine: reuse them.

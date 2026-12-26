@@ -1,0 +1,5 @@
+const {World,LOOSE,STATIC,GONE,REST}=require('./phys.js');
+function mk(){const w=new World(()=>0,-9);const p=w.part('tower');const n=10,r=1.6;for(let c=0;c<10;c++)for(let i=0;i<n;i++){const a=(i+(c%2)*.5)/n*Math.PI*2;w.add(p,Math.cos(a)*r,.35+c*.7,Math.sin(a)*r,.3,.35,r*Math.tan(Math.PI/n)+.0,-a,'stone',c);}
+const q=w.part('wall');for(let c=0;c<6;c++)for(let i=0;i<6;i++)w.add(q,2.6+i*1.2+(c%2)*.6,.35+c*.7,0,.6,.35,.4,0,'stone',c);w.settle();return w}
+let w=mk();for(let i=0;i<60;i++)w.step(1/60);console.log('stable: static',w.b.filter(b=>b.st===STATIC).length,'of',w.b.length);
+for(const y of [1,1.2,.8,1]){w.shoot(y*2-2,y+1,12,0,2.5,-24);let t=process.hrtime.bigint(),mx=0,n=0,E={};do{const s=process.hrtime.bigint();w.step(1/60);mx=Math.max(mx,Number(process.hrtime.bigint()-s)/1e6);n++;for(const e of w.ev)E[e[0]]=(E[e[0]]||0)+1;w.ev=[]}while(w.still<.3&&n<1200);const c={};w.b.forEach(b=>c[b.st]=(c[b.st]||0)+1);console.log('steps',n,'worst ms',mx.toFixed(1),JSON.stringify(c),JSON.stringify(E),'maxY rest',Math.max(0,...w.b.filter(b=>b.st===REST).map(b=>b.y)).toFixed(2),'below',w.b.filter(b=>b.y<0).length)}
