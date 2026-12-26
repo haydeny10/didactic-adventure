@@ -22,3 +22,5 @@ Tests: `node bot.js 170 6 out.json` (a very fast test player; reaches every kind
 Rules: nobody leaves for good, nothing burns, nothing to buy, an empty purse gets a gift. Settlers do settler jobs, so moving a home up is refused when those hands are needed.
 
 Sea battles: nobody is hurt, a beaten raider sails off and leaves a chest, a beaten Kestrel is mended in 45 seconds and the next raider is easier. Raiders can be switched off under Ships.
+
+Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.html`: everything open, a big town (`test_town.json`), its own save and a Test button (`tester.js`). `node testtest.js` presses every button. Update both pages together.
