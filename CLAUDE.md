@@ -141,11 +141,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/rocket-riviera/` (work copy /home/claude/rok); see its `README.md`. Save key `rocket-riviera-save-v1`. The store also has the older 2D Rocket Builder: ask him before replacing it.
 
 ## Kookaburra Mowing Co (draft, NOT in the store yet)
-- Asked for on 26 Dec 2026 "like" a first-person mowing clip. All our own: engine, art, names. Eight gardens, push mower, trimmer, ride-on, lost things, tool shed. Private until he says yes. The older 2D Mower Mayhem stays.
-- Lives in `pixel-pocket/drafts/kookaburra-mowing/` (work copy /home/claude/kmc); see its `README.md`. Save key `kookaburra-mowing-v1`. Never change a garden's `seed` or the map size: half-mown lawns are saved by square.
+- Rebuilt on 26 Dec 2026: he did not like the levels and wants ONE massive patch of grass, starting small and upgrading to go faster. Never bring levels or jobs back. 240 m paddock, six machines (shears, trimmer, push mower, ride-on, tractor, Paddock Monster), robot helpers, nine corners, 18 lost things; about an hour to mow it all, then it can grow back. Private until he says yes. The older 2D Mower Mayhem stays.
+- Lives in `pixel-pocket/drafts/kookaburra-mowing/` (work copy /home/claude/pad); see its `README.md`. Save key `kookaburra-paddock-v1`. Never change the field's size, seed or where things stand: mown squares are saved.
 - Page: https://claude.ai/artifact/UsPA9YpgerYhVeBnm5SbA7 (slug e1af9666-21a8-4374-9c83-f2bbdb6401c0).
-
-- **Art style test (26 Dec 2026):** he asked for other art styles for the mowing game. `drafts/mowing-looks/` draws it six ways with buttons to swap (Real, Cartoon, Clay, Low poly, Storybook, Pixel). Waiting for his pick, then put that look into the real game.
+- Looks: Cartoon is the default; Real, Clay, Low poly, Storybook and Pixel are in the pause menu. `drafts/mowing-looks/` is the older test page.
+- Buttons over a 3D game must answer on `pointerup`: a tap straight after a quick swipe may never become a click.
 
 ## Big Shade (draft, NOT in the store yet)
 - Asked for on 26 Dec 2026 "like" a clip of a giant-tree chopping game. All our own: wombat crew, name, engine, art. Ten storeys up, then the trunk comes down; animals to carry to a basket, tool stall, crew of five. A test wombat finishes in about 29 minutes. Private until he says yes.
