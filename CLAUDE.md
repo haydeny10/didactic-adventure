@@ -161,6 +161,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Asked for on 26 Dec 2026: "high quality", based on an island city game he named and a beginners' video of it. All our own: land, engine, models, name, words, music. Roads, about 48 buildings, 27 goods, four kinds of folk (Settlers, Crafters, Merchants, Notables), carts, ships, a second island (Marrow Cay), 36 goals. Private until he says yes.
 - Lives in `pixel-pocket/drafts/tidewick/` (work copy /home/claude/tide); its `README.md` explains every file and test. `python3 build.py` makes `Tidewick.html`. Save key `tidewick-save-v1`: keep old saves working. Never change the numbers in `land.js`: saves use its squares.
 - Rules: nobody leaves for good, nothing burns, nothing to buy, an empty purse gets a gift.
+- Ships that fire (his request, 26 Dec 2026): `sea.js` has raiders, the Kestrel (a guard ship you steer), cannon towers and upgrades. Gentle: nobody is hurt, and raiders can be switched off.
+- Suggested to him, not built: guided start, proving the last goals, moving up many homes at once, a "What's wrong?" list, free building mode.
 - Page: https://claude.ai/artifact/9M85g2VXJbmbAmztB7qrdA (slug 43985925-de03-4b57-943e-41eff6b80d75). Solmarea stays as it is.
 
 ## Clearer graphics for all originals (live 26 Dec 2026, he said yes)

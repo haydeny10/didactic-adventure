@@ -50,6 +50,7 @@ const B = {
   harbour: { n: 'Harbour', k: 'sea', w: 7, d: 7, shore: 4, cost: { c: 1200, plank: 30 }, up: 0, store: 50, s: 'Where ships come in.', hide: 1 },
   shipyard: { n: 'Shipyard', k: 'sea', w: 5, d: 6, shore: 3, cost: { c: 1500, plank: 24, brick: 14 }, hands: [2, 20], up: 30, at: [2, 60], s: 'Builds ships, so you can settle Marrow Cay and carry goods.' },
   light: { n: 'Lighthouse', k: 'sea', w: 3, d: 3, cost: { c: 1400, brick: 24, glass: 6 }, up: 15, nice: 16, at: [3, 20], s: 'Guides ships home. Traders call more often.' },
+  tower: { n: 'Cannon tower', k: 'sea', w: 2, d: 2, cost: { c: 450, plank: 10, brick: 10 }, up: 6, at: [1, 90], s: 'Fires at raiders by itself. Build it close to the sea, near your harbour.' },
   tree: { n: 'Shade tree', k: 'nice', w: 1, d: 1, cost: { c: 8 }, nice: 2, s: 'Pretty things nearby make folk pay a little more.' },
   hedge: { n: 'Hedge', k: 'nice', w: 1, d: 1, cost: { c: 5 }, nice: 1, s: 'Neat and green. Hedges join up.' },
   flowers: { n: 'Flower bed', k: 'nice', w: 1, d: 1, cost: { c: 10 }, nice: 2, s: 'A splash of colour.' },
