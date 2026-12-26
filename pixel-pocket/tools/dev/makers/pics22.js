@@ -11,5 +11,11 @@ const L=[["marble-serpent","for(let i=0;i<10;i++){const X=-96+i*18.5,Y=Math.sin(
 ["blob-drop","[[1,-60],[2,-20],[3,20],[4,60]].forEach(([k,X],i)=>blob(X,(i%2)*8-4,19,k,i))","jellyblobs",170,60],
 ["bowls-club","g.save();g.scale(2.6,2.6);wood({x:-12,y:1,vx:0,vy:0,me:1,on:1,roll:1},0);wood({x:12,y:3,vx:0,vy:0,me:0,on:1,roll:1},0);F.oe(0,-5,JR,JR,'#fff');g.restore()","bowlsjack",120,70],
 ["paddle-pals","bat(-30,-10,2,'#e83a4a',-.5);bat(34,-6,2,'#3a5ae0',.5);F.oe(2,-22,8,8,'#fff');F.el(-1,-25,3,2,'#fff')","crossedbats",150,110],
-["paint-hopper","wd=0;[[0,-34,1],[-16,-10,2],[16,-10,1],[-32,14,0],[0,14,1],[32,14,2]].forEach(([X,Y,v])=>cube(X,Y,v,0))","paintblocks",110,90]];
+["paint-hopper","wd=0;[[0,-34,1],[-16,-10,2],[16,-10,1],[-32,14,0],[0,14,1],[32,14,2]].forEach(([X,Y,v])=>cube(X,Y,v,0))","paintblocks",110,90],
+["side-by-side","g.save();g.scale(1.7,1.7);[[0,7,-37],[3,7,-13],[1,12,11],[2,12,35]].forEach(([s,r,X],i)=>C.draw({s,r,up:true},X-13,-19+(i%2?2:-2)));g.restore()","twopairs",180,84],
+["bakers-dozen","for(let i=0;i<13;i++){g.save();g.translate(0,96);g.rotate(-.84+i*.14);C.draw({s:i%4,r:1+i,up:true},-14,-134);g.restore()}","cardarch",240,100],
+["soda-slide","wd=0;glass(-26,30,1,3.4);wd=1;glass(10,30,1,3.4);wd=2;glass(46,30,1,3.4)","threesodas",130,80],
+["who-lives-where","n=3;kinds=2;ans=[[0,1,3],[0,1,2]];sel=null;st=1;g.save();g.translate(-120,-74);for(let i=0;i<3;i++)house(i,0);g.restore()","threehouses",236,96],
+["star-weaver","const p=[[0,-44],[11,-14],[44,-12],[18,8],[28,40],[0,22],[-28,40],[-18,8],[-44,-12],[-11,-14]];p.forEach((a,i)=>{const b=p[(i+1)%10];F.ln(...a,...b,'#1a1436',7)});p.forEach((a,i)=>{const b=p[(i+1)%10];F.ln(...a,...b,'#8ae0ff',4);F.ln(...a,...b,'#fff',1.6)});p.forEach(a=>{F.oe(...a,6,6,'#ffe66a');F.el(...a,3,3,'#fff')})","starline",116,110],
+["penny-pier","for(let i=0;i<13;i++)coin(x,{p:0},-60+(i%7)*20+(i>6?10:0),i>6?-8:10,1.5);coin(x,{p:0},0,-26,1.5);coin(x,{p:0},-20,-26,1.5);coin(x,{p:0},22,-26,1.5)","coinheap",160,80]];
 for(const a of L)if(!process.argv[2]||process.argv.includes(a[2]))await shot(...a);await b.close()})();
