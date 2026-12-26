@@ -132,6 +132,12 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/kookaburra-mowing/` (work copy /home/claude/kmc); see its `README.md`. Save key `kookaburra-mowing-v1`. Never change a garden's `seed` or the map size: half-mown lawns are saved by square.
 - Page: https://claude.ai/artifact/UsPA9YpgerYhVeBnm5SbA7 (slug e1af9666-21a8-4374-9c83-f2bbdb6401c0).
 
+## Big Shade (draft, NOT in the store yet)
+- Asked for on 26 Dec 2026 "like" a clip of a giant-tree chopping game. All our own: wombat crew, name, engine, art. Ten storeys up, then the trunk comes down; animals to carry to a basket, tool stall, crew of five. A test wombat finishes in about 29 minutes. Private until he says yes.
+- Lives in `pixel-pocket/drafts/big-shade/` (work copy /home/claude/shade); see its `README.md`. Save key `big-shade-save-v1`.
+- Page: https://claude.ai/artifact/12C98VqrjvucnsbEPK2v5U (slug 002a9bf0-6cfc-4a17-a2a5-f2b7d78650bf).
+- Android: he asked on 26 Dec 2026 how hard it is. Told: add to home screen works now; Google Play needs his own account (US$25), 12 testers for 14 days, and may show his legal name. Waiting for him to say if he wants an app made.
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
