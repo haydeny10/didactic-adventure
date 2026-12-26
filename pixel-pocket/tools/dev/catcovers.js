@@ -6,8 +6,8 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const S = {
   'learning-games': ['classroom', 60, '', '', 'teacher:point student:cheer kidpurple:wave bookstack globestand ^planetblue'],
   'trivia-games': ['library', 20, '', '', 'librarian:point kidgreen:cheer wizard:idle trophygold bookstack ^question ^exclaim'],
-  'puzzle-games': ['bedroom', 40, '', '', 'puzzlecube jigsawpiece kidpurple:cheer toyblocks robotguy:idle ^question'],
-  'logic-puzzles': ['laboratory', 60, '', '', 'scientist:point robotguy:idle puzzlecube detective:idle hourglass ^question'],
+  'puzzle-games': ['bedroom', 40, '', '', 'jigsawpiece toyblocks kidpurple:cheer hourglass robotguy:idle ^question'],
+  'logic-puzzles': ['laboratory', 60, '', '', 'scientist:point robotguy:idle jigsawpiece detective:idle hourglass ^question'],
   'arcade-games': ['nightcity', 30, '', '', 'gamepad kidcap:cheer robotguy:dance alienpurple coinstack ^spacefighter ^alienfighter'],
   'strategy-games': ['battlement', 60, '', '', 'king:point chessknightwhite chessknightblack knight:idle archer:idle'],
   'skill-games': ['fairground', 90, '', '', 'archer:hit archerytarget acrobat:cheer bowlingpin spinningtop ^balloonred'],

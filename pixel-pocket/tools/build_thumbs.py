@@ -1,6 +1,6 @@
 """Rebuild the thumbnail sheets (site/thumbs/s0.webp, s1.webp ..., plus .jpg copies) from every game's cover.png.
 
-Run after adding or changing games:  python3 pixel-pocket/tools/build_thumbs.py
+The front page no longer uses these sheets (it loads thumbs/g/<id>.webp), so there is no need to run this after adding games.
 Needs node and Pillow. 16 covers per sheet, in the order of the GAMES list in site/index.html.
 """
 import json, pathlib, subprocess

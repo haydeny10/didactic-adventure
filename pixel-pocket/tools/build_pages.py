@@ -27,9 +27,10 @@ eval(grab('const GAMES = [', '\n  ];').replace('const GAMES', 'var GAMES'));
 eval(grab('GAMES.forEach(g => { if (!g.by)', '}); });'));
 eval(grab('const NEEDS_KB = [', '];').replace('const', 'var'));
 eval(grab('const NEEDS_MOUSE = [', '];').replace('const', 'var'));
+eval(grab('const NEEDS_BIG = [', '];').replace('const', 'var'));
 eval(grab('const TAGS = {', '};').replace('const', 'var'));
 eval(grab('const PICKS = [', '];').replace('const', 'var'));
-GAMES.forEach(g => { g.needs = NEEDS_KB.includes(g.id) ? 'kb' : NEEDS_MOUSE.includes(g.id) ? 'mouse' : ''; g.tl = TAGS[g.id] || []; });
+GAMES.forEach(g => { g.needs = NEEDS_KB.includes(g.id) ? 'kb' : NEEDS_MOUSE.includes(g.id) ? 'mouse' : NEEDS_BIG.includes(g.id) ? 'big' : ''; g.tl = TAGS[g.id] || []; });
 console.log(JSON.stringify({games: GAMES, picks: PICKS}));
 """
 data = json.loads(subprocess.check_output(['node', '-e', js, str(STORE / 'index.html')]))
@@ -39,7 +40,7 @@ RESERVED = {'games', 'thumbs', 'index.html', '404.html', 'all-games', 'guides'}
 e = lambda t: html.escape(str(t), quote=True)
 rank = lambda g: PICKS.index(g['id']) if g['id'] in PICKS else 10000 + GAMES.index(g)
 path = lambda g: f"/games/{g.get('dir') or g['id']}/"
-NEED = {'kb': ('⌨️', 'Needs a keyboard'), 'mouse': ('🖱️', 'Needs a mouse')}
+NEED = {'kb': ('⌨️', 'Needs a keyboard'), 'mouse': ('🖱️', 'Needs a mouse'), 'big': ('🖥️', 'Best on a big screen')}
 BASIC = {'Mobile', 'Mouse', '2D', '1 Player'}
 LOGO = ('<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="24" y="6" width="72" height="108" rx="16" fill="#4DA8FF"/>'
         '<rect x="33" y="16" width="54" height="42" rx="7" fill="#26324A"/><rect x="45" y="28" width="8" height="8" fill="#3CCB9B"/>'
@@ -107,7 +108,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .tw{overflow-x:auto}.tw table{border-collapse:collapse;width:100%;font-size:15px}.tw th{text-align:left;background:#FFF1DD;font-weight:800}.tw th,.tw td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.toc a{background:#EAF5FF;color:#1B4F8A;font-weight:800;font-size:14px;padding:5px 14px;border-radius:999px;text-decoration:none}
 .play{font-size:18px;padding:11px 28px;text-decoration:none}
-@media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.stage:not(.full):has(>img){aspect-ratio:4/3}.grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.stage:not(.full):has(>img){aspect-ratio:4/3}.stage.warm:not(.full):has(>img){aspect-ratio:3/4;background:#26324A}.stage.warm img{object-fit:contain}.grid{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:480px){.tw table{font-size:14px}.tw th,.tw td{padding:7px 5px}.guide .card{padding:16px 16px}.nextrow{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}"""
 
 
@@ -144,7 +145,7 @@ KW = {
     'corinium': 'Pixel Adventure', 'coding-golf': 'Pixel Golf', 'soyuz-404': 'Point and Click Space Adventure', 'afterlife': 'Cosy Management',
     'battle-commander': 'Medieval Battle Strategy', 'bounty-islands': 'Island Strategy', 'backpacking': 'Backpack Battle',
     'cursed-mirror': 'Monster Arena', 'runekeeper': 'Rune Magic Strategy', 'blast': 'Space Defense Shooter', 'unavoidable': '3D Story Adventure',
-    'neptune-blue': '3D Space Racing', 'roulette': '3D Roulette Skill', 'wash-the-cat': 'Cat Logic Puzzle', 'six-and-seven': 'Pixel Shooter Adventure',
+    'neptune-blue': '3D Space Racing', 'colour-ring': '3D Colour Matching', 'wash-the-cat': 'Cat Logic Puzzle', 'six-and-seven': 'Pixel Shooter Adventure',
     '13-hours': 'One Button Timing', 'blackcat-hacker': 'Cat Platformer', 'thirteen-cards': 'Card Battle', 'then-it-was-gone': 'Hard Pixel Platformer',
     'invertagon': 'Colour Logic Puzzle', 'nibelungs': 'Pixel Action Adventure', 'black-cat-potions': 'Cat Potion Shop',
     'galactic-backfire': 'Space Shooter', 'star-crasher': '3D Space Adventure', 'elematter': 'Tower Defense', 'vier': 'Wizard Shooter',
@@ -169,12 +170,20 @@ def kind(g):
     return next((b for t, b in BASE if t in g['tags']), 'Browser')
 
 
+def low(t):
+    """small letters for the middle of a sentence, but names and shapes like 3D keep their capitals"""
+    t = t.lower()
+    for a, b in (('australia', 'Australia'), ('pixel pocket', 'Pixel Pocket'), ('christmas', 'Christmas'), ('sudoku', 'sudoku')): t = t.replace(a, b)
+    return re.sub(r'\b([23])d\b', r'\1D', t)
+
+
 def friends(g): return 'With friends' in g['tl'] or '2 Player' in g['tl']
 
 
 def seo_title(g):
     k = kind(g)
     t = f"{g['name']} – Play Free Online" if k.lower() in g['name'].lower() else f"{g['name']} – Free {k} Game Online"
+    if len(t) > 65: t = t.replace(' Game Online', ' Game')
     return t + ' | Pixel Pocket' if len(t) <= 46 else t
 
 
@@ -189,7 +198,8 @@ def sentences(text, room):
 def seo_desc(g):
     tail = ' Free on phone or computer, no download.' if not g['needs'] else ' Free in your browser, no download.'
     if friends(g): tail = ' Play the computer or a friend, free.'
-    return sentences(re.sub(r'\s*(From js13k \d{4}|\d+(st|nd|rd|th) place at js13k \d{4})\.?$', '', g['text']), 158 - len(tail)) + tail
+    k = low(kind(g)); d = sentences(re.sub(r'\s*(From js13k \d{4}|\d+(st|nd|rd|th) place at js13k \d{4})\.?$', '', g['text']), 158 - len(tail)) + tail
+    return d if len(d) >= 80 else f"Play {g['name']}, a{'n' if k[0] in 'aeio' else ''} {k} game. {d}"
 
 
 # ---------- category pages ----------
@@ -289,6 +299,7 @@ def head(title, desc, url, image, ld, alt='', size=(960, 720)):
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{url}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#FFF8EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pixel Pocket">
@@ -340,7 +351,7 @@ def similar(g, n=8):
 
 def faq(g):
     phone = ('Yes. It works on phones and tablets with touch controls, as well as on a computer.' if not g['needs'] else
-             f"It is best on a computer: {g['name']} {'needs a keyboard' if g['needs'] == 'kb' else 'needs a mouse'}.")
+             f"It is best on a computer: {g['name']} { {'kb': 'needs a keyboard', 'mouse': 'needs a mouse', 'big': 'comes out very small on a phone'}[g['needs']]}.")
     made = ('It is an original game made for Pixel Pocket.' if g.get('own') else
             f"{g['name']} was made by {g['by']} and is shared under the {g['lic']}. The source code is public at {g['src']}.")
     q = [(f"Is {g['name']} free?", 'Yes. It is completely free to play in your browser, with no download, no sign-up needed and no ads.'),
@@ -367,7 +378,14 @@ def share_links(g, url):
     return ''.join(f'<a class="sl" href="{e(h)}" target="_blank" rel="noopener">{n}</a>' for n, h in links)
 
 
+def warms(g):
+    """our kit games open on their own title screen, so the page loads them by itself: one Play button, not two"""
+    return bool(g.get('own')) and not g['needs'] and (STORE.parent / 'originals' / g['id'] / 'game.js').exists()
+
+
 def page(g):
+    warm = ("\n/* this game has its own title screen: load it once the page is ready, unless the reader is saving data */\n"
+            "addEventListener('load', () => setTimeout(() => { if (!(navigator.connection && navigator.connection.saveData)) play(1); }, 300));") if warms(g) else ''
     others = similar(g, 12)
     hub = hub_of(g)
     url = f"{SITE}/{g['id']}/"
@@ -395,7 +413,7 @@ def page(g):
     trail = [('Pixel Pocket', '/')] + ([(f'{hub[1]} games', f'/{hub[0]}/')] if hub else []) + [(g['name'], f"/{g['id']}/")]
     faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in qs]}
-    devices = 'Phone, tablet and computer' if not g['needs'] else 'Computer (' + ('keyboard' if g['needs'] == 'kb' else 'mouse') + ')'
+    devices = 'Phone, tablet and computer' if not g['needs'] else {'kb': 'Computer (keyboard)', 'mouse': 'Computer (mouse)', 'big': 'Computer or tablet'}[g['needs']]
     facts = [('Genre', kind(g) + ' · ' + ', '.join(g['tags'])), ('Players', '1 or 2 players' if friends(g) else '1 player'), ('Devices', devices),
              ('Controls', controls(g)), ('Made by', 'Pixel Pocket (original game)' if g.get('own') else f"{g['by']} · {g['lic']}"), ('Price', 'Free, no ads, no sign-up needed')]
     facts_html = '<dl class="facts">' + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in facts) + '</dl>'
@@ -410,8 +428,8 @@ def page(g):
     return head(seo_title(g), seo_desc(g), url, f"{SITE}/thumbs/c/{g['id']}.jpg", [game_ld, crumbs_ld(trail), faq_ld], g['alt']) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb">{crumb_html}</nav>
   <h1>{e(g['name'])}</h1>
-  <p class="by">A free {e(kind(g).lower().replace('australia', 'Australia'))} game by {e(g['by'])} · play in your browser</p>
-  <div class="stage" id="stage">
+  <p class="by">A free {e(low(kind(g)))} game by {e(g['by'])} · play in your browser</p>
+  <div class="stage{' warm' if warm else ''}" id="stage">
     {picture('/thumbs/c/' + g['id'], g['alt'], 960, 720, lazy=False, prio=True)}
     <button class="go" id="go" type="button"{' style="top:80%"' if g.get("own") else ""} aria-label="Play {e(g['name'])}">▶ Play</button>
     <div class="fsbar"><span>{e(g['name'])}</span><button id="fsx" type="button">✕ Close</button></div>
@@ -431,19 +449,21 @@ def page(g):
     </div>
     <aside class="more"><h2>More games like {e(g['name'])}</h2><div class="grid">
       {''.join(f'<a href="/{x["id"]}/">{picture("/thumbs/g/" + x["id"], "", 320, 240)}{e(x["name"])}</a>' for x in others[4:])}
-    </div><p style="margin-top:14px">{f'<a href="/{hub[0]}/">More {e(hub[1].lower())} games →</a><br>' if hub else ''}<a href="/all-games/">All {len(GAMES)} games →</a></p></aside>
+    </div><p style="margin-top:14px">{f'<a href="/{hub[0]}/">More {e(low(hub[1]))} games →</a><br>' if hub else ''}<a href="/all-games/">All {len(GAMES)} games →</a></p></aside>
   </div>
 </main>
 {foot()}<script>
 const stage = document.getElementById('stage');
-function play() {{
+function play(quiet) {{
   if (stage.querySelector('iframe')) return;
   const f = document.createElement('iframe');
   f.src = '{path(g)}index.html?v=2'; f.title = {json.dumps(g['name'] + ' game')};
   f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
-  [...stage.children].forEach(x => {{ if (x.className !== 'fsbar') x.remove(); }}); stage.appendChild(f); f.focus();
+  if (quiet === 1) {{ f.style.visibility = 'hidden'; f.addEventListener('load', () => setTimeout(() => {{ f.style.visibility = ''; tidy(); }}, 250), {{ once: true }}); stage.appendChild(f); }}
+  else {{ tidy(); stage.appendChild(f); f.focus(); }}
+  function tidy() {{ [...stage.children].forEach(x => {{ if (x.className !== 'fsbar' && x !== f) x.remove(); }}); }}
 }}
-document.getElementById('go').addEventListener('click', play);
+document.getElementById('go').addEventListener('click', play);{warm}
 /* real full screen where the browser allows it (not on iPhones), otherwise the game fills the window; the phone's back button closes it */
 function full(on) {{
   if (on === stage.classList.contains('full')) return;
@@ -516,24 +536,24 @@ def hub_page(slug, label, games, intro):
     if len(title) > 70: title = f"{len(games)} Free {lab} Games Online | Pixel Pocket"
     if len(title) > 70: title = f"Free {lab} Games Online | Pixel Pocket"
     desc = sentences(intro, 158)
-    item_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Free {label.lower()} games', 'url': url,
+    item_ld = {'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'Free {low(label)} games', 'url': url,
                'description': intro, 'mainEntity': {'@type': 'ItemList', 'numberOfItems': len(games), 'itemListElement': [
                    {'@type': 'ListItem', 'position': i + 1, 'url': f"{SITE}/{g['id']}/", 'name': g['name']} for i, g in enumerate(games)]}}
     trail = [('Pixel Pocket', '/'), (f'{label} games', f'/{slug}/')]
     top = ', '.join(g['name'] for g in games[:3])
     phones = sum(1 for g in games if not g['needs'])
-    hq = [(f'Are these {label.lower()} games free?', f'Yes. All {len(games)} {label.lower()} games on Pixel Pocket are free to play in your browser, with no download, no sign-up needed and no ads.'),
-          (f'Can I play {label.lower()} games on my phone?', f'Yes, {phones} of them work on phones and tablets with touch controls. Look for games without the keyboard badge.'),
-          (f'What are the best {label.lower()} games here?', f'Popular picks include {top}. Every game is played and checked before it goes in the store.')]
+    hq = [(f'Are these {low(label)} games free?', f'Yes. All {len(games)} {low(label)} games on Pixel Pocket are free to play in your browser, with no download, no sign-up needed and no ads.'),
+          (f'Can I play {low(label)} games on my phone?', f'Yes, {phones} of them work on phones and tablets with touch controls. Look for games without the keyboard badge.'),
+          (f'What are the best {low(label)} games here?', f'Popular picks include {top}. Every game is played and checked before it goes in the store.')]
     faq_ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in hq]}
     cards = ''.join(f'<a href="/{g["id"]}/">{picture("/thumbs/g/" + g["id"], g["alt"], 320, 240, lazy=i > 7)}<b>{e(g["name"])}</b><small>{e(blurb(g))}</small></a>'
                     for i, g in enumerate(games))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS if s != slug)
     cov = has_cover(slug)
-    return head(title, desc, url, f"{SITE}/thumbs/cat/{slug}.jpg" if cov else f"{SITE}/thumbs/c/{games[0]['id']}.jpg", [item_ld, crumbs_ld(trail), faq_ld], **({'alt': f'Pixel art cover for the {label.lower()} games on Pixel Pocket', 'size': (960, 504)} if cov else {})) + f"""<main>
+    return head(title, desc, url, f"{SITE}/thumbs/cat/{slug}.jpg" if cov else f"{SITE}/thumbs/c/{games[0]['id']}.jpg", [item_ld, crumbs_ld(trail), faq_ld], **({'alt': f'Pixel art cover for the {low(label)} games on Pixel Pocket', 'size': (960, 504)} if cov else {})) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › {e(label)} games</nav>
-  {banner(slug)}<h1>Free {e(label.lower())} games</h1>
+  {banner(slug)}<h1>Free {e(low(label))} games</h1>
   <p class="intro">{e(intro)}</p>
   <div class="hub">{cards}</div>
   <section class="card faq" style="margin-top:26px"><h2>Questions</h2>{''.join(f'<h3>{e(q)}</h3><p>{e(a)}</p>' for q, a in hq)}</section>
@@ -603,7 +623,7 @@ def az_page():
     groups = {}
     for g in sorted(GAMES, key=lambda g: g['name'].lower().lstrip('the ') if False else g['name'].lower()):
         k = g['name'][0].upper(); groups.setdefault(k if k.isalpha() else '0–9', []).append(g)
-    body = ''.join(f'<h2>{e(k)}</h2><ul>' + ''.join(f'<li><a href="/{g["id"]}/">{e(g["name"])}</a> · {e(kind(g).lower())}</li>' for g in v) + '</ul>'
+    body = ''.join(f'<h2>{e(k)}</h2><ul>' + ''.join(f'<li><a href="/{g["id"]}/">{e(g["name"])}</a> · {e(low(kind(g)))}</li>' for g in v) + '</ul>'
                    for k, v in sorted(groups.items(), key=lambda kv: (kv[0] != '0–9', kv[0])))
     chips = ''.join(f'<a href="/{s}/">{e(l)} games</a>' for s, l, *_ in LIVE_HUBS)
     intro = f'Every game on Pixel Pocket, A to Z: {len(GAMES)} free browser games with no ads, no downloads and no sign-up needed.'
@@ -658,6 +678,8 @@ def main():
           'drawing-games': '🎨', 'music-games': '🎵', 'hidden-object-games': '🔎', 'marble-games': '🔮', 'knight-games': '🐉', 'winter-games': '❄️', 'cooking-games': '🍳', 'farm-games': '🚜', 'cat-games': '🐱', 'pirate-games': '🏴‍☠️'}
     BG = ['#DDEEFF', '#FFE3DF', '#FFF0C7', '#D9F5EA']; live = {s: (l, sum(1 for g in GAMES if t(g))) for s, l, t, _ in LIVE_HUBS}
     cards = ''.join(f'<a class="cat" href="/{s}/" style="background:{BG[i % 4]}">{f'<img src="/thumbs/cat/{s}-s.webp" alt="" width="384" height="288" loading="lazy">' if has_cover(s) else f'<span class="big" aria-hidden="true">{ic}</span>'}<b>{e(live[s][0])}</b><small>{live[s][1]} games</small></a>' for i, (s, ic) in enumerate(x for x in IC.items() if x[0] in live))
+    a, b = h.index('/*kinds*/') + 9, h.index('/*/kinds*/')
+    h = h[:a] + ','.join(json.dumps(g['id']) + ':' + json.dumps(kind(g), ensure_ascii=False) for g in GAMES if g['id'] in KW) + h[b:]
     a, b = h.index('<!--themes-->') + len('<!--themes-->'), h.index('<!--/themes-->')
     home.write_text(h[:a] + cards + h[b:], encoding='utf-8')
     hp = STORE / '_headers'; hs = hp.read_text(encoding='utf-8')
@@ -676,7 +698,7 @@ def main():
     (STORE / 'guides' / 'index.html').write_text(guides_index(), encoding='utf-8')
     (STORE / 'privacy').mkdir(exist_ok=True); (STORE / 'privacy' / 'index.html').write_text(privacy_page(), encoding='utf-8')
     u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>{today}</lastmod>{extra}</url>'
-    urls = [u('/'), u('/all-games/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + [u('/guides/')] + [u(f'/guides/{i}/') for i in GUIDES] + \
+    urls = [u('/'), u('/all-games/'), u('/privacy/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + [u('/guides/')] + [u(f'/guides/{i}/') for i in GUIDES] + \
            [u(f'/{g["id"]}/', f'<image:image><image:loc>{SITE}{path(g)}cover.png</image:loc></image:image>') for g in GAMES]
     (STORE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                                        'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(urls) + '\n</urlset>\n')

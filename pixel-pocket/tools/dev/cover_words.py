@@ -9,6 +9,8 @@ PICS = dict(x.split('=') for x in 'paddockfield=field of sheep in paddocks;pearl
 RANK = {'a': 'ace', 'k': 'king', 'q': 'queen', 'j': 'jack'}
 def name(t):
     n = re.split(r'[:*@~#]', t)[0]
+    if '+' in n: a, b = n.split('+'); return f'{name(a)} on a {name(b)}'
+    if n in ('shoppingbag', 'moneybag'): return n[:-3] + ' bag'
     if n.startswith('tile='): return 'letter tiles' if n[5].isalpha() or n[5] == '?' else 'number tiles'
     if n.startswith('img=pal'): return 'wobbly %s puddle pal' % n[7:]
     if n.startswith('img='): return PICS[n[4:]]  # a new picture needs its words in PICS
@@ -28,7 +30,7 @@ def name(t):
         if n.endswith(w) and n not in ('starfish','snowball','football','basketball','volleyball','sunflower','goldfish','speedboat','sailboat','rowboat','strawberry','skateboard','surfboard','goalkeeper','shopkeeper','housepainter','toolbox','mailbox','clownfish'): return n[:-len(w)] + ' ' + w
     return n
 def many(n): return re.search(r'(tiles|bubbles|confetti|paint|snow|rocks|sparks|crystals|blocks|steps|stalactites|coal wagon|bamboo|crayons|skis|flying|pancakes|bongos|maracas|dumplings|jinglebells|fries|sausages|bells|scissors|headphones|sushi|juice|milk|coffee|hot chocolate|bananas|pickaxes|honey|popcorn|bagpipes|cherries|reeds|seaweed)$', n)
-def art(n): return n if many(n) else ('an ' if n == 'hourglass' or n[0] in 'aeiou' and not n.startswith(('un', 'uk', 'eu', 'ufo')) else 'a ') + n if not re.match(r'(ace|king|queen|jack|\d+) of', n) and n not in ('sun',) else 'the ' + n
+def art(n): return n if many(n) or re.match(r'(two|three|four|five|tiles|numbered islands|golden scales|garden beds|red and blue (tram|bowls|table))\b', n) else ('an ' if n == 'hourglass' or n[0] in 'aeiou' and not n.startswith(('un', 'uk', 'eu', 'ufo')) else 'a ') + n if not re.match(r'(ace|king|queen|jack|\d+) of', n) and n not in ('sun',) else 'the ' + n
 def marbles(i, n): return 'shiny marble' if n in ('planet', 'orange ball', 'gold ball') and i in ('marble-gp', 'marble-works', 'peg-solitaire', 'playground-marbles', 'star-hop', 'cube-four') else 'pinball' if i == 'pinball-pocket' and n == 'planet' else 'bubble' if i == 'bubble-pop-blast' and n in ('planet', 'orange ball') else 'planet' if n in ('orange ball', 'gold ball') else n
 def words(i, things):
     L = [marbles(i, name(t)).replace('jinglebells', 'golden bells') for t in things.split()]; star, rest = L[-1], []

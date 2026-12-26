@@ -29,6 +29,18 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Never ask for a Cloudflare API token (the owner declined). I can't sign up for or pay for services.
 - Call artifacts "updated" or "created", not "published".
 
+## Front page and game pages (rebuilt 26 Dec 2026 after the site review)
+- Tests: `node pixel-pocket/tools/dev/front.js` (Back button, addresses, search, first load on a slow phone) and `node pixel-pocket/tools/dev/levels.js [ids]` (opens every level of every level game and finds missing pictures and sounds). **Run both before every release:** six games once went live frozen because a rival's picture name was wrong.
+- `SPR.beast('tortoise')` now gives the plain picture when there is no moving animal of that name. A wrong picture or sound name only writes a warning, it no longer stops the game. To ask whether a picture exists, use `SPR.S[name]`, never try/catch.
+- The front page uses real addresses: a game is `/id/`, a category its own page address, a tag `/#tag=Physics`, a search `/#q=farm`. `goTo()` records them; never move one iframe about (`newFrame()` makes a fresh one), or Back breaks.
+- Tiles load `thumbs/g/<id>.webp`. The old sheets (`thumbs/s*.webp`) are not used any more. The first big picture is written into the HTML so it shows straight away; change it there too if `STAR` changes.
+- Our own games start loading by themselves (one Play button). Outside games wait for Play.
+- Search forgives typos and knows words that mean the same: add to `ALIKE` in `site/index.html`.
+- `NEEDS_BIG` lists outside games that are too small on a phone.
+- Roulette is now called Colour Ring (`/colour-ring/`, folder still `games/roulette`).
+- Home screen icons come from `tools/dev/icons.js`; `manifest.webmanifest` is step one towards an Android app.
+- Still to decide by the owner: the six older matching pairs. When ads are added, "no ads" must go from about 750 pages (it is in `build_pages.py` and `site/index.html`) on the same day.
+
 ## Making an original game
 - Each game lives in `pixel-pocket/originals/<id>/`:
   - `meta.json` holds `{title, bg, uses, desc}`.
@@ -261,7 +273,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
    - Tags must use "Cards", not "Card".
    - Set `kb:1` only for games with no touch controls.
 2. Run `python3 pixel-pocket/tools/dev/add2.py batch.json`.
-3. Run `cd pixel-pocket/tools && python3 build_thumbs.py && python3 build_pages.py`. This builds the WebP thumbnail sheets, the game pages, the collection pages and the sitemap.
+3. Run `cd pixel-pocket/tools && python3 build_pages.py`. This builds the small pictures, the game pages, the collection pages and the sitemap.
 - Store tags in use: Learning, Arcade, Puzzle, Skill, Strategy, Logic, Sports, Adventure, Shooter, Racing, Classic, Cards, Platformer, Relaxing, Board, Space.
 - Collection ("hub") pages are defined in `HUBS` in `tools/build_pages.py`.
 - 15 theme pages (tycoon, dinosaur, train, fishing, football, golf, physics, robot, spooky, flying, drawing, music, hidden object, marble, knight) use `P('ids...')` in `HUBS`: hand-picked, shown in that order. **When you add a game, add its id to every theme list it fits** (also winter, cooking, water, farm and so on). The "Pick a theme" cards on the front page are written by `build_pages.py` (`IC`).

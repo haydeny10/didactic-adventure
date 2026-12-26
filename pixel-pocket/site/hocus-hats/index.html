@@ -7,6 +7,7 @@
 <meta name="description" content="Keep your eyes on the rabbit! The wizard pops it under a hat, and then the hats begin to dance. Free on phone or computer, no download.">
 <link rel="canonical" href="https://pixelpocketgames.com/hocus-hats/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#FFF8EE">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pixel Pocket">
@@ -85,7 +86,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 .tw{overflow-x:auto}.tw table{border-collapse:collapse;width:100%;font-size:15px}.tw th{text-align:left;background:#FFF1DD;font-weight:800}.tw th,.tw td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.toc a{background:#EAF5FF;color:#1B4F8A;font-weight:800;font-size:14px;padding:5px 14px;border-radius:999px;text-decoration:none}
 .play{font-size:18px;padding:11px 28px;text-decoration:none}
-@media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.stage:not(.full):has(>img){aspect-ratio:4/3}.grid{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:820px){.cols{grid-template-columns:1fr}h1{font-size:28px}.stage{aspect-ratio:3/4}.stage:not(.full):has(>img){aspect-ratio:4/3}.stage.warm:not(.full):has(>img){aspect-ratio:3/4;background:#26324A}.stage.warm img{object-fit:contain}.grid{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:480px){.tw table{font-size:14px}.tw th,.tw td{padding:7px 5px}.guide .card{padding:16px 16px}.nextrow{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.all span{display:none}.hub{grid-template-columns:1fr 1fr;gap:10px}.hub small{display:none}}@media(pointer:coarse){textarea{font-size:16px!important}}</style>
 </head>
 <body>
@@ -94,7 +95,7 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › <a href="/skill-games/">Skill games</a> › Hocus Hats</nav>
   <h1>Hocus Hats</h1>
   <p class="by">A free follow the hat game by Pixel Pocket · play in your browser</p>
-  <div class="stage" id="stage">
+  <div class="stage warm" id="stage">
     <img src="/thumbs/c/hocus-hats.webp" alt="A white rabbit popping out of a top hat with a top hat" width="960" height="720" fetchpriority="high">
     <button class="go" id="go" type="button" style="top:80%" aria-label="Play Hocus Hats">▶ Play</button>
     <div class="fsbar"><span>Hocus Hats</span><button id="fsx" type="button">✕ Close</button></div>
@@ -122,14 +123,18 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:20px;border-to
 <script src="/account.js" defer></script>
 <script>
 const stage = document.getElementById('stage');
-function play() {
+function play(quiet) {
   if (stage.querySelector('iframe')) return;
   const f = document.createElement('iframe');
   f.src = '/games/hocus-hats/index.html?v=2'; f.title = "Hocus Hats game";
   f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
-  [...stage.children].forEach(x => { if (x.className !== 'fsbar') x.remove(); }); stage.appendChild(f); f.focus();
+  if (quiet === 1) { f.style.visibility = 'hidden'; f.addEventListener('load', () => setTimeout(() => { f.style.visibility = ''; tidy(); }, 250), { once: true }); stage.appendChild(f); }
+  else { tidy(); stage.appendChild(f); f.focus(); }
+  function tidy() { [...stage.children].forEach(x => { if (x.className !== 'fsbar' && x !== f) x.remove(); }); }
 }
 document.getElementById('go').addEventListener('click', play);
+/* this game has its own title screen: load it once the page is ready, unless the reader is saving data */
+addEventListener('load', () => setTimeout(() => { if (!(navigator.connection && navigator.connection.saveData)) play(1); }, 300));
 /* real full screen where the browser allows it (not on iPhones), otherwise the game fills the window; the phone's back button closes it */
 function full(on) {
   if (on === stage.classList.contains('full')) return;
