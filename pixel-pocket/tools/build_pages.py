@@ -284,8 +284,9 @@ def hub_of(g):
     return None
 
 
+PICV = '?v=3'   # raise this, and the ?v= in site/index.html, when many covers change: browsers keep pictures for a day
 def picture(base, alt, w, h, lazy=True, prio=False):
-    return (f'<img src="{base}.webp" alt="{e(alt)}" width="{w}" height="{h}"'
+    return (f'<img src="{base}.webp{PICV}" alt="{e(alt)}" width="{w}" height="{h}"'
             + (' loading="lazy"' if lazy else '') + (' fetchpriority="high"' if prio else '') + '>')
 
 
