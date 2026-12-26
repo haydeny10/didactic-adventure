@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (690 games, 500 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (684 games, 500 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -39,7 +39,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `NEEDS_BIG` lists outside games that are too small on a phone.
 - Roulette is now called Colour Ring (`/colour-ring/`, folder still `games/roulette`).
 - Home screen icons come from `tools/dev/icons.js`; `manifest.webmanifest` is step one towards an Android app.
-- Still to decide by the owner: the six older matching pairs. When ads are added, "no ads" must go from about 750 pages (it is in `build_pages.py` and `site/index.html`) on the same day.
+- When ads are added, "no ads" must go from about 750 pages (it is in `build_pages.py` and `site/index.html`) on the same day.
 
 ## Making an original game
 - Each game lives in `pixel-pocket/originals/<id>/`:
@@ -218,7 +218,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Batch 25: Side by Side (Monte Carlo patience) and Bakers Dozen (`SEED` from `tools/dev/makers/deals25.js`; every deal can be won), Top Dog (President; `think` is the brain, `sly` how clever), Who Lives Where (clue puzzles; `MAPS` from `tools/dev/makers/who-lives-where.js`), Soda Slide (serving drinks), Bouncy Blanket (`clash` makes sure nobody lands where the blanket cannot get to in time), and three idle games: Penny Pier (coin pusher), Star Weaver (join the stars), Pumpkin Splash (aim a hose).
 - Batch 26 (reached 500): Paddock Count (on `logic.js`) and Pearl Loop (`MAPS` from `tools/dev/makers/logic26.js`), Ferry Friends (river crossings; `path` finds the fewest trips), Icing On Top (follow the dots), Meadow Tiles (`PAR` is [one star, best] from its test player), Tram Lines (network game; `reach` finds the way with changes), Petal Words (letter wheel; `MAPS` from `tools/dev/makers/petal-words.js`, where `NO` keeps out unkind words), Five Second Fair (18 tiny games in `GM`: each has `s` words, `i` set-up, `u` step, `v` picture, `b` test finger; adding one is one line).
 - **Check types with `node tools/dev/names.js [word]` before building.** It lists every game, including outside ones that a quick search misses.
-- **Where ours and an outside game are the same type, keep ours and remove theirs (owner's choice, 26 Dec 2026).** Done that day for nine: Reversi (now Flip Flock), Slitherlink (Picket Loop), Dots and Boxes (Boxy Blooms), Tents (Camp Clues), Snake (Bendy Bus), Nine Men's Morris (Mill Meadow), Bridges (Bridge the Bay), Gomoku (Donut Five), Rectangles (Choc Block). Old addresses are sent to ours by `site/_redirects`. Older pairs still both live, owner asked about them: Checkers and Dragon Draughts, FreeCell and Free Cell, Mancala and Mancala Safari, Sun & Moon and Noon and Moon, Word Search and Word Meadow, Pocket Pool and Critter Cue. Minesweeper and Mole Patrol both stay (his earlier choice). A `kw` with an apostrophe breaks `build_pages.py`.
+- **Where ours and an outside game are the same type, keep ours and remove theirs (owner's choice, 26 Dec 2026).** Done that day for nine: Reversi (now Flip Flock), Slitherlink (Picket Loop), Dots and Boxes (Boxy Blooms), Tents (Camp Clues), Snake (Bendy Bus), Nine Men's Morris (Mill Meadow), Bridges (Bridge the Bay), Gomoku (Donut Five), Rectangles (Choc Block). Old addresses are sent to ours by `site/_redirects`. The six older pairs went the same way that afternoon (his words: "Keep our own games"): Checkers (Dragon Draughts), FreeCell (Free Cell), Mancala (Mancala Safari), Sun & Moon (Noon and Moon), Word Search (Word Meadow), Pocket Pool (Critter Cue). Minesweeper and Mole Patrol both stay (his earlier choice). A `kw` with an apostrophe breaks `build_pages.py`.
 - **Releasing a batch in one go:** `NODE_PATH=/opt/npm-tools/node_modules python3 -B tools/dev/release.py batch.json` from `pixel-pocket` adds the games, front page row, theme pages, covers, descriptions, thumbnails and pages. The extra fields are at the top of the file; `--again` redoes only the covers and pages. Code-drawn `img=` pictures are 3 times size, so 0.33 to 0.5 fits a cover.
 - Song names must be in `SND.songs` (adventure, beachday, bedtime, castle, cavern, circus, citystreets, cooking, farmyard, jungle, outbackroad, outerspace, pirates, puzzle, racing, robots, shopping, sneaky, snowday, spooky, sports, thinking, underwater...). A wrong name used to mean silence; `mogul.js` now makes a tune up instead.
 - After writing an idle game, open every tab in a test: a wrong picture name only crashes when its tab is drawn.
