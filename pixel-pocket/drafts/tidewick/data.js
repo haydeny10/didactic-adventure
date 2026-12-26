@@ -48,7 +48,7 @@ const B = {
   clockmaker: { n: 'Clockmaker', k: 'make', w: 3, d: 3, cost: { c: 2400, brick: 18, glass: 8, iron: 10 }, hands: [3, 24], up: 70, t: 60, in: { iron: 1, glass: 1 }, out: 'clock', at: [4, 60], s: 'Tick, tock, and never a minute late.' },
   depot: { n: 'Storehouse', k: 'sea', w: 4, d: 3, cost: { c: 180, plank: 8 }, up: 6, store: 30, s: 'Carts bring goods here, so build one near far-off farms. Holds 30 more of everything.' },
   harbour: { n: 'Harbour', k: 'sea', w: 7, d: 7, shore: 4, cost: { c: 1200, plank: 30 }, up: 0, store: 50, s: 'Where ships come in.', hide: 1 },
-  shipyard: { n: 'Shipyard', k: 'sea', w: 5, d: 6, shore: 3, cost: { c: 1500, plank: 24, brick: 14 }, hands: [2, 20], up: 30, at: [2, 60], s: 'Builds ships, so you can settle Marrow Cay and carry goods.' },
+  shipyard: { n: 'Shipyard', k: 'sea', w: 5, d: 6, shore: 3, cost: { c: 1500, plank: 24, brick: 14 }, hands: [2, 20], up: 30, at: [2, 20], s: 'Builds trading ships and gunships.' },
   light: { n: 'Lighthouse', k: 'sea', w: 3, d: 3, cost: { c: 1400, brick: 24, glass: 6 }, up: 15, nice: 16, at: [3, 20], s: 'Guides ships home. Traders call more often.' },
   tower: { n: 'Cannon tower', k: 'sea', w: 2, d: 2, cost: { c: 450, plank: 10, brick: 10 }, up: 6, at: [1, 90], s: 'Fires at raiders by itself. Build it close to the sea, near your harbour.' },
   tree: { n: 'Shade tree', k: 'nice', w: 1, d: 1, cost: { c: 8 }, nice: 2, s: 'Pretty things nearby make folk pay a little more.' },
