@@ -147,6 +147,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Looks: Cartoon is the default; Real, Clay, Low poly, Storybook and Pixel are in the pause menu. `drafts/mowing-looks/` is the older test page.
 - Buttons over a 3D game must answer on `pointerup`: a tap straight after a quick swipe may never become a click.
 
+## Big jobs: Drain the Lake, Mud Clean Up, Put Out the Sun (drafts, NOT in the store yet)
+- Asked for on 26 Dec 2026: "more ideas like that" after the mowing game, "high quality very good details". One giant job, a silly tool to start, upgrades, helpers, things to find, a joke at the end. Private until he says yes.
+- `pixel-pocket/drafts/big-jobs/` (work copy /home/claude/big): `kit/` is shared, each game has its own folder; `README.md` explains files, tests, save keys and the ideas not built yet. Start the next one from the kit, and give it a new main action.
+- Pages: Drain the Lake https://claude.ai/artifact/Gu5JQwnPaZLhjg21APccgE (slug 80be67f2-9704-4c6b-ab3f-eba0d76437c7), Mud Clean Up https://claude.ai/artifact/HKGofNpUkixRuy1cVMxEnR (slug 841f58a6-daed-43db-ae80-935b0936b936), Put Out the Sun (find its slug by title with list_artifacts).
+
 ## Big Shade (draft, NOT in the store yet)
 - Asked for on 26 Dec 2026 "like" a clip of a giant-tree chopping game. All our own: wombat crew, name, engine, art. Ten storeys up, then the trunk comes down; animals to carry to a basket, tool stall, crew of five. A test wombat finishes in about 29 minutes. Private until he says yes.
 - Lives in `pixel-pocket/drafts/big-shade/` (work copy /home/claude/shade); see its `README.md`. Save key `big-shade-save-v1`.
