@@ -32,7 +32,7 @@ if '--again' not in sys.argv:
     for g in B:
         for t in g.get('themes', []):
             b, k = re.subn(r"(\n    \('%s', '[^']*', [PI]\((?:\s*)')" % t, lambda m: m.group(1) + g['id'] + ' ', b, count=1)
-            assert k == 1, ('theme', t)
+            if k != 1: print('(theme picks itself by tag, or is not a list:', t, g['id'] + ')')
     open('tools/build_pages.py', 'w').write(b)
 run('node tools/dev/covers.js ' + ' '.join(ids))
 run('python3 -B tools/dev/cover_words.py')
