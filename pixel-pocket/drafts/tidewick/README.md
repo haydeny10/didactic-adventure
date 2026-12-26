@@ -44,3 +44,10 @@ Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.h
 - `setup.js`: `S.no` (islands left out), `S.diff` (0 Peaceful, 1 Easy, 2 Normal, 3 Hard; the numbers are in `DIFF`), `S.free` (free building). Old saves have none of these and play as Normal with every island. `setIsles` sinks islands and brings them back; use `isOn(i)` before showing or using any island, lord or trader. `GNEED` skips goals that make no sense in a game.
 - Tidewick and Marrow Cay are always in. The screen itself is `setupBox` in `ui.js`. Free building has its own save (the story key plus `-free`), so it never touches the story.
 - Test: `setuptest.js` (real taps, `W=844 H=390` for sideways).
+
+## Guided start and help (27 Dec 2026)
+- `help.js` (no screen): `wrongs()` makes the "What needs a hand?" list, worst first; `upInfo` and `upMany` move up many homes at once (homes near a school go first, jobs are never left short). `guide.js`: Tobin's guided start (`S.gd`), "Show me how" on every goal card (`goalStep` says what to tap next), the list page and the bulk buttons. Old saves have no `S.gd`, so no guide starts by itself.
+- `taps.js`: buttons answer on finger-lift, even after a quick swipe or if the page was drawn again under the finger. Keep it before `ui.js`.
+- Fixed at the same time: the clay, sand and ore pits stopped the game when an island with such a spot was left out; a trade ship whose load did not fit at the far end sailed about full for ever.
+- Tests: `guidetest.js [goals]` (a new player who only does what Tobin points at; `W=844 H=390` sideways), `helptest.js [save]`, `diag.js save` (the list for a saved town), `goalcheck.js save minutes`, `live.js file`, `snd.js file`.
+- All 45 goals were reached under the real rules by `bot.js 170 7` (44 of them in one run) plus one more minute of saving glass for the last one. About 80 to 130 minutes for a tidy player who never stops; a person takes longer. Following only Tobin's pointing reaches about goal 30 of 45; after that the player has to plan the town.
