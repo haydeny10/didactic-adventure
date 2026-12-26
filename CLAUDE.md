@@ -124,6 +124,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 
 ## Rocket Riviera (draft, NOT in the store yet)
 - Asked for on 26 Dec 2026: "keep the same models, but make it into a rocket builder" that you can launch. Solmarea stays as it is. Houses, barrels and lighthouse tops stack into a rocket; ten places from the Cloud Tops to the Farthest Lighthouse; a dice button builds a random rocket. Private until he says yes.
+- He then asked for it to look like an actual rocket: `real.js` draws every piece as real hardware (the default); the houses are still there under Menu, Rocket style. Page: https://claude.ai/artifact/G9V6dxCnh8bHvfDbpTqW1E (slug 7aa85877-39fc-4b56-a6d3-905dd7aacb21).
 - Lives in `pixel-pocket/drafts/rocket-riviera/` (work copy /home/claude/rok); see its `README.md`. Save key `rocket-riviera-save-v1`. The store also has the older 2D Rocket Builder: ask him before replacing it.
 
 ## Learning games
