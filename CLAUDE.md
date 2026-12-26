@@ -122,6 +122,10 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Two ways to play: story (four kinds of folk, 18 goods, ships, orders, voyages, 29 goals) and free building.
 - His private page: https://claude.ai/artifact/E4x7Hwc9dGhkMKLKH1jgp6 (slug 69d3fee6-32cc-4ca2-9528-f8d16da95db7). Update it after changes.
 
+## Rocket Riviera (draft, NOT in the store yet)
+- Asked for on 26 Dec 2026: "keep the same models, but make it into a rocket builder" that you can launch. Solmarea stays as it is. Houses, barrels and lighthouse tops stack into a rocket; ten places from the Cloud Tops to the Farthest Lighthouse; a dice button builds a random rocket. Private until he says yes.
+- Lives in `pixel-pocket/drafts/rocket-riviera/` (work copy /home/claude/rok); see its `README.md`. Save key `rocket-riviera-save-v1`. The store also has the older 2D Rocket Builder: ask him before replacing it.
+
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
 - A game calls `EDU.start({...})`; the options are explained at the top of `learn.js`. `make(lv)` sets a question, `auto()` answers it correctly for tests.
