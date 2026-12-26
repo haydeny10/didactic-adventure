@@ -1,0 +1,1 @@
+python3 build.py && cat land.js wild.js gfx.js scene.js models.js castle.js stones.js keeper.js zoo.js audio.js extra.js fx.js taps.js game.js ui.js > /tmp/all.js; node --check /tmp/all.js 2>&1 | head -5; grep -oP "(^|[;}] ?)(async )?function \K\w+" /tmp/all.js | sort | uniq -d
