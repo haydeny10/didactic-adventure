@@ -1,1 +1,1 @@
-python3 build.py && cat gfx.js land.js scene.js models.js castle.js stones.js isles.js dragon.js audio.js extra.js fx.js quests.js game.js ui.js > /tmp/all.js; node --check /tmp/all.js 2>&1 | head -5; grep -oP "(^|[;}] ?)(async )?function \K\w+" /tmp/all.js | sort | uniq -d
+python3 build.py && cat gfx.js land.js scene.js models.js castle.js stones.js isles.js dragon.js audio.js taps.js extra.js fx.js quests.js game.js ui.js > /tmp/all.js; node --check /tmp/all.js 2>&1 | head -5; grep -oP "(^|[;}] ?)(async )?function \K\w+" /tmp/all.js | sort | uniq -d
