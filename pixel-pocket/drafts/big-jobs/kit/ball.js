@@ -1,0 +1,8 @@
+/* a ball that turns under you: the map is wrapped round it, RM is which way it is turned */
+const NN = 768, Q8 = 1 / 255, COSL = Float64Array.from({ length: NN }, (_, j) => Math.cos(((j + .5) / NN - .5) * Math.PI)), SINL = Float64Array.from({ length: NN }, (_, j) => Math.sin(((j + .5) / NN - .5) * Math.PI));
+let RM = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const toW = v => [RM[0] * v[0] + RM[3] * v[1] + RM[6] * v[2], RM[1] * v[0] + RM[4] * v[1] + RM[7] * v[2], RM[2] * v[0] + RM[5] * v[1] + RM[8] * v[2]], toL = v => [RM[0] * v[0] + RM[1] * v[1] + RM[2] * v[2], RM[3] * v[0] + RM[4] * v[1] + RM[5] * v[2], RM[6] * v[0] + RM[7] * v[1] + RM[8] * v[2]], M4R = () => new Float32Array([RM[0], RM[1], RM[2], 0, RM[3], RM[4], RM[5], 0, RM[6], RM[7], RM[8], 0, 0, 0, 0, 1]);
+const turn = (ax, a) => { const c = Math.cos(a), s = Math.sin(a), R = ax === 'x' ? [1, 0, 0, 0, c, s, 0, -s, c] : [c, 0, -s, 0, 1, 0, s, 0, c], o = Array(9); for (let k = 0; k < 3; k++) for (let r = 0; r < 3; r++) o[k * 3 + r] = R[r] * RM[k * 3] + R[3 + r] * RM[k * 3 + 1] + R[6 + r] * RM[k * 3 + 2]; const x = norm(o.slice(0, 3)), z = norm(cross(x, o.slice(3, 6))), y = cross(z, x); RM = [...x, ...y, ...z]; };
+const FIB = (n, i, o = 0) => { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996 + o; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+const idx = n => { const i = Math.floor((Math.atan2(n[2], n[0]) / TAU + .5) * NN), j = Math.floor((Math.asin(clamp(n[1], -1, 1)) / Math.PI + .5) * NN); return (clamp(j, 0, NN - 1) * NN + ((i % NN) + NN) % NN) * 4; };
+const onWorld = (n, r, a, s) => M4.mul(M4R(), onBall(n, r, a, s)), angle = (a, b) => Math.acos(clamp(dot(a, b), -1, 1));
