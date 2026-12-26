@@ -150,13 +150,17 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Big jobs: Drain the Lake, Mud Clean Up, Put Out the Sun (drafts, NOT in the store yet)
 - Asked for on 26 Dec 2026: "more ideas like that" after the mowing game, "high quality very good details". One giant job, a silly tool to start, upgrades, helpers, things to find, a joke at the end. Private until he says yes.
 - `pixel-pocket/drafts/big-jobs/` (work copy /home/claude/big): `kit/` is shared, each game has its own folder; `README.md` explains files, tests, save keys and the ideas not built yet. Start the next one from the kit, and give it a new main action.
-- Pages: Drain the Lake https://claude.ai/artifact/Gu5JQwnPaZLhjg21APccgE (slug 80be67f2-9704-4c6b-ab3f-eba0d76437c7), Mud Clean Up https://claude.ai/artifact/HKGofNpUkixRuy1cVMxEnR (slug 841f58a6-daed-43db-ae80-935b0936b936), Put Out the Sun (find its slug by title with list_artifacts).
+- Pages: Drain the Lake https://claude.ai/artifact/Gu5JQwnPaZLhjg21APccgE (slug 80be67f2-9704-4c6b-ab3f-eba0d76437c7), Mud Clean Up https://claude.ai/artifact/HKGofNpUkixRuy1cVMxEnR (slug 841f58a6-daed-43db-ae80-935b0936b936), Put Out the Sun https://claude.ai/artifact/5pzKq7jL4BfkKSFPAhFUMa (slug 2717d6e2-e30b-44b5-b0e3-40fa0de3a845), Destroy the World https://claude.ai/artifact/NN8FQse7hLjf4nu6HyQ7Eq (slug ad02ff80-fa42-441a-8b63-cf1deca73552), Eat the Giant Cake https://claude.ai/artifact/8mhTRnPEATYcjBfwC1tWgi (slug 3eeda0d0-1e85-4b4f-b466-45b13eb91c6b), Clean Up the Ocean https://claude.ai/artifact/92Ta2R4f6KeEHDX9S9kvec (slug 40fd3a1d-b680-4e98-bd2b-6eb971b71fd1).
 
 ## Big Shade (draft, NOT in the store yet)
 - Asked for on 26 Dec 2026 "like" a clip of a giant-tree chopping game. All our own: wombat crew, name, engine, art. Ten storeys up, then the trunk comes down; animals to carry to a basket, tool stall, crew of five. A test wombat finishes in about 29 minutes. Private until he says yes.
 - Lives in `pixel-pocket/drafts/big-shade/` (work copy /home/claude/shade); see its `README.md`. Save key `big-shade-save-v1`.
 - Page: https://claude.ai/artifact/12C98VqrjvucnsbEPK2v5U (slug 002a9bf0-6cfc-4a17-a2a5-f2b7d78650bf).
 - Android: he asked on 26 Dec 2026 how hard it is. Told: add to home screen works now; Google Play needs his own account (US$25), 12 testers for 14 days, and may show his legal name. Waiting for him to say if he wants an app made.
+
+## Clearer graphics for all originals (sample made 26 Dec 2026, NOT live, waiting for his yes)
+- He asked for clearer picture, writing and graphics in every original. `tools/dev/clear/` holds the sample: `clear.js` (round letters, smooth pixel edges) and `patch.py` (puts it into copies of `kit.js` and `sprites.js` under /tmp/cp). Text keeps its old width, so layouts do not move.
+- Still to do before going live: phone pad labels (`pxText`), smooth `places.js` backgrounds, letter-by-letter titles, speed on old phones, `touch.js` and `levels.js` over every game.
 
 ## Learning games
 - 23 learning games use `originals/learn.js` (`"uses": ["learn.js"]`): tall 240x320 screen, world maps, stars, big-test levels, daily, endless, mistake tracking and a grown-ups page.
