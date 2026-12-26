@@ -13,7 +13,7 @@ Build: `python3 build.py` makes `Tidewick.html`, one file. Save key `tidewick-sa
 | `models.js` | Every building (`MD`), field crops (`FD`), smoke and sails (`FX`). Front is +z, one unit is one square |
 | `sim.js` | The town itself, no screen needed: placing, roads, carts, needs, ships, trader, letters, goals (`GOALS`) |
 | `life.js` | Folk, carts, animals, ships, birds, smoke, ground colours |
-| `sea.js` | Raiders, the Kestrel (guard ship you steer and fire), cannon towers, upgrades. The raider clock is `raid` in `sim.js` |
+| `sea.js` | What the sea looks like, command mode, and the Ships, Traders, Lords and Pirates pages |
 | `things.js` | Menu pictures, made from the models |
 | `ui.js`, `style.css`, `index.src.html`, `audio.js` | Menus, fingers, saving, sound |
 
@@ -21,7 +21,7 @@ Build: `python3 build.py` makes `Tidewick.html`, one file. Save key `tidewick-sa
 
 Rules: nobody leaves for good, nothing burns, nothing to buy, an empty purse gets a gift. Settlers do settler jobs, so moving a home up is refused when those hands are needed.
 
-Sea battles: nobody is hurt, a beaten raider sails off and leaves a chest, a beaten Kestrel is mended in 45 seconds and the next raider is easier. Raiders can be switched off under Ships.
+Sea battles: nobody is hurt, a beaten raider sails off and leaves coins, a beaten ship limps home and is mended. Raiders and war fleets can be switched off under Ships, Pirates.
 
 Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.html`: everything open, a big town (`test_town.json`), its own save and a Test button (`tester.js`). `node testtest.js` presses every button. Update both pages together.
 
@@ -30,3 +30,11 @@ Test copy: `python3 tester.py` (after `build.py`) makes `Tidewick_all_unlocked.h
 - `fleet.js` has no screen in it: other folk's towns (`npcTown`), ways over the sea (`seaPath`), ships and orders (`order`), battles, the fort, trade routes (`routeStep`, `worth` stops a ship buying at a loss), settling (`KIT` must be on board) and loans.
 - `sea.js` draws it and holds the ships sheet (`shipSheet`) and command mode (`cmd`, `cmdTap`). There is no steering by hand any more: he asked for it to go.
 - `foot()` functions must have names that are not used in another file: all files share one space.
+
+## Medieval town, walls and lords (27 Dec 2026)
+- `castle.js`: every medieval model (houses, three sizes of castle, wall pieces `w1s` to `w3g`). It takes the place of same-named looks in `models.js`. **The first designs are kept in `original-look/`** (models and both playable pages) for use in other games: don't delete them.
+- `walls.js`: `ring(is, 'town' or 'castle')` works out a closed line round things, `layWall`, `unwall`, `wallParts` (where towers and gates go), `guarded` (homes safe inside pay 10% more), `growCastle`.
+- `lords.js`: Lord Corvin (Ravensholt), Duchess Elspeth (Dunmarrow), Baron Osric (Highmere). `rel` -100 to 100, allies, wars, gifts, favours, demands. Their towns grow with `g`.
+- The map is 480 squares and has 12 islands. `ISLES` holds where the first six used to be and `MOVED` where they went; each keeps its exact shape so old towns fit. `grown()` moves 192 and 288 square saves across. Never change `N`, `ISLES`, `MOVED` or `PORTS`.
+- Tests: `lordtest.js [old save]` (no screen), `castletest.js` (real taps, `W=844 H=390` for sideways), `sheetm.js [names]` (a picture of every building).
+- The test player in `bot.js` never finds room for a castle because it keeps its street grid clear, so its goals stop there.

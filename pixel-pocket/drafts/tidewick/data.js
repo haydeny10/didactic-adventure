@@ -1,5 +1,5 @@
 /* Tidewick: goods, folk and buildings. Everything is per minute of game time unless it says seconds. */
-const GOODS = { plank: ['Planks', 7], brick: ['Bricks', 12], iron: ['Iron', 26], glass: ['Glass', 24], fish: ['Fish', 5], jumper: ['Jumpers', 15], cider: ['Cider', 10], bread: ['Bread', 13], cheese: ['Cheese', 13], candle: ['Candles', 15], jam: ['Marmalade', 20], lantern: ['Lanterns', 44], choc: ['Chocolate', 36], clock: ['Clocks', 78], wood: ['Logs', 3], wool: ['Wool', 6], apple: ['Apples', 4], clay: ['Clay', 5], wheat: ['Wheat', 4], flour: ['Flour', 7], milk: ['Milk', 5], honey: ['Honeycomb', 7], coal: ['Charcoal', 6], ore: ['Iron ore', 9], sand: ['Sand', 5], orange: ['Oranges', 7], cocoa: ['Cocoa', 9] };
+const GOODS = { plank: ['Planks', 7], brick: ['Bricks', 12], iron: ['Iron', 26], glass: ['Glass', 24], fish: ['Fish', 5], jumper: ['Jumpers', 15], cider: ['Cider', 10], bread: ['Bread', 13], cheese: ['Cheese', 13], candle: ['Candles', 15], jam: ['Marmalade', 20], lantern: ['Lanterns', 44], choc: ['Chocolate', 36], clock: ['Clocks', 78], wood: ['Logs', 3], wool: ['Wool', 6], apple: ['Apples', 4], clay: ['Clay', 5], wheat: ['Wheat', 4], flour: ['Flour', 7], milk: ['Milk', 5], honey: ['Honeycomb', 7], coal: ['Charcoal', 6], ore: ['Iron ore', 9], sand: ['Sand', 5], orange: ['Oranges', 7], cocoa: ['Cocoa', 9], stone: ['Stone', 8] };
 /* folk: name, people in a full house, and what they need. use: how much 10 people get through in a minute; p: people it brings; c: coins a minute from a full house */
 const FOLK = [null,
   { n: 'Settlers', one: 'Settler', full: 10, col: '#7a8f3c', need: { market: { p: 5, c: 3 }, fish: { use: .2, p: 3, c: 4 }, jumper: { use: .1, p: 2, c: 4 }, cider: { use: .12, c: 7 }, inn: { c: 5 } } },
@@ -8,7 +8,7 @@ const FOLK = [null,
   { n: 'Notables', one: 'Notable', full: 40, col: '#7d4a86', need: { market: { p: 8, c: 6 }, bread: { use: .1, p: 6, c: 12 }, school: { p: 4, c: 8 }, jam: { use: .07, p: 6, c: 20 }, playhouse: { p: 6, c: 16 }, choc: { use: .06, p: 6, c: 30 }, lantern: { use: .03, p: 4, c: 18 }, clock: { use: .018, c: 38 }, observatory: { c: 30 } } } ];
 /* moving up: what a full house needs to become the next kind */
 const UPG = [null, null, { c: 60, plank: 3, brick: 4 }, { c: 220, brick: 5, iron: 2, glass: 3 }, { c: 600, brick: 6, iron: 4, glass: 6 }];
-const CATS = [['road', 'Roads'], ['home', 'Homes'], ['make', 'Work'], ['town', 'Town'], ['sea', 'Harbour'], ['nice', 'Pretty']];
+const CATS = [['road', 'Roads'], ['home', 'Homes'], ['make', 'Work'], ['town', 'Town'], ['sea', 'Sea'], ['castle', 'Castle'], ['nice', 'Pretty']];
 /* buildings. at: [folk, how many] must live here first. hands: [folk, how many] work there. t: seconds for one lot */
 const B = {
   road: { n: 'Dirt road', k: 'road', w: 1, d: 1, cost: { c: 2 }, s: 'Carts and folk need roads. Drag to draw one.' },
@@ -18,7 +18,7 @@ const B = {
   inn: { n: 'Inn', k: 'town', w: 4, d: 3, cost: { c: 350, plank: 14 }, up: 12, range: 22, at: [1, 60], s: 'Songs, stories and warm soup. Folk pay for a good evening.' },
   school: { n: 'School', k: 'town', w: 5, d: 4, cost: { c: 800, plank: 12, brick: 20 }, up: 25, range: 24, at: [2, 40], s: 'Crafters’ children need somewhere to learn.' },
   playhouse: { n: 'Playhouse', k: 'town', w: 6, d: 5, cost: { c: 2600, brick: 30, glass: 12, iron: 8 }, up: 60, range: 26, at: [3, 60], s: 'Plays every night, and twice on rainy days.' },
-  observatory: { n: 'Observatory', k: 'town', w: 5, d: 5, cost: { c: 9000, brick: 50, iron: 30, glass: 40 }, up: 120, range: 40, at: [4, 100], s: 'A great glass eye on the sky. The pride of the island.' },
+  observatory: { n: 'Stargazer’s tower', k: 'town', w: 5, d: 5, cost: { c: 9000, brick: 50, iron: 30, glass: 40 }, up: 120, range: 40, at: [4, 100], s: 'The wisest folk on the island live at the top. Mind the stairs.' },
   woodcutter: { n: 'Woodcutter', k: 'make', w: 3, d: 3, cost: { c: 60 }, hands: [1, 5], up: 3, t: 15, out: 'wood', trees: 7, s: 'Fells trees nearby and plants new ones. Put it in the forest.' },
   sawmill: { n: 'Sawmill', k: 'make', w: 4, d: 3, cost: { c: 90 }, hands: [1, 8], up: 4, t: 15, in: { wood: 1 }, out: 'plank', s: 'Turns logs into planks.' },
   fishery: { n: 'Fisher’s hut', k: 'make', w: 3, d: 4, shore: 2, cost: { c: 100, plank: 3 }, hands: [1, 12], up: 8, t: 30, out: 'fish', s: 'Stands on the shore with its feet in the sea.' },
@@ -49,17 +49,26 @@ const B = {
   depot: { n: 'Storehouse', k: 'sea', w: 4, d: 3, cost: { c: 180, plank: 8 }, up: 6, store: 30, s: 'Carts bring goods here, so build one near far-off farms. Holds 30 more of everything.' },
   harbour: { n: 'Harbour', k: 'sea', w: 7, d: 7, shore: 4, cost: { c: 1200, plank: 30 }, up: 0, store: 50, s: 'Where ships come in.', hide: 1 },
   shipyard: { n: 'Shipyard', k: 'sea', w: 5, d: 6, shore: 3, cost: { c: 1500, plank: 24, brick: 14 }, hands: [2, 20], up: 30, at: [2, 20], s: 'Builds trading ships and gunships.' },
-  light: { n: 'Lighthouse', k: 'sea', w: 3, d: 3, cost: { c: 1400, brick: 24, glass: 6 }, up: 15, nice: 16, at: [3, 20], s: 'Guides ships home. Traders call more often.' },
-  tower: { n: 'Cannon tower', k: 'sea', w: 2, d: 2, cost: { c: 450, plank: 10, brick: 10 }, up: 6, at: [1, 90], s: 'Fires at raiders by itself. Build it close to the sea, near your harbour.' },
+  light: { n: 'Beacon tower', k: 'sea', w: 3, d: 3, cost: { c: 1400, brick: 24, glass: 6 }, up: 15, nice: 16, at: [3, 20], s: 'Guides ships home. Traders call more often.' },
+  quarry: { n: 'Stone quarry', k: 'make', w: 4, d: 4, cost: { c: 220, plank: 8 }, hands: [1, 14], up: 9, t: 12, out: 'stone', at: [1, 50], s: 'Cuts blocks of stone for walls and castles. It can go anywhere flat.' },
+  palisade: { n: 'Wooden wall', k: 'wall', w: 1, d: 1, wl: 1, cost: { c: 3, plank: .3 }, at: [1, 30], s: 'Drag to draw a wall. Where it crosses a road you get a gate.' },
+  rampart: { n: 'Stone wall', k: 'wall', w: 1, d: 1, wl: 2, cost: { c: 6, stone: .6 }, at: [1, 50], s: 'Strong stone with towers at the corners. Draw it over a wooden wall to swap it.' },
+  greatwall: { n: 'Great castle wall', k: 'wall', w: 1, d: 1, wl: 3, cost: { c: 14, stone: 1.4 }, at: [2, 60], s: 'Tall and thick, with big towers. Makes the whole city a castle.' },
+  castle: { n: 'Castle', k: 'castle', w: 8, d: 8, bump: 1.9, cost: { c: 900, plank: 30, stone: 30 }, up: 20, store: 40, nice: 0, at: [1, 50], s: 'Starts as a stone keep and can grow twice. Folk nearby pay more, and its cannons guard the coast.' },
+  watch: { n: 'Watchtower', k: 'castle', w: 2, d: 2, cost: { c: 160, stone: 12 }, up: 2, nice: 6, at: [1, 50], s: 'A tall lookout with a tiled hat. Looks grand beside a gate.' },
+  barracks: { n: 'Barracks', k: 'castle', w: 5, d: 4, cost: { c: 700, plank: 14, stone: 24 }, up: 14, at: [2, 20], s: 'Guards walk the walls, and thieves get away with much less.' },
+  tourney: { n: 'Tourney ground', k: 'castle', w: 7, d: 5, cost: { c: 1100, plank: 24, stone: 10 }, up: 12, nice: 22, at: [2, 60], s: 'Two knights, one fence and a lot of cheering.' },
+  banner: { n: 'Banner', k: 'castle', w: 1, d: 1, cost: { c: 14, plank: 1 }, nice: 2, at: [1, 50], s: 'Shows whose town this is.' },
+  tower: { n: 'Cannon tower', k: 'castle', w: 2, d: 2, cost: { c: 450, plank: 10, brick: 10 }, up: 6, at: [1, 90], s: 'Fires at raiders by itself. Build it close to the sea, near your harbour.' },
   tree: { n: 'Shade tree', k: 'nice', w: 1, d: 1, cost: { c: 8 }, nice: 2, s: 'Pretty things nearby make folk pay a little more.' },
   hedge: { n: 'Hedge', k: 'nice', w: 1, d: 1, cost: { c: 5 }, nice: 1, s: 'Neat and green. Hedges join up.' },
   flowers: { n: 'Flower bed', k: 'nice', w: 1, d: 1, cost: { c: 10 }, nice: 2, s: 'A splash of colour.' },
   bench: { n: 'Bench', k: 'nice', w: 1, d: 1, cost: { c: 12, plank: 1 }, nice: 2, s: 'For tired legs and good views.' },
-  lamp: { n: 'Street lamp', k: 'nice', w: 1, d: 1, cost: { c: 20 }, nice: 2, at: [2, 20], s: 'Glows warmly at night.' },
+  lamp: { n: 'Fire basket', k: 'nice', w: 1, d: 1, cost: { c: 20 }, nice: 2, at: [2, 20], s: 'Glows warmly at night.' },
   well: { n: 'Village well', k: 'nice', w: 2, d: 2, cost: { c: 80, plank: 2 }, nice: 6, s: 'Cold, clear and good for gossip.' },
   fountain: { n: 'Fountain', k: 'nice', w: 3, d: 3, cost: { c: 400, brick: 10 }, nice: 14, at: [2, 60], s: 'Splish, splash.' },
-  bandstand: { n: 'Bandstand', k: 'nice', w: 3, d: 3, cost: { c: 700, plank: 10, iron: 4 }, nice: 18, at: [3, 20], s: 'Brass bands on Sundays.' },
-  statue: { n: 'Founder’s statue', k: 'nice', w: 2, d: 2, cost: { c: 1200, brick: 8, iron: 6 }, nice: 20, at: [3, 100], s: 'It looks a little like you.' },
+  bandstand: { n: 'Minstrels’ tent', k: 'nice', w: 3, d: 3, cost: { c: 700, plank: 10, iron: 4 }, nice: 18, at: [3, 20], s: 'Lutes, drums and a very loud pipe.' },
+  statue: { n: 'Knight’s statue', k: 'nice', w: 2, d: 2, cost: { c: 1200, brick: 8, iron: 6 }, nice: 20, at: [3, 100], s: 'It looks a little like you.' },
 };
 for (const t in B) B[t].id = t;
 /* the footprint after turning: r is 0 to 3 quarter turns */

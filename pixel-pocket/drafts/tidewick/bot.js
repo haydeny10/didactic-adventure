@@ -16,13 +16,14 @@ const n_ = (t, is) => S.b.filter(b => b.t === t && (is === undefined || b.is ===
 layAll(0); mk(); log('roads', roads(), 'coins', S.c | 0); let last = '', since = 0, wait = {}; const fails = {};
 const chain = { fish: ['fishery'], jumper: ['sheep', 'knitter'], cider: ['orchard', 'press'], bread: ['wheat', 'mill', 'bakery'], cheese: ['dairy', 'creamery'], candle: ['bees', 'chandler'], jam: ['grove', 'jamhouse'], lantern: ['lampmaker'], choc: ['cocoa', 'chocolatier'], clock: ['clockmaker'] };
 const perMin = t => S.b.filter(b => b.t === t).reduce((a, b) => a + 60 / B[t].t * (B[t].field ? b.f.length / B[t].field[1] : 1), 0);
-const F1 = ['grove', 'cocoa'];
+const roadsW = {}; const F1 = ['grove', 'cocoa'];
 function look() { if (!reserve.on && S.t > 420) reserve(); const net_ = rate.in - rate.out, free = k => hands[0][k] - needHands[0][k];
   const lock = (L) => L.every(t => open(t)); const step = [];
   if (!n_('market')) { if (put('market')) return; } if (n_('home') < 6) { if (put('home')) return; } if (!n_('woodcutter')) { if (put('woodcutter', 0, 22)) return; } if (!n_('sawmill')) { if (put('sawmill', 0, 14)) return; } if (!n_('fishery')) { if (put('fishery')) return; }
   /* stop when poor */ if (S.c < 150) return;
   const needNow = {}; for (const is of [0, 1]) for (const g in S.isl[is].use || {}) needNow[g] = (needNow[g] || 0) + S.isl[is].use[g];
   for (const g in chain) { if (!lock(chain[g])) continue; const users = [1, 2, 3, 4].filter(k => FOLK[k].need[g] && folk[k] > 0); if (!users.length) continue; const u = (needNow[g] || .1) * 1.15 + .15; if (g === 'jam' || g === 'choc') if (!S.isl[1].own) continue; for (const t of chain[g]) { const is = F1.includes(t) ? 1 : 0; if (perMin(t) < u && needOk(t, is)) { if (put(t, is, B[t].field ? 26 : 16)) return; } } }
+  if (open('quarry') && !n_('quarry') && S.c > 500 && needOk('quarry', 0)) { if (put('quarry', 0, 24)) return; } if (open('castle') && !n_('castle') && S.c > 1100 && afford(B.castle.cost)) { if (put('castle', 0, 60)) return; } if (n_('castle') && !roadsW.on && S.c > 900) { const R = ring(0, 'castle'); layWall(R, 1); roadsW.on = 1; log('castle wall', R.length); } { const k = S.b.find(b => b.t === 'castle'); if (k && S.c > 3500 && canCastle(k).ok) { growCastle(k); log('castle size', k.lv); } }
   if (S.isl[0].own && open('claypit')) { for (const t of ['claypit', 'brickworks']) if (!n_(t) && needOk(t, 0)) { if (put(t, 0, 16)) return; } }
   for (const t of ['school', 'playhouse', 'inn', 'market']) { const k = { school: 2, playhouse: 3, inn: 2, market: 1 }[t]; if (n_(t) && open(t) && S.c > 2500 && n_(t) < 3 && S.b.filter(b => b.t === 'home' && b.is === 0 && b.lv >= k && !b.sv[t]).length > 7) if (put(t, 0, 20 + 8 * n_(t))) return; } let saving = 0; for (const t of ['inn', 'school', 'shipyard', 'playhouse', 'observatory']) if (open(t) && !n_(t)) { if (put(t)) return; saving = 1; }
   if (open('glassworks')) for (const t of ['burner', 'mine', 'foundry', 'sandpit', 'glassworks']) if (n_(t) < (t === 'burner' ? 2 : 1) && needOk(t, 0)) { if (put(t, 0, 20)) return; }
