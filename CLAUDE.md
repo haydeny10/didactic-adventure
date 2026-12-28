@@ -387,4 +387,6 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Version 2 (his requests, 28 Dec 2026):** starts as one town; six more islands he opens and names himself, joined by white bridges; every habit on any island feeds the main castle; 20 building families; redrawn people. Never go back to pre-named kingdoms.
 - Buildings are full size at 66 times done and gold at 100; habits not done every day need fewer (his yes, 28 Dec 2026).
 - Its `gfx.js` fixes old views showing in the sea; the other 3D games may still have that fault.
+- **On his phone as an app (his request, 28 Dec 2026):** unlisted page https://pixelpocketgames.com/hearthwick/ with icon, offline copy and calendar reminder, made by `drafts/hearthwick/site_page.py`. Update it and his private page together. Its town is saved as `ppc-hearthwick-save` so the login never uploads it: never rename it. Not in the store, menus or sitemap.
+- He wants it on Google Play and the App Store one day. Told: Play first (one-off fee, 12 testers for 14 days), Apple needs real app features (reminders, widget, offline) and shows his legal name.
 - Before it goes in the store: habit names are personal, so sort out saves and the privacy page first.

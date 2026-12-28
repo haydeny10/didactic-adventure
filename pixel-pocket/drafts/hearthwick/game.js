@@ -1,7 +1,7 @@
 /* Hearthwick: the picture, the camera, and everything that moves */
-const $ = s => document.querySelector(s), KEY = 'hearthwick-save-v1', PKEY = 'hearthwick-practice-v1', OKEY = 'ppc-hearthwick-options';
+const $ = s => document.querySelector(s), /* on the website the town is kept under a ppc- name, so the site's login never uploads it: habits are private */ WEB_ = !!window.HW_APP, KEY = WEB_ ? 'ppc-hearthwick-save' : 'hearthwick-save-v1', PKEY = WEB_ ? 'ppc-hearthwick-practice' : 'hearthwick-practice-v1', OKEY = 'ppc-hearthwick-options';
 let prac = 0; const readS = k => { let o = null; try { o = JSON.parse(localStorage.getItem(k)); } catch (e) { } return o && o.h && o.log ? mend(o) : null; };
-const saveO = () => { try { localStorage.setItem(OKEY, JSON.stringify({ mus: opt.mus, sfx: opt.sfx, calm: opt.calm, q: opt.q, day: opt.day })); } catch (e) { } }, save = () => { if (G.mode !== 'play') return; try { localStorage.setItem(prac ? PKEY : KEY, JSON.stringify(S)); G.nosave = 0; } catch (e) { G.nosave = 1; } };
+const saveO = () => { try { localStorage.setItem(OKEY, JSON.stringify({ mus: opt.mus, sfx: opt.sfx, calm: opt.calm, q: opt.q, day: opt.day, rem: opt.rem })); } catch (e) { } }, save = () => { if (G.mode !== 'play') return; try { localStorage.setItem(prac ? PKEY : KEY, JSON.stringify(S)); G.nosave = 0; } catch (e) { G.nosave = 1; } };
 /* view: 'all', 'castle' or a kingdom */ const G = { mode: 'title', view: 'all', yaw: 0, pit: .62, od: 1, tt: 0, an: {}, dg: {}, party: 0, sheet: '', deco: null, x: 0, z: 0 };
 let puffs = [], bits = [], pops = []; const wr_ = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, tall = () => CH > CW * 1.05;
 const pop = (s, x, y, z, c = '') => { const e = document.createElement('b'); e.textContent = s; e.className = c; $('#pops').append(e); pops.push({ e, x, y, z, t: 0 }); if (pops.length > 6) pops.shift().e.remove(); };

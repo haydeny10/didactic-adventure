@@ -1,0 +1,4 @@
+const C = 'hearthwick-b015933b', F = ['/hearthwick/', '/hearthwick/app.webmanifest', '/hearthwick/icon-192.png', '/hearthwick/icon-180.png'];
+addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting())); });
+addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('hearthwick-') && n !== C).map(n => caches.delete(n)))).then(() => clients.claim())); });
+addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith('/hearthwick/')) return; const k = e.request.mode === 'navigate' ? '/hearthwick/' : u.pathname; e.respondWith(caches.open(C).then(c => c.match(k).then(r => r || fetch(e.request)))); });

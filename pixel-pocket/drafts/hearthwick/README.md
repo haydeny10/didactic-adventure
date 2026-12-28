@@ -17,3 +17,9 @@ A habit tracker that is a game: every habit grows a building in a medieval realm
 - 20 building families of 5 sizes (`LINES`). People redrawn in `folk.js`; `COARSE` makes the light far-away copies (`l0`...), or a phone draws far too much.
 - `gfx.js` has a 24-bit reflection depth and `LEQUAL` sky: without it old views showed in the sea. Tidewick-style games may have the same fault.
 - More tests: `perf2.js` (what costs most), `faces.js` (people up close), `gold.js` (golden buildings and the two big moments).
+
+## On a phone like an app (28 Dec 2026, his request)
+- Unlisted, installable page: https://pixelpocketgames.com/hearthwick/ . After `chk.sh`: copy to the draft folder, then from `pixel-pocket` run `python3 drafts/hearthwick/site_page.py` (icon and share picture: `node appicon.js`, then copy to `appicon.png` and `share.jpg`). Test: `node apptest.js <site folder>`.
+- `app.js` holds the install steps, the daily reminder (calendar files in `/hearthwick-reminders/`, outside the app so iPhones open them in the browser) and "I already have a town". It is only switched on by `window.HW_APP`, which the site page sets.
+- On the site the town is saved as `ppc-hearthwick-save`: `ppc-` keys are never uploaded by the login. Keep that name, he may have a real town in it.
+- `sw.js` opens the saved copy first and fetches a new version for the next time it is opened.
