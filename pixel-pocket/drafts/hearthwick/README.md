@@ -6,7 +6,7 @@ A habit tracker that is a game: every habit grows a building in a medieval realm
 - `land.js` seven islands (never change sizes or seeds: decorations are saved by place). `world.js` new shapes: first sizes, grand last sizes, rulers, rubble. `game.js` camera, drawing, disasters. `ui.js` pages and fingers. `extra.js` tunes and sounds.
 - Save key `hearthwick-save-v1` (practice town `hearthwick-practice-v1`; options start `ppc-` so they stay on the device).
 - His rules: for adults; no ready-made habits; the building for that habit grows by itself; decorating opens after chapter 2; a missed day brings a warning (bushfire, cyclone, king tide, storm); doing the habit turns it away; three missed in a row and it breaks; each time done mends one crack before it can grow again. A building never gets smaller. No weight, calorie or bank figures.
-- Sizes at 3, 7, 21, 45 and 90 times. Ten chapters, the last at 100 days. A day runs from 3am. Yesterday can still be ticked.
+- Sizes at 3, 7, 21, 45 and 66 times (his yes, 28 Dec 2026: 66 days is the average in the 2010 London study), then gold at 100 (`kind(name + '$')`). Habits not done every day need fewer, so they take about as many weeks (`stepsF`); `setFreq` keeps a building as grown as it was when the rhythm changes (`h.o`). Ten chapters, the last at 100 days. A day runs from 3am. Yesterday can still be ticked.
 - Before it goes in the store: habit names are personal and saves travel with a signed-in player, so either keep this save on the device or change the privacy page. A website cannot send reminders on an iPhone; an app could.
 - Tests: `node simtest.js` (rules, and four kinds of people for 260 days), `node real.js [w h]` (real fingers), `node snd.js $PWD/Hearthwick.html`, `node live.js $PWD/Hearthwick.html`, `node perf.js`, `node sheet.js` (every picture), `node shot.js name w h 'js' ...` with `mk(days, kingdoms, habits each, missed)` from `setup.js`.
 
@@ -16,4 +16,4 @@ A habit tracker that is a game: every habit grows a building in a medieval realm
 - Every habit done on ANY island sends a stone cart over the bridge; the castle grows through 8 sizes (`CSTONE`).
 - 20 building families of 5 sizes (`LINES`). People redrawn in `folk.js`; `COARSE` makes the light far-away copies (`l0`...), or a phone draws far too much.
 - `gfx.js` has a 24-bit reflection depth and `LEQUAL` sky: without it old views showed in the sea. Tidewick-style games may have the same fault.
-- More tests: `perf2.js` (what costs most), `faces.js` (people up close).
+- More tests: `perf2.js` (what costs most), `faces.js` (people up close), `gold.js` (golden buildings and the two big moments).

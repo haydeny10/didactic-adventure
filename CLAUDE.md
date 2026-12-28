@@ -382,5 +382,6 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/hearthwick/` (work copy /home/claude/hearth); see its `README.md`. Save key `hearthwick-save-v1`: keep old saves working. Practice town in the menu skips days without touching his real one.
 - Page: https://claude.ai/artifact/Rfpj4xUt3zWCFNh5MhKiBm (slug c7c700bc-0f26-452f-9f74-76fd0898b104).
 - **Version 2 (his requests, 28 Dec 2026):** starts as one town; six more islands he opens and names himself, joined by white bridges; every habit on any island feeds the main castle; 20 building families; redrawn people. Never go back to pre-named kingdoms.
+- Buildings are full size at 66 times done and gold at 100; habits not done every day need fewer (his yes, 28 Dec 2026).
 - Its `gfx.js` fixes old views showing in the sea; the other 3D games may still have that fault.
 - Before it goes in the store: habit names are personal, so sort out saves and the privacy page first.

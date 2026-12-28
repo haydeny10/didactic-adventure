@@ -31,11 +31,11 @@ function fxOf(n, x, y, z, a, s, dt) {
 }
 function fire(x, y, z, s) { const t = frameT; for (let i = 0; i < 7; i++) { const u = (t * 1.3 + i / 7) % 1, b = i * 2.4 + floor(t * 1.3 + i / 7); soft(x + cos(b) * .26 * s * (1 - u), y + u * 1.25 * s, z + sin(b) * .26 * s * (1 - u), (.36 - .25 * u) * s, [1, .75 - u * .45, .3 - u * .2], .85 * (1 - u * .7)); } soft(x, y + .4 * s, z, 1.8 * s, [1, .6, .25], .12 + .12 * LT.glow); }
 /* ---- habits and what has grown from them ---- */
-const habShape = h => { const q = sim(h), s = stageOf(q.g); return { q, s, n: s ? LINES[h.l].s[s - 1][0] : 'camp', part: partOf(q.g) }; };
+const habShape = h => { const q = sim(h), s = stage(h); return { q, s, n: s ? LINES[h.l].s[s - 1][0] : 'camp', part: partH(h), au: isGold(h) ? '$' : '' }; };
 function drawHabit(h, C, near, dt) {
   const t = frameT, [x, y, z, a] = plotPos(h), v = habShape(h), an = G.an[h.id]; let s = SZ[v.n] || 1, sy = 1, n = v.n;
   if (an) { an.t += dt; const u = an.t; if (an.k === 'up') { if (u < 1) { n = an.from; s = (SZ[n] || 1) * (1 - .06 * sin(u * 30) * u); if (dt && RND() < .5) puff(x + rr(-2, 2), y + rr(0, 1.5), z + rr(-2, 2), .55, [.92, .88, .78], .9, { vy: .7, a: .7 }); } else { const w = min(1, (u - 1) * 1.7), e = 1 + sin(w * PI * 2.2) * .16 * (1 - w); s *= min(1, w * 2.4 + .3) * (2 - e); sy = e * e; } if (u > 2.6) delete G.an[h.id]; } else { const w = min(1, u * 1.5), e = 1 + sin(w * PI * 3) * .07 * (1 - w); sy = e; s *= 2 - e; if (u > 1) delete G.an[h.id]; } }
-  bld(n, x, y, z, a, s, v.q.hurt, C, sy); fxOf(n, x, y, z, a, s, v.q.hurt ? 0 : dt);
+  bld(n === v.n && !(an && an.gold && an.t < 1) ? n + v.au : n, x, y, z, a, s, v.q.hurt, C, sy); if (v.au && !v.q.hurt && near && dt && RND() < dt * 1.6) puff(x + rr(-1.6, 1.6), y + rr(1, 4), z + rr(-1.6, 1.6), .09, [1, .86, .35], 1.1, { vy: .5, a: .9 }); fxOf(n, x, y, z, a, s, v.q.hurt ? 0 : dt);
   if (v.q.hurt) { const w = max(1, (WID[n] || 3.2) / 3.2); for (let i = 1; i <= v.q.hurt; i++) bld('rub' + i, x, y, z, a + i, w); if (dt && RND() < dt * 1.4 * v.q.hurt) puff(x + rr(-1, 1), y + 1.2, z + rr(-1, 1), .4, [.32, .3, .32], 2.6, { vy: .9, a: .5 }); }
   /* something new for every tick on the way to the next size, then scaffolding */
   if (near && v.s < 5) { const m = floor(v.part * 8.01), w = v.s > 3 ? 1.25 : 1.05; for (let i = 0; i < m; i++) { const q = PROPS[(i * 3 + h.id) % 10], [X, Y, Z] = at3(x, z, a, q[1] * w, q[2] * w); add(q[0], X, Y, Z, i + h.id, 1); } if (v.part > .7 && !v.q.hurt && !an) bld('site', ...at3(x, z, a, v.s ? .2 : 1.7, v.s ? 2.1 : .5), a, v.s ? .55 : .7); }
