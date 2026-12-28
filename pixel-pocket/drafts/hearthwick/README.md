@@ -9,3 +9,11 @@ A habit tracker that is a game: every habit grows a building in a medieval realm
 - Sizes at 3, 7, 21, 45 and 90 times. Ten chapters, the last at 100 days. A day runs from 3am. Yesterday can still be ticked.
 - Before it goes in the store: habit names are personal and saves travel with a signed-in player, so either keep this save on the device or change the privacy page. A website cannot send reminders on an iPhone; an app could.
 - Tests: `node simtest.js` (rules, and four kinds of people for 260 days), `node real.js [w h]` (real fingers), `node snd.js $PWD/Hearthwick.html`, `node live.js $PWD/Hearthwick.html`, `node perf.js`, `node sheet.js` (every picture), `node shot.js name w h 'js' ...` with `mk(days, kingdoms, habits each, missed)` from `setup.js`.
+
+## Version 2 (28 Dec 2026, his requests)
+- Starts as ONE town on the main island; he names it. Six more islands, joined by white marble bridges, are opened and named by the player (own name and colour). Never pre-name them. Old saves keep Fitness, Home, Money and Work (`mend`).
+- Each island is its own place: 8 habit plots (12 on the main one), own land look, and houses that gather by themselves (`around`), Hamlet to City.
+- Every habit done on ANY island sends a stone cart over the bridge; the castle grows through 8 sizes (`CSTONE`).
+- 20 building families of 5 sizes (`LINES`). People redrawn in `folk.js`; `COARSE` makes the light far-away copies (`l0`...), or a phone draws far too much.
+- `gfx.js` has a 24-bit reflection depth and `LEQUAL` sky: without it old views showed in the sea. Tidewick-style games may have the same fault.
+- More tests: `perf2.js` (what costs most), `faces.js` (people up close).
