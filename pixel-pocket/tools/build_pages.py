@@ -12,7 +12,7 @@ Writes:
   site/sitemap.xml
 These pages are for the website only; they are not part of the Claude artifact.
 """
-import html, json, pathlib, re, subprocess, datetime, urllib.parse
+import hashlib, html, json, pathlib, re, subprocess, datetime, urllib.parse
 from PIL import Image
 from guides import GUIDES
 
@@ -418,7 +418,7 @@ def page(g):
     facts = [('Genre', kind(g) + ' · ' + ', '.join(g['tags'])), ('Players', '1 or 2 players' if friends(g) else '1 player'), ('Devices', devices),
              ('Controls', controls(g)), ('Made by', 'Pixel Pocket (original game)' if g.get('own') else f"{g['by']} · {g['lic']}"), ('Price', 'Free, no ads, no sign-up needed')]
     facts_html = '<dl class="facts">' + ''.join(f'<dt>{e(a)}</dt><dd>{e(b)}</dd>' for a, b in facts) + '</dl>'
-    embed_code = (f'<iframe src="{SITE}{path(g)}index.html" width="800" height="600" style="border:0;max-width:100%" '
+    embed_code = (f'<iframe src="{SITE}{path(g)}" width="800" height="600" style="border:0;max-width:100%" '
                   f'allow="fullscreen; autoplay; gamepad" title="{e(g["name"])}"></iframe>'
                   f'<p><a href="{url}">Play {e(g["name"])} free on Pixel Pocket</a></p>')
     embed_html = (f'<section class="card embed"><h2>Put {e(g["name"])} on your site</h2><p>{e(g["name"])} is a Pixel Pocket original. '
@@ -458,7 +458,7 @@ const stage = document.getElementById('stage');
 function play(quiet) {{
   if (stage.querySelector('iframe')) return;
   const f = document.createElement('iframe');
-  f.src = '{path(g)}index.html?v=2'; f.title = {json.dumps(g['name'] + ' game')};
+  f.src = '{path(g)}?v=2'; f.title = {json.dumps(g['name'] + ' game')};
   f.setAttribute('sandbox', 'allow-scripts allow-same-origin'); f.setAttribute('allow', 'fullscreen; autoplay; gamepad');
   if (quiet === 1) {{ f.style.visibility = 'hidden'; f.addEventListener('load', () => setTimeout(() => {{ f.style.visibility = ''; tidy(); }}, 250), {{ once: true }}); stage.appendChild(f); }}
   else {{ tidy(); stage.appendChild(f); f.focus(); }}
@@ -653,6 +653,19 @@ LIVE_HUBS = [(s, l, t, i) for s, l, t, i in HUBS if sum(1 for g in GAMES if t(g)
 LIVE_SLUGS = {s for s, *_ in LIVE_HUBS}
 
 
+# The sitemap's "last changed" dates are real: a page keeps its date until its own words change (counts, menus and
+# "more games" lists do not count). Google stops believing dates that all move together. Kept in tools/changed.json.
+CHANGED = pathlib.Path(__file__).with_name('changed.json')
+def last_changed():
+    old = json.loads(CHANGED.read_text()) if CHANGED.exists() else {}; new = {}; today = datetime.date.today().isoformat()
+    def when(loc, html):
+        t = ''.join(re.findall(r'<title>.*?</title>|<meta name="description"[^>]*>', html, re.S)); m = html.find('<main'); t += html[m:] if m >= 0 else ''
+        t = re.split(r'<aside|<footer', t)[0]; t = re.sub(r'<section class="next".*?</section>', '', t, flags=re.S); t = re.sub(r'<[^>]+>|\?v=\d+|20\d\d-\d\d-\d\d', ' ', t); t = re.sub(r'\s+', ' ', re.sub(r'\d+ (free )?(games|originals)', 'games', t))
+        h = hashlib.md5(t.encode()).hexdigest()[:12]; o = old.get(loc); new[loc] = o if o and o[0] == h else [h, today]; return new[loc][1]
+    def save(): CHANGED.write_text('{\n' + ',\n'.join(f'{json.dumps(k)}: {json.dumps(v)}' for k, v in sorted(new.items())) + '\n}\n')
+    return when, save
+
+
 def main():
     for d in ('g', 'c'): (STORE / 'thumbs' / d).mkdir(parents=True, exist_ok=True)
     ids = {g['id'] for g in GAMES}
@@ -691,18 +704,18 @@ def main():
     hp.write_text(hs, encoding='utf-8')
     (STORE / 'all-games').mkdir(exist_ok=True)
     (STORE / 'all-games' / 'index.html').write_text(az_page(), encoding='utf-8')
-    today = datetime.date.today().isoformat()
+    when, save = last_changed()
     byid = {g['id']: g for g in GAMES}
     for i in GUIDES:
         (STORE / 'guides' / i).mkdir(parents=True, exist_ok=True)
-        (STORE / 'guides' / i / 'index.html').write_text(guide_page(byid[i], today), encoding='utf-8')
+        (STORE / 'guides' / i / 'index.html').write_text(guide_page(byid[i], when(f'/guides/{i}/', guide_page(byid[i], '2000-01-01'))), encoding='utf-8')
     (STORE / 'guides' / 'index.html').write_text(guides_index(), encoding='utf-8')
     (STORE / 'privacy').mkdir(exist_ok=True); (STORE / 'privacy' / 'index.html').write_text(privacy_page(), encoding='utf-8')
-    u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>{today}</lastmod>{extra}</url>'
+    u = lambda loc, extra='': f'  <url><loc>{SITE}{loc}</loc><lastmod>' + when(loc, (STORE / loc.strip('/') / 'index.html').read_text(encoding='utf-8')) + f'</lastmod>{extra}</url>'
     urls = [u('/'), u('/all-games/'), u('/privacy/')] + [u(f'/{s}/') for s, *_ in LIVE_HUBS] + [u('/guides/')] + [u(f'/guides/{i}/') for i in GUIDES] + \
            [u(f'/{g["id"]}/', f'<image:image><image:loc>{SITE}{path(g)}cover.png</image:loc></image:image>') for g in GAMES]
     (STORE / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-                                       'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(urls) + '\n</urlset>\n')
+                                       'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + '\n'.join(urls) + '\n</urlset>\n'); save()
     print(f'{len(GAMES)} game pages, {len(LIVE_HUBS)} category pages, sitemap with {len(urls)} addresses')
 
 

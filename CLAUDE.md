@@ -42,6 +42,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Home screen icons come from `tools/dev/icons.js`; `manifest.webmanifest` is step one towards an Android app.
 - When ads are added, "no ads" must go from about 750 pages (it is in `build_pages.py` and `site/index.html`) on the same day.
 
+- **Google indexing (checked 28 Dec 2026).** 746 pages are meant to be indexed (the sitemap). Every game's bare frame (`/games/...`) is `noindex, indexifembedded` on purpose, so about 670 "Excluded by noindex" in Search Console is right. Frames load as `/games/<id>/?v=2`, never `.../index.html`: Cloudflare redirects that, which gave Google an extra redirect page per game.
+- Sitemap dates are real: `build_pages.py` keeps them in `tools/changed.json` and moves a date only when that page's own words change. Commit that file.
+
 ## Making an original game
 - Each game lives in `pixel-pocket/originals/<id>/`:
   - `meta.json` holds `{title, bg, uses, desc}`.
