@@ -376,3 +376,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - He is checking the 23 waiting games himself (27 Dec 2026) and sends fixes one at a time. Nothing goes in the store until he says that game is good.
 - Run `snd.js` (in `beast-keeper`) on every new 3D game: it plays every tune and sound, and a missing one stops the game.
 - How the four were made: copy `gfx.js`, `stones.js` (`kindQ`, `addQ`, `soft`), `fx.js`, `audio.js`, `build.py`, `chk.sh`, `shot.js`, `real.js`, `live.js` from the nearest game; keep the rules in a file with no drawing so a bot can play it in node; give every game its own colours, button shapes, tunes and sounds.
+
+## Hearthwick (draft, NOT in the store yet)
+- Asked for on 28 Dec 2026: a habit tracker in the medieval 3D style, with a kingdom for each part of life (Fitness, Home, Money, Work and two you name yourself) round a castle. His rules: for adults, **no ready-made habits**, each habit's own building grows by itself, decorating opens after chapter 2, a missed day brings a warning (bushfire, cyclone, king tide, storm) that turns away if the habit is done, three missed in a row breaks the building and it must be mended before it grows. Private until he says yes.
+- Lives in `pixel-pocket/drafts/hearthwick/` (work copy /home/claude/hearth); see its `README.md`. Save key `hearthwick-save-v1`: keep old saves working. Practice town in the menu skips days without touching his real one.
+- Page: https://claude.ai/artifact/Rfpj4xUt3zWCFNh5MhKiBm (slug c7c700bc-0f26-452f-9f74-76fd0898b104).
+- Before it goes in the store: habit names are personal, so sort out saves and the privacy page first.
