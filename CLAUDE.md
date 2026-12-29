@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (668 games, 507 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (669 games, 508 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -123,8 +123,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - `real2.js` tests all of the above with real taps. Test pages must run in late morning (the time zone trick at the top), or the day changes half way.
 - Not done: other farms to visit (kids' privacy), special holiday events.
 
-## Vailani Falls (draft, second flagship, NOT in the store yet)
-- Asked for on 25 Dec 2026: an island village life game "based on" a classic he likes, but all our own: names, art, puzzles, words, music, code. His brief: better graphics, a larger island, a map you can move around. Private until he says yes.
+## Vailani Falls (second flagship, LIVE in the store since 29 Dec 2026, his yes)
+- Store page `/vailani-falls/`. After changes, from `pixel-pocket`: `python3 drafts/vailani/build.py`, `python3 drafts/vailani/tester.py`, `python3 drafts/vailani/site_page.py`; if the cover changed, `build_thumbs.py` and `build_pages.py`. Its cover is a photo of the game (`cover.js`), not in `covers.txt`; keep the title away from the top edge, wide screens crop it. Keep saves working: strangers play it now.
+- Asked for on 25 Dec 2026: an island village life game "based on" a classic he likes, but all our own: names, art, puzzles, words, music, code. His brief: better graphics, a larger island, a map you can move around.
 - Lives in `pixel-pocket/drafts/vailani/` (work copy /home/claude/vai); its `README.md` explains every file, the art steps and the tests. `python3 build.py` makes `Vailani_Falls.html`, one file. Save key `vailani-falls-v1`: keep old saves working once he has played.
 - Avoid the older game's own words and people (no gong, golden child, Isola, Esteemed Elder, Trainee/Adept/Master). Ours: Koko the gecko, Beginner/Capable/Skilled/Expert, Island Keeper, 16 puzzles in `data.js`.
 - Rules: nobody goes hungry while away, away time counts up to 24 hours, nothing to buy, villagers always say why not, the lesson can be skipped.
