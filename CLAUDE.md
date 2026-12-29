@@ -390,3 +390,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **On his phone as an app (his request, 28 Dec 2026):** unlisted page https://pixelpocketgames.com/hearthwick/ with icon, offline copy and calendar reminder, made by `drafts/hearthwick/site_page.py`. Update it and his private page together. Its town is saved as `ppc-hearthwick-save` so the login never uploads it: never rename it. Not in the store, menus or sitemap.
 - He wants it on Google Play and the App Store one day. Told: Play first (one-off fee, 12 testers for 14 days), Apple needs real app features (reminders, widget, offline) and shows his legal name.
 - Before it goes in the store: habit names are personal, so sort out saves and the privacy page first.
+
+## Wattlebrook Farm colouring book (for his Etsy shop)
+- Asked for on 29 Dec 2026: a colouring book to sell on Etsy. 39 pages (30 to colour, 5 puzzles, cover, name page, award, answers), made from the Wattlebrook models. Lives in `pixel-pocket/colouring-book/`, see its `README.md`; shop words are in `LISTING.md`.
+- US Letter file uses American spelling, A4 file uses ours. **Never commit the PDFs or put them on the site: the repository is public and he is selling them.** Send them to him in the chat.
+- He posts the listing himself. Etsy wants AI help mentioned in the listing.
