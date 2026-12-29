@@ -131,6 +131,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - His private page: https://claude.ai/artifact/ACGKvvNvDhEw2mvc65NrhP (slug 4a74dfe7-4d4f-4ae5-9865-d6a38460dff2). Update it after changes.
 - An object under a dropped villager beats a person standing by it (`dropOn` in `sim.js` and `what` in `view.js` must agree). The bot in `simtest.js` finishes the first island in about an hour.
 - **Second island and more (his picks, 29 Dec 2026):** Tamoani with nine puzzles (25 in all), little jobs, villager wishes, seasons and special days, family tree, more secrets. New code is in `more.js` and `more_ui.js`; tests `isletest.js` and `newtap.js`. He did not pick more decorating, pets or more surprises. Old saves were tested and still load.
+- Unlocked test copy (he asked, 29 Dec 2026): `python3 tester.py` after `build.py`; page https://claude.ai/artifact/WG8QoLHFxKsbGFvQ5G4Gj4 (slug ecf5be95-3acf-4bd1-828a-74d8dc95ffcb). Update both pages together.
 
 ## Solmarea (draft, third flagship, NOT in the store yet)
 - Asked for on 26 Dec 2026: a 3D water city builder, "like" a clip he sent (tap the sea and a town rises) with a layered economy like a classic he named. All our own: engine, models, name, words, music. Private until he says yes.

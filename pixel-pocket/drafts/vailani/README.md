@@ -19,3 +19,4 @@ A village life game for Pixel Pocket. Everything in it (island, people, puzzles,
 - The page itself must never scroll: a shut panel is hidden, and `ui.js` puts any scroll back.
 - Extra tests: `node isletest.js` (all nine Tamoani puzzles, secrets, special days, four days on, save and load, 24 hours away), `node newtap.js` (real taps and drags on everything new; `late_state.js` sets up a finished village). `simtest.js` plays both islands.
 - Not picked by him, so not built: decorating the village more, pets, more surprises.
+- **Unlocked test copy** (he asked, 29 Dec 2026): `python3 tester.py` after `build.py` makes `Vailani_all_unlocked.html` (`tester.js`: both islands finished, 31 people, own save, a yellow Test button). Update both pages together.
