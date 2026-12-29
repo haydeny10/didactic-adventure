@@ -134,6 +134,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Second island and more (his picks, 29 Dec 2026):** Tamoani with nine puzzles (25 in all), little jobs, villager wishes, seasons and special days, family tree, more secrets. New code is in `more.js` and `more_ui.js`; tests `isletest.js` and `newtap.js`. He did not pick more decorating, pets or more surprises. Old saves were tested and still load.
 - Unlocked test copy (he asked, 29 Dec 2026): `python3 tester.py` after `build.py`; page https://claude.ai/artifact/WG8QoLHFxKsbGFvQ5G4Gj4 (slug ecf5be95-3acf-4bd1-828a-74d8dc95ffcb). Update both pages together.
 
+- **Seven reels (he asked, 29 Dec 2026):** all on the unlisted page https://pixelpocketgames.com/reels/vailani-falls/, each with its own page, Save video and words to paste. Made by `promo/reels/vailani/` (see its `README.md`); copy that kit for reels of other flat (2D) games. He posts them himself.
+
 ## Solmarea (draft, third flagship, NOT in the store yet)
 - Asked for on 26 Dec 2026: a 3D water city builder, "like" a clip he sent (tap the sea and a town rises) with a layered economy like a classic he named. All our own: engine, models, name, words, music. Private until he says yes.
 - Lives in `pixel-pocket/drafts/solmarea/` (work copy /home/claude/sol); its `README.md` explains every file and test. `python3 build.py` makes `Solmarea.html`. Save key `solmarea-save-v1`: keep old saves working. Never change `grid.js`: saved towns use its plot numbers.
