@@ -1,6 +1,8 @@
 /* Pixel Pocket accounts: sign in with Google, players, and saved games. Answers /api/* only; every other address is a plain site file.
    Needs: DB (a D1 database), GOOGLE_CLIENT_ID (public). The tables are made the first time it runs.
    Kept about a person: Google's account number, nicknames, a picture choice and game saves. Never a name, email or photo. */
+import { race, RaceRoom } from './race.js';
+export { RaceRoom };
 const DAY = 864e5, SESSION = 180 * DAY, MAX_PLAYERS = 6, MAX_BODY = 1.6e6, MAX_VALUE = 9e5, MAX_TOTAL = 3e6, MAX_KEYS = 3000, DAILY_KEYS = 4000, FACES = 12;
 const TABLES = [
   'CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, google TEXT UNIQUE NOT NULL, seen INTEGER NOT NULL, day INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0)',
@@ -122,6 +124,7 @@ async function api(req, env) {
 export default {
   async fetch(req, env) {
     if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    if (new URL(req.url).pathname.startsWith('/api/race/')) { try { return await race(req, env); } catch (e) { console.error(e); return reply({ error: 'oops' }, 500); } }
     try { return await api(req, env); }
     catch (e) { if (e instanceof Stop) return reply({ error: e.message }, e.status, e.message === 'signed-out' ? signedOut() : []); console.error(e); return reply({ error: 'oops' }, 500); }
   },

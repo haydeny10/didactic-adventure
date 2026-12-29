@@ -136,6 +136,11 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 
 - **Seven reels (he asked, 29 Dec 2026):** all on the unlisted page https://pixelpocketgames.com/reels/vailani-falls/, each with its own page, Save video and words to paste. Made by `promo/reels/vailani/` (see its `README.md`); copy that kit for reels of other flat (2D) games. He posts them himself.
 
+## Live Canoe Race (first live online game, unlisted test)
+- He picked "live online" on 29 Dec 2026. Four friends race by room code: https://pixelpocketgames.com/canoe-race/. Not in the store, menus or sitemap until he says yes. Lives in `pixel-pocket/drafts/canoe-race/`; its `README.md` explains files and tests.
+- Rooms run in `worker/race.js` (Durable Object `RaceRoom`). Use the same way for other live games. Never remove or rename that class in `wrangler.jsonc` without its own migration step, or releases stop working.
+- Rules for all online play: no typed chat, no real names, friends by code only, the server decides who won.
+
 ## Solmarea (draft, third flagship, NOT in the store yet)
 - Asked for on 26 Dec 2026: a 3D water city builder, "like" a clip he sent (tap the sea and a town rises) with a layered economy like a classic he named. All our own: engine, models, name, words, music. Private until he says yes.
 - Lives in `pixel-pocket/drafts/solmarea/` (work copy /home/claude/sol); its `README.md` explains every file and test. `python3 build.py` makes `Solmarea.html`. Save key `solmarea-save-v1`: keep old saves working. Never change `grid.js`: saved towns use its plot numbers.
