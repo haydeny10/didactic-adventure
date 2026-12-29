@@ -128,6 +128,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/vailani/` (work copy /home/claude/vai); its `README.md` explains every file, the art steps and the tests. `python3 build.py` makes `Vailani_Falls.html`, one file. Save key `vailani-falls-v1`: keep old saves working once he has played.
 - Avoid the older game's own words and people (no gong, golden child, Isola, Esteemed Elder, Trainee/Adept/Master). Ours: Koko the gecko, Beginner/Capable/Skilled/Expert, Island Keeper, 16 puzzles in `data.js`.
 - Rules: nobody goes hungry while away, away time counts up to 24 hours, nothing to buy, villagers always say why not, the lesson can be skipped.
+- His private page: https://claude.ai/artifact/ACGKvvNvDhEw2mvc65NrhP (slug 4a74dfe7-4d4f-4ae5-9865-d6a38460dff2). Update it after changes.
 - An object under a dropped villager beats a person standing by it (`dropOn` in `sim.js` and `what` in `view.js` must agree). The bot in `simtest.js` finishes all 16 puzzles in about 3 hours.
 
 ## Solmarea (draft, third flagship, NOT in the store yet)
