@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (669 games, 508 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (670 games, 509 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -109,7 +109,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - **Fernwood now uses the realistic style for its whole world (owner's request, 24 Dec 2026).** `realbake.js` draws its trees, giants, animals (two steps), people, yard buildings and ground plants with the `realart/` engine and writes `real_sheet.png` + `real_at.json`; squash the sheet to `real_q.png` (256 colours, Pillow FASTOCTREE), then `node build.js`. `bake.js` only draws the menu pictures now. Still not on the site.
 - The owner's catalogue page (`catalogue/index.html`) lets him copy and paste: Copy picture, Save picture, Copy all frames, whole sets as one picture, and lists of names. When it changes, update his artifact "Pixel Pocket art catalogue" (same files, without `../originals/`).
 
-## Wattlebrook Farm (draft, the owner's marquee game, NOT in the store yet)
+## Wattlebrook Farm (the owner's marquee game, LIVE in the store since 30 Dec 2026, his yes)
+- Store page `/wattlebrook-farm/`. After changes, from `pixel-pocket/drafts/wattlebrook`: `build.py`, `tester.py`; then from `pixel-pocket`: `python3 drafts/wattlebrook/site_page.py`; if the cover changed, `build_thumbs.py` and `build_pages.py`. Cover made by `art/cover.js`, not in `covers.txt`. Keep saves working: strangers play it now.
 - Asked for on 24 Dec 2026: a farm game in the spirit of Hay Day (our own art, characters and name), old sprite library, a big angled map to drag around, something to come back to daily and keep track of. It comes before batches of small games.
 - Lives in `pixel-pocket/drafts/wattlebrook/`: `items.js` (all crops, animals, makers, decorations, projects), `game.js` (engine), `atlas.js` (all pictures, made by `art/pack.py`), `style.css`, `index.src.html`; `python3 build.py` makes `Wattlebrook_Farm.html`, one file. Its work copy was /home/claude/farm (paths in the scripts point there; the font path points at /tmp, use the woff2 beside it). Its own page and canvas, not `kit.js`. Save key `wattlebrook-farm-save-v1`: keep old saves working, he is already playing it.
 - **Art (owner's brief, 24 Dec 2026): soft 3D clay-toy look on a true isometric grid, dense detail, no harsh outlines, no pixel sprites.** All 480 pictures are small 3D models in `art/` (`toy.js` renderer; `m_build.js`, `m_nature.js`, `m_things.js`, `m_life.js`, `m_items.js` for menu icons). `node make.js names` (or `new`, `all` = 10 minutes) draws into `art/out/` (make the folder first), `sheet.py names` shows them, `pack.py` joins them, then `build.py`. One tile is 45.25 units; pictures are 2 px a unit. Old picture names are mapped to new ones by `NM` in `game.js`. `node art/cover.js` makes the 960x720 cover.
@@ -119,7 +120,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - In: fields, flowers, berries, fruit trees, 7 animals, bees, 13 makers, orders, visitors, stall, river boat (level 12), land, barn and silo, morning check-in with 30 projects, weekly show, farm book, 42 quests, 12 goals with three stars, honesty box coins while away.
 - Added on Christmas night 2026 (`story.js` holds the words and numbers, `more.js` the code, drawn models in `art/m_more.js`): fishing off the jetty (19 kinds, worms, 3 rods), the old town over the road (10 buildings, 3 jobs each, then a train), 48 letters from 16 friends (hearts), a daily surprise (6 kinds), 7 pets, breeding with 21 rare colours, hats, roof, barn and fence colours, names, rain and snow (crops grow 30% faster), seasons that change every Monday (this week, 21 Dec 2026, is summer), night lights, photo button.
 - `tester.py` makes `Wattlebrook_all_unlocked.html` from the built game: level 60, everything open, own save, extra test buttons (clock, and seasons, rain, night under the weather button). Update both artifacts together.
-- **Unlisted page (owner said yes, 25 Dec 2026): https://pixelpocketgames.com/wattlebrook-farm/** so he can show people. Made by `python3 drafts/wattlebrook/site_page.py` (from `pixel-pocket`) after `build.py`. It is not in the store, menus or sitemap and has `noindex`. Keep it that way until he says to list it, and keep its saves working.
+- It had an unlisted page at the same address from 25 Dec 2026; saves made there carry on in the store.
 - `real2.js` tests all of the above with real taps. Test pages must run in late morning (the time zone trick at the top), or the day changes half way.
 - Not done: other farms to visit (kids' privacy), special holiday events.
 
@@ -238,6 +239,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Levels proved by solvers, so don't hand-edit them without solving again: Fair Slice (`SOL`), Cinema Seats (`SEED`), Toybox Tactics, Summit Trek and all `plat.js` pieces.
 - Star targets in Little Planet (`PARS`) come from its test gardener.
 - All tunes in Music Box Mender and all poems in Rhyme Rowers were written for the site. Keep it that way.
+
+### One better game a day (his plan, 30 Dec 2026)
+- 500 is reached, so no more big batches of small games. About one game a day on the site, each of higher quality than the ones made in the push to 500.
 
 ### Road to 500 originals (owner's goal, 24 Dec 2026; reached 26 Dec 2026)
 - The owner wants 500 of our own games (the count on the front page's "Pixel Pocket originals" card). Build in small batches, each tested, none like a game we already have.
