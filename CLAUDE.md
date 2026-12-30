@@ -124,7 +124,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Not done: other farms to visit (kids' privacy), special holiday events.
 
 ## Vailani Falls (second flagship, LIVE in the store since 29 Dec 2026, his yes)
-- Store page `/vailani-falls/`. After changes, from `pixel-pocket`: `python3 drafts/vailani/build.py`, `python3 drafts/vailani/tester.py`, `python3 drafts/vailani/site_page.py`; if the cover changed, `build_thumbs.py` and `build_pages.py`. Its cover is a photo of the game (`cover.js`), not in `covers.txt`; keep the title away from the top edge, wide screens crop it. Keep saves working: strangers play it now.
+- Store page `/vailani-falls/`. After changes, from `pixel-pocket`: `python3 drafts/vailani/build.py`, `python3 drafts/vailani/tester.py`, `python3 drafts/vailani/site_page.py`; if the cover changed, `build_thumbs.py` and `build_pages.py`. Its cover (new 30 Dec 2026, his request) is made by `poster.js`: big 3D villagers in front of the waterfall; not in `covers.txt`. Keep the title away from the top edge, wide screens crop it, and raise `?v=` when it changes. Keep saves working: strangers play it now.
 - Asked for on 25 Dec 2026: an island village life game "based on" a classic he likes, but all our own: names, art, puzzles, words, music, code. His brief: better graphics, a larger island, a map you can move around.
 - Lives in `pixel-pocket/drafts/vailani/` (work copy /home/claude/vai); its `README.md` explains every file, the art steps and the tests. `python3 build.py` makes `Vailani_Falls.html`, one file. Save key `vailani-falls-v1`: keep old saves working once he has played.
 - Avoid the older game's own words and people (no gong, golden child, Isola, Esteemed Elder, Trainee/Adept/Master). Ours: Koko the gecko, Beginner/Capable/Skilled/Expert, Island Keeper, 16 puzzles in `data.js`.
@@ -353,7 +353,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Whisker Survivors: 3 maps, 3 cats, 7 weapons with evolutions, charging bosses, chests, stars.
   - Bubble Pop Blast: rebuilt tall for phones, 48 levels, 4 worlds, 4 bosses, eggs, special bubbles, coins, bird book, daily board, endless Bubble Storm.
   - Gnome Guard, Mini Golf Quest, Hoop Shot: new art only (same rules and physics), using `originals/art.js`.
-- **Balloon Kaboom** is the owner's premier game: it keeps the big spot at the top of the home page (`STAR` in `site/index.html`).
+- **Vailani Falls** has the big spot at the top of the home page (his request, 30 Dec 2026: "Put the village game front and centre"). It is `STAR` in `site/index.html`, and the first big picture in the HTML must match. Balloon Kaboom had it before and now leads the "Best of Pixel Pocket" row.
 - **Front page rows show only our own games** (owner's request, 24 Dec 2026). They are set in `ROWS` in `site/index.html`: title, where "View all" goes, hand-picked first games, and a rule that fills the rest. No game shows in two rows. Third-party games stay in the menu, search and category pages.
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
