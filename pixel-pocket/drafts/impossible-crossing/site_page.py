@@ -1,7 +1,5 @@
-# The unlisted page /impossible-crossing/ (noindex; not in the store, menus or sitemap): python3 drafts/impossible-crossing/site_page.py, from pixel-pocket, after build.py
+# Puts the built game and its cover in the store folder: python3 drafts/impossible-crossing/site_page.py (from pixel-pocket, after build.py). Then build_thumbs.py and build_pages.py if the cover changed.
 from pathlib import Path
-O=Path('site/impossible-crossing');O.mkdir(exist_ok=True);h=Path('drafts/impossible-crossing/Impossible_Crossing.html').read_text(encoding='utf-8')
-assert h.count('<title>')==1;(O/'index.html').write_text(h.replace('<title>','<meta name="robots" content="noindex"><title>'),encoding='utf-8')
-H=Path('site/_headers');s=H.read_text(encoding='utf-8')
-if '/impossible-crossing/*' not in s:H.write_text(s.replace('/canoe-race/*\n','/impossible-crossing/*\n  Cache-Control: public, max-age=300, no-transform\n  X-Robots-Tag: noindex\n\n/canoe-race/*\n',1),encoding='utf-8')
-print('page made')
+import shutil
+D=Path('site/games/impossible-crossing');D.mkdir(exist_ok=True)
+shutil.copy('drafts/impossible-crossing/Impossible_Crossing.html',D/'index.html');shutil.copy('drafts/impossible-crossing/cover.png',D/'cover.png');print('impossible-crossing copied')

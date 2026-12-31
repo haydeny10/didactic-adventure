@@ -1,4 +1,4 @@
-# Impossible Crossing (draft)
+# Impossible Crossing (in the store since 31 Dec 2026)
 The owner's own very hard dodging game, given a new look on 31 Dec 2026: a mouse crossing a kitchen at night.
 - It is meant to be very hard (his words). Don't make levels easier: speeds, paths and hit areas in `src/rules.js` are his, unchanged.
 - `src/`: `head.html` (page, words, menus), `view.js` (screen fit; the kitchen turns on tall screens), `rules.js` (levels and rules), `draw.js` (pictures), `ui.js` (touch, menus, loop).
@@ -13,5 +13,5 @@ The owner's own very hard dodging game, given a new look on 31 Dec 2026: a mouse
 - The server refuses times shorter than a straight run to the cheese (`least`, from `node least.js`: run it again if a level or the speed changes). A determined cheat could still send a believable score.
 - Three reports hide a name behind "Mystery Mouse" until its owner picks a new one. To hide one by hand, in the Cloudflare D1 console: `UPDATE board_names SET hidden = 1 WHERE name = '...'`.
 - Another game can use it: add a line to `GAMES` in `worker/board.js` and copy `src/board.js`.
-- `python3 drafts/impossible-crossing/site_page.py` (from `pixel-pocket`, after `build.py`) makes the unlisted page /impossible-crossing/. The board cannot work on the claude.ai page, only on the site.
+- `python3 drafts/impossible-crossing/site_page.py` (from `pixel-pocket`, after `build.py`) puts the game and `cover.png` (from `node cover.js`) in the store folder. The board cannot work on the claude.ai page, only on the site.
 - Tests, with `npx wrangler dev --config wrangler.jsonc --port 8788` running: `node board.server.test.mjs` and `node board.test.js [picture folder]`.

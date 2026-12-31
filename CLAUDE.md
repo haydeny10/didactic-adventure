@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (670 games, 509 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (671 games, 510 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -9,6 +9,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Commit on the session's own `claude/...` branch, push it, then also push `HEAD:claude/hello-qryvxm` (the owner allows this).
 - Before each commit, run `git checkout -- pixel-pocket/tools/__pycache__`.
 - Check it's live afterwards: wait about 170 s, then open `https://pixelpocketgames.com/<id>/` with WebFetch (the shell can no longer reach the site).
+- Don't put `ratelimits` in `wrangler.jsonc`: the release with it was refused on 31 Dec 2026, and the next one without it went through.
 - If the site does not change after a push, look at the "Workers Builds" check: `gh api repos/OWNER/REPO/commits/<sha>/check-runs`. On 26 Dec 2026 it refused a release because `site/_redirects` had over 100 rules after the first one with a star. Plain rules go first, star rules last.
 - No pull requests unless asked. No subagents unless asked. Never put model names in commits.
 
@@ -411,8 +412,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - US Letter file uses American spelling, A4 file uses ours. **Never commit the PDFs or put them on the site: the repository is public and he is selling them.** Send them to him in the chat.
 - He posts the listing himself. Etsy wants AI help mentioned in the listing.
 
-## Impossible Crossing (draft, NOT in the store yet)
+## Impossible Crossing (LIVE in the store since 31 Dec 2026, his yes)
+- Store page `/impossible-crossing/`. After changes, from `pixel-pocket`: `python3 drafts/impossible-crossing/build.py`, `python3 drafts/impossible-crossing/site_page.py`; if the cover changed (`node drafts/impossible-crossing/cover.js`, not in `covers.txt`), `build_thumbs.py` and `build_pages.py`. Keep saves working: strangers play it now.
 - The owner made this very hard dodging game himself; on 31 Dec 2026 he said yes to fixing it and giving it a new look (it was too close to an existing game): a mouse in a kitchen at night. **It is meant to be very hard: never make it easier.**
 - Lives in `pixel-pocket/drafts/impossible-crossing/`; see its `README.md`. `python3 build.py` makes the game and an all-unlocked test copy. Save key `impossible-crossing-v1`. `solve.js` proved all 30 levels can be won.
-- His private page (all levels open): https://claude.ai/artifact/9HLHZEcSgRGbumrxBXZzf9 (slug 4310e509-918b-4c7f-b408-f2f31ecaa908). For the store use `Impossible_Crossing.html`, where levels unlock one by one. Private until he says yes.
-- **Leaderboard (his request, 31 Dec 2026):** made-up username, tries and time, per level and whole game. Unlisted page to try it: https://pixelpocketgames.com/impossible-crossing/ (`noindex`, not in the store, menus or sitemap), made by `site_page.py`. It only works on the site, not on the private page. `worker/board.js` can serve other games too; the privacy page covers it.
+- His private page (all levels open): https://claude.ai/artifact/9HLHZEcSgRGbumrxBXZzf9 (slug 4310e509-918b-4c7f-b408-f2f31ecaa908). The store has `Impossible_Crossing.html`, where levels unlock one by one.
+- **Leaderboard (his request, 31 Dec 2026):** made-up username, tries and time, per level and whole game. It only works on the site, not on the private page. `worker/board.js` can serve other games too; the privacy page covers it.

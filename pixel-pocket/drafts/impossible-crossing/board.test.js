@@ -7,7 +7,7 @@ await Promise.all([['phone',devices['iPhone 13']],['small',{viewport:{width:320,
  const inside=async s=>{const r=await p.locator(s).boundingBox();return r&&r.x>=0&&r.y>=0&&r.x+r.width<=vp().width+1&&r.y+r.height<=vp().height+1};
  const win=async(tries,sec)=>{await p.evaluate(([d,s])=>{deathsRun=d;timeRun=s;coins.forEach(q=>q.got=true);player.dead=0;player.x=lv.end[0]+lv.end[2]/2;player.y=lv.end[1]+lv.end[3]/2},[tries-1,sec]);await p.waitForSelector('#winPanel:not(.hidden)')};
  const user='Zed '+Array.from({length:6},()=>'ghjkmnpqrstvw'[Math.random()*13|0]).join('');
- await p.goto(B+'/impossible-crossing/');await w(200);T(name+' menu Play on screen',await inside('#btnPlay'));await pic('0menu');
+ await p.goto(B+'/games/impossible-crossing/');await w(200);T(name+' menu Play on screen',await inside('#btnPlay'));await pic('0menu');
  await press('#btnMenuBoard');await w(400);await pic('1empty');await press('#bBack');T(name+' back to menu',await p.isVisible('#menu'));
  await press('#btnPlay');await w(500);
  // tries and time carry on after leaving, a reload and coming back
