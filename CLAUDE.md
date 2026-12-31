@@ -410,3 +410,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Asked for on 29 Dec 2026: a colouring book to sell on Etsy. 39 pages (30 to colour, 5 puzzles, cover, name page, award, answers), made from the Wattlebrook models. Lives in `pixel-pocket/colouring-book/`, see its `README.md`; shop words are in `LISTING.md`.
 - US Letter file uses American spelling, A4 file uses ours. **Never commit the PDFs or put them on the site: the repository is public and he is selling them.** Send them to him in the chat.
 - He posts the listing himself. Etsy wants AI help mentioned in the listing.
+
+## Impossible Crossing (draft, NOT in the store yet)
+- The owner made this very hard dodging game himself; on 31 Dec 2026 he said yes to fixing it and giving it a new look (it was too close to an existing game): a mouse in a kitchen at night. **It is meant to be very hard: never make it easier.**
+- Lives in `pixel-pocket/drafts/impossible-crossing/`; see its `README.md`. `python3 build.py` makes the game and an all-unlocked test copy. Save key `impossible-crossing-v1`. `solve.js` proved all 30 levels can be won.
+- His private page (all levels open): https://claude.ai/artifact/9HLHZEcSgRGbumrxBXZzf9 (slug 4310e509-918b-4c7f-b408-f2f31ecaa908). For the store use `Impossible_Crossing.html`, where levels unlock one by one. Private until he says yes.

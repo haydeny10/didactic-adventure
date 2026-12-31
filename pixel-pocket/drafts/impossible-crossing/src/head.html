@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Impossible Crossing</title>
+<meta name="claude:search" content="A very hard top-down dodging game with 30 levels. Drag a small mouse across a kitchen at night, collect all the cheese and reach the finish mat while avoiding robot vacuums, wind-up beetles, swinging brooms and sleeping cats that wake up. Cartoon look, cheeky commentary from a cat in a top hat.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1d1426;font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;color:#3a2536}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#1d1426;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{display:flex;align-items:center;gap:7px;padding:7px 9px;color:#fff3dc;font-weight:900}
+.pill{display:inline-flex;align-items:center;gap:5px;background:#3b2a47;border-radius:10px;padding:6px 10px;font-size:14px;white-space:nowrap}
+.pill svg{width:17px;height:17px}
+#hud .sp{flex:1}
+button{font:inherit;font-weight:900;border:0;border-radius:12px;padding:11px 18px;background:#ffb52e;color:#3a2536;box-shadow:0 4px 0 #b96f0c;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b96f0c}
+button.ghost{background:#fff3dc;box-shadow:0 4px 0 #c4a98a}
+button.small{padding:0 12px;height:36px;font-size:14px;box-shadow:0 3px 0 #c4a98a}
+#btnMute{padding:0 9px}#btnMute svg{width:20px;height:20px;display:block}
+#stage{flex:1;position:relative;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;z-index:6;background:rgba(29,20,38,.72)}
+.card{touch-action:pan-y;background:#fff7e6;border:4px solid #3a2536;border-radius:22px;max-width:540px;width:100%;max-height:100%;overflow:auto;padding:18px;text-align:center}
+h1{margin:4px 0 6px;font-size:clamp(28px,8vw,46px);line-height:1}h1 span{color:#d9501e}h2{margin:2px 0 8px}
+.sub{font-weight:700;color:#75596c;margin:6px 0;line-height:1.4;font-size:15px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.big{font-size:20px;padding:13px 34px}
+.face{width:92px;height:92px}
+#levels{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
+#levels button{padding:7px 0 5px;min-height:46px;background:#ffb52e;font-size:15px;line-height:1.1}
+#levels button.done{background:#6cc28a;box-shadow:0 4px 0 #3d8759}
+#levels button:disabled{background:#e4d6c2;color:#a8967f;box-shadow:none;transform:none;cursor:default}
+#levels .st{display:block;height:12px}#levels .st svg{width:11px;height:11px}
+.howto{text-align:left;font-weight:700;color:#5d4457;font-size:15px;line-height:1.35}
+.howto div{display:flex;gap:10px;align-items:center;margin:9px 0}.howto canvas{position:static;flex:0 0 44px;width:44px;height:44px}
+.howto b{color:#3a2536}
+.winStars svg{width:36px;height:36px;margin:0 2px}
+.hidden{display:none!important}
+#taunt{position:absolute;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;display:flex;align-items:center;gap:8px;background:#fff7e6;color:#3a2536;border-radius:12px;padding:4px 10px 4px 5px;font-weight:800;font-size:14px;line-height:1.2;text-align:left;overflow:hidden}
+#taunt svg{flex:0 0 40px;width:40px;height:40px}
+#taunt.side{flex-direction:column;text-align:center;padding:8px;font-size:13px}
+#taunt.show{opacity:1}
+@media(max-width:560px){.pill{font-size:13px;padding:6px 7px}#hName{display:none}#hud{gap:5px;padding:6px}#levels{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:350px){#hTime{display:none}#taunt{font-size:12px}#taunt svg{width:32px;height:32px;flex-basis:32px}}
+@media(max-height:430px){.card{padding:10px 16px}#menu .card{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}#menu .face{grid-row:1/3}#menu h1{font-size:32px}#menuStats{grid-column:1/3;margin:8px 0 0}#levels{grid-template-columns:repeat(10,1fr);gap:6px}.howto{columns:2}.howto div{break-inside:avoid;font-size:13px;margin:0 0 8px}.row{margin-top:8px}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="smarty" viewBox="0 0 100 100"><path d="M18 50L20 24l20 12M82 50l-2-26-20 12" fill="#77818f" stroke="#3a2536" stroke-width="4" stroke-linejoin="round"/><ellipse cx="50" cy="61" rx="35" ry="31" fill="#8f9aa8" stroke="#3a2536" stroke-width="4"/><ellipse cx="50" cy="75" rx="17" ry="13" fill="#eef0f3"/><g transform="rotate(-6 50 25)"><rect x="35" y="3" width="30" height="27" rx="3" fill="#3a2536"/><rect x="35" y="21" width="30" height="7" fill="#d9501e"/><rect x="25" y="28" width="50" height="7" rx="3.5" fill="#3a2536"/></g><path d="M28 56q8-6 16 0M56 52q8-5 16 1" fill="none" stroke="#3a2536" stroke-width="4" stroke-linecap="round"/><circle cx="37" cy="60" r="4" fill="#3a2536"/><circle cx="64" cy="60" r="4" fill="#3a2536"/><circle cx="64" cy="60" r="11" fill="none" stroke="#ffb52e" stroke-width="3.5"/><path d="M46 70h8l-4 5z" fill="#d9767a"/><path d="M50 75q-5 8-11 3M50 75q6 9 14 1M30 72l-20-3M30 77l-19 4M70 72l20-3M70 77l19 4" fill="none" stroke="#3a2536" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="cheese" viewBox="0 0 24 24"><path d="M2 13L17 4q5 2 5 9z" fill="#ffd968"/><path d="M2 13h20v7H2z" fill="#ffb52e"/><circle cx="8" cy="17" r="1.8" fill="#c97a10"/><circle cx="16" cy="16.5" r="2.2" fill="#c97a10"/><path d="M2 13L17 4q5 2 5 9v7H2z" fill="none" stroke="#7a4707" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+<symbol id="bonk" viewBox="0 0 24 24"><path d="M12 1l2.6 5.6L20 3.8l-1.4 5.8 5 2.4-5 2.6L20 20l-5.6-2.4L12 23l-2.6-5.4L4 20l1.4-5.4-5-2.6 5-2.4L4 3.8l5.4 2.8z" fill="#ff8a5c"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17l-6 3.4 1.3-6.7-5-4.7 6.8-.8z" fill="currentColor" stroke="#7a4707" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+</svg>
+<div id="wrap">
+<div id="hud"><span class="pill"><span id="hLevel">1</span><span id="hName"></span></span><span class="pill"><svg><use href="#cheese"/></svg><span id="hCoinsNum">0/0</span></span><span class="pill"><svg><use href="#bonk"/></svg><span id="hDeathsNum">0</span></span><span class="pill" id="hTime">0:00</span><span class="sp"></span>
+<button class="small ghost" id="btnLevels">Levels</button><button class="small ghost" id="btnMute" aria-label="Sound on or off"></button></div>
+<div id="stage"><canvas id="cv"></canvas>
+<div id="taunt" aria-live="polite"><svg><use href="#smarty"/></svg><span id="tauntText"></span></div>
+<div class="panel" id="menu"><div class="card"><svg class="face"><use href="#smarty"/></svg>
+<div><h1>IMPOSSIBLE <span>CROSSING</span></h1>
+<p class="sub">You're a very small mouse in a very busy kitchen. Grab all the cheese and get to the finish mat. Sir Smarty-Pants, the cat of the house, thinks you can't.</p></div>
+<div class="row"><button id="btnPlay" class="big">Play</button><button class="ghost" id="btnHow">How to play</button><button class="ghost" id="btnMenuLevels">Levels</button></div>
+<p class="sub" id="menuStats"></p></div></div>
+<div class="panel hidden" id="howPanel"><div class="card"><h2>How to play</h2><div class="howto">
+<div><canvas data-ic="mouse"></canvas><span><b>Drag anywhere</b> to run, or use the arrow keys or WASD.</span></div>
+<div><canvas data-ic="cheese"></canvas><span><b>Grab all the cheese</b> to unlock the finish mat.</span></div>
+<div><canvas data-ic="gadget"></canvas><span><b>Gadgets and brooms</b> bonk you back to your last mat.</span></div>
+<div><canvas data-ic="cat"></canvas><span><b>Cats are asleep.</b> Hang about inside their ring and they wake up and chase you.</span></div>
+<div><canvas data-ic="towel"></canvas><span><b>Tea towels</b> are safe to hide on. Some of them slide.</span></div>
+<div><canvas data-ic="gate"></canvas><span><b>Gates</b> open and shut on a timer.</span></div>
+</div><div class="row"><button id="btnHowBack">Got it</button></div></div></div>
+<div class="panel hidden" id="levelPanel"><div class="card"><h2>Choose a level</h2><div id="levels"></div>
+<div class="row"><button id="btnCloseLevels">Back</button><button class="ghost" id="btnHome">Title screen</button></div></div></div>
+<div class="panel hidden" id="winPanel"><div class="card"><h2 id="winTitle"></h2><div id="winStars" class="winStars"></div>
+<p class="sub" id="winStats"></p><p class="sub" id="winTaunt" style="color:#b0440f"></p><div class="row"><button id="btnNext" class="big">Next level</button><button class="ghost" id="btnReplay">Replay</button><button class="ghost" id="btnWinLevels">Levels</button></div></div></div>
+</div></div>
+<script>
+"use strict";
