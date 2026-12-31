@@ -12,6 +12,9 @@ const TABLES = [
   'CREATE INDEX IF NOT EXISTS board_time ON board_runs(game, level, b_ms, b_tries)',
   'CREATE TABLE IF NOT EXISTS board_flags(who TEXT NOT NULL, by TEXT NOT NULL, PRIMARY KEY(who, by)) WITHOUT ROWID'
 ];
+/* at most 40 requests a minute from one address, counted in memory only and forgotten every minute, never stored. (Cloudflare's own "ratelimits" setting was in wrangler.jsonc when the release of 31 Dec 2026 failed.) */
+let minute = 0, seen = new Map();
+const busy = ip => { const m = Math.floor(Date.now() / 6e4); if (m !== minute) { minute = m; seen = new Map(); } const n = (seen.get(ip) || 0) + 1; seen.set(ip, n); return n > 40; };
 class No extends Error { constructor(status, why) { super(why); this.status = status; } }
 const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const sha = async s => b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
@@ -44,8 +47,7 @@ async function answer(req, env) {
   if (!G) throw new No(404, 'not-found'); if (!db) throw new No(503, 'not-set-up');
   if (req.headers.get('x-pixel-pocket') !== '1') throw new No(403, 'not-here');
   const from = req.headers.get('origin'); if (from ? from !== url.origin : req.method !== 'GET') throw new No(403, 'not-here');
-  /* Cloudflare counts requests for a minute; we do not keep the address */
-  if (env.BOARD_LIMIT && !(await env.BOARD_LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'x' })).success) throw new No(429, 'slow-down');
+  if (busy(req.headers.get('cf-connecting-ip') || 'x')) throw new No(429, 'slow-down');
   await prepare(db);
   const key = req.headers.get('x-board-key') || ''; if (key && !/^[\w-]{20,64}$/.test(key)) throw new No(400, 'bad-request');
   const hash = key && await sha(game + ':' + key), me = hash ? await db.prepare('SELECT * FROM board_names WHERE hash = ?').bind(hash).first() : null;
