@@ -496,7 +496,7 @@ def privacy_page():
     parts = [
         ('The short version', ['You can play every game without an account.', 'We never sell anything about players, and there are no ads that follow you around.',
                                'If a grown-up signs in to save games, we keep as little as we can.']),
-        ('If you just play', ['Your scores, levels and favourites are kept in your own browser, on your own device. They are not sent to us.',
+        ('If you just play', ['Your scores, levels and favourites are kept in your own browser, on your own device. They are not sent to us, unless you choose to join a leaderboard.',
                               'Like every website, our host (Cloudflare) sees your internet address for a moment so it can send you the page, and gives us simple counts of visits.',
                               'Our lettering comes from Google Fonts, so Google sees that a page was opened.']),
         ('If a grown-up signs in', ['Signing in is only for people aged 18 or over. They can then add players, with made-up nicknames, for their family.',
@@ -504,13 +504,17 @@ def privacy_page():
                                     'Google also sends us your name, email address and photo when you sign in. We do not keep them.',
                                     'We use one cookie to remember that you are signed in and one to show the right button. Nothing is used for ads.',
                                     'Saved games are kept by Cloudflare for us, and may be stored outside your country.']),
-        ('For kids', ['Please ask a grown-up before signing in, and never use your real name as a nickname.', 'Nicknames are only seen by people signed in to your family\'s account. There is no chat and no public player list.']),
+        ('If you join a leaderboard', ['Some games have a leaderboard. You only go on it if you pick a username and press the button.',
+                                       'We keep: the username, your best tries and times, and the last day you played. Everybody can see the username, tries and times. No email or account is needed.',
+                                       'You can change your username or take yourself off the leaderboard in the game, straight away. Names nobody has played under for two years are deleted by themselves.',
+                                       'If players report a username we hide it, and keep a note that it was reported.']),
+        ('For kids', ['Please ask a grown-up before signing in, and never use your real name as a nickname or a leaderboard username.', 'Nicknames are only seen by people signed in to your family\'s account. Leaderboard usernames are seen by everybody. There is no chat.']),
         ('Seeing and deleting it', ['In the account window, a grown-up can delete a player, or the whole account, straight away. Backup copies are gone within 30 days.',
                                     'Accounts nobody has used for two years are deleted by themselves.',
                                     'To ask anything, or to have something looked at or removed, email hello@pixelpocketgames.com.'])]
     url = f'{SITE}/privacy/'
     body = ''.join(f'<section class="card"><h2>{e(h)}</h2><ul>' + ''.join(f'<li>{e(x)}</li>' for x in li) + '</ul></section>' for h, li in parts)
-    return head('Privacy – Pixel Pocket', 'What Pixel Pocket keeps about players, in plain words: nothing if you just play, and very little if a grown-up signs in to save games.', url, f'{SITE}/store-thumb.png', [crumbs_ld([('Pixel Pocket', '/'), ('Privacy', '/privacy/')])]) + f"""<main>
+    return head('Privacy – Pixel Pocket', 'What Pixel Pocket keeps about players, in plain words: nothing if you just play, and very little if you join a leaderboard or a grown-up signs in to save games.', url, f'{SITE}/store-thumb.png', [crumbs_ld([('Pixel Pocket', '/'), ('Privacy', '/privacy/')])]) + f"""<main>
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Pixel Pocket</a> › Privacy</nav>
   <h1>Privacy</h1><p class="by">In plain words, for kids and grown-ups</p>
   <div style="max-width:760px">{body}</div>

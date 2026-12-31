@@ -2,7 +2,7 @@
 const FULL=44; // drag this many screen pixels for full speed
 function dragVec(){if(!drag)return null;const dx=drag.x-drag.sx,dy=drag.y-drag.sy,d=Math.hypot(dx,dy);if(d<4)return[0,0];const m=Math.min(1,d/FULL)/d;return[dx*m,dy*m];}
 function local(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
-for(const ev of['gesturestart','contextmenu','selectstart','dragstart'])document.addEventListener(ev,e=>e.preventDefault());
+for(const ev of['gesturestart','contextmenu','selectstart','dragstart'])document.addEventListener(ev,e=>{if(e.target.id!=='nName')e.preventDefault();});
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.card'))e.preventDefault();},{passive:false});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(AC&&AC.state==='suspended')AC.resume();
  if(mode!=='play'||drag)return;const p=local(e);drag={sx:p.x,sy:p.y,x:p.x,y:p.y,id:e.pointerId};cv.setPointerCapture(e.pointerId);});
@@ -10,14 +10,14 @@ cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;con
  const dx=p.x-drag.sx,dy=p.y-drag.sy,d=Math.hypot(dx,dy),max=FULL*1.4;if(d>max){drag.sx=p.x-dx/d*max;drag.sy=p.y-dy/d*max;}}); // the ring follows, so turning back is quick
 const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null;};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
-function letGo(){drag=null;for(const k in keys)keys[k]=false;}
-addEventListener('blur',letGo);document.addEventListener('visibilitychange',letGo);
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();audio();
+function letGo(){keepRun();drag=null;for(const k in keys)keys[k]=false;}
+addEventListener('pagehide',letGo);addEventListener('blur',letGo);document.addEventListener('visibilitychange',letGo);
+addEventListener('keydown',e=>{if(e.target.id==='nName'){if(e.code==='Escape')$('nBack').click();return;}keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();audio();
  if(e.code==='Escape')panel&&panel!=='menu'&&panel!=='winPanel'?back():mode==='play'&&show('levelPanel');});
 addEventListener('keyup',e=>keys[e.code]=false);
 // ---------- screens: one at a time, and the kitchen stands still behind them ----------
 let panel='menu';
-function show(id){panel=id;letGo();for(const p of['menu','howPanel','levelPanel','winPanel'])$(p).classList.toggle('hidden',p!==id);
+function show(id){panel=id;letGo();for(const p of['menu','howPanel','levelPanel','winPanel','boardPanel','namePanel'])$(p).classList.toggle('hidden',p!==id);
  if(id==='levelPanel')buildLevels();if(id==='menu')refreshMenu();if(id)$('taunt').classList.remove('show');}
 function back(){show(mode==='play'?null:mode==='win'?'winPanel':'menu');}
 const STAR='<svg style="color:#ffb52e"><use href="#star"/></svg>',NOSTAR='<svg style="color:#e4d6c2"><use href="#star"/></svg>';
@@ -31,8 +31,9 @@ function buildLevels(){const box=$('levels');box.innerHTML='';
 const go=(id,f)=>$(id).onclick=()=>{audio();f();};
 go('btnPlay',()=>loadLevel(save.level-1));go('btnHow',()=>{show('howPanel');howIcons();});go('btnHowBack',back);
 go('btnMenuLevels',()=>show('levelPanel'));go('btnLevels',()=>panel==='levelPanel'?back():show('levelPanel'));
-go('btnCloseLevels',back);go('btnHome',()=>{mode='menu';show('menu');});go('btnWinLevels',()=>show('levelPanel'));
+go('btnCloseLevels',back);go('btnHome',()=>{keepRun();mode='menu';show('menu');});go('btnWinLevels',()=>show('levelPanel'));
 go('btnReplay',()=>loadLevel(levelIdx));go('btnNext',()=>loadLevel(levelIdx>=29?0:levelIdx+1));
+boardButtons();
 function muteIcon(){$('btnMute').innerHTML='<svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9z" fill="#3a2536"/><path d="'+(save.muted?'M17 9l5 6M22 9l-5 6':'M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12')+'" fill="none" stroke="'+(save.muted?'#d9382c':'#3a2536')+'" stroke-width="2.2" stroke-linecap="round"/></svg>';}
 go('btnMute',()=>{save.muted=!save.muted;persist();if(master)master.gain.value=save.muted?0:.5;muteIcon();});
 function howIcons(){const keep=[ctx,view];view={...view,rot:false};

@@ -1,7 +1,7 @@
 const W=960,H=640,TILE=40;
 // ---------- save ----------
 const SAVE_KEY='impossible-crossing-v1';
-let save={unlocked:1,deaths:0,stars:{},best:{},muted:false,level:1};
+let save={unlocked:1,deaths:0,stars:{},best:{},run:{},recs:{},muted:false,level:1};
 try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&typeof s==='object')save=Object.assign(save,s);}catch(e){}
 save.unlocked=Math.max(1,Math.min(30,save.unlocked|0));save.level=Math.max(1,Math.min(save.unlocked,save.level|0));
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
@@ -366,10 +366,12 @@ function expandHazards(def,idx=levelIdx){
   h.spin=(i%2?1:-1)*(.7+(i%5)*.22);});
  _hazCache[idx]=out;
  return out;}
-function loadLevel(i){levelIdx=i;lv=LEVELS[i];hazards=expandHazards(lv);resetChasers();
+// tries and time on a level carry on until it is cleared, even if you leave and come back
+function keepRun(){if(mode==='play'&&(deathsRun||timeRun>1)){save.run[levelIdx+1]=[deathsRun,+timeRun.toFixed(2)];persist();}}
+function loadLevel(i){keepRun();levelIdx=i;lv=LEVELS[i];hazards=expandHazards(lv);resetChasers();
  coins=lv.coins.map(c=>({x:c[0],y:c[1],got:false}));
  spawn={x:lv.start[0]+lv.start[2]/2,y:lv.start[1]+lv.start[3]/2};
- coinSnapshot=coins.map(()=>false);checkHit=new Set();deathsRun=0;timeRun=0;particles=[];
+ coinSnapshot=coins.map(()=>false);checkHit=new Set();const kept=save.run[i+1]||[0,0];deathsRun=kept[0];timeRun=kept[1];particles=[];
  respawn(true);mode='play';save.level=i+1;persist();updateHud();
  show(null);floor=null;heading=0;
  const startMsg=i===29?"Level 30. IMPOSSIBLE. It's literally in the name, champ. Good luck."
@@ -414,10 +416,10 @@ function tauntFrom(list,force=false){let m=list[Math.floor(Math.random()*list.le
 function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');}
 function updateHud(){$('hLevel').textContent='Level '+(levelIdx+1);$('hName').textContent=lv.name;
  $('hCoinsNum').textContent=coins.filter(c=>c.got).length+'/'+coins.length;
- $('hDeathsNum').textContent=(save.deaths||0);$('hTime').textContent=fmt(timeRun);}
+ $('hDeathsNum').textContent=deathsRun;$('hTime').textContent=fmt(timeRun);}
 function burst(x,y,col,n=16,sp=190){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=sp*(.3+Math.random());
  particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.55+Math.random()*.4,t:0,col,r:2.5+Math.random()*3.5});}}
-function die(nearFinish=false,cause=''){if(player.dead>0)return;deathsRun++;save.deaths=(save.deaths||0)+1;persist();
+function die(nearFinish=false,cause=''){if(player.dead>0)return;deathsRun++;save.deaths=(save.deaths||0)+1;keepRun();
  burst(player.x,player.y,'#fffaf3',26,260);burst(player.x,player.y,'#f2a5a8',12,170);
  shake=11;sfx.die();coins.forEach((c,i)=>c.got=coinSnapshot[i]);respawn();updateHud();
  const milestone=DEATH_MILESTONES[save.deaths];
@@ -430,11 +432,11 @@ function inRect(x,y,r,pad=0){return x>r[0]+pad&&x<r[0]+r[2]-pad&&y>r[1]+pad&&y<r
 function winLevel(){mode='win';sfx.win();burst(player.x,player.y,'#ffc845',42,320);burst(player.x,player.y,'#6cc28a',30,240);
  const stars=deathsRun===0?3:deathsRun<=5?2:1,n=levelIdx+1;
  save.stars[n]=Math.max(save.stars[n]||0,stars);
- if(!save.best[n]||timeRun<save.best[n])save.best[n]=Math.round(timeRun);
- save.unlocked=Math.max(save.unlocked||1,Math.min(30,n+1));persist();
+ if(!save.best[n]||timeRun<save.best[n])save.best[n]=Math.floor(timeRun);
+ save.unlocked=Math.max(save.unlocked||1,Math.min(30,n+1));delete save.run[n];boardRun(n,deathsRun+1,Math.round(timeRun*1000));persist();
  $('winTitle').textContent=n===30?'You beat the IMPOSSIBLE!':'Level '+n+' cleared!';
  $('winStars').innerHTML=STAR.repeat(stars)+NOSTAR.repeat(3-stars);
- $('winStats').textContent='Bonks: '+deathsRun+' · Time: '+fmt(timeRun)+' · Best: '+fmt(save.best[n]);
+ $('winStats').textContent='Tries: '+(deathsRun+1)+' · Time: '+fmt(timeRun)+' · Best: '+fmt(save.best[n]);
  const list=deathsRun===0?TAUNTS.winFlawless:deathsRun>=10?TAUNTS.winManyDeaths:TAUNTS.win;
  $('winTaunt').textContent=n===30?"You beat the IMPOSSIBLE. I'm retiring the name. Probably.":list[Math.floor(Math.random()*list.length)];
  $('btnNext').textContent=n===30?'Back to level 1':'Next level';

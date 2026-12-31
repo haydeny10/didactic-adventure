@@ -1,0 +1,7 @@
+// The least time each level could ever take (ms): a straight run through all the cheese at full speed with no dangers. For worker/board.js: node least.js
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage();await p.addInitScript(()=>{window.requestAnimationFrame=()=>0});await p.goto('file://'+__dirname+'/Impossible_Crossing.html');
+console.log(JSON.stringify(await p.evaluate(()=>LEVELS.map((_,i)=>{loadLevel(i);const C=8,NX=101,NY=60,N=NX*NY,X=c=>80+(c%NX)*C,Y=c=>88+(c/NX|0)*C,ok=[],D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ for(let c=0;c<N;c++)ok[c]=inBoard(lv,X(c),Y(c),5)&&!lv.walls.some(w=>inRect(X(c),Y(c),w,-6));
+ const field=f=>{const d=Array(N).fill(1e9),q=[];for(let c=0;c<N;c++)if(ok[c]&&f(X(c),Y(c))){d[c]=0;q.push(c)}for(let k=0;k<q.length;k++)for(const[x,y]of D){const e=q[k]+x+y*NX;if(e>=0&&e<N&&ok[e]&&Math.abs(e%NX-q[k]%NX)<2&&d[e]>d[q[k]]+1){d[e]=d[q[k]]+1;q.push(e)}}return d};
+ const F=coins.map(s=>field((x,y)=>Math.hypot(x-s.x,y-s.y)<34)),E=field((x,y)=>inRect(x,y,lv.end,-4)),least=(d,g)=>{let m=1e9;for(let c=0;c<N;c++)if(d[c]===0&&g[c]<m)m=g[c];return m},S=field((x,y)=>Math.hypot(x-spawn.x,y-spawn.y)<9);
+ let best=1e9;const go=(at,left,sum)=>{if(!left.length){best=Math.min(best,sum+least(at,E));return}for(const j of left)go(F[j],left.filter(k=>k!==j),sum+least(at,F[j]))};go(S,coins.map((_,j)=>j),0);return Math.floor(best*C/238*1000*.95)}))));await b.close()})()

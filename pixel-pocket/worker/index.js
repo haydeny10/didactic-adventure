@@ -2,6 +2,7 @@
    Needs: DB (a D1 database), GOOGLE_CLIENT_ID (public). The tables are made the first time it runs.
    Kept about a person: Google's account number, nicknames, a picture choice and game saves. Never a name, email or photo. */
 import { race, RaceRoom } from './race.js';
+import { board, tidy } from './board.js';
 export { RaceRoom };
 const DAY = 864e5, SESSION = 180 * DAY, MAX_PLAYERS = 6, MAX_BODY = 1.6e6, MAX_VALUE = 9e5, MAX_TOTAL = 3e6, MAX_KEYS = 3000, DAILY_KEYS = 4000, FACES = 12;
 const TABLES = [
@@ -125,6 +126,7 @@ export default {
   async fetch(req, env) {
     if (!new URL(req.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (new URL(req.url).pathname.startsWith('/api/race/')) { try { return await race(req, env); } catch (e) { console.error(e); return reply({ error: 'oops' }, 500); } }
+    if (new URL(req.url).pathname.startsWith('/api/board/')) return board(req, env);
     try { return await api(req, env); }
     catch (e) { if (e instanceof Stop) return reply({ error: e.message }, e.status, e.message === 'signed-out' ? signedOut() : []); console.error(e); return reply({ error: 'oops' }, 500); }
   },
@@ -133,5 +135,6 @@ export default {
     if (!env.DB) return; await prepare(env.DB); const now = Date.now();
     await env.DB.prepare('DELETE FROM sessions WHERE ends < ?').bind(now).run();
     const old = (await env.DB.prepare('SELECT id FROM accounts WHERE seen < ? LIMIT 10').bind(now - 730 * DAY).all()).results; for (const a of old) await env.DB.batch(wipeAccount(env.DB, a.id));
+    await tidy(env.DB);
   }
 };
