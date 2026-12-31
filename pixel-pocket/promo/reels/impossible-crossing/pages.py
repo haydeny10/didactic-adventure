@@ -1,0 +1,23 @@
+"""makes the unlisted save pages for the six Impossible Crossing reels: python3 pages.py <folder with the *_done.mp4 files>"""
+import sys,subprocess,html,re
+from pathlib import Path
+SITE=Path(__file__).resolve().parents[3]/'site/reels';SRC=Path(sys.argv[1]);T='#indiegame #freegames #browsergame #casualgames'
+# id, page, file, name, cover second, words to post
+L=[('levels','impossible-level-1-vs-30','Level_1_vs_Level_30','Level 1 against level 30',9.6,'Level 1: easy, right?\nLevel 30: nope.\n\nHow far will you get? Impossible Crossing is free to play in your browser at pixelpocketgames.com\n\n#hardgame #ragegame '+T),
+('tries','impossible-how-many-tries','How_Many_Tries','How many tries?',2.5,'One mouse. One kitchen. A lot of tries.\n\nHow many would you need? Play Impossible Crossing free at pixelpocketgames.com and get your name on the leaderboard.\n\n#ragegame #leaderboard '+T),
+('cat','impossible-sleeping-cat','The_Sleeping_Cat','The sleeping cat',3.6,'Rule one: do not hang about near the cat.\n\nImpossible Crossing, free to play at pixelpocketgames.com\n\n#cat #catsofinstagram #hardgame '+T),
+('perfect','impossible-level-30','Level_30_One_Go','Level 30 in one go',5.2,'Level 30 of 30. 24 ways to get bonked. One go. (Played by our test mouse, who has had a lot of practice.)\n\nYour turn: Impossible Crossing, free at pixelpocketgames.com\n\n#hardgame #satisfying '+T),
+('roast','impossible-cat-roasts-you','This_Cat_Roasts_You','This cat roasts you',2.9,'Meet Sir Smarty-Pants. He has a comment for every single loss.\n\nWhich one hurt the most?\n\nImpossible Crossing, free at pixelpocketgames.com\n\n#funnycat #roast '+T),
+('close','impossible-so-close','So_Close','So close',3.4,'Every cheese collected. The finish right there. And then...\n\nCould you do better? Impossible Crossing, free at pixelpocketgames.com\n\n#soclose #ragegame '+T)]
+CSS=re.search(r'<style>.*?</style>',(SITE/'castle-siege/index.html').read_text(),re.S)[0]
+CSS=CSS.replace('</style>','textarea{display:block;width:100%;max-width:340px;height:170px;margin:0 auto 10px;padding:12px;border:0;border-radius:12px;background:#241f45;color:#fff;font:16px/1.4 system-ui,sans-serif}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;max-width:760px;margin:0 auto}.g a{color:#fff;text-decoration:none;font-weight:700}.g img{display:block;width:100%;aspect-ratio:9/16;border-radius:12px;margin-bottom:6px}</style>')
+HEAD='<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>%s | Pixel Pocket</title>\n<meta property="og:title" content="Impossible Crossing: %s">\n<meta property="og:image" content="https://pixelpocketgames.com/reels/%s/cover.jpg">\n'
+JS=re.search(r'<script>.*?</script>',(SITE/'castle-siege/index.html').read_text(),re.S)[0]
+for i,page,f,name,sec,words in L:
+    d=SITE/page;d.mkdir(parents=True,exist_ok=True);f='Impossible_Crossing_'+f+'.mp4';(d/f).write_bytes((SRC/f'{i}_done.mp4').read_bytes())
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',str(sec),'-i',str(d/f),'-frames:v','1','-vf','scale=720:-2','-q:v','4',str(d/'cover.jpg')],check=True)
+    js=JS.replace('Castle_Siege_Reel.mp4',f).replace('</script>',"document.getElementById('w').onclick=function(){var t=document.getElementById('t');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){m.textContent='Words copied.'},function(){m.textContent='Hold the words to copy them.'})};\n</script>")
+    (d/'index.html').write_text(HEAD%('Impossible Crossing reel: '+name,name,page)+CSS+f'\n</head><body>\n<h1>{name}</h1>\n<video id="v" controls playsinline preload="none" poster="cover.jpg"></video>\n<button class="b" id="s" disabled>Loading video...</button>\n<p id="m" role="status"></p>\n<textarea id="t" readonly aria-label="Words to post">{html.escape(words)}</textarea>\n<button class="b c" id="w">Copy words</button>\n<button class="b c" id="c">Copy link</button>\n<a class="b c" href="/reels/impossible-crossing/">All six reels</a>\n<a class="b c" href="/impossible-crossing/">Play the game free</a>\n{js}\n</body></html>\n')
+d=SITE/'impossible-crossing';d.mkdir(exist_ok=True)
+(d/'index.html').write_text(HEAD%('Impossible Crossing reels','six reels','impossible-cat-roasts-you')+CSS+'\n</head><body>\n<h1>Impossible Crossing: six reels</h1>\n<p>Tap one to watch it, save it and copy the words.</p>\n<div class="g">'+''.join(f'<a href="/reels/{p}/"><img src="/reels/{p}/cover.jpg" alt="" loading="lazy">{n}. {nm}</a>' for n,(i,p,f,nm,s,w) in enumerate(L,1))+'</div>\n</body></html>\n')
+print('pages ok')

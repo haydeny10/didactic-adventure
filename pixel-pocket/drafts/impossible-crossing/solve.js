@@ -1,4 +1,5 @@
 // Proves levels can be beaten: node solve.js 19,22 [beam] [start seconds,...]
+// ROUTES=folder keeps each winning route (one point every .048 s) for the reels.
 // Searches with the cats awake, then plays the route in the real game. "WIN" is a real win.
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:960,height:640}});p.on('pageerror',e=>console.log('ERR',e.message));
@@ -43,5 +44,5 @@ for(const t0 of starts){r=await p.evaluate(([i,BEAM,t0])=>{
  if(!won)return{t0,none:live.length?'ran out of time':'all caught'};
  const path=[];for(let n=won;n;n=n.p)path.push(n.c);path.reverse();loadLevel(i);show(null);const real=dragVec;let v=[0,0];dragVec=()=>view.rot?[v[1],-v[0]]:v;
  let t=0;for(let s=1;s<path.length&&mode==='play'&&!deathsRun;s++)for(let k=0;k<2;k++){t++;const dx=X(path[s])-player.x,dy=Y(path[s])-player.y,f=1/(2-k)/(238*H);v=[dx*f,dy*f];step(H,t0+t*H)}
- dragVec=real;return{t0,sec:+(t*H).toFixed(1),play:deathsRun?'bonked at '+(t*H).toFixed(1):mode==='win'?'WIN':'?'}},[n-1,beam,t0]);if(r.play==='WIN')break}
-console.log(n,JSON.stringify(r))}await b.close()})();
+ dragVec=real;return{path:path.map(c=>[X(c),Y(c)]),t0,sec:+(t*H).toFixed(1),play:deathsRun?'bonked at '+(t*H).toFixed(1):mode==='win'?'WIN':'?'}},[n-1,beam,t0]);if(r.play==='WIN')break}
+if(process.env.ROUTES&&r.play==='WIN')require('fs').writeFileSync(process.env.ROUTES+'/'+n+'.json',JSON.stringify({t0:r.t0,path:r.path}));delete r.path;console.log(n,JSON.stringify(r))}await b.close()})();
