@@ -1,0 +1,21 @@
+// node test.js [picture folder]: wins all 30 levels in the real page, checks buttons, saving and fit on four screens
+const {chromium,devices}=require('playwright'),fs=require('fs'),out=process.argv[2],think=fs.readFileSync(__dirname+'/make.js','utf8').match(/const key=[^]*?(?=\nfunction person)/)[0];
+(async()=>{const srv=require('http').createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(q.url==='/'?fs.readFileSync(__dirname+'/Impossible_Lap.html'):'')}).listen(0);
+const b=await chromium.launch(),f='http://localhost:'+srv.address().port+'/';let bad=0;const T=(n,ok,x='')=>{if(!ok)bad++;console.log(ok?'ok  ':'FAIL',n,x)};
+await Promise.all([['phone',devices['iPhone 13']],['side',devices['iPhone 13 landscape']],['small',{viewport:{width:320,height:568},hasTouch:true}],['desk',{viewport:{width:960,height:600}}]].map(async([name,o])=>{
+ const c=await b.newContext({...o,deviceScaleFactor:1}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));p.on('request',r=>{if(!r.url().startsWith(f)&&!r.url().startsWith('data:'))err.push(r.url())});
+ const pic=n=>out&&p.screenshot({path:out+'/'+name+'_'+n+'.png'}),ev=(x,a)=>p.evaluate(x,a),hit=s=>o.hasTouch?p.tap(s):p.click(s);
+ await p.goto(f);await p.waitForTimeout(300);await pic('menu');const vp=p.viewportSize();
+ for(const s of['#btnPlay','#btnLevels','#btnMute']){const r=await p.locator(s).boundingBox();T(name+' '+s+' on screen',r&&r.x>=0&&r.y>=0&&r.x+r.width<=vp.width&&r.y+r.height<=vp.height)}
+ await hit('#btnHow');await p.waitForTimeout(100);await pic('how');await hit('#btnHowBack');await hit('#btnMenuLevels');T(name+' only level 1 open',await ev(()=>document.querySelectorAll('#levels button:not(:disabled)').length)===1);await hit('#btnCloseLevels');
+ await hit('#btnPlay');await p.waitForTimeout(150);T(name+' waits for a tap',await ev(()=>S.t)===0);await hit('#cv');await p.waitForTimeout(120);T(name+' runs',await ev(()=>S.t)>0);await hit('#cv');T(name+' a tap hops',await ev(()=>S.hop>=0||S.lane===1));
+ await hit('#btnLevels');const a=await ev(()=>S.t);await p.waitForTimeout(250);T(name+' pauses behind Levels',a===await ev(()=>S.t));await hit('#btnCloseLevels');
+ // the talk box: every line fits and is on the screen
+ const r=await ev(()=>{const o=[],q=$('taunt');for(const s of[...Object.values(SAY).flatMap(x=>Array.isArray(x)?x:Object.values(x)),...Object.values(TIP)]){say(s);const g=q.getBoundingClientRect();if(q.scrollHeight>q.clientHeight+1||g.bottom>innerHeight+1||g.left<0||g.right>innerWidth)o.push(s)}return o});T(name+' talk fits',!r.length,r.join('|'));
+ if(name==='phone'||name==='desk'){const w=await ev(([src])=>{const DT=1/60,Q=6;const plan=new Function('DT','Q','newRun','copy','tap','step','laps','near','norm',src+';return think')(DT,Q,newRun,copy,tap,step,laps,near,norm);const o=[];for(let i=0;i<30;i++){let ok=0;for(let z=0;z<4&&!ok;z++){load(i);wait=0;for(let k=0;k<450&&mode==='play'&&!S.dead;k++){if(plan(L,copy(S)))press();for(let q=0;q<Q&&mode==='play'&&!S.dead;q++){step(L,S,DT);flush()}}ok=mode==='win';}if(!ok)o.push(i+1);winT=0}return o},[think]);T(name+' real page can win every level',!w.length,'not won: '+w)}
+ for(const[l,t]of[[1,1.4],[4,1.6],[9,1],[16,2],[21,1.2],[29,2]]){await ev(([l,t])=>{load(l-1);wait=0;const st=S.dead;for(let q=0;q<t*60&&!S.dead;q++){step(L,S,1/60);if(S.dead){S.dead=''}S.ev.length=0}S.dead='';if(l===4){S.lane=1;S.mode=1;S.mt=.4;S.aim=S.a+40}if(l===21)S.hop=.3},[l,t]);await ev(()=>{for(let i=0;i<10;i++){moveKev(1/60,S,L)}render(clock,0,S,L);wait=0});
+  await ev(()=>{panel='x'});await pic('l'+l);await ev(()=>{panel=null})}
+ await ev(()=>{load(0);S.n=L.eggs.length;S.got=1023;S.a=-91;wait=0;S.run=700});await p.waitForTimeout(1700);await pic('win');T(name+' win card',await p.locator('#winPanel').isVisible());await hit('#btnNext');T(name+' next level',await ev(()=>levelIdx)===1);
+ await p.reload();T(name+' saved',await ev(()=>save.unlocked>=2&&save.stars[1]>0));
+ const ms=await ev(()=>{load(28);const t=performance.now();for(let i=0;i<60;i++)render(i/9,.016,S,L);ctx.getImageData(0,0,1,1);return((performance.now()-t)/60).toFixed(1)});T(name+' no errors',!err.length,err.join()+' draw '+ms+'ms');await c.close()}));
+await b.close();srv.close();console.log(bad?bad+' FAILED':'ALL GOOD')})();

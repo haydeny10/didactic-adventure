@@ -419,3 +419,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - His private page (all levels open): https://claude.ai/artifact/9HLHZEcSgRGbumrxBXZzf9 (slug 4310e509-918b-4c7f-b408-f2f31ecaa908). The store has `Impossible_Crossing.html`, where levels unlock one by one.
 - **Leaderboard (his request, 31 Dec 2026):** made-up username, tries and time, per level and whole game. It only works on the site, not on the private page. `worker/board.js` can serve other games too; the privacy page covers it.
 - **Six reels (his request, 31 Dec 2026):** unlisted page https://pixelpocketgames.com/reels/impossible-crossing/, each with Save video and words to paste. Made by `promo/reels/impossible-crossing/` (see its `README.md`); he posts them himself. If the game's look or levels change, the reels can be filmed again with `all.sh`. **He wants hype titles for reels (31 Dec 2026): "Can you beat level 1?", "Can you finish it?", "Is this the hardest game ever?"** Never the exact name "World's Hardest Game", which is somebody else's game.
+
+## Impossible Lap (draft, NOT in the store yet)
+- Asked for on 31 Dec 2026: "simple games like this" (Impossible Crossing), with 2D animation. One button, 30 very hard levels: a chook laps Big Kev the croc's paddling pool to get her eggs back. Private until he says yes.
+- Lives in `pixel-pocket/drafts/impossible-lap/`; see its `README.md`. Save key `impossible-lap-v1`. Levels come from `make.js`, so don't hand-edit.
+- Page (all levels open): https://claude.ai/artifact/DY8MmWQkBVE9f6ypLeynKW (slug 6586415e-e4cc-468d-9e83-5a600cd40535). Update it after changes.
