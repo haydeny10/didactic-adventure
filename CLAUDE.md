@@ -9,7 +9,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Commit on the session's own `claude/...` branch, push it, then also push `HEAD:claude/hello-qryvxm` (the owner allows this).
 - Before each commit, run `git checkout -- pixel-pocket/tools/__pycache__`.
 - Check it's live afterwards: wait about 170 s, then open `https://pixelpocketgames.com/<id>/` with WebFetch (the shell can no longer reach the site).
-- Don't put `ratelimits` in `wrangler.jsonc`: the release with it was refused on 31 Dec 2026, and the next one without it went through.
+- A release sometimes fails and Cloudflare tries it again by itself, and the second try works (twice on 31 Dec 2026). If "Workers Builds" says failure, wait 3 to 6 minutes and look again before changing anything: `gh api "repos/OWNER/REPO/commits/<sha>/check-runs?filter=all"` lists every try.
 - If the site does not change after a push, look at the "Workers Builds" check: `gh api repos/OWNER/REPO/commits/<sha>/check-runs`. On 26 Dec 2026 it refused a release because `site/_redirects` had over 100 rules after the first one with a star. Plain rules go first, star rules last.
 - No pull requests unless asked. No subagents unless asked. Never put model names in commits.
 
