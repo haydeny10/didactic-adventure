@@ -424,3 +424,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Asked for on 31 Dec 2026: "simple games like this" (Impossible Crossing), with 2D animation. One button, 30 very hard levels: a chook laps Big Kev the croc's paddling pool to get her eggs back. Private until he says yes.
 - Lives in `pixel-pocket/drafts/impossible-lap/`; see its `README.md`. Save key `impossible-lap-v1`. Levels come from `make.js`, so don't hand-edit.
 - Page (all levels open): https://claude.ai/artifact/DY8MmWQkBVE9f6ypLeynKW (slug 6586415e-e4cc-468d-9e83-5a600cd40535). Update it after changes.
+
+## Koi Thaw (draft, NOT in the store yet)
+- Asked for on 1 Jan 2027 with a clip of somebody else's idle game: "Make this". Our own version of the loop: koi bump the ice of a frozen pond until it shatters; buy, merge three, upgrade, eight ponds in about two hours. Never use the clip's name, arrows or diamond tiles. Private until he says yes.
+- Lives in `pixel-pocket/drafts/koi-thaw/`; see its `README.md`. Save key `koi-thaw-v1`.
+- Page: https://claude.ai/artifact/Lj1q5wcr2xyhaupRL1MwV3 (slug 9fbb6240-ed4f-428b-aacc-f8b7eae6d372). Test copy with jump-ahead buttons: https://claude.ai/artifact/6wuFEdgvCeybRGQUxbgvTw (slug 30280de4-b8e2-48db-b5bf-fa8406e50d66). Update both together.
