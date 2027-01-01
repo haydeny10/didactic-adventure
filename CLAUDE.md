@@ -441,3 +441,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Page: https://claude.ai/artifact/GNTT7h4RZAkDnLmxTLGMWz (slug 7c77ffe7-66f0-4d12-a19e-270afa516323). Test copy with jump-ahead buttons in the menu (`python3 tester.py` after `build.py`): https://claude.ai/artifact/6K9oH4CP7NCbCfMjh8yLD2 (slug 2b0680c7-7912-460f-80dc-45b6b75e1e15). Update both together.
 - The order of the lists in `src/story.js` is saved: only add at the end. Nothing can be failed for good.
 - He found the first steering not sensitive enough (1 Jan 2027): it is sharper now, with a Calm to Quick slider in the menu (`S.steer`). `node steertest.js` measures it. Don't make it slower again.
+
+## Sawdust Creek (draft, NOT in the store yet)
+- Asked for on 1 Jan 2027: an idle chopping game where you carry wood from the forest to the mill with your own character and can drive vehicles (his request overrides the older "no more lumber games" line; Fernwood and Big Shade stay as they are). 3D, one finger, six forests, quad, log truck, harvester, crew, town, treehouse ending, then new valleys by season. About 2 h 35 to 2 h 55 for a first valley.
+- Lives in `pixel-pocket/drafts/sawdust-creek/`; see its `README.md`. Save key `sawdust-creek-save-v1`. Run `node bot.js 1` after any price change.
+- Page: https://claude.ai/artifact/UVUJWSdRrgxT2xCFftkxdW (slug dea0650e-1251-4718-877f-a9af05481ba9). Test copy with jump-ahead buttons in the menu: https://claude.ai/artifact/UdgAdiB2akjgfGiihKsMHt (slug dfc5a810-32e4-4080-86ad-09510be38853). Update both together.
