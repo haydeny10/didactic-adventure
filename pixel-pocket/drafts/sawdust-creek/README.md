@@ -1,6 +1,6 @@
 # Sawdust Creek
 
-An idle walk-around wood chopping game in 3D. Walk into the forest, trees are chopped by themselves, logs stack on your back, carry them to the mill, collect the pay, upgrade. Six forests, a quad and trailer, a log truck, a harvester that cuts as you drive, a crew of eight, a town of eight buildings, and a treehouse at the end. Then a new valley in the next season (autumn, winter, spring) with better pay.
+An idle walk-around wood chopping game in 3D. Walk into the forest, trees are chopped by themselves, logs stack on your back, carry them to the mill, collect the pay, upgrade. Nine forests, a quad and trailer, a log truck, a harvester that cuts as you drive, a helicopter that cuts from the air, a crew of eight, a workshop, orders from townsfolk (every third brings a free upgrade), 27 lost things, a town of twelve buildings, and a treehouse at the end. Then a new valley in the next season (autumn, winter, spring) with better pay.
 
 - `python3 build.py` makes `Sawdust_Creek.html` (one file). `python3 tester.py` after it makes `Sawdust_Creek_test.html` with jump-ahead buttons in the menu and its own save.
 - Save key `sawdust-creek-save-v1`. Keep old saves working.
@@ -10,8 +10,9 @@ An idle walk-around wood chopping game in 3D. Walk into the forest, trees are ch
 - `gl.js` draws (light, shadows, ground, sky). `models.js` holds every model. `view.js` is the camera, people, dog, flying logs and sawdust. `ui.js` is the words, buttons, fingers and loop. `audio.js` makes every sound and four tunes. `taps.js` makes quick taps work.
 
 ## Tests
-- `node bot.js 1` (careful player) or `node bot.js .6` (casual) plays to the end and lists the minutes: about 2 h 35 and 2 h 55. `node bot.js .8 2` is a second valley.
+- `node bot.js 1` (careful player) or `node bot.js .6` (casual) plays to the end and lists the minutes: about 3 h 25 for a careful player. `node bot.js .8 2` is a second valley.
 - `node real.js [phone,small,sideways,computer]` real fingers: chop, sell, buy, gate, drive, menus, saves, damaged saves, every sound and tune, random mashing. Pictures 0, 1 and 2.
+- `node oldsave.js old/rules.js` loads saves made by an older version.
 - `node testcopy.js` presses every jump-ahead button.
 - `node shot.js outdir W H 'name|js'` takes pictures.
 
