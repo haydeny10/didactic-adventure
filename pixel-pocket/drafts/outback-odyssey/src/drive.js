@@ -1,21 +1,21 @@
 // ---------- how the ute drives. No drawing in here, so node can test it ----------
 // one line for each kind of ground: grip, top speed (m/s), pull (m/s2), drag
-const SURF=[[1.05,35,6.4,.25,'Sealed road'],[.72,30,5.8,.4,'Dirt road'],[.68,23,5,.8,'Grass and scrub'],[.5,18,4.4,1.3,'Sand'],[.42,19,4.2,.9,'Snow'],[.8,39,6.2,.25,'Salt'],[.45,7,3,3,'Water']];
+const SURF=[[1.05,38,8,.25,'Sealed road'],[.72,33,7.2,.4,'Dirt road'],[.68,26,6.3,.8,'Grass and scrub'],[.5,20,5.4,1.3,'Sand'],[.42,21,5,.9,'Snow'],[.8,43,7.8,.25,'Salt'],[.45,7,3,3,'Water']];
 const WH=[[.8,1.42],[-.8,1.42],[.8,-1.45],[-.8,-1.45]],SAG=.13,SK=9.8/4/SAG,SD=2.5;
-const car={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,p:0,r:0,vp:0,vr:0,st:0,wr:0,spin:0,c:[0,0,0,0],w:[0,0,0,0],on:4,surf:0,vf:0,vs:0,hit:0,land:0,slip:0,wet:0,gas:0,air:0,safe:[0,0,0],dist:0,tune:1};
-function putCar(x,z,yaw){const h=height(x,z);Object.assign(car,{x,z,yaw,y:h+.05,vx:0,vy:0,vz:0,p:0,r:0,vp:0,vr:0,st:0,wr:0,c:[.1,.1,.1,.1],w:[0,0,0,0],wet:0,hit:0,land:0,air:0,safe:[x,z,yaw]})}
+const car={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,p:0,r:0,vp:0,vr:0,st:0,wr:0,spin:0,c:[0,0,0,0],w:[0,0,0,0],on:4,surf:0,vf:0,vs:0,hit:0,land:0,slip:0,wet:0,gas:0,air:0,safe:[0,0,0],dist:0,tune:1,sens:1};
+function putCar(x,z,yaw){const h=height(x,z);Object.assign(car,{x,z,yaw,y:h+.05,vf:0,vs:0,vx:0,vy:0,vz:0,p:0,r:0,vp:0,vr:0,st:0,wr:0,c:[.1,.1,.1,.1],w:[0,0,0,0],wet:0,hit:0,land:0,air:0,safe:[x,z,yaw]})}
 // things you can't drive through: the game fills these two in
 let solidNear=()=>[],houseNear=()=>HOUSE;
 function carStep(dt,I){const C_=car,s=sin(C_.yaw),c=cos(C_.yaw),gh=height(C_.x,C_.z),k=C_.surf=surface(C_.x,C_.z,gh),S=SURF[k],ground=C_.on/4,mu=S[0];
  let vf=C_.vx*s+C_.vz*c,vs=C_.vx*c-C_.vz*s;const sp=abs(vf),top=S[1]*C_.tune,e=1.4,slope=(height(C_.x+s*e,C_.z+c*e)-height(C_.x-s*e,C_.z-c*e))/(2*e);
  // steering gets gentler with speed
- C_.st+=clamp(I.steer-C_.st,-dt*(abs(I.steer)>abs(C_.st)?3.4:6),dt*(abs(I.steer)>abs(C_.st)?3.4:6));const ang=C_.st*mix(.56,.075,ss(0,32,sp)**.62),hb=I.hand&&sp>3;
- let want=-vf*Math.tan(ang)/2.87*(hb?1.7:1),lim=mu*9.8*(hb?1.5:1.05)/max(3,sp);want=clamp(want,-lim,lim);if(ground>.2)C_.wr+=(want-C_.wr)*min(1,dt*9);else C_.wr*=exp(-dt*.4);C_.yaw+=C_.wr*dt;
+ C_.st+=clamp(I.steer-C_.st,-dt*(abs(I.steer)>abs(C_.st)?7:10)*C_.sens,dt*(abs(I.steer)>abs(C_.st)?7:10)*C_.sens);const ang=C_.st*mix(.6,.125,ss(0,34,sp)**.7)*mix(1,C_.sens,.7),hb=I.hand&&sp>3;
+ let want=-vf*Math.tan(ang)/2.87*(hb?1.7:1),lim=mu*9.8*(hb?1.75:1.4)*mix(1,C_.sens,.4)/max(3,sp);want=clamp(want,-lim,lim);if(ground>.2)C_.wr+=(want-C_.wr)*min(1,dt*14);else C_.wr*=exp(-dt*.4);C_.yaw+=C_.wr*dt;
  let a=0;if(ground>.2){if(I.gas>0){const q=vf/top;a+=S[2]*C_.tune*I.gas*(vf<0?1.6:max(0,1-q*q*q))*ss(1.05,.55,slope)}
   if(I.brake>0){if(vf>.6)a-=(6+5*mu)*I.brake;else a-=3.6*I.brake*max(0,1+vf/7)}
   if(hb)a-=4.5*mu*Math.sign(vf);a-=Math.sign(vf)*min(sp*2,S[3]+.0009*vf*vf*3)*(I.gas?0.25:1);if(sp>top)a-=Math.sign(vf)*(sp-top)*1.6;
   const g=9.8*slope/sqrt(1+slope*slope);if(!I.gas&&!I.brake&&sp<.5&&abs(slope)<.5){vf*=exp(-dt*8);a=0}else a-=g*.72}
- const v0=vs,gr=mu*9.8*(hb?.42:1.25)*dt*max(.15,ground);vs-=clamp(vs,-gr,gr);if(ground>.2)vs*=exp(-dt*(hb?.3:2.2)*mu);const lat=(vs-v0)/dt;vf+=a*dt;C_.slip=ground>.2?abs(vs)+(hb?sp*.25:0):0;
+ const v0=vs,gr=mu*9.8*(hb?.42:1.6)*dt*max(.15,ground);vs-=clamp(vs,-gr,gr);if(ground>.2)vs*=exp(-dt*(hb?.3:2.2)*mu);const lat=(vs-v0)/dt;vf+=a*dt;C_.slip=ground>.2?abs(vs)+(hb?sp*.25:0):0;
  {const s=sin(C_.yaw),c=cos(C_.yaw);C_.vx=vf*s+vs*c;C_.vz=vf*c-vs*s}
  C_.vf=vf;C_.vs=vs;C_.gas=I.gas;C_.x+=C_.vx*dt;C_.z+=C_.vz*dt;C_.dist+=abs(vf)*dt;
  // four springs hold the body up

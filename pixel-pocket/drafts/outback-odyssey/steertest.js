@@ -1,0 +1,4 @@
+// node steertest.js   how quickly the ute turns: degrees turned in the first half second and first second of full lock, and 0 to 80
+const fs=require('fs'),m={exports:{}};new Function('module','require',fs.readFileSync(__dirname+'/src/world.js','utf8')+'\n'+fs.readFileSync(__dirname+'/src/drive.js','utf8'))(m,require);const{car,carStep,putCar,makeWorld,X,Z}=m.exports;makeWorld();const dt=1/120;
+for(const sens of[.6,1,1.5]){car.sens=sens;let o=[];for(const v of[8,16,25,32]){putCar(X(137.2),Z(-28.8),0);for(let i=0;i<60;i++)carStep(dt,{gas:0,brake:0,steer:0});car.vz=v;const a=[];for(let i=0;i<120;i++){carStep(dt,{gas:.6,brake:0,steer:1});if(i===59||i===119)a.push((-car.yaw*57.3).toFixed(0))}o.push((v*3.6|0)+'km/h '+a.join('/'))}console.log('feel',sens,o.join('  '))}
+putCar(X(137.2),Z(-28.8),0);let t=0;while(car.vf<22.2&&t<30){carStep(dt,{gas:1,brake:0,steer:0});t+=dt}console.log('0 to 80 in',t.toFixed(1),'s');
