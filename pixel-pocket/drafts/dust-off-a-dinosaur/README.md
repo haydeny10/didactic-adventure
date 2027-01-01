@@ -11,6 +11,7 @@ About 2 h of perfect play, 2 h 15 for a casual player (`SEED=11 node bot.js 1`; 
 | `src/rules.js` | all the rules and numbers, no drawing, so a bot can play it |
 | `src/gl.js` | the picture engine from Follow Me, Bees, plus loose sand (17), bone (18), canyon rock (8), stone bridges that fade when you go under (19) and grains that spray, get sucked up or blown away |
 | `src/models.js` | every model, built from code |
+| `src/people.js`, `src/folk.js` | the chunky people, copied from `drafts/toy-people/src/`: change them there first, then copy both into every game that has them |
 | `src/view.js` | camera, light, people, walking skeletons (`walker`), the parade |
 | `src/ui.js`, `src/style.css`, `index.src.html` | buttons, cards, menu, saving |
 | `src/audio.js`, `src/taps.js` | sounds and four tunes; taps that never get lost |

@@ -9,7 +9,8 @@ About 2 h 15 of perfect play, 2 h 30 to 3 h for a careful player (`SEED=11 node 
 | `src/base.js` | maths, the mesh builder |
 | `src/rules.js` | all the rules and numbers, no drawing, so a bot can play it |
 | `src/gl.js` | the picture engine, new for this game (see below) |
-| `src/models.js` | every model, built from code: 19 flowers, trees, people, cubs, houses, machines |
+| `src/models.js` | every model, built from code: 19 flowers, trees, the keeper's hat, cubs, houses, machines |
+| `src/people.js`, `src/folk.js` | the chunky people, copied from `drafts/toy-people/src/`: change them there first, then copy both into every game that has them |
 | `src/view.js` | camera, light, joints that reach (IK), what goes where, the flight |
 | `src/ui.js`, `src/style.css`, `index.src.html` | buttons, cards, menu, saving |
 | `src/audio.js`, `src/taps.js` | sounds and four tunes; taps that never get lost |

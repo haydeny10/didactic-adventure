@@ -11,6 +11,7 @@ A giant made of mountain is shivering. Shear woolly sheep, sell some of the wool
 | `src/rules.js` | the whole game without pictures: land, sheep, wool, knitting, prices, dogs, orders, goals, saves, the walk at the end |
 | `src/gl.js` | the picture engine (from Follow Me, Bees). Own parts: snow that melts with `wild` (material 8), knitting drawn stitch by stitch (material 20: colours in `ga`, `gb`, rows shown in `gb.w`), old rock (21), ice, northern lights. A glow of -1 in `GL.put` lays snow on a thing |
 | `src/models.js` | every model, made by code |
+| `src/people.js`, `src/folk.js` | the chunky people, copied from `drafts/toy-people/src/`: change them there first, then copy both into every game that has them |
 | `src/view.js` | camera, light, people, sheep, machines. `giant()` draws him; his clothes use the same joints |
 | `src/ui.js`, `style.css`, `index.src.html` | words, buttons, the wardrobe (colours and patterns), the loop |
 | `src/audio.js` | all sounds and four tunes |
