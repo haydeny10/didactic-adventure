@@ -1,0 +1,23 @@
+/* node bot.js [care 1=good .7=casual] : plays the whole hill and prints when things happen. MAX=minutes SEED=n T=extra js */
+const fs = require('fs'), vm = require('vm'), R = f => fs.readFileSync(__dirname + '/src/' + f, 'utf8'); let sd = +process.env.SEED || 7; Math.random = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+vm.runInThisContext(R('base.js') + R('rules.js') + ';' + (process.env.T || '') + `;globalThis.G={get S(){return S},on:f=>{evt=f},get WILD(){return WILD}};`);
+const care = +process.argv[2] || 1, log = [], mins = () => (S.t / 60).toFixed(1), inc = { wool: 0, tips: 0, rows: 0, crew: 0 }; G.on((k, d) => { if (k === 'built') log.push([mins(), d.n, JSON.stringify(S.up).replace(/["{}]/g, '')]); if (k === 'paid') inc.wool += d; if (k === 'tickets') inc.tips += d; if (k === 'row') { inc.rows += d.n; if (d.whole) log.push([mins(), '  ** ' + GARM[d.k]]); } if (k === 'cubpay') inc.crew += d.n; });
+const dt = 1 / 20, MAX = (+process.env.MAX || 300) * 60; let shopT = 0, nextP = 0, stuck = 0, lx = 0, lz = 0, dodge = 0;
+const go = (x, z, slow) => { const w = P.in === 3 ? [x, z] : route(P, x, z), D = Math.hypot(x - P.x, z - P.z), q = slow && w[0] === x ? clamp(D / 4, .3, 1) : 1; let a = Math.atan2(w[0] - P.x, w[1] - P.z); if (dodge > 0) { dodge -= dt; a += 1.3; } IN.x = Math.sin(a) * q; IN.z = Math.cos(a) * q; return D; };
+const best = () => { let i = -1; for (let n = 0; n < 4; n++) if (S.veh[n]) i = n; return i; }, ready = k => FLOCK[k].reduce((a, s) => a + (s.on ? s.w : 0), 0);
+const val = k => { const n = Math.min(capOf(), NS * woolMax()); return n * woolPay(k) / (n / (P.in >= 0 ? vehRate(P.in, k) : footRate(k)) + 2 * (Math.abs(PZ[k]) + 20) / (P.in >= 0 ? vspd(P.in) : walkOf()) + 5); };
+let K = 0, kT = 0; const pick = () => { const need = S.cells.map((v, k) => knitNeed(k) > 0 ? k : -1).filter(k => k >= 0), rich = S.cells.map((v, k) => v ? k : -1).filter(k => k >= 0 && ready(k) > 4 * woolMax()).sort((x, y) => val(y) - val(x))[0]; return need.length && Math.random() < .75 ? need[0] : rich === undefined ? topK() : rich; };
+while (S.t < MAX && !(S.house && S.goal >= GOALS.length - 1)) {
+  if ((shopT -= dt) < 0) { shopT = 3 / care; for (let n = 0; n < 9; n++) { let c = null, cc = 1e99; for (const k in UP) if (upOpen(k) && S.up[k] < UP[k][4]) { const w = { boots: 2, reach: 3, engine: 2, feed: 2, chunky: 1.5 }[k] || 1, v = upCost(k) * w; if (v < cc) { cc = v; c = k; } } const pd = pads().filter(p => p.cost).sort((a, b) => a.cost - b.cost)[0]; if (c && upCost(c) <= S.c && (!pd || upCost(c) < pd.cost * .55 || S.c > pd.cost * 1.5)) buy(c); else break; } }
+  const pd = pads().filter(p => p.cost && S.c + (S.paid[p.id] || 0) >= p.cost).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0], b = best(), w = G.WILD, full = has() >= capOf() - .01, L = loadOf(), yard = P.z > -14;
+  const bt = P.c >= 0 && [P.c * 2, P.c * 2 + 1].filter(i => !S.found[i]).map(SPOTB)[0];
+  if (pd) { if (go(pd.x, pd.z, 1) < 1.2) IN.x = IN.z = 0; }
+  else if (b >= 0 && P.in !== b) { if (P.in >= 0) { if (yard) hop(); else go(0, 1); } else { go(V[b].x, V[b].z); if (P.near === b) hop(); } }
+  else if (w && care > .8 && P.c === w.k) go(w.x, w.z);
+  else if (bt && care > .6) go(...bt);
+  else if (full || has() > 1 && yard) { if (canKnit(L)) { if (go(...KNIT, 1) < 1.5) IN.x = IN.z = 0; } else if (go(...DESK, 1) < 1.5) IN.x = IN.z = 0; kT = 0; }
+  else if (S.box > visit() * 25 && S.box > 5 && yard) go(...BOX, 1);
+  else { if (!kT || ready(K) < woolMax() / 2) { K = pick(); kT = 1; } const s = ready(K) > 1 ? sheepAt(K) : SITE[K]; if (L[K] > knitNeed(K) && knitNeed(K) > 0 && has() > 4) go(...KNIT); else if (go(...s) < (P.in >= 0 ? 1.5 : .9)) { IN.x *= .1; IN.z *= .1; } if (K !== P.c && P.c < 0 && has() > capOf() * .8) kT = 0; }
+  if (Math.hypot(P.x - lx, P.z - lz) < .02 && Math.hypot(IN.x, IN.z) > .3) { if ((stuck += dt) > .8) { dodge = .8; stuck = 0; inc.stuck = (inc.stuck || 0) + 1; } } else stuck = 0; lx = P.x; lz = P.z;
+  if (care < 1 && Math.random() < (1 - care) * .02) nextP = S.t + 1.2; if (S.t < nextP) IN.x = IN.z = 0; step(dt); while (goalStep()) log.push([mins(), '   goal ' + S.goal + ' ' + GOALS[S.goal - 1][0]]); }
+for (const l of log) console.log(l.join('  ')); console.log('end', mins(), 'pastures', fields(), 'money', S.c.toExponential(2), 'buttons', found(), 'whole', whole(), 'goal', S.goal, (GOALS[S.goal] || [''])[0], 'at', P.x.toFixed(1), P.z.toFixed(1), P.in, Object.entries(inc).map(a => a[0] + ' ' + a[1].toExponential(1)).join(' '), 'tot', S.tot.toExponential(1), 'rams', S.wild, 'save', pack().length, JSON.stringify(S.up), S.row.join());
