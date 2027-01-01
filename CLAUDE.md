@@ -436,7 +436,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Page: https://claude.ai/artifact/M9Qamthjs7F9WMotbzA6Qb (slug a32341a8-5515-4671-820a-be2e600fd204). Test copy with jump-ahead buttons: https://claude.ai/artifact/LnvxJYaqM5xrj8trcmebKF (slug a0475aad-845e-4a8e-bb12-f82e0b53ef12). Update both together.
 
 ## Outback Odyssey (draft, NOT in the store yet)
-- His pick on 1 Jan 2027, the first of the "massive games" (one at a time, finished and tested): a huge 3D Australia to drive around in an old ute with a dog. Story, towns, jobs, upgrades, camping and lost things come after he says the driving feels good. Later candidates he was told about: The Deep (submarine), Iron Horse Valley (railway), Dinosaur Valley.
+- His pick on 1 Jan 2027, the first of the "massive games" (one at a time, finished and tested): a huge 3D Australia to drive around in an old ute with a dog. He said the driving was good ("Looks good continue"), so the story, people, jobs, parts, camping, lost things and photos were built the same day. Later candidates he was told about: The Deep (submarine), Iron Horse Valley (railway), Dinosaur Valley.
 - Lives in `pixel-pocket/drafts/outback-odyssey/`; see its `README.md`. Save key `outback-odyssey-save-v1`. Never change the land's seed, coast or town order.
-- Page: https://claude.ai/artifact/GNTT7h4RZAkDnLmxTLGMWz (slug 7c77ffe7-66f0-4d12-a19e-270afa516323). Update it after changes.
+- Page: https://claude.ai/artifact/GNTT7h4RZAkDnLmxTLGMWz (slug 7c77ffe7-66f0-4d12-a19e-270afa516323). Test copy with jump-ahead buttons in the menu (`python3 tester.py` after `build.py`): https://claude.ai/artifact/6K9oH4CP7NCbCfMjh8yLD2 (slug 2b0680c7-7912-460f-80dc-45b6b75e1e15). Update both together.
+- The order of the lists in `src/story.js` is saved: only add at the end. Nothing can be failed for good.
 - He found the first steering not sensitive enough (1 Jan 2027): it is sharper now, with a Calm to Quick slider in the menu (`S.steer`). `node steertest.js` measures it. Don't make it slower again.

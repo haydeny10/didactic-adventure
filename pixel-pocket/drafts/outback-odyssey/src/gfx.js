@@ -15,7 +15,7 @@ for(int i=0;i<4;i++){vec2 o=vec2(float(i&1)-.5,float(i>>1)-.5)*.0011;k+=texture(
 k=texture(uSM,vec3(s.xy,s.z-b));
 #endif
 return mix(k,1.,smoothstep(.8,1.,e));}
-vec3 lamps(vec3 w,vec3 n){if(uLampI<.01)return vec3(0);vec3 d=w-uLamp;float l=length(d);d/=l;float c=dot(d,uLampD),k=smoothstep(.86,.975,c)/(1.+l*l*.0011)*smoothstep(150.,40.,l);return vec3(1.,.9,.66)*k*uLampI*(.35+.65*max(0.,dot(n,-d)))*1.5+vec3(1.,.25,.15)*.25*uLampI*smoothstep(6.,1.,l)*smoothstep(-.55,-.95,c);}
+vec3 lamps(vec3 w,vec3 n){if(abs(uLampI)<.01)return vec3(0);vec3 d=w-uLamp;float l=length(d);d/=l;if(uLampI<0.)return vec3(1.,.52,.2)*-uLampI/(1.+l*l*.028)*(.4+.6*max(0.,dot(n,-d)));float c=dot(d,uLampD),k=smoothstep(.86,.975,c)/(1.+l*l*.0011)*smoothstep(150.,40.,l);return vec3(1.,.9,.66)*k*uLampI*(.35+.65*max(0.,dot(n,-d)))*1.5+vec3(1.,.25,.15)*.25*uLampI*smoothstep(6.,1.,l)*smoothstep(-.55,-.95,c);}
 vec3 fog(vec3 c,vec3 w){vec3 d=w-uEye;float l=length(d);d/=l;float f=1.-exp(-pow(l*uFogD.x,1.5)*exp(-max(0.,w.y)*uFogD.y));vec3 q=mix(uFog,uFogS,pow(max(0.,dot(d,uSun)),6.)*.7);return mix(c,q,clamp(f,0.,1.));}
 vec3 tone(vec3 c){c*=uFogD.z;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(.4545));}
 vec3 light(vec3 al,vec3 n,vec3 w,float wrap){float nl=dot(n,uSun),d=max(0.,(nl+wrap)/(1.+wrap));float s=shade(w+n*.08,max(0.,nl));return al*(uSunC*d*s+mix(uGnd,uSky,n.y*.5+.5)+lamps(w,n));}`;
@@ -76,6 +76,7 @@ function compile(){const d='#define Q '+Q+'\n';P.st=prog(SV,SF,d);P.in=prog(SV,S
 // ---------- building shapes: every model is a list of corners, [position, normal, kind, colour] ----------
 // kinds: 0 plain, 1 leaves, 2 shiny, 3 window that lights up at night, 4 grass, 5 lamp
 class Mesh{constructor(){this.p=[];this.i=[];this.m=M.id()}
+ cb(x,y,z,w,h,...r){return this.box(x,y-h/2,z,w,h,...r)}
  col(h,a=1){return Array.isArray(h)?[...h,a]:[...C(h),a]}
  v(p,n,c,k){const q=M.pt(this.m,p),o=V.n(M.dir(this.m,n));this.p.push(q[0],q[1],q[2],o[0],o[1],o[2],k,c[0],c[1],c[2],c[3]);return this.p.length/11-1}
  at(m,f){const s=this.m;this.m=M.mul(s,m);f(this);this.m=s;return this}
