@@ -19,3 +19,8 @@ An idle walk-around wood chopping game in 3D. Walk into the forest, trees are ch
 ## Rules
 - Nothing can be lost or failed, nothing to buy. Trees always grow back. The great tree is never cut.
 - Away pay is half speed, up to 8 hours, and needs a crew.
+
+## Found by the owner on his iPhone (1 Jan 2027)
+- Money labels once shared the class name `pop` with the full-screen cards, so each one laid a dark sheet over the game. Labels are `.lab.mon` now; `real.js` checks that no label can cover the screen.
+- Trees in front of the player turn to glass (`melt` in `gl.js`, a real see-through pass) instead of breaking into dots. Mark a new tree model with `.melt = 1`.
+- After "Stay here a while", the "Next valley" pad by the treehouse asks again (`nextPad` in `ui.js`).
