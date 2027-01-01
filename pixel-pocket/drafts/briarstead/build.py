@@ -10,7 +10,7 @@ def put(k,p):
     if p.exists(): b=p.read_bytes();I[k]=[len(B),len(b)];B+=b+b'\0'*(-len(b)%4)
 T=D/'art/tex'
 for n in L+G:
-    f={'bark':'bark_oak','rock':'g_rock'}.get(n,n);put(n,T/f'{f}.webp');put(n+'_n',T/f'{f}_n.webp')
+    f={'bark':'bark_oak','rock':'g_rock','cobble':'g_cobble'}.get(n,n);put(n,T/f'{f}.webp');put(n+'_n',T/f'{f}_n.webp')
 F={}
 for p in sorted((D/'art/fig').glob('*.json')): F[p.stem]=json.load(open(p));put('fig_'+p.stem,p.with_suffix('.bin'))
 for p in sorted((D/'art/beast').glob('*.json')): F[p.stem]=json.load(open(p));put('fig_'+p.stem,p.with_suffix('.bin'))
