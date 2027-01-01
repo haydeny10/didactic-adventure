@@ -1,0 +1,7 @@
+// node map.js out.ppm   draws the whole country flat from above, to look at the land, roads and towns
+const W=require('./src/world.js'),fs=require('fs');console.time('make');W.makeWorld();console.timeEnd('make');const S=12,w=W.GW*W.GX/S|0,h=W.GH*W.GX/S|0,o=Buffer.alloc(w*h*3);
+for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=W.OX+i*S,z=W.OZ+j*S,y=W.height(x,z);let c;if(y<0)c=[.12+.25*Math.exp(y/5),.45+.3*Math.exp(y/5),.62+.15*Math.exp(y/5)];else{const n=W.normal(x,z,8);c=W.ground(x,z,y,n[1]);const l=.62+.9*(n[0]*-.5+n[2]*-.3)+.35*n[1];c=c.map(v=>v*l);const r=W.road(x,z);if(r.d<10)c=r.seal?[.15,.15,.2]:[1,.9,.6]}for(let k=0;k<3;k++)o[(j*w+i)*3+k]=Math.max(0,Math.min(255,c[k]*255))}
+for(const H of W.HOUSE){const i=(H.x-W.OX)/S|0,j=(H.z-W.OZ)/S|0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const q=((j+a)*w+i+b)*3;o[q]=255;o[q+1]=255;o[q+2]=255}}
+fs.writeFileSync(process.argv[2],`P6\n${w} ${h}\n255\n`);fs.appendFileSync(process.argv[2],o);
+console.log('houses',W.HOUSE.length,'road km',(W.roadPts.reduce((a,r)=>a+r.L,0)/1000).toFixed(1));let st=0;for(const r of W.roadPts){let m=0;for(let i=1;i<r.p.length;i++)m=Math.max(m,Math.abs(r.p[i][2]-r.p[i-1][2])/(r.len[i]-r.len[i-1]));if(m>.2)console.log('steep',W.TOWN[r.a].n,W.TOWN[r.b].n,m.toFixed(2))}
+for(const t of W.TOWN)console.log(t.n,t.y.toFixed(0),W.coast(t.x,t.z).toFixed(0));let t0=Date.now(),n=0;for(let i=0;i<60;i++){const p=W.plants(100+i%10,48+(i/10|0),i&1);for(const k in p)n+=p[k].length/6}console.log('plants',n/60,'a square',(Date.now()-t0)/60,'ms');

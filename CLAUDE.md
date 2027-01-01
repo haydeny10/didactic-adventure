@@ -434,3 +434,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Asked for on 1 Jan 2027: an idle clicker with "a ridiculous high number", challenging people to get to the end. Count sheep to a googol (a 1 with 100 zeros): about 27 days of popping in, about 13 hours of perfect non-stop play. Private until he says yes.
 - Lives in `pixel-pocket/drafts/googol-sheep/`; see its `README.md`. Save key `googol-sheep-v1`. The count must never go down, and the end must stay reachable: run `node balance.js` after any price change.
 - Page: https://claude.ai/artifact/M9Qamthjs7F9WMotbzA6Qb (slug a32341a8-5515-4671-820a-be2e600fd204). Test copy with jump-ahead buttons: https://claude.ai/artifact/LnvxJYaqM5xrj8trcmebKF (slug a0475aad-845e-4a8e-bb12-f82e0b53ef12). Update both together.
+
+## Outback Odyssey (draft, NOT in the store yet)
+- His pick on 1 Jan 2027, the first of the "massive games" (one at a time, finished and tested): a huge 3D Australia to drive around in an old ute with a dog. Story, towns, jobs, upgrades, camping and lost things come after he says the driving feels good. Later candidates he was told about: The Deep (submarine), Iron Horse Valley (railway), Dinosaur Valley.
+- Lives in `pixel-pocket/drafts/outback-odyssey/`; see its `README.md`. Save key `outback-odyssey-save-v1`. Never change the land's seed, coast or town order.
+- Page: https://claude.ai/artifact/GNTT7h4RZAkDnLmxTLGMWz (slug 7c77ffe7-66f0-4d12-a19e-270afa516323). Update it after changes.
