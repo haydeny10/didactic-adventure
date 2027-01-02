@@ -20,3 +20,6 @@ Tests (each part about a minute, up to four at once):
 - `node real.js phone a` and `b` (also small, side, desk) uses real taps, pinches and swipes. `node mash.js 1` (also 3, 4) taps at random, plays every sound and loads broken saves. `node testcopy.js` presses the test buttons. `node perf.js` measures. `PIC=1 node shot.js folder 390 844 'name|code'` takes pictures.
 
 Fonts: Grandstander and Andika, both under the SIL Open Font License.
+
+## In the store (2 Jan 2027)
+`cover.js` makes `cover.png`, a photo of the real game (after `build.py`). `site_page.py` copies the game and cover to the store; then `build_thumbs.py` and `build_pages.py` if the cover changed.

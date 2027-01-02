@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (672 games, 511 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (673 games, 512 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -358,7 +358,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
   - Whisker Survivors: 3 maps, 3 cats, 7 weapons with evolutions, charging bosses, chests, stars.
   - Bubble Pop Blast: rebuilt tall for phones, 48 levels, 4 worlds, 4 bosses, eggs, special bubbles, coins, bird book, daily board, endless Bubble Storm.
   - Gnome Guard, Mini Golf Quest, Hoop Shot: new art only (same rules and physics), using `originals/art.js`.
-- **Vailani Falls** has the big spot at the top of the home page (his request, 30 Dec 2026: "Put the village game front and centre"). It is `STAR` in `site/index.html`, and the first big picture in the HTML must match. **Impossible Crossing is pinned in the spot beside it every day (his request, 1 Jan 2027; he calls it "the world's hardest game", but never write that name on the site): `PIN` in the same file.** Balloon Kaboom had it before and now leads the "Best of Pixel Pocket" row.
+- **Vailani Falls** has the big spot at the top of the home page (his request, 30 Dec 2026: "Put the village game front and centre"). It is `STAR` in `site/index.html`, and the first big picture in the HTML must match. **Impossible Crossing is pinned in the spot beside it every day (his request, 1 Jan 2027; he calls it "the world's hardest game", but never write that name on the site): `PIN` in the same file. Million Acre Farm is pinned third since 2 Jan 2027.** Balloon Kaboom had it before and now leads the "Best of Pixel Pocket" row.
 - **Front page rows show only our own games** (owner's request, 24 Dec 2026). They are set in `ROWS` in `site/index.html`: title, where "View all" goes, hand-picked first games, and a rule that fills the rest. No game shows in two rows. Third-party games stay in the menu, search and category pages.
 - Next upgrade candidates: any popular original that still looks basic (compare its screenshots with the ones above).
 - Growth ideas not done yet:
@@ -500,7 +500,8 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/toy-people/`; `src/people.js` is the template, `src/folk.js` makes them walk about, sit and carry, and the `README.md` says how to add it to a game. 12 ready people, 15 hats, 8 hair styles, 6 outfits, 11 moves, 7 faces.
 - Page where he can dress people up: https://claude.ai/artifact/1aRRwo3pcA2VYgNfaaQ7Bw (slug 04aa9998-75df-4371-86d4-4dd33088429a). "Copy recipe" gives a line he can paste in the chat: give it to `TOY.look`.
 
-## Million Acre Farm (draft, NOT in the store yet)
-- Asked for on 2 Jan 2027: "Make a large scale farming idle game". One paddock and a finger; when all 24 paddocks of a map are bought, the whole farm becomes one paddock of a map 25 times bigger; five maps make exactly 1,000,000 acres, and you can zoom right back to the first patch. 15 crops, scythers to sky harvesters, 15 places, 43 goals, a giant loaf at the end. About 4 h 20 to a million acres. Private until he says yes.
+## Million Acre Farm (LIVE in the store since 2 Jan 2027, his yes)
+- Store page `/million-acre-farm/`, and pinned on the front page beside Vailani Falls and Impossible Crossing ("put it in the store on the main page"). After changes, from `pixel-pocket`: `python3 drafts/million-acre-farm/build.py`, `python3 drafts/million-acre-farm/tester.py`, `python3 drafts/million-acre-farm/site_page.py`; if the cover changed (`node drafts/million-acre-farm/cover.js`, a photo of the game, not in `covers.txt`), `build_thumbs.py` and `build_pages.py`. Keep saves working: strangers play it now.
+- Asked for on 2 Jan 2027: "Make a large scale farming idle game". One paddock and a finger; when all 24 paddocks of a map are bought, the whole farm becomes one paddock of a map 25 times bigger; five maps make exactly 1,000,000 acres, and you can zoom right back to the first patch. 15 crops, scythers to sky harvesters, 15 places, 43 goals, a giant loaf at the end. About 4 h 20 to a million acres.
 - Lives in `pixel-pocket/drafts/million-acre-farm/`; see its `README.md`. Save key `million-acre-farm-save-v1`. The order of its lists is saved: only add at the end. Run `ALL=1 SEED=11 node bot.js .25` after any price change.
 - Page: https://claude.ai/artifact/8u96DggwgyUKHKMGrXHfcP (slug 3ff7a1dd-798e-4977-989d-f91eb15b4b1c). Test copy with jump-ahead buttons in the menu: https://claude.ai/artifact/1ybDwNJTCMZ2v6gt63jDiA (slug 07e6bde8-7f47-4c90-9b94-5c9954bedb13). Update both together.
