@@ -428,6 +428,7 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 ## Koi Thaw (LIVE in the store since 2 Jan 2027, his yes)
 - Store page `/koi-thaw/`. After changes, from `pixel-pocket`: `python3 drafts/koi-thaw/build.py`, `python3 drafts/koi-thaw/site_page.py`; if the cover changed (`node drafts/koi-thaw/cover.js`, not in `covers.txt`), `build_thumbs.py` and `build_pages.py`. Keep saves working: strangers play it now.
 - Asked for on 1 Jan 2027 with a clip of somebody else's idle game: "Make this". Our own version of the loop: koi bump the ice of a frozen pond until it shatters; buy, merge three, upgrade, eight ponds in about two hours. Never use the clip's name, arrows or diamond tiles.
+- **Two "Can you escape?" reels (his request, 2 Jan 2027; he adds his own voiceover):** unlisted page https://pixelpocketgames.com/reels/koi-thaw/, each with Save video, voiceover lines with times and words to paste. Made by `promo/reels/koi-thaw/` (see its `README.md`). Keep music low and give him lines to read when he says he will do a voiceover.
 - Lives in `pixel-pocket/drafts/koi-thaw/`; see its `README.md`. Save key `koi-thaw-v1`.
 - Page: https://claude.ai/artifact/Lj1q5wcr2xyhaupRL1MwV3 (slug 9fbb6240-ed4f-428b-aacc-f8b7eae6d372). Test copy with jump-ahead buttons: https://claude.ai/artifact/6wuFEdgvCeybRGQUxbgvTw (slug 30280de4-b8e2-48db-b5bf-fa8406e50d66). Update both together.
 

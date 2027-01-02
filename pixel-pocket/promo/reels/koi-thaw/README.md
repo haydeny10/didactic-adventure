@@ -1,0 +1,4 @@
+# Koi Thaw reels (two, filmed 2 Jan 2027)
+The owner asked for two attention-grabbing "can you escape" reels and adds their own voiceover, so the music and sounds are kept low (-19 LUFS) and each save page lists lines to read with times.
+- Filmed from the real game (`drafts/koi-thaw/Koi_Thaw.html`), one frame at a time. `reels.js`: the shots. `kit.js`: camera, words, end card, sound. `film.js`: runs it; it stops if the game code it patches has changed, and says NOT CLEARED if a pond that should be cleared is not. Ice strength is set for each shot so the timing fits; the fish, taps and breaking are the game's own.
+- `OUT=/some/folder ./look.sh escape 1,3,8` makes a sheet of test frames. `OUT=... ./all.sh [reels]` films and joins everything. `python3 pages.py $OUT` makes the save pages in `site/reels/`.
