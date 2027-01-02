@@ -1,6 +1,6 @@
 # Pixel Pocket – notes for Claude
 
-Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (671 games, 510 of them our own originals).
+Pixel Pocket is a free HTML5 game store live at https://pixelpocketgames.com (672 games, 511 of them our own originals).
 The owner writes casually with typos. Keep replies short and plain, and give short progress updates during long work.
 
 ## Hosting and deploy
@@ -425,8 +425,9 @@ The owner writes casually with typos. Keep replies short and plain, and give sho
 - Lives in `pixel-pocket/drafts/impossible-lap/`; see its `README.md`. Save key `impossible-lap-v1`. Levels come from `make.js`, so don't hand-edit.
 - Page (all levels open): https://claude.ai/artifact/DY8MmWQkBVE9f6ypLeynKW (slug 6586415e-e4cc-468d-9e83-5a600cd40535). Update it after changes.
 
-## Koi Thaw (draft, NOT in the store yet)
-- Asked for on 1 Jan 2027 with a clip of somebody else's idle game: "Make this". Our own version of the loop: koi bump the ice of a frozen pond until it shatters; buy, merge three, upgrade, eight ponds in about two hours. Never use the clip's name, arrows or diamond tiles. Private until he says yes.
+## Koi Thaw (LIVE in the store since 2 Jan 2027, his yes)
+- Store page `/koi-thaw/`. After changes, from `pixel-pocket`: `python3 drafts/koi-thaw/build.py`, `python3 drafts/koi-thaw/site_page.py`; if the cover changed (`node drafts/koi-thaw/cover.js`, not in `covers.txt`), `build_thumbs.py` and `build_pages.py`. Keep saves working: strangers play it now.
+- Asked for on 1 Jan 2027 with a clip of somebody else's idle game: "Make this". Our own version of the loop: koi bump the ice of a frozen pond until it shatters; buy, merge three, upgrade, eight ponds in about two hours. Never use the clip's name, arrows or diamond tiles.
 - Lives in `pixel-pocket/drafts/koi-thaw/`; see its `README.md`. Save key `koi-thaw-v1`.
 - Page: https://claude.ai/artifact/Lj1q5wcr2xyhaupRL1MwV3 (slug 9fbb6240-ed4f-428b-aacc-f8b7eae6d372). Test copy with jump-ahead buttons: https://claude.ai/artifact/6wuFEdgvCeybRGQUxbgvTw (slug 30280de4-b8e2-48db-b5bf-fa8406e50d66). Update both together.
 
